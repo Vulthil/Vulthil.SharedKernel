@@ -359,7 +359,7 @@ Result&lt;Settings&gt; recovered = LoadUserSettings(id)
 </code></pre>
 <h3 id="getvalueordefault--toresult--leave-and-enter-the-railway">GetValueOrDefault / ToResult – leave and enter the railway</h3>
 <pre><code class="lang-csharp">User? user = await repository.GetByIdAsync(id);
-Result&lt;User&gt; found = user.ToResult(UserErrors.NotFound);   // null becomes the given error
+Result&lt;User&gt; found = user.ToResult(UserErrors.NotFound);   // null becomes the given error; `= user` would throw
 
 int count = CountItems(cart).GetValueOrDefault(0);         // the value, or the fallback on failure
 </code></pre>
@@ -389,11 +389,9 @@ Result&lt;IReadOnlyList&lt;Item&gt;&gt; items = ids.Select(LoadItem).Combine();
 <p>A few behaviors are easy to trip over. They are intentional for now; genuinely breaking fixes (marked below) are
 deferred to a future major version.</p>
 <ul>
-<li><strong>Implicit <code>TValue? → Result&lt;TValue&gt;</code> conversion swallows <code>null</code> as a failure.</strong> Assigning a <code>null</code> value to a
-<code>Result&lt;TValue&gt;</code> compiles and silently produces a <em>failed</em> result carrying <code>Error.NullValue</code> — the conversion
-picks the error for you, and there is no compiler warning at the call site. Prefer constructing the result
-explicitly (<code>Result.Failure&lt;TValue&gt;(someDomainError)</code>) when the caller should choose the error. <em>(Making this
-conversion explicit is a tracked future breaking change.)</em></li>
+<li><strong>The implicit <code>TValue → Result&lt;TValue&gt;</code> conversion throws on <code>null</code>.</strong> Assigning a <code>null</code> value to a
+<code>Result&lt;TValue&gt;</code> throws <code>ArgumentNullException</code> instead of producing a failure, because a failure picked by an
+assignment is easy to miss. For a value that may be <code>null</code>, call <code>ToResult(error)</code> with the error that fits.</li>
 <li><strong><code>Result</code> and <code>Result&lt;T&gt;</code> have no value equality.</strong> Both are plain classes with no <code>Equals</code>/<code>GetHashCode</code>
 override, so two results are only equal by reference — two separately-constructed successes (or two
 identically-failed results) are never <code>Equals</code>-equal. Compare <code>IsSuccess</code>/<code>Error</code>/<code>Value</code> instead of the result

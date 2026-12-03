@@ -155,6 +155,8 @@ Result&lt;(User, Order)&gt; pair = GetUser(userId).Zip(GetOrder(orderId));     /
 <pre><code class="lang-csharp">User? user = await repository.GetByIdAsync(id);
 Result&lt;User&gt; result = user.ToResult(UserErrors.NotFound);
 </code></pre>
+<p>The implicit conversion from a value (<code>Result&lt;User&gt; result = user;</code>) throws <code>ArgumentNullException</code> when the value is
+<code>null</code>, so use <code>ToResult</code> for a value that may be <code>null</code>.</p>
 
 </article>
 

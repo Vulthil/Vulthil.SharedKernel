@@ -469,16 +469,16 @@ public TValue Value { get; }</code></pre>
   <a id="Vulthil_Results_Result_1_op_Implicit_" data-uid="Vulthil.Results.Result`1.op_Implicit*"></a>
 
   <h3 id="Vulthil_Results_Result_1_op_Implicit__0__Vulthil_Results_Result__0_" data-uid="Vulthil.Results.Result`1.op_Implicit(`0)~Vulthil.Results.Result{`0}">
-  implicit operator Result&lt;TValue&gt;(TValue?)
+  implicit operator Result&lt;TValue&gt;(TValue)
   <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Vulthil.Results/Result.cs/#L136"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>Implicitly converts a value to a successful result, or a failed result if the value is <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a>.</p>
+  <div class="markdown level1 summary"><p>Implicitly converts a value to a successful result.</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public static implicit operator Result&lt;TValue&gt;(TValue? value)</code></pre>
+    <pre><code class="lang-csharp hljs">public static implicit operator Result&lt;TValue&gt;(TValue value)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
@@ -501,13 +501,18 @@ public TValue Value { get; }</code></pre>
 
 
   <h4 class="section" id="Vulthil_Results_Result_1_op_Implicit__0__Vulthil_Results_Result__0__remarks">Remarks</h4>
-  <div class="markdown level1 remarks"><p><b>Sharp edge:</b> a <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> value silently converts to a <em>failed</em> result carrying
-<a class="xref" href="Vulthil.Results.Error.html#Vulthil_Results_Error_NullValue">NullValue</a> — the conversion picks the error for you, and the failure is easy to miss at
-the call site since it looks like an ordinary assignment. Prefer an explicit <a class="xref" href="Vulthil.Results.Result.html#Vulthil_Results_Result_Failure__1_Vulthil_Results_Error_">Failure&lt;TValue&gt;(Error)</a>
-call with a domain-specific error when the caller should choose the error. Making this conversion explicit
-(removing the implicit null-to-failure behavior) is tracked as a future breaking change.</p>
+  <div class="markdown level1 remarks"><p>A <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> value throws instead of becoming a failure: the conversion looks like an ordinary
+assignment, so a failure that it picked would be easy to miss. To turn a value that may be
+<a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> into a result, call <code>ToResult(error)</code> with the error that fits, or
+<a class="xref" href="Vulthil.Results.Result.html#Vulthil_Results_Result_Failure__1_Vulthil_Results_Error_">Failure&lt;TValue&gt;(Error)</a>.</p>
 </div>
 
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.argumentnullexception">ArgumentNullException</a></dt>
+    <dd><p><code class="paramref">value</code> is <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a>.</p>
+</dd>
+  </dl>
 
 
 

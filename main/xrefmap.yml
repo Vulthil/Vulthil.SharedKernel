@@ -7980,13 +7980,13 @@ references:
   nameWithType: Result<TValue>.Value
   nameWithType.vb: Result(Of TValue).Value
 - uid: Vulthil.Results.Result`1.op_Implicit(`0)~Vulthil.Results.Result{`0}
-  name: implicit operator Result<TValue>(TValue?)
+  name: implicit operator Result<TValue>(TValue)
   href: api/Vulthil.Results.Result-1.html#Vulthil_Results_Result_1_op_Implicit__0__Vulthil_Results_Result__0_
   commentId: M:Vulthil.Results.Result`1.op_Implicit(`0)~Vulthil.Results.Result{`0}
   name.vb: CType(TValue)
-  fullName: Vulthil.Results.Result<TValue>.implicit operator Vulthil.Results.Result<TValue>(TValue?)
+  fullName: Vulthil.Results.Result<TValue>.implicit operator Vulthil.Results.Result<TValue>(TValue)
   fullName.vb: Vulthil.Results.Result(Of TValue).CType(TValue)
-  nameWithType: Result<TValue>.implicit operator Result<TValue>(TValue?)
+  nameWithType: Result<TValue>.implicit operator Result<TValue>(TValue)
   nameWithType.vb: Result(Of TValue).CType(TValue)
 - uid: Vulthil.Results.Result`1.op_Implicit*
   name: implicit operator

@@ -155,7 +155,7 @@ Result<Settings> recovered = LoadUserSettings(id)
 
 ```csharp
 User? user = await repository.GetByIdAsync(id);
-Result<User> found = user.ToResult(UserErrors.NotFound);   // null becomes the given error
+Result<User> found = user.ToResult(UserErrors.NotFound);   // null becomes the given error; `= user` would throw
 
 int count = CountItems(cart).GetValueOrDefault(0);         // the value, or the fallback on failure
 ```
@@ -192,11 +192,9 @@ Result<IReadOnlyList<Item>> items = ids.Select(LoadItem).Combine();
 A few behaviors are easy to trip over. They are intentional for now; genuinely breaking fixes (marked below) are
 deferred to a future major version.
 
-- **Implicit `TValue? → Result<TValue>` conversion swallows `null` as a failure.** Assigning a `null` value to a
-  `Result<TValue>` compiles and silently produces a *failed* result carrying `Error.NullValue` — the conversion
-  picks the error for you, and there is no compiler warning at the call site. Prefer constructing the result
-  explicitly (`Result.Failure<TValue>(someDomainError)`) when the caller should choose the error. *(Making this
-  conversion explicit is a tracked future breaking change.)*
+- **The implicit `TValue → Result<TValue>` conversion throws on `null`.** Assigning a `null` value to a
+  `Result<TValue>` throws `ArgumentNullException` instead of producing a failure, because a failure picked by an
+  assignment is easy to miss. For a value that may be `null`, call `ToResult(error)` with the error that fits.
 - **`Result` and `Result<T>` have no value equality.** Both are plain classes with no `Equals`/`GetHashCode`
   override, so two results are only equal by reference — two separately-constructed successes (or two
   identically-failed results) are never `Equals`-equal. Compare `IsSuccess`/`Error`/`Value` instead of the result

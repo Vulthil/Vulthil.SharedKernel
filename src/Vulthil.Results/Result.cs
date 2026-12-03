@@ -123,18 +123,21 @@ public class Result<TValue> : Result
         : base(isSuccess, error) => _value = value;
 
     /// <summary>
-    /// Implicitly converts a value to a successful result, or a failed result if the value is <see langword="null"/>.
+    /// Implicitly converts a value to a successful result.
     /// </summary>
     /// <remarks>
-    /// <b>Sharp edge:</b> a <see langword="null"/> value silently converts to a <em>failed</em> result carrying
-    /// <see cref="Error.NullValue"/> — the conversion picks the error for you, and the failure is easy to miss at
-    /// the call site since it looks like an ordinary assignment. Prefer an explicit <see cref="Result.Failure{TValue}"/>
-    /// call with a domain-specific error when the caller should choose the error. Making this conversion explicit
-    /// (removing the implicit null-to-failure behavior) is tracked as a future breaking change.
+    /// A <see langword="null"/> value throws instead of becoming a failure: the conversion looks like an ordinary
+    /// assignment, so a failure that it picked would be easy to miss. To turn a value that may be
+    /// <see langword="null"/> into a result, call <c>ToResult(error)</c> with the error that fits, or
+    /// <see cref="Result.Failure{TValue}"/>.
     /// </remarks>
     /// <param name="value">The value to convert.</param>
-    public static implicit operator Result<TValue>(TValue? value) =>
-        value is not null ? Success(value) : Failure<TValue>(Error.NullValue);
+    /// <exception cref="ArgumentNullException"><paramref name="value"/> is <see langword="null"/>.</exception>
+    public static implicit operator Result<TValue>(TValue value)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+        return Success(value);
+    }
 
 }
 

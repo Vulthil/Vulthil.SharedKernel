@@ -86,3 +86,6 @@ Result<(User, Order)> pair = GetUser(userId).Zip(GetOrder(orderId));     // exac
 User? user = await repository.GetByIdAsync(id);
 Result<User> result = user.ToResult(UserErrors.NotFound);
 ```
+
+The implicit conversion from a value (`Result<User> result = user;`) throws `ArgumentNullException` when the value is
+`null`, so use `ToResult` for a value that may be `null`.

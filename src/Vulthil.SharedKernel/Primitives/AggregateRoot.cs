@@ -17,8 +17,12 @@ public abstract class AggregateRoot<TId> : Entity<TId>, IAggregateRoot
 
     private readonly List<IDomainEvent> _domainEvents = [];
 
+    // The property returns a copy, not a live view: callers read the events and then call ClearDomainEvents, and a
+    // live view would be empty by the time they use it.
+#pragma warning disable S2365 // Properties should not make collection or array copies
     /// <inheritdoc />
     public IReadOnlyCollection<IDomainEvent> DomainEvents => [.. _domainEvents];
+#pragma warning restore S2365 // Properties should not make collection or array copies
 
     /// <inheritdoc />
     public void ClearDomainEvents() => _domainEvents.Clear();

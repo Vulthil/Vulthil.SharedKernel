@@ -91,19 +91,38 @@ public sealed class ResultTests : BaseUnitTestCase
     {
         // Act
         var result = Result.Failure<Result>(Error.NullValue);
-        Result? nullValue = null;
-        Result<Result> implicitOperator = nullValue;
 
         // Assert
         result.IsSuccess.ShouldBeFalse();
         result.IsFailure.ShouldBeTrue();
         result.Error.ShouldBe(Error.NullValue);
         Should.Throw<InvalidOperationException>(() => result.Value);
+    }
 
-        implicitOperator.IsSuccess.ShouldBeFalse();
-        implicitOperator.IsFailure.ShouldBeTrue();
-        implicitOperator.Error.ShouldBe(Error.NullValue);
-        Should.Throw<InvalidOperationException>(() => implicitOperator.Value);
+    [Fact]
+    public void ImplicitConversionOfANullReferenceThrowsArgumentNullException()
+    {
+        // Arrange
+        string? value = null;
+
+        // Act
+        Func<Result<string>> act = () => value!;
+
+        // Assert
+        act.ShouldThrow<ArgumentNullException>().ParamName.ShouldBe("value");
+    }
+
+    [Fact]
+    public void ImplicitConversionOfANullNullableValueThrowsArgumentNullException()
+    {
+        // Arrange
+        int? value = null;
+
+        // Act
+        Func<Result<int?>> act = () => value;
+
+        // Assert
+        act.ShouldThrow<ArgumentNullException>().ParamName.ShouldBe("value");
     }
 
     [Fact]

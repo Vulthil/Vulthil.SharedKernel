@@ -15,3 +15,5 @@ Vulthil.Results.IHasError
 Vulthil.Results.IHasError.Error.get -> Vulthil.Results.Error!
 Vulthil.Results.Error.Field.get -> string?
 Vulthil.Results.Error.Field.init -> void
+*REMOVED*static Vulthil.Results.Result<TValue>.implicit operator Vulthil.Results.Result<TValue>!(TValue? value) -> Vulthil.Results.Result<TValue>!
+static Vulthil.Results.Result<TValue>.implicit operator Vulthil.Results.Result<TValue>!(TValue value) -> Vulthil.Results.Result<TValue>!

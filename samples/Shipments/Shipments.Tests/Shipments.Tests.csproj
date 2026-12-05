@@ -24,9 +24,9 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<ProjectReference Include="..\..\..\src\Vulthil.Extensions.Testing\Vulthil.Extensions.Testing.csproj" />
-		<ProjectReference Include="..\..\..\src\Vulthil.Messaging.TestHarness\Vulthil.Messaging.TestHarness.csproj" />
-		<ProjectReference Include="..\..\..\src\Vulthil.xUnit\Vulthil.xUnit.csproj" />
+		<ProjectReference Include="..\..\..\src\Extensions\Vulthil.Extensions.Testing\Vulthil.Extensions.Testing.csproj" />
+		<ProjectReference Include="..\..\..\src\Messaging\Vulthil.Messaging.TestHarness\Vulthil.Messaging.TestHarness.csproj" />
+		<ProjectReference Include="..\..\..\src\Testing\Vulthil.xUnit\Vulthil.xUnit.csproj" />
 		<ProjectReference Include="..\Shipments\Shipments.csproj" />
 	</ItemGroup>
 

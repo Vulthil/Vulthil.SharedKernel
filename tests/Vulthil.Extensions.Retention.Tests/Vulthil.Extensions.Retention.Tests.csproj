@@ -3,7 +3,7 @@
 	<Import Project="$([MSBuild]::GetPathOfFileAbove('Vulthil.TestRunner.props', '$(MSBuildThisFileDirectory)'))" />
 
 	<ItemGroup>
-		<ProjectReference Include="..\..\src\Vulthil.Extensions.Retention\Vulthil.Extensions.Retention.csproj" />
+		<ProjectReference Include="..\..\src\Extensions\Vulthil.Extensions.Retention\Vulthil.Extensions.Retention.csproj" />
 	</ItemGroup>
 
 </Project>

@@ -6,6 +6,13 @@
 - Write the commit message and the PR title in the Conventional Commits form `<type>(<scope>): <description>` (types in `.github/CONTRIBUTING.md`); the squash merge takes its subject from one of them, and the release notes group changes by that type.
 - Do not add Co-Authored-By trailers.
 
+## Versioning
+- Packages are versioned per family: each folder under `src/` with a `version.json` (Results, Extensions, SharedKernel, Messaging, Testing) is one family, and every project in it shares its version. A new package goes into the family its name starts with; a package that integrates a test framework (such as `Vulthil.xUnit`) goes into Testing.
+- Never edit a patch number: Nerdbank.GitVersioning computes it from the commits that touch the family folder or the shared build files at the repository root (the `pathFilters` in the family's `version.json`).
+- Change a family's major or minor version only through the **Manual Version Bump** workflow (`eng/bump_version.py`): minor for new backward-compatible API, major for a breaking change.
+- Never create release tags by hand. The **Release** workflow tags each released family as `<family>/vX.Y.Z` (e.g. `messaging/v2.1.3`).
+- Each family's package validation baseline is in `src/<Family>/Directory.Build.props`; the release automation bumps it.
+
 ## Code
 - Comments inside method bodies must explain *why*, not *what*: a why-comment states a constraint, invariant, or rationale the code cannot express on its own (e.g. concurrency/ordering requirements, the reason for a workaround, a justification for otherwise-surprising deliberate behavior). Narration/what-comments — restating what the next line does, section-header comments, play-by-play commentary — are not allowed. For complex logic, prefer extracting it into a separate method with a descriptive name over adding a comment.
 - Library code under `src/` must call `ConfigureAwait(false)` on every `await` (including the implicit awaits in `await using`/`await foreach`) — `CA2007` is enforced as an error for `src/` only. Tests and samples are exempt and should not add it.

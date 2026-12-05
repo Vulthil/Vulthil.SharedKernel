@@ -3,7 +3,7 @@
 	<Import Project="$([MSBuild]::GetPathOfFileAbove('Vulthil.TestRunner.props', '$(MSBuildThisFileDirectory)'))" />
 
 	<ItemGroup>
-		<ProjectReference Include="..\..\src\Vulthil.Messaging.Inbox\Vulthil.Messaging.Inbox.csproj" />
+		<ProjectReference Include="..\..\src\Messaging\Vulthil.Messaging.Inbox\Vulthil.Messaging.Inbox.csproj" />
 	</ItemGroup>
 
 </Project>

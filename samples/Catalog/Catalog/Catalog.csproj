@@ -5,9 +5,9 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<ProjectReference Include="..\..\..\src\Vulthil.Messaging.Inbox.Cosmos\Vulthil.Messaging.Inbox.Cosmos.csproj" />
-		<ProjectReference Include="..\..\..\src\Vulthil.Messaging.RabbitMq\Vulthil.Messaging.RabbitMq.csproj" />
-		<ProjectReference Include="..\..\..\src\Vulthil.SharedKernel.Infrastructure.Cosmos\Vulthil.SharedKernel.Infrastructure.Cosmos.csproj" />
+		<ProjectReference Include="..\..\..\src\Messaging\Vulthil.Messaging.Inbox.Cosmos\Vulthil.Messaging.Inbox.Cosmos.csproj" />
+		<ProjectReference Include="..\..\..\src\Messaging\Vulthil.Messaging.RabbitMq\Vulthil.Messaging.RabbitMq.csproj" />
+		<ProjectReference Include="..\..\..\src\SharedKernel\Vulthil.SharedKernel.Infrastructure.Cosmos\Vulthil.SharedKernel.Infrastructure.Cosmos.csproj" />
 		<ProjectReference Include="..\..\AppHost\ServiceDefaults\ServiceDefaults.csproj" />
 		<ProjectReference Include="..\Catalog.Search\Catalog.Search.csproj" />
 	</ItemGroup>

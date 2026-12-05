@@ -25,7 +25,9 @@ conventional_commits = true
 filter_unconventional = false
 # The notes start after the newest stable tag on the released branch, so a preview tag or a tag on
 # another branch (a servicing line or a preview train) cannot cut them short or repeat an older
-# release. tag_pattern is a regex.
+# release. tag_pattern is a regex. It matches the shared vX.Y.Z tags of the releases that shipped
+# every package under one version; eng/release_plan.py passes each family's own pattern
+# (^(<family>/)?vX.Y.Z$) and the family's paths on the command line.
 tag_pattern = '^v[0-9]+\.[0-9]+\.[0-9]+$'
 use_branch_tags = true
 commit_parsers = [
@@ -36,7 +38,7 @@ commit_parsers = [
     # above the generic ^chore parser; the patterns anchor to the exact commit-message templates in
     # release.yml and version-bump.yml.
     { message = "^chore: mark public API shipped", skip = true },
-    { message = "^chore: bump version to", skip = true },
+    { message = "^chore: bump .*version", skip = true },
     { message = "^chore: validate packages against", skip = true },
     # Matched by author, not subject: Dependabot uses a chore(deps) or build(deps) type or none.
     { field = "author.name", pattern = '^dependabot\[bot\]$', group = "<!-- 12 -->Dependencies" },

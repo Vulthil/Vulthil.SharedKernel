@@ -380,3 +380,6 @@ docs/_site/
 
 # Claude Code personal settings (per-user MCP approvals and permissions) are never shared.
 .claude/settings.local.json
+
+# Release notes the Release workflow writes next to each family's version.json before it packs.
+src/*/RELEASE_NOTES.md

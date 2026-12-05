@@ -18,7 +18,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<ProjectReference Include="$(MSBuildThisFileDirectory)..\src\Vulthil.xUnit\Vulthil.xUnit.csproj" />
+		<ProjectReference Include="$(MSBuildThisFileDirectory)..\src\Testing\Vulthil.xUnit\Vulthil.xUnit.csproj" />
 	</ItemGroup>
 
 	<ItemGroup>

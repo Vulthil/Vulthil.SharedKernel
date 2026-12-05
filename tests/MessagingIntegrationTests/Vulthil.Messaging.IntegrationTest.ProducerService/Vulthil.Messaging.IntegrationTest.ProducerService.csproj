@@ -7,8 +7,8 @@
 	<ItemGroup>
 		<ProjectReference Include="..\Vulthil.Messaging.IntegrationTest.Contracts\Vulthil.Messaging.IntegrationTest.Contracts.csproj" />
 		<ProjectReference Include="..\Vulthil.Messaging.IntegrationTests.ServiceDefaults\Vulthil.Messaging.IntegrationTests.ServiceDefaults.csproj" />
-		<ProjectReference Include="..\..\..\src\Vulthil.Messaging\Vulthil.Messaging.csproj" />
-		<ProjectReference Include="..\..\..\src\Vulthil.Messaging.RabbitMq\Vulthil.Messaging.RabbitMq.csproj" />
+		<ProjectReference Include="..\..\..\src\Messaging\Vulthil.Messaging\Vulthil.Messaging.csproj" />
+		<ProjectReference Include="..\..\..\src\Messaging\Vulthil.Messaging.RabbitMq\Vulthil.Messaging.RabbitMq.csproj" />
 	</ItemGroup>
 
 </Project>

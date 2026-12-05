@@ -9,10 +9,10 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<ProjectReference Include="..\..\..\src\Vulthil.Messaging.Inbox\Vulthil.Messaging.Inbox.csproj" />
-		<ProjectReference Include="..\..\..\src\Vulthil.Messaging\Vulthil.Messaging.csproj" />
-		<ProjectReference Include="..\..\..\src\Vulthil.SharedKernel.Api\Vulthil.SharedKernel.Api.csproj" />
-		<ProjectReference Include="..\..\..\src\Vulthil.SharedKernel.Application\Vulthil.SharedKernel.Application.csproj" />
+		<ProjectReference Include="..\..\..\src\Messaging\Vulthil.Messaging.Inbox\Vulthil.Messaging.Inbox.csproj" />
+		<ProjectReference Include="..\..\..\src\Messaging\Vulthil.Messaging\Vulthil.Messaging.csproj" />
+		<ProjectReference Include="..\..\..\src\SharedKernel\Vulthil.SharedKernel.Api\Vulthil.SharedKernel.Api.csproj" />
+		<ProjectReference Include="..\..\..\src\SharedKernel\Vulthil.SharedKernel.Application\Vulthil.SharedKernel.Application.csproj" />
 	</ItemGroup>
 
 </Project>

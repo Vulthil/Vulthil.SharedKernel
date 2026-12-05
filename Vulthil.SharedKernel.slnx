@@ -70,41 +70,51 @@
   </Folder>
   <Folder Name="/src/">
     <File Path="src/Directory.Build.props" />
-    <Project Path="src/Vulthil.Extensions.Hosting/Vulthil.Extensions.Hosting.csproj" />
-    <Project Path="src/Vulthil.Extensions.Retention/Vulthil.Extensions.Retention.csproj" />
-    <Project Path="src/Vulthil.Results/Vulthil.Results.csproj" />
+  </Folder>
+  <Folder Name="/src/Results/">
+    <File Path="src/Results/Directory.Build.props" />
+    <File Path="src/Results/version.json" />
+    <Project Path="src/Results/Vulthil.Results/Vulthil.Results.csproj" />
+  </Folder>
+  <Folder Name="/src/Extensions/">
+    <File Path="src/Extensions/Directory.Build.props" />
+    <File Path="src/Extensions/version.json" />
+    <Project Path="src/Extensions/Vulthil.Extensions.Hosting/Vulthil.Extensions.Hosting.csproj" />
+    <Project Path="src/Extensions/Vulthil.Extensions.Retention/Vulthil.Extensions.Retention.csproj" />
+    <Project Path="src/Extensions/Vulthil.Extensions.Testing/Vulthil.Extensions.Testing.csproj" />
   </Folder>
   <Folder Name="/src/SharedKernel/">
-    <Project Path="src/Vulthil.SharedKernel/Vulthil.SharedKernel.csproj" />
-    <Project Path="src/Vulthil.SharedKernel.Application/Vulthil.SharedKernel.Application.csproj" />
-    <Project Path="src/Vulthil.SharedKernel.Api/Vulthil.SharedKernel.Api.csproj" />
-  </Folder>
-  <Folder Name="/src/Infrastructure/">
-    <Project Path="src/Vulthil.SharedKernel.Infrastructure/Vulthil.SharedKernel.Infrastructure.csproj" />
-    <Project Path="src/Vulthil.SharedKernel.Infrastructure.Relational/Vulthil.SharedKernel.Infrastructure.Relational.csproj" />
-    <Project Path="src/Vulthil.SharedKernel.Infrastructure.Npgsql/Vulthil.SharedKernel.Infrastructure.Npgsql.csproj" />
-    <Project Path="src/Vulthil.SharedKernel.Infrastructure.MySql/Vulthil.SharedKernel.Infrastructure.MySql.csproj" />
-    <Project Path="src/Vulthil.SharedKernel.Infrastructure.Cosmos/Vulthil.SharedKernel.Infrastructure.Cosmos.csproj" />
-  </Folder>
-  <Folder Name="/src/Outbox/">
-    <Project Path="src/Vulthil.SharedKernel.Outbox/Vulthil.SharedKernel.Outbox.csproj" />
-    <Project Path="src/Vulthil.SharedKernel.Outbox.EntityFrameworkCore/Vulthil.SharedKernel.Outbox.EntityFrameworkCore.csproj" />
+    <File Path="src/SharedKernel/Directory.Build.props" />
+    <File Path="src/SharedKernel/version.json" />
+    <Project Path="src/SharedKernel/Vulthil.SharedKernel/Vulthil.SharedKernel.csproj" />
+    <Project Path="src/SharedKernel/Vulthil.SharedKernel.Api/Vulthil.SharedKernel.Api.csproj" />
+    <Project Path="src/SharedKernel/Vulthil.SharedKernel.Application/Vulthil.SharedKernel.Application.csproj" />
+    <Project Path="src/SharedKernel/Vulthil.SharedKernel.Infrastructure/Vulthil.SharedKernel.Infrastructure.csproj" />
+    <Project Path="src/SharedKernel/Vulthil.SharedKernel.Infrastructure.Cosmos/Vulthil.SharedKernel.Infrastructure.Cosmos.csproj" />
+    <Project Path="src/SharedKernel/Vulthil.SharedKernel.Infrastructure.MySql/Vulthil.SharedKernel.Infrastructure.MySql.csproj" />
+    <Project Path="src/SharedKernel/Vulthil.SharedKernel.Infrastructure.Npgsql/Vulthil.SharedKernel.Infrastructure.Npgsql.csproj" />
+    <Project Path="src/SharedKernel/Vulthil.SharedKernel.Infrastructure.Relational/Vulthil.SharedKernel.Infrastructure.Relational.csproj" />
+    <Project Path="src/SharedKernel/Vulthil.SharedKernel.Outbox/Vulthil.SharedKernel.Outbox.csproj" />
+    <Project Path="src/SharedKernel/Vulthil.SharedKernel.Outbox.EntityFrameworkCore/Vulthil.SharedKernel.Outbox.EntityFrameworkCore.csproj" />
   </Folder>
   <Folder Name="/src/Messaging/">
-    <Project Path="src/Vulthil.Messaging.Abstractions/Vulthil.Messaging.Abstractions.csproj" />
-    <Project Path="src/Vulthil.Messaging.Inbox.Cosmos/Vulthil.Messaging.Inbox.Cosmos.csproj" />
-    <Project Path="src/Vulthil.Messaging.Inbox.EntityFrameworkCore/Vulthil.Messaging.Inbox.EntityFrameworkCore.csproj" />
-    <Project Path="src/Vulthil.Messaging.Inbox.Relational/Vulthil.Messaging.Inbox.Relational.csproj" />
-    <Project Path="src/Vulthil.Messaging.Inbox/Vulthil.Messaging.Inbox.csproj" />
-    <Project Path="src/Vulthil.Messaging.Outbox/Vulthil.Messaging.Outbox.csproj" />
-    <Project Path="src/Vulthil.Messaging.RabbitMq/Vulthil.Messaging.RabbitMq.csproj" />
-    <Project Path="src/Vulthil.Messaging/Vulthil.Messaging.csproj" />
+    <File Path="src/Messaging/Directory.Build.props" />
+    <File Path="src/Messaging/version.json" />
+    <Project Path="src/Messaging/Vulthil.Messaging/Vulthil.Messaging.csproj" />
+    <Project Path="src/Messaging/Vulthil.Messaging.Abstractions/Vulthil.Messaging.Abstractions.csproj" />
+    <Project Path="src/Messaging/Vulthil.Messaging.Inbox/Vulthil.Messaging.Inbox.csproj" />
+    <Project Path="src/Messaging/Vulthil.Messaging.Inbox.Cosmos/Vulthil.Messaging.Inbox.Cosmos.csproj" />
+    <Project Path="src/Messaging/Vulthil.Messaging.Inbox.EntityFrameworkCore/Vulthil.Messaging.Inbox.EntityFrameworkCore.csproj" />
+    <Project Path="src/Messaging/Vulthil.Messaging.Inbox.Relational/Vulthil.Messaging.Inbox.Relational.csproj" />
+    <Project Path="src/Messaging/Vulthil.Messaging.Outbox/Vulthil.Messaging.Outbox.csproj" />
+    <Project Path="src/Messaging/Vulthil.Messaging.RabbitMq/Vulthil.Messaging.RabbitMq.csproj" />
+    <Project Path="src/Messaging/Vulthil.Messaging.TestHarness/Vulthil.Messaging.TestHarness.csproj" />
   </Folder>
   <Folder Name="/src/Testing/">
-    <Project Path="src/Vulthil.Extensions.Testing/Vulthil.Extensions.Testing.csproj" />
-    <Project Path="src/Vulthil.Messaging.TestHarness/Vulthil.Messaging.TestHarness.csproj" />
-    <Project Path="src/Vulthil.xUnit.Cosmos/Vulthil.xUnit.Cosmos.csproj" />
-    <Project Path="src/Vulthil.xUnit/Vulthil.xUnit.csproj" />
+    <File Path="src/Testing/Directory.Build.props" />
+    <File Path="src/Testing/version.json" />
+    <Project Path="src/Testing/Vulthil.xUnit/Vulthil.xUnit.csproj" />
+    <Project Path="src/Testing/Vulthil.xUnit.Cosmos/Vulthil.xUnit.Cosmos.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Vulthil.Extensions.Hosting.Tests/Vulthil.Extensions.Hosting.Tests.csproj" />

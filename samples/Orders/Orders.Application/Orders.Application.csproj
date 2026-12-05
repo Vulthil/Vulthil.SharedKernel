@@ -5,8 +5,8 @@
 	</ItemGroup>
 	
 	<ItemGroup>
-		<ProjectReference Include="..\..\..\src\Vulthil.Messaging.Abstractions\Vulthil.Messaging.Abstractions.csproj" />
-		<ProjectReference Include="..\..\..\src\Vulthil.SharedKernel.Application\Vulthil.SharedKernel.Application.csproj" />
+		<ProjectReference Include="..\..\..\src\Messaging\Vulthil.Messaging.Abstractions\Vulthil.Messaging.Abstractions.csproj" />
+		<ProjectReference Include="..\..\..\src\SharedKernel\Vulthil.SharedKernel.Application\Vulthil.SharedKernel.Application.csproj" />
 		<ProjectReference Include="..\Orders.Domain\Orders.Domain.csproj" />
 	</ItemGroup>
 	

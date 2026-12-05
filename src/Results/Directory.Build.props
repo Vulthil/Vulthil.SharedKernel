@@ -1,0 +1,12 @@
+<Project>
+	<Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+	<!-- Package validation baseline for this family's packages. eng/mark_api_shipped.py bumps it to the version of
+	     the family's newest stable release. While the family is on a preview line it stays at the latest STABLE
+	     release: every intentional break is recorded in the owning project's CompatibilitySuppressions.xml
+	     (IsBaselineSuppression) until the stable release folds it. -->
+	<PropertyGroup Condition="'$(IsPackable)' != 'false'">
+		<PackageValidationBaselineVersion>1.2.0</PackageValidationBaselineVersion>
+	</PropertyGroup>
+
+</Project>

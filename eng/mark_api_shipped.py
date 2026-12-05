@@ -14,9 +14,11 @@ Existing line order is preserved (the analyzer emits entries in declaration
 order, not sorted), so promotion adds no reordering churn. The count of
 promoted files is written to the GITHUB_OUTPUT "promoted" key for the caller.
 
-When --version is given, this also bumps Directory.Build.props'
-PackageValidationBaselineVersion to that version, so the next pack validates
-against the release that just shipped instead of going stale.
+The search root is one family's folder (e.g. src/Messaging), since each family
+is released on its own. When --version is given, this also bumps the
+PackageValidationBaselineVersion in that folder's Directory.Build.props to that
+version, so the family's next pack validates against the release that just
+shipped instead of going stale.
 """
 import argparse
 import glob
@@ -28,7 +30,7 @@ NULLABLE_HEADER = "#nullable enable"
 REMOVED_PREFIX = "*REMOVED*"
 UNSHIPPED_NAME = "PublicAPI.Unshipped.txt"
 SHIPPED_NAME = "PublicAPI.Shipped.txt"
-BASELINE_FILE = "Directory.Build.props"
+BASELINE_FILE_NAME = "Directory.Build.props"
 BASELINE_PATTERN = re.compile(
     r"(<PackageValidationBaselineVersion>)[^<]*(</PackageValidationBaselineVersion>)"
 )
@@ -92,7 +94,7 @@ def promote(unshipped_path):
     return True
 
 
-def bump_validation_baseline(version, path=BASELINE_FILE):
+def bump_validation_baseline(version, path):
     with open(path, encoding="utf-8") as handle:
         content = handle.read()
 
@@ -109,7 +111,7 @@ def bump_validation_baseline(version, path=BASELINE_FILE):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--root", default="src", help="Directory to scan (default: src)")
+    parser.add_argument("--root", required=True, help="Family folder to scan, e.g. src/Messaging")
     parser.add_argument("--version", help="Version just released; also bumps PackageValidationBaselineVersion")
     args = parser.parse_args()
 
@@ -121,7 +123,7 @@ def main():
     print(f"Promoted public API in {promoted} project(s).")
 
     if args.version:
-        bump_validation_baseline(args.version)
+        bump_validation_baseline(args.version, os.path.join(args.root, BASELINE_FILE_NAME))
 
     output = os.environ.get("GITHUB_OUTPUT")
     if output:

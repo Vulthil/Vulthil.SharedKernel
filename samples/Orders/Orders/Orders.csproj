@@ -5,10 +5,10 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<ProjectReference Include="..\..\..\src\Vulthil.SharedKernel.Api\Vulthil.SharedKernel.Api.csproj" />
-		<ProjectReference Include="..\..\..\src\Vulthil.SharedKernel.Infrastructure\Vulthil.SharedKernel.Infrastructure.csproj" />
-		<ProjectReference Include="..\..\..\src\Vulthil.Messaging.RabbitMq\Vulthil.Messaging.RabbitMq.csproj" />
-		<ProjectReference Include="..\..\..\src\Vulthil.SharedKernel\Vulthil.SharedKernel.csproj" />
+		<ProjectReference Include="..\..\..\src\SharedKernel\Vulthil.SharedKernel.Api\Vulthil.SharedKernel.Api.csproj" />
+		<ProjectReference Include="..\..\..\src\SharedKernel\Vulthil.SharedKernel.Infrastructure\Vulthil.SharedKernel.Infrastructure.csproj" />
+		<ProjectReference Include="..\..\..\src\Messaging\Vulthil.Messaging.RabbitMq\Vulthil.Messaging.RabbitMq.csproj" />
+		<ProjectReference Include="..\..\..\src\SharedKernel\Vulthil.SharedKernel\Vulthil.SharedKernel.csproj" />
 		<ProjectReference Include="..\..\AppHost\ServiceDefaults\ServiceDefaults.csproj" />
 		<ProjectReference Include="..\Orders.Application\Orders.Application.csproj" />
 		<ProjectReference Include="..\Orders.Infrastructure\Orders.Infrastructure.csproj" />

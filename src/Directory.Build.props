@@ -10,6 +10,14 @@
 		<None Include="$(MSBuildThisFileDirectory)..\Vulthil.SharedKernel.png" Pack="true" PackagePath="\" />
 	</ItemGroup>
 
+	<!-- Release notes. The Release workflow writes each family's notes to RELEASE_NOTES.md next to the family's
+	     version.json before it packs (eng/release_plan.py). Other builds have no notes file, so their packages carry
+	     no release notes. -->
+	<PropertyGroup>
+		<_VulthilReleaseNotesFile>$([MSBuild]::GetDirectoryNameOfFileAbove('$(MSBuildProjectDirectory)', 'version.json'))/RELEASE_NOTES.md</_VulthilReleaseNotesFile>
+		<PackageReleaseNotes Condition="Exists('$(_VulthilReleaseNotesFile)')">$([System.IO.File]::ReadAllText('$(_VulthilReleaseNotesFile)'))</PackageReleaseNotes>
+	</PropertyGroup>
+
 	<!-- Public API surface tracking -->
 	<ItemGroup>
 		<PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" PrivateAssets="all">

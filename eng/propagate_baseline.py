@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """Propagates a servicing release's baseline version upward to main.
 
-After a servicing branch (e.g. vX.Y) ships a patch, eng/mark_api_shipped.py
-bumps that branch's own PackageValidationBaselineVersion. Main should also
-move to the new version -- each branch validates its packages against the
-newest release it must stay compatible with -- but nothing does that
-automatically. This script is the piece that runs against a checkout of main
-to decide whether such a bump is warranted.
+After a servicing branch ships a patch of a family, eng/mark_api_shipped.py
+bumps that branch's own PackageValidationBaselineVersion for the family. Main
+should also move to the new version -- each branch validates a family's
+packages against the newest release they must stay compatible with -- but
+nothing does that automatically. This script is the piece that runs against a
+checkout of main, once per released family with --path pointing at the
+family's src/<Family>/Directory.Build.props, to decide whether such a bump is
+warranted.
 
 The comparison is one-directional by construction: it only ever raises the
 baseline, never lowers it. Calling this with an older-or-equal version is a
@@ -24,7 +26,6 @@ import os
 import re
 import sys
 
-BASELINE_FILE = "Directory.Build.props"
 BASELINE_PATTERN = re.compile(
     r"(<PackageValidationBaselineVersion>)([^<]*)(</PackageValidationBaselineVersion>)"
 )
@@ -37,7 +38,7 @@ def parse_version(value):
     return tuple(int(part) for part in match.groups())
 
 
-def propagate(released_version, path=BASELINE_FILE):
+def propagate(released_version, path):
     with open(path, encoding="utf-8") as handle:
         content = handle.read()
 
@@ -70,7 +71,7 @@ def propagate(released_version, path=BASELINE_FILE):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--released-version", required=True, help="Version that was just released")
-    parser.add_argument("--path", default=BASELINE_FILE, help="Path to the Directory.Build.props to check (default: Directory.Build.props)")
+    parser.add_argument("--path", required=True, help="The family's Directory.Build.props to check, e.g. src/Messaging/Directory.Build.props")
     args = parser.parse_args()
 
     bumped = propagate(args.released_version, args.path)

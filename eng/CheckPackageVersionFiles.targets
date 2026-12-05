@@ -1,0 +1,69 @@
+<Project>
+
+	<!--
+		Imported by the root Directory.Build.targets.
+
+		The PackageVersion items are split over several files (see Directory.Packages.props), and every project sees
+		all of them. A family gets a new version only when a file in the pathFilters of its version.json changes. So
+		each package that a project of a family references must have its PackageVersion in a file that those
+		pathFilters cover. If it does not, a bump of that package gives the family no new version, and the new
+		dependency version is not released. Restore, build, and pack do not see this, so this target stops the build.
+
+		It checks the projects in a family folder (the nearest version.json is not the root one). It does not check:
+		- implicit references from the SDK
+		- references with a VersionOverride: the version is then in the project file, in the family folder
+		- the build tools that the root and src Directory.Build.props add to every project: they are private assets
+		  and add no dependency to a package
+
+		A pathFilters entry can be "." (the family folder) or ":/<path>" (from the repository root). Other forms, such
+		as exclusions, stop the build, so that the check never passes by mistake.
+
+		No family lists this file in its pathFilters, so a change to the check gives no family a new version.
+	-->
+	<PropertyGroup>
+		<_PackageCheckRoot>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '..'))</_PackageCheckRoot>
+		<_PackageCheckFamilyDirectory>$([MSBuild]::GetDirectoryNameOfFileAbove('$(MSBuildProjectDirectory)', 'version.json'))</_PackageCheckFamilyDirectory>
+		<_PackageCheckFamilyDirectory Condition="'$(_PackageCheckFamilyDirectory)' != ''">$([MSBuild]::NormalizeDirectory('$(_PackageCheckFamilyDirectory)'))</_PackageCheckFamilyDirectory>
+		<!-- The family folder from the repository root, for example src/SharedKernel. Empty for the root version.json. -->
+		<_PackageCheckFamily Condition="'$(_PackageCheckFamilyDirectory)' != '' And '$(_PackageCheckFamilyDirectory)' != '$(_PackageCheckRoot)'">$([MSBuild]::MakeRelative('$(_PackageCheckRoot)', '$(_PackageCheckFamilyDirectory)').Replace('\', '/').TrimEnd('/'))</_PackageCheckFamily>
+	</PropertyGroup>
+
+	<Target Name="CheckPackageVersionFiles"
+			BeforeTargets="CoreCompile"
+			Condition="'$(_PackageCheckFamily)' != ''">
+		<PropertyGroup>
+			<_PackageCheckVersionJson>$([System.IO.File]::ReadAllText('$(_PackageCheckFamilyDirectory)version.json'))</_PackageCheckVersionJson>
+			<_PackageCheckHasFilters>$([System.Text.RegularExpressions.Regex]::IsMatch($(_PackageCheckVersionJson), '"pathFilters"\s*:\s*\['))</_PackageCheckHasFilters>
+		</PropertyGroup>
+		<!-- The entries of pathFilters without quotes and white space, for example .,:/Directory.Build.props -->
+		<PropertyGroup Condition="'$(_PackageCheckHasFilters)' == 'true'">
+			<_PackageCheckFilters>$([System.Text.RegularExpressions.Regex]::Match($(_PackageCheckVersionJson), '"pathFilters"\s*:\s*\[([^\]]*)\]').Result('$1'))</_PackageCheckFilters>
+			<_PackageCheckFilters>$([System.Text.RegularExpressions.Regex]::Replace($(_PackageCheckFilters), '[\s"]', ''))</_PackageCheckFilters>
+			<_PackageCheckUnsupported>$([System.Text.RegularExpressions.Regex]::IsMatch($(_PackageCheckFilters), '(^|,)(?!\.(,|$)|:/)'))</_PackageCheckUnsupported>
+			<_PackageCheckPattern>$([System.Text.RegularExpressions.Regex]::Replace($(_PackageCheckFilters), '(^|,)\.(?=,|$)', '$1$(_PackageCheckFamily)'))</_PackageCheckPattern>
+			<_PackageCheckPattern>$([System.Text.RegularExpressions.Regex]::Replace($(_PackageCheckPattern), '(^|,):/', '$1'))</_PackageCheckPattern>
+			<!-- A file is covered when it is an entry, or is in the folder of an entry. -->
+			<_PackageCheckPattern>(?i)^($([System.Text.RegularExpressions.Regex]::Escape($(_PackageCheckPattern)).Replace(',', '|')))(/|$)</_PackageCheckPattern>
+		</PropertyGroup>
+		<Error Condition="'$(_PackageCheckHasFilters)' != 'true'"
+			   Text="$(_PackageCheckFamily)/version.json has no pathFilters, which eng/CheckPackageVersionFiles.targets needs to check the PackageVersion files." />
+		<Error Condition="'$(_PackageCheckUnsupported)' == 'true'"
+			   Text="$(_PackageCheckFamily)/version.json has a pathFilters entry that eng/CheckPackageVersionFiles.targets cannot read: $(_PackageCheckFilters). Use &quot;.&quot; or &quot;:/&lt;path&gt;&quot;, or update the check." />
+
+		<ItemGroup>
+			<_PackageCheckReference Include="@(PackageReference)"
+									Condition="'%(PackageReference.IsImplicitlyDefined)' != 'true' And '%(PackageReference.VersionOverride)' == ''"
+									DefinedIn="$([MSBuild]::MakeRelative('$(_PackageCheckRoot)', '%(PackageReference.DefiningProjectFullPath)').Replace('\', '/'))" />
+			<_PackageCheckReference Remove="@(_PackageCheckReference)"
+									Condition="'%(_PackageCheckReference.DefinedIn)' == 'Directory.Build.props' Or '%(_PackageCheckReference.DefinedIn)' == 'src/Directory.Build.props'" />
+			<_PackageCheckOtherVersion Include="@(PackageVersion)" Exclude="@(_PackageCheckReference)" />
+			<_PackageCheckVersion Include="@(PackageVersion)" Exclude="@(_PackageCheckOtherVersion)"
+								  File="$([MSBuild]::MakeRelative('$(_PackageCheckRoot)', '%(PackageVersion.DefiningProjectFullPath)').Replace('\', '/'))" />
+			<_PackageCheckUncovered Include="@(_PackageCheckVersion)"
+									Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch('%(_PackageCheckVersion.File)', '$(_PackageCheckPattern)'))" />
+		</ItemGroup>
+		<Error Condition="'@(_PackageCheckUncovered)' != ''"
+			   Text="$(MSBuildProjectName) uses %(_PackageCheckUncovered.Identity) %(_PackageCheckUncovered.Version) from %(_PackageCheckUncovered.File), but the pathFilters in $(_PackageCheckFamily)/version.json do not cover that file, so a new version of %(_PackageCheckUncovered.Identity) would give the family no new version. Move the PackageVersion to $(_PackageCheckFamily)/Packages.props if only this family uses the package, or to src/Packages.props if several families use it (and add &quot;:/src/Packages.props&quot; to $(_PackageCheckFamily)/version.json if it is not there)." />
+	</Target>
+
+</Project>

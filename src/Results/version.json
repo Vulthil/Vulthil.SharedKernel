@@ -4,8 +4,8 @@
   "pathFilters": [
     ".",
     ":/Directory.Build.props",
+    ":/Directory.Build.targets",
     ":/Directory.Packages.props",
-    ":/global.json",
     ":/src/Directory.Build.props",
     ":/Vulthil.SharedKernel.png"
   ]

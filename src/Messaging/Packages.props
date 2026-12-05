@@ -1,0 +1,8 @@
+<Project>
+  <!-- Imported by the root Directory.Packages.props. Packages that only the Messaging family's src projects use. -->
+  <ItemGroup>
+    <PackageVersion Include="Aspire.RabbitMQ.Client" Version="$(AspireVersion)" />
+    <PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks" Version="$(FrameworkVersion)" />
+    <PackageVersion Include="Microsoft.Extensions.Options.DataAnnotations" Version="$(FrameworkVersion)" />
+  </ItemGroup>
+</Project>

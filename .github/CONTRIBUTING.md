@@ -69,6 +69,9 @@ into the family its name starts with; a package that integrates a test framework
 [Nerdbank.GitVersioning](https://github.com/dotnet/Nerdbank.GitVersioning) computes the patch
 number from the commits that touch the family, so a pull request never edits a version. A
 maintainer bumps a family's major or minor version with the **Manual Version Bump** workflow.
+A package version goes into the `Packages.props` file for the projects that use it (the comment
+in [`Directory.Packages.props`](../Directory.Packages.props) lists the files), so that a bump
+gives a new version only to the families that ship the package.
 
 ## Coding Guidelines
 

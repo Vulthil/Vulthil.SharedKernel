@@ -1,0 +1,12 @@
+<Project>
+  <!-- Imported by the root Directory.Packages.props. Packages that only the SharedKernel family's src projects use. -->
+  <ItemGroup>
+    <PackageVersion Include="Aspire.Microsoft.EntityFrameworkCore.Cosmos" Version="$(AspireEfCoreVersion)" />
+    <PackageVersion Include="Aspire.Npgsql.EntityFrameworkCore.PostgreSQL" Version="$(AspireEfCoreVersion)" />
+    <PackageVersion Include="FluentValidation" Version="12.2.0" />
+    <PackageVersion Include="FluentValidation.DependencyInjectionExtensions" Version="12.2.0" />
+    <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="$(FrameworkVersion)" />
+    <!-- Each Microting.EntityFrameworkCore.MySql major requires the matching EF Core major, so it moves with $(EfCoreVersion). -->
+    <PackageVersion Include="Microting.EntityFrameworkCore.MySql" Version="10.0.14" />
+  </ItemGroup>
+</Project>

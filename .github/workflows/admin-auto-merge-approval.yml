@@ -1,0 +1,43 @@
+name: Admin Auto-Merge Approval
+
+# GitHub never lets the author of a pull request approve it, and the "Require
+# PR" ruleset needs one approving review, so a maintainer's own pull request
+# could only merge through the ruleset bypass. Turning on auto-merge is the
+# decision to merge: when a repository admin turns it on, this workflow approves
+# the pull request as github-actions[bot] (the identity that also approves the
+# Dependabot and release-automation pull requests), and GitHub merges it once
+# the required `build` check passes. Auto-merge turned on by anyone without the
+# admin role gets no approval, so that pull request still waits for an admin.
+#
+# pull_request_target runs this file from the base branch with a write token.
+# It never checks out or runs code from the pull request, so a pull request
+# cannot change what this workflow does. GitHub turns auto-merge off when
+# someone without write access pushes to the pull request, so new commits from
+# a fork merge only after an admin turns it on again. Auto-merge turned on with
+# GITHUB_TOKEN by the other workflows starts no run here.
+on:
+  pull_request_target:
+    types: [auto_merge_enabled]
+
+permissions:
+  pull-requests: write
+
+jobs:
+  approve:
+    runs-on: ubuntu-latest
+    if: ${{ github.repository_owner == 'Vulthil' }}
+    steps:
+      - name: Approve when an admin turned on auto-merge
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPOSITORY: ${{ github.repository }}
+          SENDER: ${{ github.event.sender.login }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: |
+          # A bot or app account is no collaborator, and the permission lookup fails for it.
+          permission=$(gh api "repos/$REPOSITORY/collaborators/$SENDER/permission" --jq .permission) || permission=none
+          if [ "$permission" != "admin" ]; then
+            echo "::notice::Not approving -- $SENDER turned on auto-merge with the '$permission' permission, not admin."
+            exit 0
+          fi
+          gh pr review --approve "$PR_URL" --body "$SENDER turned on auto-merge as a repository admin."

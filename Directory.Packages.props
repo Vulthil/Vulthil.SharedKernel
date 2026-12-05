@@ -37,7 +37,9 @@
        through this file. The version properties above are shared, so a change here gives every family a new version.
        - src/<Family>/Packages.props: packages that only one family's src projects use.
        - src/Packages.props: packages that src projects of several families use.
-       - eng/Packages.props: packages that only tests, samples, and build tools use. -->
+       - eng/Packages.props: packages that only tests, samples, and build tools use.
+       eng/CheckPackageVersionFiles.targets stops the build when a project of a family uses a version from a file
+       that the family's pathFilters do not cover. -->
   <Import Project="$(MSBuildThisFileDirectory)src\Packages.props" />
   <Import Project="$(MSBuildThisFileDirectory)src\Messaging\Packages.props" />
   <Import Project="$(MSBuildThisFileDirectory)src\SharedKernel\Packages.props" />

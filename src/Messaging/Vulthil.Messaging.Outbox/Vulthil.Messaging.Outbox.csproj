@@ -6,7 +6,7 @@
 	</PropertyGroup>
 
 	<ItemGroup>
-		<ProjectReference Include="..\Vulthil.SharedKernel.Outbox\Vulthil.SharedKernel.Outbox.csproj" />
+		<ProjectReference Include="..\..\SharedKernel\Vulthil.SharedKernel.Outbox\Vulthil.SharedKernel.Outbox.csproj" />
 		<ProjectReference Include="..\Vulthil.Messaging\Vulthil.Messaging.csproj" />
 	</ItemGroup>
 

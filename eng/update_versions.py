@@ -10,6 +10,9 @@ Registering a stable slug also prunes every other stable entry that shares its
 (major, minor) line -- both the versions.json entry and its directory under
 --root -- so the selector only ever lists the latest patch per minor release.
 "main" and prerelease slugs are never pruned and never trigger pruning.
+The Release workflow names a release's docs by the release date (YYYY.MM.DD),
+which parses as (year, month, day), so the selector lists the newest docs of
+each month next to the older X.Y.Z release slugs.
 
 --make-default is still accepted, since docs.yml always passes it, but is
 otherwise ignored: the default is always recomputed as the highest stable

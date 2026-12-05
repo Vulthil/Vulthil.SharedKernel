@@ -4,7 +4,7 @@
 # also become the site default via the root redirect. Driven by docs.yml.
 #
 # Inputs (environment):
-#   SLUG          path segment to publish under (e.g. "main" or "1.2.0")
+#   SLUG          path segment to publish under (e.g. "main", or a release date such as "2026.12.20")
 #   MAKE_DEFAULT  "true" to point the site root at this slug
 set -euo pipefail
 

@@ -13,7 +13,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<ProjectReference Include="..\Vulthil.Results\Vulthil.Results.csproj" />
+		<ProjectReference Include="..\..\Results\Vulthil.Results\Vulthil.Results.csproj" />
 	</ItemGroup>
 
 </Project>

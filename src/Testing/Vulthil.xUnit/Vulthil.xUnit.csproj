@@ -22,8 +22,8 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<ProjectReference Include="..\Vulthil.Extensions.Hosting\Vulthil.Extensions.Hosting.csproj" />
-		<ProjectReference Include="..\Vulthil.Extensions.Testing\Vulthil.Extensions.Testing.csproj" />
+		<ProjectReference Include="..\..\Extensions\Vulthil.Extensions.Hosting\Vulthil.Extensions.Hosting.csproj" />
+		<ProjectReference Include="..\..\Extensions\Vulthil.Extensions.Testing\Vulthil.Extensions.Testing.csproj" />
 	</ItemGroup>
 
 	<ItemGroup>

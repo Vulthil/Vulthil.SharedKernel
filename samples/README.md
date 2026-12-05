@@ -148,6 +148,6 @@ dotnet test --project samples/Shipments/Shipments.Tests
 These are extension points for library and transport authors, not for an application:
 
 - A custom transport on the `Vulthil.Messaging.Transport` SDK. The in-memory test harness
-  (`src/Vulthil.Messaging.TestHarness`) is a complete transport built on it.
+  (`src/Messaging/Vulthil.Messaging.TestHarness`) is a complete transport built on it.
 - A custom `IOutboxStore`, `IOutboxDispatcher` or `IIdempotencyStore`, and a store for another relational provider.
   The provider packages in `src` are the reference implementations.

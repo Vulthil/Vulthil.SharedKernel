@@ -3,7 +3,7 @@
 	<Import Project="$([MSBuild]::GetPathOfFileAbove('Vulthil.TestRunner.props', '$(MSBuildThisFileDirectory)'))" />
 
 	<ItemGroup>
-		<ProjectReference Include="..\..\src\Vulthil.Extensions.Hosting\Vulthil.Extensions.Hosting.csproj" />
+		<ProjectReference Include="..\..\src\Extensions\Vulthil.Extensions.Hosting\Vulthil.Extensions.Hosting.csproj" />
 	</ItemGroup>
 
 </Project>

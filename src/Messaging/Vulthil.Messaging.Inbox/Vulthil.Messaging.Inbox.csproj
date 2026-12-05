@@ -12,7 +12,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<ProjectReference Include="..\Vulthil.Extensions.Retention\Vulthil.Extensions.Retention.csproj" />
+		<ProjectReference Include="..\..\Extensions\Vulthil.Extensions.Retention\Vulthil.Extensions.Retention.csproj" />
 		<ProjectReference Include="..\Vulthil.Messaging\Vulthil.Messaging.csproj" />
 	</ItemGroup>
 

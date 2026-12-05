@@ -10,8 +10,13 @@ name: Backport
 #   2. Label the PR "backport vX.Y"  -> this workflow opens the patch PR on vX.Y.
 #   3. CI validates the patch PR (ci.yml runs on v* servicing branches).
 #   4. Merge the patch PR into vX.Y.
-#   5. Bump the patch version: dispatch "Manual Version Bump" (patch) against vX.Y.
-#   6. Publish: dispatch "Release" against vX.Y.
+#   5. Publish: dispatch "Release" against vX.Y. Each family with unreleased
+#      commits gets its next patch, which nbgv computes from the git height.
+#
+# Cut a servicing branch only for family versions that main has moved past
+# (a minor or major bump of src/<Family>/version.json): the patch comes from
+# the git height, so main and the branch would otherwise build the same
+# version numbers for different code.
 on:
   pull_request_target:
     types: [closed, labeled]
@@ -47,4 +52,4 @@ jobs:
           pull_description: |-
             Automated backport of #${pull_number} to `${target_branch}`.
 
-            After merge, bump the patch version on `${target_branch}` (dispatch **Manual Version Bump** with `patch` against the branch) and run **Release**.
+            After merge, dispatch **Release** against `${target_branch}`. Each family with unreleased commits gets its next patch version from the git height.

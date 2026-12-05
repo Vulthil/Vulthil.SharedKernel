@@ -6,6 +6,8 @@ on:
 env:
   DOTNET_SKIP_FIRST_TIME_EXPERIENCE: 1
   DOTNET_NOLOGO: true
+  # Pinned so a new git-cliff release cannot change the release notes.
+  GIT_CLIFF_VERSION: 2.14.2
 
 # Serialize releases so two manual dispatches can't publish the same version twice.
 concurrency:
@@ -13,6 +15,8 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Each family under src/ (a folder with its own version.json) is versioned and released on its own. One dispatch
+  # releases every family that has something to release; eng/release_plan.py decides which (see its docstring).
   release:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -21,7 +25,9 @@ jobs:
       packages: write
       id-token: write   # required for NuGet.org trusted publishing (OIDC)
     outputs:
-      version: ${{ steps.version.outputs.version }}
+      stable: ${{ steps.plan.outputs.stable }}
+      has_stable: ${{ steps.plan.outputs.has_stable }}
+      docs_slug: ${{ steps.docs-slug.outputs.slug }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -29,10 +35,18 @@ jobs:
 
       - uses: ./.github/actions/setup-build
 
-      # PublicRelease=true makes nbgv drop the non-public -g<sha> suffix, so the
-      # published version comes straight from the dispatched branch's
-      # version.json: stable on main and servicing branches, -preview.N on a
-      # preview train branch. A release can therefore be cut from any branch.
+      # git-cliff runs once per family, so it is installed instead of run through git-cliff-action.
+      - name: Install git-cliff
+        run: pipx install "git-cliff==$GIT_CLIFF_VERSION"
+
+      # PublicRelease=true (here and in the build and pack below) makes nbgv drop the non-public -g<sha> suffix, so
+      # each family's published version comes straight from the dispatched branch's src/<Family>/version.json. A
+      # release can therefore be cut from any branch. The plan step writes each released family's notes before the
+      # pack, which puts them in the packages (src/Directory.Build.props).
+      - name: Plan the release
+        id: plan
+        run: python3 eng/release_plan.py plan
+
       - name: Build
         run: dotnet build -c Release -p:PublicRelease=true
 
@@ -42,49 +56,10 @@ jobs:
       - name: Pack
         run: dotnet pack -c Release -p:PublicRelease=true -o ./artifacts
 
-      - name: Resolve version
-        id: version
-        run: |
-          PKG=$(ls ./artifacts/*.nupkg | head -n1)
-          VERSION=$(unzip -p "$PKG" '*.nuspec' | sed -n 's:.*<version>\(.*\)</version>.*:\1:p' | head -n1)
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "::notice::Publishing version $VERSION"
-
-      - name: Check version not already released
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          VERSION="${{ steps.version.outputs.version }}"
-          if gh release view "v$VERSION" --repo "${{ github.repository }}" >/dev/null 2>&1; then
-            echo "::error::v$VERSION is already released. Bump version.json before dispatching Release again."
-            exit 1
-          fi
-
-      - name: Generate release notes
-        id: changelog
-        uses: orhun/git-cliff-action@a9a95522b26fe6403f7bb24031f21fb573d0f5ff # v4
-        with:
-          config: cliff.toml
-          args: --unreleased --tag v${{ steps.version.outputs.version }} --strip header
-        env:
-          OUTPUT: CHANGES.md
-
-      # Uses gh release create directly instead of a third-party release action
-      # -- one less individual-maintainer action holding contents: write.
-      # --prerelease on versions with a prerelease tag keeps a preview train
-      # release from being marked "Latest", which must always stay on the
-      # newest stable release.
-      - name: Create GitHub Release
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          gh release create "v${{ steps.version.outputs.version }}" \
-            ./artifacts/*.nupkg ./artifacts/*.snupkg \
-            --repo "${{ github.repository }}" \
-            --title "v${{ steps.version.outputs.version }}" \
-            --notes-file CHANGES.md \
-            --target "${{ github.sha }}" \
-            ${{ contains(steps.version.outputs.version, '-') && '--prerelease' || '' }}
+      # Moves the packages of the families that are not released out of ./artifacts, so the pushes below publish
+      # only the released families.
+      - name: Collect the released packages
+        run: python3 eng/release_plan.py collect
 
       - name: Publish to GitHub Packages
         run: |
@@ -111,39 +86,82 @@ jobs:
           --source https://api.nuget.org/v3/index.json
           --skip-duplicate
 
-  # Publish the released version as the default (stable) documentation. Reuses
-  # docs.yml so the gh-pages layout and version manifest stay in one place.
-  # Skipped for prerelease versions: make_default must never point the site
-  # root at a preview, and the rolling "main"-slug docs already serve
-  # prerelease consumers.
+      # One GitHub Release, and with it the <family>/vX.Y.Z tag, per released family. They are created only after
+      # the packages are published: a failed publish leaves no tag, so dispatching Release again retries the same
+      # families, and --skip-duplicate skips the packages that already went out.
+      # Uses gh release create directly instead of a third-party release action
+      # -- one less individual-maintainer action holding contents: write.
+      # --prerelease on versions with a prerelease tag keeps a preview
+      # release from being marked "Latest".
+      - name: Create GitHub Releases
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          while read -r family; do
+            version=$(jq -r '.version' <<<"$family")
+            assets=()
+            for package in $(jq -r '.packages[]' <<<"$family"); do
+              assets+=("./artifacts/$package.$version.nupkg" "./artifacts/$package.$version.snupkg")
+            done
+            prerelease=()
+            if [ "$(jq -r '.prerelease' <<<"$family")" = "true" ]; then
+              prerelease=(--prerelease)
+            fi
+            gh release create "$(jq -r '.tag' <<<"$family")" "${assets[@]}" \
+              --repo "${{ github.repository }}" \
+              --title "$(jq -r '.title' <<<"$family")" \
+              --notes-file "$(jq -r '.notes' <<<"$family")" \
+              --target "${{ github.sha }}" \
+              "${prerelease[@]}"
+          done < <(jq -c '.[]' artifacts/release-plan.json)
+
+      # The docs site documents every family at the release commit, so its version slug is the release date
+      # (YYYY.MM.DD). eng/update_versions.py reads that slug like a version: the newest date becomes the site
+      # default, and a later release in the same month replaces that month's earlier docs.
+      - name: Name the docs version
+        id: docs-slug
+        run: echo "slug=$(date -u +%Y.%m.%d)" >> "$GITHUB_OUTPUT"
+
+  # Publish the release commit's documentation as the default (stable) site.
+  # Reuses docs.yml so the gh-pages layout and version manifest stay in one
+  # place. Skipped when only previews were released: make_default must never
+  # point the site root at a preview, and the rolling "main"-slug docs already
+  # serve prerelease consumers. Also skipped for a release from a servicing
+  # branch: its date slug would be the newest and take the site default away
+  # from main's docs.
   docs:
     needs: release
-    if: ${{ !contains(needs.release.outputs.version, '-') }}
+    if: needs.release.outputs.has_stable == 'true' && github.ref_name == github.event.repository.default_branch
     permissions:
       contents: write
     uses: ./.github/workflows/docs.yml
     with:
-      slug: ${{ needs.release.outputs.version }}
+      slug: ${{ needs.release.outputs.docs_slug }}
       make_default: true
 
-  # The APIs that were unshipped are shipped as of this release, so fold each
-  # PublicAPI.Unshipped.txt into its sibling PublicAPI.Shipped.txt and open a PR
-  # for the result. A fresh checkout keeps the working tree free of build output
-  # so only the API files land in the PR. Direct pushes to main are blocked by
-  # the branch ruleset, so this mirrors version-bump.yml and goes through a PR.
-  # Skipped for prerelease versions: the PublicAPI freeze and the
+  # The APIs that were unshipped are shipped as of this release, so for each
+  # family released with a stable version fold each PublicAPI.Unshipped.txt
+  # into its sibling PublicAPI.Shipped.txt and open one PR for the result. A
+  # fresh checkout keeps the working tree free of build output so only the API
+  # files land in the PR. Direct pushes to main are blocked by the branch
+  # ruleset, so this mirrors version-bump.yml and goes through a PR.
+  # Previews are left out: the PublicAPI freeze and the
   # PackageValidationBaselineVersion bump are stable-release rituals -- a
   # preview's new surface stays in Unshipped until it ships in a stable
   # release, and packages must keep validating against the latest stable
   # baseline, never a preview.
+  # The PR's commit does not cause another release of the family on its own:
+  # cliff.toml skips its subject, so eng/release_plan.py finds no unreleased
+  # change in it.
   mark-api-shipped:
     needs: release
-    if: ${{ !contains(needs.release.outputs.version, '-') }}
+    if: needs.release.outputs.has_stable == 'true'
     runs-on: ubuntu-latest
     # Budgeted for the deliberate nuget.org indexing wait below (up to ~20
-    # minutes of polling plus a 60s grace sleep) on top of the PR open/
-    # approve/merge steps, plus ~10 min headroom for the suppression refresh
-    # step's own `dotnet pack` per suppression-owning project.
+    # minutes of polling per family, usually far less after the first, plus a
+    # 60s grace sleep) on top of the PR open/approve/merge steps, plus ~10 min
+    # headroom for the suppression refresh step's own `dotnet pack` per
+    # suppression-owning project.
     timeout-minutes: 45
     permissions:
       contents: write      # create the promotion branch
@@ -159,7 +177,14 @@ jobs:
       - uses: ./.github/actions/setup-build
 
       - name: Promote unshipped public API
-        run: python3 eng/mark_api_shipped.py --version ${{ needs.release.outputs.version }}
+        env:
+          STABLE: ${{ needs.release.outputs.stable }}
+        run: |
+          while read -r family; do
+            python3 eng/mark_api_shipped.py \
+              --root "$(jq -r '.directory' <<<"$family")" \
+              --version "$(jq -r '.version' <<<"$family")"
+          done < <(jq -c '.[]' <<<"$STABLE")
 
       - name: Require automation token
         env:
@@ -170,41 +195,59 @@ jobs:
             exit 1
           fi
 
-      # This PR's baseline bump makes its own CI restore packages at the version
-      # that was just published above -- the SDK downloads the baseline version
-      # at restore time -- which fails with NU1102 until nuget.org finishes
-      # indexing it (observed lag: 5-30 min). Polling one representative package
-      # id is a proportionate proxy: all 24 packages publish together in the
-      # same job, so their indexing lag tracks closely; the grace sleep after a
-      # hit covers the remaining stragglers.
+      # This PR's baseline bumps make its own CI restore packages at the
+      # versions that were just published above -- the SDK downloads the
+      # baseline version at restore time -- which fails with NU1102 until
+      # nuget.org finishes indexing them (observed lag: 5-30 min). Polling one
+      # representative package id per family is a proportionate proxy: a
+      # family's packages publish together in the same job, so their indexing
+      # lag tracks closely; the grace sleep after the last hit covers the
+      # remaining stragglers.
       - name: Wait for nuget.org to index the release
         env:
-          VERSION: ${{ needs.release.outputs.version }}
+          STABLE: ${{ needs.release.outputs.stable }}
         run: |
-          PACKAGE_ID="vulthil.sharedkernel"
-          INDEX_URL="https://api.nuget.org/v3-flatcontainer/${PACKAGE_ID}/index.json"
-          ATTEMPTS=40
-          for i in $(seq 1 "$ATTEMPTS"); do
-            if curl -fsS "$INDEX_URL" | jq -e --arg v "$VERSION" '.versions | index($v) != null' >/dev/null; then
-              echo "nuget.org has indexed $PACKAGE_ID $VERSION. Grace sleep for the rest of the set..."
-              sleep 60
-              exit 0
-            fi
-            echo "Attempt $i/$ATTEMPTS: $PACKAGE_ID $VERSION not yet indexed on nuget.org; retrying in 30s."
-            sleep 30
-          done
-          echo "::error::nuget.org did not index $PACKAGE_ID $VERSION within ~20 minutes. This PR's build will fail with NU1102 until indexing completes -- re-run the failed check once nuget.org catches up."
-          exit 1
+          wait_for() {
+            local index_url="https://api.nuget.org/v3-flatcontainer/$1/index.json"
+            for i in $(seq 1 40); do
+              if curl -fsS "$index_url" | jq -e --arg v "$2" '.versions | index($v) != null' >/dev/null; then
+                echo "nuget.org has indexed $1 $2."
+                return 0
+              fi
+              echo "Attempt $i/40: $1 $2 not yet indexed on nuget.org; retrying in 30s."
+              sleep 30
+            done
+            echo "::error::nuget.org did not index $1 $2 within ~20 minutes. This PR's build will fail with NU1102 until indexing completes -- re-run the failed check once nuget.org catches up."
+            return 1
+          }
+          while read -r family; do
+            wait_for "$(jq -r '.probe_package' <<<"$family")" "$(jq -r '.version' <<<"$family")"
+          done < <(jq -c '.[]' <<<"$STABLE")
+          echo "Grace sleep for the rest of the packages..."
+          sleep 60
 
-      # Runs after the baseline bump above and after nuget.org has indexed the
-      # new baseline version (regeneration below restores that baseline
-      # package), so its changes land in the same commit as the rest of this
+      # Runs after the baseline bumps above and after nuget.org has indexed the
+      # new baseline versions (regeneration below restores those baseline
+      # packages), so its changes land in the same commit as the rest of this
       # PR. Prune-only: this only ever removes entries that ApiCompat no
       # longer needs against the new baseline; if regenerating would ADD an
       # entry anywhere, it fails the job instead of writing anything, since
       # that means a real API break needs a human suppression decision.
-      - name: Refresh compatibility suppressions for the new baseline
-        run: python3 eng/refresh_compat_suppressions.py
+      - name: Refresh compatibility suppressions for the new baselines
+        env:
+          STABLE: ${{ needs.release.outputs.stable }}
+        run: |
+          while read -r family; do
+            python3 eng/refresh_compat_suppressions.py --root "$(jq -r '.directory' <<<"$family")"
+          done < <(jq -c '.[]' <<<"$STABLE")
+
+      - name: Name the promotion PR
+        id: names
+        env:
+          STABLE: ${{ needs.release.outputs.stable }}
+        run: |
+          echo "tags=$(jq -r 'map(.tag) | join(", ")' <<<"$STABLE")" >> "$GITHUB_OUTPUT"
+          echo "slug=$(jq -r 'map(.tag | gsub("/"; "-")) | join("_")' <<<"$STABLE")" >> "$GITHUB_OUTPUT"
 
       - name: Open public API promotion PR
         id: cpr
@@ -217,18 +260,18 @@ jobs:
           add-paths: |
             src/**/PublicAPI.*.txt
             src/**/CompatibilitySuppressions.xml
-            Directory.Build.props
-          branch: chore/mark-api-shipped-${{ needs.release.outputs.version }}
+            src/*/Directory.Build.props
+          branch: chore/mark-api-shipped-${{ steps.names.outputs.slug }}
           delete-branch: true
-          commit-message: "chore: mark public API shipped for v${{ needs.release.outputs.version }}"
-          title: "chore: mark public API shipped for v${{ needs.release.outputs.version }}"
+          commit-message: "chore: mark public API shipped for ${{ steps.names.outputs.tags }}"
+          title: "chore: mark public API shipped for ${{ steps.names.outputs.tags }}"
           labels: automated
           body: |
-            Promotes the unshipped public API surface to shipped for **v${{ needs.release.outputs.version }}** and bumps `PackageValidationBaselineVersion` to match.
+            Promotes the unshipped public API surface to shipped for **${{ steps.names.outputs.tags }}** and bumps each released family's `PackageValidationBaselineVersion` to match.
 
-            Each `PublicAPI.Unshipped.txt` was folded into its sibling `PublicAPI.Shipped.txt` and reset to the `#nullable enable` header. Merge this so the next development cycle starts from a clean unshipped surface and package validation compares against the release that just shipped.
+            Each `PublicAPI.Unshipped.txt` of the released families was folded into its sibling `PublicAPI.Shipped.txt` and reset to the `#nullable enable` header. Merge this so the next development cycle starts from a clean unshipped surface and package validation compares against the release that just shipped.
 
-            Any `CompatibilitySuppressions.xml` entry the new baseline no longer needs was pruned (or the file removed, if none remain) in the same commit.
+            Any `CompatibilitySuppressions.xml` entry the new baselines no longer need was pruned (or the file removed, if none remain) in the same commit.
 
       # Hands-off promotion, mirroring the dependabot auto-approve-and-merge flow.
       # Approve with GITHUB_TOKEN (the github-actions[bot] identity) so the review
@@ -248,23 +291,23 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-  # Each branch's mark-api-shipped bumps ITS OWN PackageValidationBaselineVersion
-  # only. After a servicing release (e.g. X.Y.1 from vX.Y), main should also
-  # move to the new version -- every branch validates its packages against the
+  # Each branch's mark-api-shipped bumps ITS OWN baselines only. After a
+  # servicing release of a family, main should also move that family to the
+  # new version -- every branch validates a family's packages against the
   # newest release it must stay compatible with. This is one-directional by
   # construction: it only ever targets main, and eng/propagate_baseline.py only
   # ever raises a version, never lowers one. A release dispatched from main
   # skips this job entirely via the `if` below, since main's own
-  # mark-api-shipped run already bumped main's baseline for this release.
+  # mark-api-shipped run already bumped main's baselines for this release.
   # Never run the reverse (bumping a servicing branch's baseline to a newer
   # minor from main) -- that would validate the servicing branch's packages
   # against APIs it doesn't have yet and flag them all as removals.
-  # Also skipped for prerelease versions: eng/propagate_baseline.py only ever
-  # raises, and a preview (e.g. 1.3.0-preview.N) out-ranks the latest stable,
-  # so it would poison main into validating against a non-stable baseline.
+  # Previews are left out: eng/propagate_baseline.py only ever raises, and a
+  # preview (e.g. 1.3.0-preview.N) out-ranks the latest stable, so it would
+  # poison main into validating against a non-stable baseline.
   propagate-baseline-to-main:
     needs: release
-    if: ${{ github.ref_name != github.event.repository.default_branch && !contains(needs.release.outputs.version, '-') }}
+    if: ${{ github.ref_name != github.event.repository.default_branch && needs.release.outputs.has_stable == 'true' }}
     runs-on: ubuntu-latest
     # Same deliberate nuget.org indexing wait as mark-api-shipped's gate when
     # a bump is actually needed; skipped output is fast, but this must budget
@@ -283,9 +326,28 @@ jobs:
           # Nerdbank.GitVersioning under this repo's TreatWarningsAsErrors.
           fetch-depth: 0
 
-      - name: Compute propagated baseline
+      # Writes "bumped" (whether any family's baseline was raised) and
+      # "families" (the raised families, in the plan's format) for the steps
+      # below.
+      - name: Compute propagated baselines
         id: propagate
-        run: python3 eng/propagate_baseline.py --released-version ${{ needs.release.outputs.version }}
+        env:
+          STABLE: ${{ needs.release.outputs.stable }}
+        run: |
+          bumped='[]'
+          while read -r family; do
+            result=$(mktemp)
+            GITHUB_OUTPUT="$result" python3 eng/propagate_baseline.py \
+              --released-version "$(jq -r '.version' <<<"$family")" \
+              --path "$(jq -r '.directory' <<<"$family")/Directory.Build.props"
+            if grep -qx 'bumped=true' "$result"; then
+              bumped=$(jq -c --argjson family "$family" '. + [$family]' <<<"$bumped")
+            fi
+          done < <(jq -c '.[]' <<<"$STABLE")
+          echo "families=$bumped" >> "$GITHUB_OUTPUT"
+          echo "bumped=$(jq -r 'if length > 0 then "true" else "false" end' <<<"$bumped")" >> "$GITHUB_OUTPUT"
+          echo "tags=$(jq -r 'map(.tag) | join(", ")' <<<"$bumped")" >> "$GITHUB_OUTPUT"
+          echo "slug=$(jq -r 'map(.tag | gsub("/"; "-")) | join("_")' <<<"$bumped")" >> "$GITHUB_OUTPUT"
 
       - name: Require automation token
         if: steps.propagate.outputs.bumped == 'true'
@@ -298,28 +360,32 @@ jobs:
           fi
 
       # Same NU1102 race as mark-api-shipped's gate, repeated here rather than
-      # extracted: this PR also bumps a baseline that restores the
+      # extracted: this PR also bumps baselines that restore the
       # just-published packages. Skipped when nothing was bumped above, since
       # there is no PR -- and therefore no restore -- to protect.
       - name: Wait for nuget.org to index the release
         if: steps.propagate.outputs.bumped == 'true'
         env:
-          VERSION: ${{ needs.release.outputs.version }}
+          FAMILIES: ${{ steps.propagate.outputs.families }}
         run: |
-          PACKAGE_ID="vulthil.sharedkernel"
-          INDEX_URL="https://api.nuget.org/v3-flatcontainer/${PACKAGE_ID}/index.json"
-          ATTEMPTS=40
-          for i in $(seq 1 "$ATTEMPTS"); do
-            if curl -fsS "$INDEX_URL" | jq -e --arg v "$VERSION" '.versions | index($v) != null' >/dev/null; then
-              echo "nuget.org has indexed $PACKAGE_ID $VERSION. Grace sleep for the rest of the set..."
-              sleep 60
-              exit 0
-            fi
-            echo "Attempt $i/$ATTEMPTS: $PACKAGE_ID $VERSION not yet indexed on nuget.org; retrying in 30s."
-            sleep 30
-          done
-          echo "::error::nuget.org did not index $PACKAGE_ID $VERSION within ~20 minutes. This PR's build will fail with NU1102 until indexing completes -- re-run the failed check once nuget.org catches up."
-          exit 1
+          wait_for() {
+            local index_url="https://api.nuget.org/v3-flatcontainer/$1/index.json"
+            for i in $(seq 1 40); do
+              if curl -fsS "$index_url" | jq -e --arg v "$2" '.versions | index($v) != null' >/dev/null; then
+                echo "nuget.org has indexed $1 $2."
+                return 0
+              fi
+              echo "Attempt $i/40: $1 $2 not yet indexed on nuget.org; retrying in 30s."
+              sleep 30
+            done
+            echo "::error::nuget.org did not index $1 $2 within ~20 minutes. This PR's build will fail with NU1102 until indexing completes -- re-run the failed check once nuget.org catches up."
+            return 1
+          }
+          while read -r family; do
+            wait_for "$(jq -r '.probe_package' <<<"$family")" "$(jq -r '.version' <<<"$family")"
+          done < <(jq -c '.[]' <<<"$FAMILIES")
+          echo "Grace sleep for the rest of the packages..."
+          sleep 60
 
       # Only set up the .NET SDK / NuGet cache when there's actually a bump to
       # refresh suppressions against -- skipped along with everything below
@@ -330,9 +396,14 @@ jobs:
       # See mark-api-shipped's identically-named step: same script, same
       # prune-only contract. Gated the same as everything else in this job so
       # the refresh never runs when the bump itself was skipped.
-      - name: Refresh compatibility suppressions for the new baseline
+      - name: Refresh compatibility suppressions for the new baselines
         if: steps.propagate.outputs.bumped == 'true'
-        run: python3 eng/refresh_compat_suppressions.py
+        env:
+          FAMILIES: ${{ steps.propagate.outputs.families }}
+        run: |
+          while read -r family; do
+            python3 eng/refresh_compat_suppressions.py --root "$(jq -r '.directory' <<<"$family")"
+          done < <(jq -c '.[]' <<<"$FAMILIES")
 
       - name: Open baseline propagation PR
         id: cpr
@@ -344,17 +415,17 @@ jobs:
           # Enforced by the "Require automation token" step above -- no fallback.
           token: ${{ secrets.AUTOMATION_TOKEN }}
           add-paths: |
-            Directory.Build.props
+            src/*/Directory.Build.props
             src/**/CompatibilitySuppressions.xml
-          branch: chore/baseline-${{ needs.release.outputs.version }}-to-main
+          branch: chore/baseline-${{ steps.propagate.outputs.slug }}-to-main
           delete-branch: true
-          commit-message: "chore: validate packages against the ${{ needs.release.outputs.version }} baseline"
-          title: "chore: validate packages against the ${{ needs.release.outputs.version }} baseline"
+          commit-message: "chore: validate packages against the ${{ steps.propagate.outputs.tags }} baselines"
+          title: "chore: validate packages against the ${{ steps.propagate.outputs.tags }} baselines"
           labels: automated
           body: |
-            **${{ github.ref_name }}** released **v${{ needs.release.outputs.version }}**. This raises main's `PackageValidationBaselineVersion` to match, so main keeps validating its packages against the newest release it must stay compatible with.
+            **${{ github.ref_name }}** released **${{ steps.propagate.outputs.tags }}**. This raises main's `PackageValidationBaselineVersion` of each of those families to match, so main keeps validating their packages against the newest release they must stay compatible with.
 
-            Any `CompatibilitySuppressions.xml` entry the new baseline no longer needs was pruned (or the file removed, if none remain) in the same commit.
+            Any `CompatibilitySuppressions.xml` entry the new baselines no longer need was pruned (or the file removed, if none remain) in the same commit.
 
       - name: Approve the propagation PR
         if: steps.cpr.outputs.pull-request-number

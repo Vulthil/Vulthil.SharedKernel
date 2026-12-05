@@ -12,12 +12,12 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<ProjectReference Include="..\..\src\Vulthil.Extensions.Testing\Vulthil.Extensions.Testing.csproj" />
-		<ProjectReference Include="..\..\src\Vulthil.Messaging.Inbox.Cosmos\Vulthil.Messaging.Inbox.Cosmos.csproj" />
-		<ProjectReference Include="..\..\src\Vulthil.Messaging.TestHarness\Vulthil.Messaging.TestHarness.csproj" />
-		<ProjectReference Include="..\..\src\Vulthil.SharedKernel.Infrastructure.Cosmos\Vulthil.SharedKernel.Infrastructure.Cosmos.csproj" />
-		<ProjectReference Include="..\..\src\Vulthil.SharedKernel.Infrastructure.MySql\Vulthil.SharedKernel.Infrastructure.MySql.csproj" />
-		<ProjectReference Include="..\..\src\Vulthil.xUnit.Cosmos\Vulthil.xUnit.Cosmos.csproj" />
+		<ProjectReference Include="..\..\src\Extensions\Vulthil.Extensions.Testing\Vulthil.Extensions.Testing.csproj" />
+		<ProjectReference Include="..\..\src\Messaging\Vulthil.Messaging.Inbox.Cosmos\Vulthil.Messaging.Inbox.Cosmos.csproj" />
+		<ProjectReference Include="..\..\src\Messaging\Vulthil.Messaging.TestHarness\Vulthil.Messaging.TestHarness.csproj" />
+		<ProjectReference Include="..\..\src\SharedKernel\Vulthil.SharedKernel.Infrastructure.Cosmos\Vulthil.SharedKernel.Infrastructure.Cosmos.csproj" />
+		<ProjectReference Include="..\..\src\SharedKernel\Vulthil.SharedKernel.Infrastructure.MySql\Vulthil.SharedKernel.Infrastructure.MySql.csproj" />
+		<ProjectReference Include="..\..\src\Testing\Vulthil.xUnit.Cosmos\Vulthil.xUnit.Cosmos.csproj" />
 		<ProjectReference Include="..\Vulthil.TestHost\Vulthil.TestHost.csproj" />
 	</ItemGroup>
 

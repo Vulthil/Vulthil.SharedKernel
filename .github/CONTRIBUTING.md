@@ -59,6 +59,17 @@ docs(readme): clarify package responsibilities
 
 Recognized types: `feat`, `fix`, `docs`, `perf`, `refactor`, `test`, `chore`, `ci`.
 
+### Versioning
+
+The packages are released in families, one per folder under `src/`: Results, Extensions,
+SharedKernel, Messaging and Testing. Every package in a family shares the family's version, and
+each family has its own release notes and its own tags (`messaging/v2.1.3`). A new package goes
+into the family its name starts with; a package that integrates a test framework (such as
+`Vulthil.xUnit`) goes into Testing.
+[Nerdbank.GitVersioning](https://github.com/dotnet/Nerdbank.GitVersioning) computes the patch
+number from the commits that touch the family, so a pull request never edits a version. A
+maintainer bumps a family's major or minor version with the **Manual Version Bump** workflow.
+
 ## Coding Guidelines
 
 The full conventions live in [`CLAUDE.md`](../CLAUDE.md) and the path-scoped rules in

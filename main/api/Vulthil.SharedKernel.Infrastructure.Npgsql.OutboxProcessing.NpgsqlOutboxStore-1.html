@@ -89,7 +89,7 @@
 
 
   <h1 id="Vulthil_SharedKernel_Infrastructure_Npgsql_OutboxProcessing_NpgsqlOutboxStore_1" data-uid="Vulthil.SharedKernel.Infrastructure.Npgsql.OutboxProcessing.NpgsqlOutboxStore`1" class="text-break">
-Class NpgsqlOutboxStore&lt;TContext&gt;  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Vulthil.SharedKernel.Infrastructure.Npgsql/OutboxProcessing/NpgsqlOutboxStore.cs/#L15"><i class="bi bi-code-slash"></i></a>
+Class NpgsqlOutboxStore&lt;TContext&gt;  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure.Npgsql/OutboxProcessing/NpgsqlOutboxStore.cs/#L15"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -215,7 +215,7 @@ column names, so custom identifiers (a naming convention, <code>ToTable</code>, 
 
   <h3 id="Vulthil_SharedKernel_Infrastructure_Npgsql_OutboxProcessing_NpgsqlOutboxStore_1__ctor__0_System_TimeProvider_" data-uid="Vulthil.SharedKernel.Infrastructure.Npgsql.OutboxProcessing.NpgsqlOutboxStore`1.#ctor(`0,System.TimeProvider)">
   NpgsqlOutboxStore(TContext, TimeProvider)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Vulthil.SharedKernel.Infrastructure.Npgsql/OutboxProcessing/NpgsqlOutboxStore.cs/#L15"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure.Npgsql/OutboxProcessing/NpgsqlOutboxStore.cs/#L15"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>PostgreSQL-optimized outbox store that fetches messages with <code>SELECT ... FOR UPDATE SKIP LOCKED</code> so multiple
@@ -256,7 +256,7 @@ column names, so custom identifiers (a naming convention, <code>ToTable</code>, 
 
   <h3 id="Vulthil_SharedKernel_Infrastructure_Npgsql_OutboxProcessing_NpgsqlOutboxStore_1_FetchMessagesAsync_System_Int32_System_Int32_System_Threading_CancellationToken_" data-uid="Vulthil.SharedKernel.Infrastructure.Npgsql.OutboxProcessing.NpgsqlOutboxStore`1.FetchMessagesAsync(System.Int32,System.Int32,System.Threading.CancellationToken)">
   FetchMessagesAsync(int, int, CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Vulthil.SharedKernel.Infrastructure.Npgsql/OutboxProcessing/NpgsqlOutboxStore.cs/#L22"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure.Npgsql/OutboxProcessing/NpgsqlOutboxStore.cs/#L22"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Fetches a batch of unprocessed messages for a relay unit's claim. Providers override this to add row-level
@@ -302,7 +302,7 @@ locking (e.g. <code>FOR UPDATE SKIP LOCKED</code>).</p>
 </article>
 
         <div class="contribution d-print-none">
-          <a href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Vulthil.SharedKernel.Infrastructure.Npgsql/OutboxProcessing/NpgsqlOutboxStore.cs/#L15" class="edit-link">Edit this page</a>
+          <a href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure.Npgsql/OutboxProcessing/NpgsqlOutboxStore.cs/#L15" class="edit-link">Edit this page</a>
         </div>
 
 

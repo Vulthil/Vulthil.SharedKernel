@@ -89,7 +89,7 @@
 
 
   <h1 id="Vulthil_xUnit_Cosmos_CosmosTestContainerFixture_1" data-uid="Vulthil.xUnit.Cosmos.CosmosTestContainerFixture`1" class="text-break">
-Class CosmosTestContainerFixture&lt;TDbContext&gt;  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Vulthil.xUnit.Cosmos/CosmosTestContainerFixture.cs/#L29"><i class="bi bi-code-slash"></i></a>
+Class CosmosTestContainerFixture&lt;TDbContext&gt;  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit.Cosmos/CosmosTestContainerFixture.cs/#L29"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -228,7 +228,7 @@ use a bare <a class="xref" href="https://learn.microsoft.com/dotnet/api/microsof
 
   <h3 id="Vulthil_xUnit_Cosmos_CosmosTestContainerFixture_1__ctor_Xunit_Sdk_IMessageSink_" data-uid="Vulthil.xUnit.Cosmos.CosmosTestContainerFixture`1.#ctor(Xunit.Sdk.IMessageSink)">
   CosmosTestContainerFixture(IMessageSink?)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Vulthil.xUnit.Cosmos/CosmosTestContainerFixture.cs/#L45"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit.Cosmos/CosmosTestContainerFixture.cs/#L45"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Initializes the fixture. Emulator logs go to <code class="paramref">messageSink</code> when one is given, otherwise to
@@ -267,7 +267,7 @@ context's diagnostic messages.</p>
 
   <h3 id="Vulthil_xUnit_Cosmos_CosmosTestContainerFixture_1_ConnectionString" data-uid="Vulthil.xUnit.Cosmos.CosmosTestContainerFixture`1.ConnectionString">
   ConnectionString
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Vulthil.xUnit.Cosmos/CosmosTestContainerFixture.cs/#L64"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit.Cosmos/CosmosTestContainerFixture.cs/#L64"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets the connection string used to communicate with the containerized service.</p>
@@ -299,7 +299,7 @@ context's diagnostic messages.</p>
 
   <h3 id="Vulthil_xUnit_Cosmos_CosmosTestContainerFixture_1_DatabaseName" data-uid="Vulthil.xUnit.Cosmos.CosmosTestContainerFixture`1.DatabaseName">
   DatabaseName
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Vulthil.xUnit.Cosmos/CosmosTestContainerFixture.cs/#L54"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit.Cosmos/CosmosTestContainerFixture.cs/#L54"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets the base name of the emulator databases: each scope's database is this name followed by the scope
@@ -336,7 +336,7 @@ identifier, and the emulator readiness probe uses this name itself. Defaults to 
 
   <h3 id="Vulthil_xUnit_Cosmos_CosmosTestContainerFixture_1_Configure" data-uid="Vulthil.xUnit.Cosmos.CosmosTestContainerFixture`1.Configure">
   Configure()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Vulthil.xUnit.Cosmos/CosmosTestContainerFixture.cs/#L61"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit.Cosmos/CosmosTestContainerFixture.cs/#L61"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Configures the emulator container. The default uses the <code>vnext</code> emulator image; override to pin a
@@ -370,7 +370,7 @@ specific image or tune the builder.</p>
 
   <h3 id="Vulthil_xUnit_Cosmos_CosmosTestContainerFixture_1_CreateScope_System_String_" data-uid="Vulthil.xUnit.Cosmos.CosmosTestContainerFixture`1.CreateScope(System.String)">
   CreateScope(string)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Vulthil.xUnit.Cosmos/CosmosTestContainerFixture.cs/#L73"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit.Cosmos/CosmosTestContainerFixture.cs/#L73"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Creates a scope backed by its own database inside the shared emulator, named after
@@ -411,7 +411,7 @@ deleted (best-effort) when disposed; the emulator container keeps running for ot
 
   <h3 id="Vulthil_xUnit_Cosmos_CosmosTestContainerFixture_1_InitializeAsync" data-uid="Vulthil.xUnit.Cosmos.CosmosTestContainerFixture`1.InitializeAsync">
   InitializeAsync()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Vulthil.xUnit.Cosmos/CosmosTestContainerFixture.cs/#L76"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit.Cosmos/CosmosTestContainerFixture.cs/#L76"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Called immediately after the class has been created, before it is used.</p>
@@ -449,7 +449,7 @@ is intended as the equivalent of an async constructor.</p>
 </article>
 
         <div class="contribution d-print-none">
-          <a href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Vulthil.xUnit.Cosmos/CosmosTestContainerFixture.cs/#L29" class="edit-link">Edit this page</a>
+          <a href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit.Cosmos/CosmosTestContainerFixture.cs/#L29" class="edit-link">Edit this page</a>
         </div>
 
 

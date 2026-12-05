@@ -89,7 +89,7 @@
 
 
   <h1 id="Vulthil_SharedKernel_Outbox_IOutboxRelayUnit" data-uid="Vulthil.SharedKernel.Outbox.IOutboxRelayUnit" class="text-break">
-Interface IOutboxRelayUnit  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Vulthil.SharedKernel.Outbox/IOutboxRelayUnit.cs/#L7"><i class="bi bi-code-slash"></i></a>
+Interface IOutboxRelayUnit  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Outbox/IOutboxRelayUnit.cs/#L7"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -133,7 +133,7 @@ Interface IOutboxRelayUnit  <a class="header-action link-secondary" title="View 
 
   <h3 id="Vulthil_SharedKernel_Outbox_IOutboxRelayUnit_ClaimAsync_System_Int32_System_Int32_System_Threading_CancellationToken_" data-uid="Vulthil.SharedKernel.Outbox.IOutboxRelayUnit.ClaimAsync(System.Int32,System.Int32,System.Threading.CancellationToken)">
   ClaimAsync(int, int, CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Vulthil.SharedKernel.Outbox/IOutboxRelayUnit.cs/#L18"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Outbox/IOutboxRelayUnit.cs/#L18"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Claims up to <code class="paramref">batchSize</code> pending messages, oldest first: messages that are neither processed
@@ -180,7 +180,7 @@ rows that no concurrent relay unit can claim until this unit's transaction ends.
 
   <h3 id="Vulthil_SharedKernel_Outbox_IOutboxRelayUnit_RecordAsync_System_Collections_Generic_IReadOnlyList_System_Guid__System_Collections_Generic_IReadOnlyList_Vulthil_SharedKernel_Outbox_OutboxMessageFailure__System_Int32_System_Threading_CancellationToken_" data-uid="Vulthil.SharedKernel.Outbox.IOutboxRelayUnit.RecordAsync(System.Collections.Generic.IReadOnlyList{System.Guid},System.Collections.Generic.IReadOnlyList{Vulthil.SharedKernel.Outbox.OutboxMessageFailure},System.Int32,System.Threading.CancellationToken)">
   RecordAsync(IReadOnlyList&lt;Guid&gt;, IReadOnlyList&lt;OutboxMessageFailure&gt;, int, CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Vulthil.SharedKernel.Outbox/IOutboxRelayUnit.cs/#L45"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Outbox/IOutboxRelayUnit.cs/#L45"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Records the outcomes of claimed messages: each message in <code class="paramref">relayedIds</code> is marked processed, and
@@ -231,7 +231,7 @@ counts them on the <code>vulthil.outbox.dead_lettered</code> counter once the un
 
   <h3 id="Vulthil_SharedKernel_Outbox_IOutboxRelayUnit_RunStepAsync_System_Func_System_Threading_CancellationToken_System_Threading_Tasks_Task__System_Threading_CancellationToken_" data-uid="Vulthil.SharedKernel.Outbox.IOutboxRelayUnit.RunStepAsync(System.Func{System.Threading.CancellationToken,System.Threading.Tasks.Task},System.Threading.CancellationToken)">
   RunStepAsync(Func&lt;CancellationToken, Task&gt;, CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Vulthil.SharedKernel.Outbox/IOutboxRelayUnit.cs/#L30"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Outbox/IOutboxRelayUnit.cs/#L30"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Runs the dispatch of one claimed message as a step of this unit, for a dispatch that shares the relay's scope and
@@ -277,7 +277,7 @@ the step's tracked changes — and then rethrows, so the unit can still record t
 </article>
 
         <div class="contribution d-print-none">
-          <a href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Vulthil.SharedKernel.Outbox/IOutboxRelayUnit.cs/#L7" class="edit-link">Edit this page</a>
+          <a href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Outbox/IOutboxRelayUnit.cs/#L7" class="edit-link">Edit this page</a>
         </div>
 
 

@@ -8,7 +8,8 @@
 
 ## Versioning
 - Packages are versioned per family: each folder under `src/` with a `version.json` (Results, Extensions, SharedKernel, Messaging, Testing) is one family, and every project in it shares its version. A new package goes into the family its name starts with; a package that integrates a test framework (such as `Vulthil.xUnit`) goes into Testing.
-- Never edit a patch number: Nerdbank.GitVersioning computes it from the commits that touch the family folder or the shared build files at the repository root (the `pathFilters` in the family's `version.json`).
+- Never edit a patch number: Nerdbank.GitVersioning computes it from the commits that touch the family folder or the shared build files (the `pathFilters` in the family's `version.json`).
+- Put a `PackageVersion` in the file for the projects that use it, so a bump gives a new version only to the families that ship the package: `src/<Family>/Packages.props` when only one family's src projects use it, `src/Packages.props` when src projects of several families use it, and `eng/Packages.props` when only tests, samples, or build tools use it. The root `Directory.Packages.props` keeps the shared version properties and imports these files. A family's `version.json` lists `:/src/Packages.props` only when its src projects use a package from that file.
 - Change a family's major or minor version only through the **Manual Version Bump** workflow (`eng/bump_version.py`): minor for new backward-compatible API, major for a breaking change.
 - Never create release tags by hand. The **Release** workflow tags each released family as `<family>/vX.Y.Z` (e.g. `messaging/v2.1.3`).
 - Each family's package validation baseline is in `src/<Family>/Directory.Build.props`; the release automation bumps it.

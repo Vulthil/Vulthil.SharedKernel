@@ -5,7 +5,6 @@
     ".",
     ":/Directory.Build.props",
     ":/Directory.Packages.props",
-    ":/global.json",
     ":/src/Directory.Build.props",
     ":/Vulthil.SharedKernel.png"
   ]

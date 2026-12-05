@@ -26,6 +26,7 @@
   </Folder>
   <Folder Name="/eng/">
     <File Path="eng/coverage.ps1" />
+    <File Path="eng/Packages.props" />
   </Folder>
   <Folder Name="/samples/">
     <File Path="samples/aspire.config.json" />
@@ -70,6 +71,7 @@
   </Folder>
   <Folder Name="/src/">
     <File Path="src/Directory.Build.props" />
+    <File Path="src/Packages.props" />
   </Folder>
   <Folder Name="/src/Results/">
     <File Path="src/Results/Directory.Build.props" />
@@ -85,6 +87,7 @@
   </Folder>
   <Folder Name="/src/SharedKernel/">
     <File Path="src/SharedKernel/Directory.Build.props" />
+    <File Path="src/SharedKernel/Packages.props" />
     <File Path="src/SharedKernel/version.json" />
     <Project Path="src/SharedKernel/Vulthil.SharedKernel/Vulthil.SharedKernel.csproj" />
     <Project Path="src/SharedKernel/Vulthil.SharedKernel.Api/Vulthil.SharedKernel.Api.csproj" />
@@ -99,6 +102,7 @@
   </Folder>
   <Folder Name="/src/Messaging/">
     <File Path="src/Messaging/Directory.Build.props" />
+    <File Path="src/Messaging/Packages.props" />
     <File Path="src/Messaging/version.json" />
     <Project Path="src/Messaging/Vulthil.Messaging/Vulthil.Messaging.csproj" />
     <Project Path="src/Messaging/Vulthil.Messaging.Abstractions/Vulthil.Messaging.Abstractions.csproj" />
@@ -112,6 +116,7 @@
   </Folder>
   <Folder Name="/src/Testing/">
     <File Path="src/Testing/Directory.Build.props" />
+    <File Path="src/Testing/Packages.props" />
     <File Path="src/Testing/version.json" />
     <Project Path="src/Testing/Vulthil.xUnit/Vulthil.xUnit.csproj" />
     <Project Path="src/Testing/Vulthil.xUnit.Cosmos/Vulthil.xUnit.Cosmos.csproj" />

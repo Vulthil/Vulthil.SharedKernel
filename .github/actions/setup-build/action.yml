@@ -41,7 +41,7 @@ runs:
       id: nuget-cache
       with:
         path: ~/.nuget/packages
-        key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', '**/Directory.Packages.props', '.config/dotnet-tools.json') }}
+        key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', '**/Directory.Packages.props', '**/Packages.props', '.config/dotnet-tools.json') }}
         restore-keys: ${{ inputs.nuget-cache-fallback == 'true' && format('nuget-{0}-', runner.os) || '' }}
 
     # The AppHost projects resolve DCP and the dashboard from the Aspire CLI bundle

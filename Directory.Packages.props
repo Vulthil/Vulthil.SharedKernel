@@ -31,74 +31,16 @@
          TFM. -->
     <AspireEfCoreVersion>13.6.5</AspireEfCoreVersion>
   </PropertyGroup>
-  <ItemGroup>
-    <PackageVersion Include="Aspire.Hosting.AppHost" Version="$(AspireVersion)" />
-    <PackageVersion Include="Aspire.Hosting.Azure.CosmosDB" Version="$(AspireVersion)" />
-    <PackageVersion Include="Aspire.Hosting.Dotnet" Version="$(AspireVersion)" />
-    <PackageVersion Include="Aspire.Hosting.MySql" Version="$(AspireVersion)" />
-    <PackageVersion Include="Aspire.Hosting.PostgreSQL" Version="$(AspireVersion)" />
-    <PackageVersion Include="Aspire.Hosting.RabbitMQ" Version="$(AspireVersion)" />
-    <PackageVersion Include="Aspire.Hosting.Testing" Version="$(AspireVersion)" />
-    <PackageVersion Include="Aspire.Microsoft.EntityFrameworkCore.Cosmos" Version="$(AspireEfCoreVersion)" />
-    <PackageVersion Include="Aspire.Npgsql.EntityFrameworkCore.PostgreSQL" Version="$(AspireEfCoreVersion)" />
-    <PackageVersion Include="Aspire.RabbitMQ.Client" Version="$(AspireVersion)" />
-    <!-- Test-only. Each EFCore.NamingConventions major requires the matching EF Core major, so it moves with $(EfCoreVersion). -->
-    <PackageVersion Include="EFCore.NamingConventions" Version="10.0.1" />
-    <PackageVersion Include="FluentValidation" Version="12.2.0" />
-    <PackageVersion Include="FluentValidation.DependencyInjectionExtensions" Version="12.2.0" />
-    <PackageVersion Include="Meziantou.Extensions.Logging.Xunit.v3" Version="3.0.13" />
-    <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="$(FrameworkVersion)" />
-    <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="$(FrameworkVersion)" />
-    <PackageVersion Include="Microsoft.AspNetCore.TestHost" Version="$(FrameworkVersion)" />
-    <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="$(EfCoreVersion)" />
-    <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="$(EfCoreVersion)" />
-    <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="$(EfCoreVersion)" />
-    <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="$(EfCoreVersion)" />
-    <!-- Each Microting.EntityFrameworkCore.MySql major requires the matching EF Core major, so it moves with $(EfCoreVersion). -->
-    <PackageVersion Include="Microting.EntityFrameworkCore.MySql" Version="10.0.14" />
-    <PackageVersion Include="Microsoft.EntityFrameworkCore.Cosmos" Version="$(EfCoreVersion)" />
-    <PackageVersion Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" Version="5.6.0" />
-    <!-- The in-box Microsoft.Extensions.* packages are part of the .NET servicing train. Http.Resilience,
-         ServiceDiscovery, and TimeProvider.Testing version on their own out-of-band cadence. -->
-    <PackageVersion Include="Microsoft.Extensions.Configuration.Abstractions" Version="$(FrameworkVersion)" />
-    <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="$(FrameworkVersion)" />
-    <PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks" Version="$(FrameworkVersion)" />
-    <PackageVersion Include="Microsoft.Extensions.Hosting.Abstractions" Version="$(FrameworkVersion)" />
-    <PackageVersion Include="Microsoft.Extensions.Http" Version="$(FrameworkVersion)" />
-    <PackageVersion Include="Microsoft.Extensions.Http.Resilience" Version="11.0.1" />
-    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="$(FrameworkVersion)" />
-    <PackageVersion Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="$(FrameworkVersion)" />
-    <PackageVersion Include="Microsoft.Extensions.Options.DataAnnotations" Version="$(FrameworkVersion)" />
-    <PackageVersion Include="Microsoft.Extensions.ServiceDiscovery" Version="11.0.1" />
-    <PackageVersion Include="Microsoft.Extensions.TimeProvider.Testing" Version="11.0.1" />
-    <!-- Samples only: restores the Storefront's front-end libraries from libman.json during the build. -->
-    <PackageVersion Include="Microsoft.Web.LibraryManager.Build" Version="3.0.114" />
-    <PackageVersion Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />
-    <!-- Scoped to the Aspire DCP integration-test project only (via eng/coverage.ps1's
-         split test invocation); retrying failed unit-suite tests would mask real flake. -->
-    <PackageVersion Include="Microsoft.Testing.Extensions.Retry" Version="2.5.3" />
-    <PackageVersion Include="Microsoft.SourceLink.GitHub" Version="11.0.100" />
-    <PackageVersion Include="Nerdbank.GitVersioning" Version="3.10.94" />
-    <PackageVersion Include="Moq.AutoMock" Version="4.0.3" />
-    <PackageVersion Include="OpenTelemetry.Api" Version="1.21.0" />
-    <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.21.0" />
-    <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.21.0" />
-    <PackageVersion Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.21.0" />
-    <PackageVersion Include="OpenTelemetry.Instrumentation.Http" Version="1.21.0" />
-    <PackageVersion Include="OpenTelemetry.Instrumentation.Runtime" Version="1.21.0" />
-    <PackageVersion Include="ReportGenerator" Version="5.6.1" />
-    <PackageVersion Include="Respawn" Version="7.0.0" />
-    <PackageVersion Include="Scalar.Aspire" Version="1.4.1" />
-    <PackageVersion Include="Shouldly" Version="4.3.0" />
-    <PackageVersion Include="SonarAnalyzer.CSharp" Version="10.38.0.16364" />
-    <PackageVersion Include="Testcontainers" Version="4.17.0" />
-    <PackageVersion Include="Testcontainers.CosmosDb" Version="4.17.0" />
-    <PackageVersion Include="Testcontainers.MySql" Version="4.17.0" />
-    <PackageVersion Include="Testcontainers.PostgreSql" Version="4.17.0" />
-    <PackageVersion Include="Testcontainers.RabbitMq" Version="4.17.0" />
-    <PackageVersion Include="Testcontainers.XunitV3" Version="4.17.0" />
-    <PackageVersion Include="xunit.analyzers" Version="2.3.0" />
-    <PackageVersion Include="xunit.v3" Version="4.0.3" />
-    <PackageVersion Include="xunit.v3.extensibility.core" Version="4.0.3" />
-  </ItemGroup>
+  <!-- The PackageVersion items are split by the projects that use them, so that a version bump changes only the
+       files in the pathFilters of the families that ship the package (src/<Family>/version.json). MSBuild imports
+       only the nearest Directory.Packages.props, so the split files have another name and every project reaches them
+       through this file. The version properties above are shared, so a change here gives every family a new version.
+       - src/<Family>/Packages.props: packages that only one family's src projects use.
+       - src/Packages.props: packages that src projects of several families use.
+       - eng/Packages.props: packages that only tests, samples, and build tools use. -->
+  <Import Project="$(MSBuildThisFileDirectory)src\Packages.props" />
+  <Import Project="$(MSBuildThisFileDirectory)src\Messaging\Packages.props" />
+  <Import Project="$(MSBuildThisFileDirectory)src\SharedKernel\Packages.props" />
+  <Import Project="$(MSBuildThisFileDirectory)src\Testing\Packages.props" />
+  <Import Project="$(MSBuildThisFileDirectory)eng\Packages.props" />
 </Project>

@@ -51,7 +51,7 @@ class Family:
     def change_paths(self):
         """Returns the repository-relative globs whose changes belong to this family.
 
-        These are the version.json pathFilters (the family folder and the shared build files at the repository root),
+        These are the version.json pathFilters (the family folder and the shared build files),
         plus each project's folder from before the family split, so the notes of the family's first release after the
         split still list the commits made under the old paths.
         """

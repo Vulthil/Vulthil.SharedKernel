@@ -9,7 +9,7 @@
     <PackageVersion Include="Testcontainers" Version="4.17.0" />
     <PackageVersion Include="Testcontainers.CosmosDb" Version="4.17.0" />
     <PackageVersion Include="Testcontainers.XunitV3" Version="4.17.0" />
-    <PackageVersion Include="xunit.analyzers" Version="2.3.0" />
-    <PackageVersion Include="xunit.v3.extensibility.core" Version="4.0.3" />
+    <PackageVersion Include="xunit.analyzers" Version="2.4.0" />
+    <PackageVersion Include="xunit.v3.extensibility.core" Version="4.0.4" />
   </ItemGroup>
 </Project>

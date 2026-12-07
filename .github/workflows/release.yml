@@ -24,8 +24,10 @@ jobs:
       contents: write
       packages: write
       id-token: write   # required for NuGet.org trusted publishing (OIDC)
+    # The plan reaches the later jobs as the release-plan artifact, not as a job output: GitHub drops a job output
+    # that contains a secret's value, and the package ids in the plan start with the NuGet.org account name that the
+    # NUGET_USER secret holds.
     outputs:
-      stable: ${{ steps.plan.outputs.stable }}
       has_stable: ${{ steps.plan.outputs.has_stable }}
       docs_slug: ${{ steps.docs-slug.outputs.slug }}
     steps:
@@ -46,6 +48,13 @@ jobs:
       - name: Plan the release
         id: plan
         run: python3 eng/release_plan.py plan
+
+      - name: Upload the release plan
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-plan
+          path: artifacts/release-plan.json
+          if-no-files-found: error
 
       - name: Build
         run: dotnet build -c Release -p:PublicRelease=true
@@ -176,15 +185,28 @@ jobs:
 
       - uses: ./.github/actions/setup-build
 
+      - name: Download the release plan
+        uses: actions/download-artifact@v8
+        with:
+          name: release-plan
+          path: ${{ runner.temp }}/release-plan
+
+      # Every later step loops over this list, so with an empty list they would all pass without promoting anything.
+      - name: Read the stable families
+        run: |
+          jq -c '[.[] | select(.prerelease | not)]' "$RUNNER_TEMP/release-plan/release-plan.json" > "$RUNNER_TEMP/stable.json"
+          if [ "$(jq 'length' "$RUNNER_TEMP/stable.json")" -eq 0 ]; then
+            echo "::error::The release plan lists no stable family, but the release job reported one."
+            exit 1
+          fi
+
       - name: Promote unshipped public API
-        env:
-          STABLE: ${{ needs.release.outputs.stable }}
         run: |
           while read -r family; do
             python3 eng/mark_api_shipped.py \
               --root "$(jq -r '.directory' <<<"$family")" \
               --version "$(jq -r '.version' <<<"$family")"
-          done < <(jq -c '.[]' <<<"$STABLE")
+          done < <(jq -c '.[]' "$RUNNER_TEMP/stable.json")
 
       - name: Require automation token
         env:
@@ -204,8 +226,6 @@ jobs:
       # lag tracks closely; the grace sleep after the last hit covers the
       # remaining stragglers.
       - name: Wait for nuget.org to index the release
-        env:
-          STABLE: ${{ needs.release.outputs.stable }}
         run: |
           wait_for() {
             local index_url="https://api.nuget.org/v3-flatcontainer/$1/index.json"
@@ -222,7 +242,7 @@ jobs:
           }
           while read -r family; do
             wait_for "$(jq -r '.probe_package' <<<"$family")" "$(jq -r '.version' <<<"$family")"
-          done < <(jq -c '.[]' <<<"$STABLE")
+          done < <(jq -c '.[]' "$RUNNER_TEMP/stable.json")
           echo "Grace sleep for the rest of the packages..."
           sleep 60
 
@@ -234,20 +254,16 @@ jobs:
       # entry anywhere, it fails the job instead of writing anything, since
       # that means a real API break needs a human suppression decision.
       - name: Refresh compatibility suppressions for the new baselines
-        env:
-          STABLE: ${{ needs.release.outputs.stable }}
         run: |
           while read -r family; do
             python3 eng/refresh_compat_suppressions.py --root "$(jq -r '.directory' <<<"$family")"
-          done < <(jq -c '.[]' <<<"$STABLE")
+          done < <(jq -c '.[]' "$RUNNER_TEMP/stable.json")
 
       - name: Name the promotion PR
         id: names
-        env:
-          STABLE: ${{ needs.release.outputs.stable }}
         run: |
-          echo "tags=$(jq -r 'map(.tag) | join(", ")' <<<"$STABLE")" >> "$GITHUB_OUTPUT"
-          echo "slug=$(jq -r 'map(.tag | gsub("/"; "-")) | join("_")' <<<"$STABLE")" >> "$GITHUB_OUTPUT"
+          echo "tags=$(jq -r 'map(.tag) | join(", ")' "$RUNNER_TEMP/stable.json")" >> "$GITHUB_OUTPUT"
+          echo "slug=$(jq -r 'map(.tag | gsub("/"; "-")) | join("_")' "$RUNNER_TEMP/stable.json")" >> "$GITHUB_OUTPUT"
 
       - name: Open public API promotion PR
         id: cpr
@@ -326,13 +342,26 @@ jobs:
           # Nerdbank.GitVersioning under this repo's TreatWarningsAsErrors.
           fetch-depth: 0
 
-      # Writes "bumped" (whether any family's baseline was raised) and
-      # "families" (the raised families, in the plan's format) for the steps
-      # below.
+      - name: Download the release plan
+        uses: actions/download-artifact@v8
+        with:
+          name: release-plan
+          path: ${{ runner.temp }}/release-plan
+
+      # The next step loops over this list, so with an empty list it would find nothing to propagate and pass.
+      - name: Read the stable families
+        run: |
+          jq -c '[.[] | select(.prerelease | not)]' "$RUNNER_TEMP/release-plan/release-plan.json" > "$RUNNER_TEMP/stable.json"
+          if [ "$(jq 'length' "$RUNNER_TEMP/stable.json")" -eq 0 ]; then
+            echo "::error::The release plan lists no stable family, but the release job reported one."
+            exit 1
+          fi
+
+      # Writes the raised families, in the plan's format, to families.json for
+      # the steps below, and "bumped" (whether any family's baseline was
+      # raised) to the step outputs.
       - name: Compute propagated baselines
         id: propagate
-        env:
-          STABLE: ${{ needs.release.outputs.stable }}
         run: |
           bumped='[]'
           while read -r family; do
@@ -343,8 +372,8 @@ jobs:
             if grep -qx 'bumped=true' "$result"; then
               bumped=$(jq -c --argjson family "$family" '. + [$family]' <<<"$bumped")
             fi
-          done < <(jq -c '.[]' <<<"$STABLE")
-          echo "families=$bumped" >> "$GITHUB_OUTPUT"
+          done < <(jq -c '.[]' "$RUNNER_TEMP/stable.json")
+          echo "$bumped" > "$RUNNER_TEMP/families.json"
           echo "bumped=$(jq -r 'if length > 0 then "true" else "false" end' <<<"$bumped")" >> "$GITHUB_OUTPUT"
           echo "tags=$(jq -r 'map(.tag) | join(", ")' <<<"$bumped")" >> "$GITHUB_OUTPUT"
           echo "slug=$(jq -r 'map(.tag | gsub("/"; "-")) | join("_")' <<<"$bumped")" >> "$GITHUB_OUTPUT"
@@ -365,8 +394,6 @@ jobs:
       # there is no PR -- and therefore no restore -- to protect.
       - name: Wait for nuget.org to index the release
         if: steps.propagate.outputs.bumped == 'true'
-        env:
-          FAMILIES: ${{ steps.propagate.outputs.families }}
         run: |
           wait_for() {
             local index_url="https://api.nuget.org/v3-flatcontainer/$1/index.json"
@@ -383,7 +410,7 @@ jobs:
           }
           while read -r family; do
             wait_for "$(jq -r '.probe_package' <<<"$family")" "$(jq -r '.version' <<<"$family")"
-          done < <(jq -c '.[]' <<<"$FAMILIES")
+          done < <(jq -c '.[]' "$RUNNER_TEMP/families.json")
           echo "Grace sleep for the rest of the packages..."
           sleep 60
 
@@ -398,12 +425,10 @@ jobs:
       # the refresh never runs when the bump itself was skipped.
       - name: Refresh compatibility suppressions for the new baselines
         if: steps.propagate.outputs.bumped == 'true'
-        env:
-          FAMILIES: ${{ steps.propagate.outputs.families }}
         run: |
           while read -r family; do
             python3 eng/refresh_compat_suppressions.py --root "$(jq -r '.directory' <<<"$family")"
-          done < <(jq -c '.[]' <<<"$FAMILIES")
+          done < <(jq -c '.[]' "$RUNNER_TEMP/families.json")
 
       - name: Open baseline propagation PR
         id: cpr

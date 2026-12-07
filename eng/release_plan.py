@@ -8,8 +8,10 @@ plan (before the build):
     does not cause another release on its own. For each released family this writes the full notes to
     <notes-dir>/<prefix>.md (the GitHub Release body) and a copy capped to nuget.org's release notes limit to
     RELEASE_NOTES.md next to the family's version.json, which src/Directory.Build.props packs as the packages'
-    release notes. The plan is written as JSON to --output and to the GITHUB_OUTPUT keys "plan", "stable" (the
-    released families with a stable version) and "has_stable". Fails when no family has anything to release.
+    release notes. The plan is written as JSON to --output, and the GITHUB_OUTPUT key "has_stable" says whether a
+    released family has a stable version. The plan stays out of GITHUB_OUTPUT: GitHub drops a job output that
+    contains a secret's value, and the package ids start with the NuGet.org account name that the release workflow
+    holds as a secret. Fails when no family has anything to release.
 
 collect (after the pack):
     Checks that every planned family's packages are in --artifacts at the planned version, and moves the packages
@@ -118,14 +120,8 @@ def plan(args):
         json.dump(released, handle, indent=2)
         handle.write("\n")
 
-    stable = [entry for entry in released if not entry["prerelease"]]
-    write_output(
-        {
-            "plan": json.dumps(released, separators=(",", ":")),
-            "stable": json.dumps(stable, separators=(",", ":")),
-            "has_stable": "true" if stable else "false",
-        }
-    )
+    has_stable = any(not entry["prerelease"] for entry in released)
+    write_output({"has_stable": "true" if has_stable else "false"})
 
     if not released:
         print("::error::No family has unreleased changes, so there is nothing to release.")

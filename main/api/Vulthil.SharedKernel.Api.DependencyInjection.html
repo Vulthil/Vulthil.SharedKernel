@@ -89,7 +89,7 @@
 
 
   <h1 id="Vulthil_SharedKernel_Api_DependencyInjection" data-uid="Vulthil.SharedKernel.Api.DependencyInjection" class="text-break">
-Class DependencyInjection  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Api/DependencyInjection.cs/#L11"><i class="bi bi-code-slash"></i></a>
+Class DependencyInjection  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Api/DependencyInjection.cs/#L14"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -156,7 +156,7 @@ Class DependencyInjection  <a class="header-action link-secondary" title="View s
 
   <h3 id="Vulthil_SharedKernel_Api_DependencyInjection_DefaultDocumentName" data-uid="Vulthil.SharedKernel.Api.DependencyInjection.DefaultDocumentName">
   DefaultDocumentName
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Api/DependencyInjection.cs/#L16"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Api/DependencyInjection.cs/#L19"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>The default OpenAPI document name.</p>
@@ -184,15 +184,149 @@ Class DependencyInjection  <a class="header-action link-secondary" title="View s
 
 
 
+
+  <h3 id="Vulthil_SharedKernel_Api_DependencyInjection_GracefulShutdownHealthCheckName" data-uid="Vulthil.SharedKernel.Api.DependencyInjection.GracefulShutdownHealthCheckName">
+  GracefulShutdownHealthCheckName
+  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Api/DependencyInjection.cs/#L24"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The name of the readiness health check that <a class="xref" href="Vulthil.SharedKernel.Api.DependencyInjection.html#Vulthil_SharedKernel_Api_DependencyInjection_AddGracefulShutdown_Microsoft_Extensions_DependencyInjection_IServiceCollection_">AddGracefulShutdown(IServiceCollection)</a> registers.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public const string GracefulShutdownHealthCheckName = &quot;graceful-shutdown&quot;</code></pre>
+  </div>
+
+
+
+
+  <h4 class="section">Field Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
   <h2 class="section" id="methods">Methods
 </h2>
+
+
+  <a id="Vulthil_SharedKernel_Api_DependencyInjection_AddGracefulShutdown_" data-uid="Vulthil.SharedKernel.Api.DependencyInjection.AddGracefulShutdown*"></a>
+
+  <h3 id="Vulthil_SharedKernel_Api_DependencyInjection_AddGracefulShutdown_Microsoft_Extensions_DependencyInjection_IServiceCollection_" data-uid="Vulthil.SharedKernel.Api.DependencyInjection.AddGracefulShutdown(Microsoft.Extensions.DependencyInjection.IServiceCollection)">
+  AddGracefulShutdown(IServiceCollection)
+  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Api/DependencyInjection.cs/#L105"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Registers the graceful shutdown. When the host starts to stop, the application reports not ready, and keeps
+serving for <a class="xref" href="Vulthil.SharedKernel.Api.GracefulShutdownOptions.html#Vulthil_SharedKernel_Api_GracefulShutdownOptions_Delay">Delay</a> before its services stop. The load balancer or
+orchestrator in front of it stops sending traffic in that time, so no request reaches a closed port.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static IServiceCollection AddGracefulShutdown(this IServiceCollection services)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>services</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/microsoft.extensions.dependencyinjection.iservicecollection">IServiceCollection</a></dt>
+    <dd><p>The service collection.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/microsoft.extensions.dependencyinjection.iservicecollection">IServiceCollection</a></dt>
+    <dd><p>The service collection for chaining.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+  <h4 class="section" id="Vulthil_SharedKernel_Api_DependencyInjection_AddGracefulShutdown_Microsoft_Extensions_DependencyInjection_IServiceCollection__remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>
+Registers the readiness health check <a class="xref" href="Vulthil.SharedKernel.Api.DependencyInjection.html#Vulthil_SharedKernel_Api_DependencyInjection_GracefulShutdownHealthCheckName">GracefulShutdownHealthCheckName</a>, tagged <code>ready</code>. It fails
+from the moment the host starts to stop. Map it to the readiness endpoint and not to the liveness endpoint: a
+stopping application is still alive.
+</p>
+<p>
+The wait applies when the platform stops the application through its lifetime: a signal such as
+<code>SIGTERM</code>, a service stop, or <code>IHostApplicationLifetime.StopApplication</code>. Code that calls
+<code>IHost.StopAsync</code> directly, such as a test host, stops at once.
+</p>
+<p>
+The options bind from the <a class="xref" href="Vulthil.SharedKernel.Api.GracefulShutdownOptions.html#Vulthil_SharedKernel_Api_GracefulShutdownOptions_SectionName">SectionName</a> configuration section. Calling this
+method again changes nothing.
+</p>
+</div>
+
+
+
+
+  <a id="Vulthil_SharedKernel_Api_DependencyInjection_AddGracefulShutdown_" data-uid="Vulthil.SharedKernel.Api.DependencyInjection.AddGracefulShutdown*"></a>
+
+  <h3 id="Vulthil_SharedKernel_Api_DependencyInjection_AddGracefulShutdown_Microsoft_Extensions_DependencyInjection_IServiceCollection_System_Action_Vulthil_SharedKernel_Api_GracefulShutdownOptions__" data-uid="Vulthil.SharedKernel.Api.DependencyInjection.AddGracefulShutdown(Microsoft.Extensions.DependencyInjection.IServiceCollection,System.Action{Vulthil.SharedKernel.Api.GracefulShutdownOptions})">
+  AddGracefulShutdown(IServiceCollection, Action&lt;GracefulShutdownOptions&gt;)
+  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Api/DependencyInjection.cs/#L137"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Registers the graceful shutdown (see <a class="xref" href="Vulthil.SharedKernel.Api.DependencyInjection.html#Vulthil_SharedKernel_Api_DependencyInjection_AddGracefulShutdown_Microsoft_Extensions_DependencyInjection_IServiceCollection_">AddGracefulShutdown(IServiceCollection)</a>) and configures its options
+in code. The code runs after the options bind from configuration, so it overrides them.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static IServiceCollection AddGracefulShutdown(this IServiceCollection services, Action&lt;GracefulShutdownOptions&gt; configure)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>services</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/microsoft.extensions.dependencyinjection.iservicecollection">IServiceCollection</a></dt>
+    <dd><p>The service collection.</p>
+</dd>
+    <dt><code>configure</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.action-1">Action</a>&lt;<a class="xref" href="Vulthil.SharedKernel.Api.GracefulShutdownOptions.html">GracefulShutdownOptions</a>&gt;</dt>
+    <dd><p>An action to configure the graceful shutdown options.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/microsoft.extensions.dependencyinjection.iservicecollection">IServiceCollection</a></dt>
+    <dd><p>The service collection for chaining.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+  <h4 class="section" id="Vulthil_SharedKernel_Api_DependencyInjection_AddGracefulShutdown_Microsoft_Extensions_DependencyInjection_IServiceCollection_System_Action_Vulthil_SharedKernel_Api_GracefulShutdownOptions___remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>Calling this method again only adds <code class="paramref">configure</code>.</p>
+</div>
+
+
 
 
   <a id="Vulthil_SharedKernel_Api_DependencyInjection_AddOpenApiServices_" data-uid="Vulthil.SharedKernel.Api.DependencyInjection.AddOpenApiServices*"></a>
 
   <h3 id="Vulthil_SharedKernel_Api_DependencyInjection_AddOpenApiServices_Microsoft_Extensions_DependencyInjection_IServiceCollection_" data-uid="Vulthil.SharedKernel.Api.DependencyInjection.AddOpenApiServices(Microsoft.Extensions.DependencyInjection.IServiceCollection)">
   AddOpenApiServices(IServiceCollection)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Api/DependencyInjection.cs/#L23"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Api/DependencyInjection.cs/#L35"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Registers OpenAPI services with the default document name.</p>
@@ -231,7 +365,7 @@ Class DependencyInjection  <a class="header-action link-secondary" title="View s
 
   <h3 id="Vulthil_SharedKernel_Api_DependencyInjection_AddOpenApiServices_Microsoft_Extensions_DependencyInjection_IServiceCollection_System_String_" data-uid="Vulthil.SharedKernel.Api.DependencyInjection.AddOpenApiServices(Microsoft.Extensions.DependencyInjection.IServiceCollection,System.String)">
   AddOpenApiServices(IServiceCollection, string)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Api/DependencyInjection.cs/#L34"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Api/DependencyInjection.cs/#L46"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Registers OpenAPI services with the specified document name.</p>
@@ -273,7 +407,7 @@ Class DependencyInjection  <a class="header-action link-secondary" title="View s
 
   <h3 id="Vulthil_SharedKernel_Api_DependencyInjection_AddOpenApiServices_Microsoft_Extensions_DependencyInjection_IServiceCollection_System_String_System_Action_Microsoft_AspNetCore_OpenApi_OpenApiOptions__" data-uid="Vulthil.SharedKernel.Api.DependencyInjection.AddOpenApiServices(Microsoft.Extensions.DependencyInjection.IServiceCollection,System.String,System.Action{Microsoft.AspNetCore.OpenApi.OpenApiOptions})">
   AddOpenApiServices(IServiceCollection, string, Action&lt;OpenApiOptions&gt;)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Api/DependencyInjection.cs/#L46"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Api/DependencyInjection.cs/#L58"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Registers OpenAPI services with the specified document name and configuration.</p>
@@ -318,7 +452,7 @@ Class DependencyInjection  <a class="header-action link-secondary" title="View s
 
   <h3 id="Vulthil_SharedKernel_Api_DependencyInjection_MapOpenApiEndpoints_Microsoft_AspNetCore_Routing_IEndpointRouteBuilder_" data-uid="Vulthil.SharedKernel.Api.DependencyInjection.MapOpenApiEndpoints(Microsoft.AspNetCore.Routing.IEndpointRouteBuilder)">
   MapOpenApiEndpoints(IEndpointRouteBuilder)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Api/DependencyInjection.cs/#L65"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Api/DependencyInjection.cs/#L77"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Maps OpenAPI endpoints to the application's route builder.</p>
@@ -357,7 +491,7 @@ Class DependencyInjection  <a class="header-action link-secondary" title="View s
 </article>
 
         <div class="contribution d-print-none">
-          <a href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Api/DependencyInjection.cs/#L11" class="edit-link">Edit this page</a>
+          <a href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Api/DependencyInjection.cs/#L14" class="edit-link">Edit this page</a>
         </div>
 
 

@@ -490,6 +490,8 @@ host's <code>HostOptions.ShutdownTimeout</code>: 30 seconds by default, shared b
 it when your handlers can take longer:</p>
 <pre><code class="lang-csharp">builder.Services.Configure&lt;HostOptions&gt;(options =&gt; options.ShutdownTimeout = TimeSpan.FromMinutes(2));
 </code></pre>
+<p>A <a href="packages/vulthil-sharedkernel-api.html#graceful-shutdown">graceful shutdown</a> waits before the consumers stop,
+and that wait is part of the same timeout.</p>
 <p>At that deadline the handlers that still run are canceled through their <code>CancellationToken</code>, and
 the stop returns without waiting for them; each channel closes after its last handler. Their
 messages stay unsettled and are delivered again. A handler that ignores the cancellation can still

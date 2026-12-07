@@ -8144,6 +8144,28 @@ references:
   commentId: T:Vulthil.SharedKernel.Api.DependencyInjection
   fullName: Vulthil.SharedKernel.Api.DependencyInjection
   nameWithType: DependencyInjection
+- uid: Vulthil.SharedKernel.Api.DependencyInjection.AddGracefulShutdown(Microsoft.Extensions.DependencyInjection.IServiceCollection)
+  name: AddGracefulShutdown(IServiceCollection)
+  href: api/Vulthil.SharedKernel.Api.DependencyInjection.html#Vulthil_SharedKernel_Api_DependencyInjection_AddGracefulShutdown_Microsoft_Extensions_DependencyInjection_IServiceCollection_
+  commentId: M:Vulthil.SharedKernel.Api.DependencyInjection.AddGracefulShutdown(Microsoft.Extensions.DependencyInjection.IServiceCollection)
+  fullName: Vulthil.SharedKernel.Api.DependencyInjection.AddGracefulShutdown(Microsoft.Extensions.DependencyInjection.IServiceCollection)
+  nameWithType: DependencyInjection.AddGracefulShutdown(IServiceCollection)
+- uid: Vulthil.SharedKernel.Api.DependencyInjection.AddGracefulShutdown(Microsoft.Extensions.DependencyInjection.IServiceCollection,System.Action{Vulthil.SharedKernel.Api.GracefulShutdownOptions})
+  name: AddGracefulShutdown(IServiceCollection, Action<GracefulShutdownOptions>)
+  href: api/Vulthil.SharedKernel.Api.DependencyInjection.html#Vulthil_SharedKernel_Api_DependencyInjection_AddGracefulShutdown_Microsoft_Extensions_DependencyInjection_IServiceCollection_System_Action_Vulthil_SharedKernel_Api_GracefulShutdownOptions__
+  commentId: M:Vulthil.SharedKernel.Api.DependencyInjection.AddGracefulShutdown(Microsoft.Extensions.DependencyInjection.IServiceCollection,System.Action{Vulthil.SharedKernel.Api.GracefulShutdownOptions})
+  name.vb: AddGracefulShutdown(IServiceCollection, Action(Of GracefulShutdownOptions))
+  fullName: Vulthil.SharedKernel.Api.DependencyInjection.AddGracefulShutdown(Microsoft.Extensions.DependencyInjection.IServiceCollection, System.Action<Vulthil.SharedKernel.Api.GracefulShutdownOptions>)
+  fullName.vb: Vulthil.SharedKernel.Api.DependencyInjection.AddGracefulShutdown(Microsoft.Extensions.DependencyInjection.IServiceCollection, System.Action(Of Vulthil.SharedKernel.Api.GracefulShutdownOptions))
+  nameWithType: DependencyInjection.AddGracefulShutdown(IServiceCollection, Action<GracefulShutdownOptions>)
+  nameWithType.vb: DependencyInjection.AddGracefulShutdown(IServiceCollection, Action(Of GracefulShutdownOptions))
+- uid: Vulthil.SharedKernel.Api.DependencyInjection.AddGracefulShutdown*
+  name: AddGracefulShutdown
+  href: api/Vulthil.SharedKernel.Api.DependencyInjection.html#Vulthil_SharedKernel_Api_DependencyInjection_AddGracefulShutdown_
+  commentId: Overload:Vulthil.SharedKernel.Api.DependencyInjection.AddGracefulShutdown
+  isSpec: "True"
+  fullName: Vulthil.SharedKernel.Api.DependencyInjection.AddGracefulShutdown
+  nameWithType: DependencyInjection.AddGracefulShutdown
 - uid: Vulthil.SharedKernel.Api.DependencyInjection.AddOpenApiServices(Microsoft.Extensions.DependencyInjection.IServiceCollection)
   name: AddOpenApiServices(IServiceCollection)
   href: api/Vulthil.SharedKernel.Api.DependencyInjection.html#Vulthil_SharedKernel_Api_DependencyInjection_AddOpenApiServices_Microsoft_Extensions_DependencyInjection_IServiceCollection_
@@ -8181,6 +8203,12 @@ references:
   commentId: F:Vulthil.SharedKernel.Api.DependencyInjection.DefaultDocumentName
   fullName: Vulthil.SharedKernel.Api.DependencyInjection.DefaultDocumentName
   nameWithType: DependencyInjection.DefaultDocumentName
+- uid: Vulthil.SharedKernel.Api.DependencyInjection.GracefulShutdownHealthCheckName
+  name: GracefulShutdownHealthCheckName
+  href: api/Vulthil.SharedKernel.Api.DependencyInjection.html#Vulthil_SharedKernel_Api_DependencyInjection_GracefulShutdownHealthCheckName
+  commentId: F:Vulthil.SharedKernel.Api.DependencyInjection.GracefulShutdownHealthCheckName
+  fullName: Vulthil.SharedKernel.Api.DependencyInjection.GracefulShutdownHealthCheckName
+  nameWithType: DependencyInjection.GracefulShutdownHealthCheckName
 - uid: Vulthil.SharedKernel.Api.DependencyInjection.MapOpenApiEndpoints(Microsoft.AspNetCore.Routing.IEndpointRouteBuilder)
   name: MapOpenApiEndpoints(IEndpointRouteBuilder)
   href: api/Vulthil.SharedKernel.Api.DependencyInjection.html#Vulthil_SharedKernel_Api_DependencyInjection_MapOpenApiEndpoints_Microsoft_AspNetCore_Routing_IEndpointRouteBuilder_
@@ -8229,6 +8257,31 @@ references:
   fullName.vb: Vulthil.SharedKernel.Api.EndpointExtensions.MapEndpoints(Of TBuilder)(TBuilder)
   nameWithType: EndpointExtensions.MapEndpoints<TBuilder>(TBuilder)
   nameWithType.vb: EndpointExtensions.MapEndpoints(Of TBuilder)(TBuilder)
+- uid: Vulthil.SharedKernel.Api.GracefulShutdownOptions
+  name: GracefulShutdownOptions
+  href: api/Vulthil.SharedKernel.Api.GracefulShutdownOptions.html
+  commentId: T:Vulthil.SharedKernel.Api.GracefulShutdownOptions
+  fullName: Vulthil.SharedKernel.Api.GracefulShutdownOptions
+  nameWithType: GracefulShutdownOptions
+- uid: Vulthil.SharedKernel.Api.GracefulShutdownOptions.Delay
+  name: Delay
+  href: api/Vulthil.SharedKernel.Api.GracefulShutdownOptions.html#Vulthil_SharedKernel_Api_GracefulShutdownOptions_Delay
+  commentId: P:Vulthil.SharedKernel.Api.GracefulShutdownOptions.Delay
+  fullName: Vulthil.SharedKernel.Api.GracefulShutdownOptions.Delay
+  nameWithType: GracefulShutdownOptions.Delay
+- uid: Vulthil.SharedKernel.Api.GracefulShutdownOptions.Delay*
+  name: Delay
+  href: api/Vulthil.SharedKernel.Api.GracefulShutdownOptions.html#Vulthil_SharedKernel_Api_GracefulShutdownOptions_Delay_
+  commentId: Overload:Vulthil.SharedKernel.Api.GracefulShutdownOptions.Delay
+  isSpec: "True"
+  fullName: Vulthil.SharedKernel.Api.GracefulShutdownOptions.Delay
+  nameWithType: GracefulShutdownOptions.Delay
+- uid: Vulthil.SharedKernel.Api.GracefulShutdownOptions.SectionName
+  name: SectionName
+  href: api/Vulthil.SharedKernel.Api.GracefulShutdownOptions.html#Vulthil_SharedKernel_Api_GracefulShutdownOptions_SectionName
+  commentId: F:Vulthil.SharedKernel.Api.GracefulShutdownOptions.SectionName
+  fullName: Vulthil.SharedKernel.Api.GracefulShutdownOptions.SectionName
+  nameWithType: GracefulShutdownOptions.SectionName
 - uid: Vulthil.SharedKernel.Api.IEndpoint
   name: IEndpoint
   href: api/Vulthil.SharedKernel.Api.IEndpoint.html

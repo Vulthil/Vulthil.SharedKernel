@@ -2,11 +2,9 @@
 Vulthil.SharedKernel.Outbox.MeterProviderBuilderExtensions
 Vulthil.SharedKernel.Outbox.OutboxProcessingOptions.EnableMetrics.get -> bool
 Vulthil.SharedKernel.Outbox.OutboxProcessingOptions.EnableMetrics.set -> void
-static Vulthil.SharedKernel.Outbox.Telemetry.MeterName.get -> string!
 static Vulthil.SharedKernel.Outbox.MeterProviderBuilderExtensions.AddVulthilOutboxInstrumentation(this OpenTelemetry.Metrics.MeterProviderBuilder! builder) -> OpenTelemetry.Metrics.MeterProviderBuilder!
 override Vulthil.SharedKernel.Outbox.OutboxMessageData.GetHashCode() -> int
 override Vulthil.SharedKernel.Outbox.OutboxMessageFailure.GetHashCode() -> int
-static Vulthil.SharedKernel.Outbox.Telemetry.ActivitySourceName.get -> string!
 static Vulthil.SharedKernel.Outbox.OutboxEngineServiceCollectionExtensions.AddOutboxEngine(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<Vulthil.SharedKernel.Outbox.OutboxProcessingOptions!>? configureOptions = null, Microsoft.Extensions.DependencyInjection.ServiceLifetime processorLifetime = Microsoft.Extensions.DependencyInjection.ServiceLifetime.Scoped) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static Vulthil.SharedKernel.Outbox.OutboxMessageData.operator !=(Vulthil.SharedKernel.Outbox.OutboxMessageData left, Vulthil.SharedKernel.Outbox.OutboxMessageData right) -> bool
 static Vulthil.SharedKernel.Outbox.OutboxMessageData.operator ==(Vulthil.SharedKernel.Outbox.OutboxMessageData left, Vulthil.SharedKernel.Outbox.OutboxMessageData right) -> bool
@@ -24,7 +22,6 @@ Vulthil.SharedKernel.Outbox.IOutboxSignal.WaitAsync(System.TimeSpan timeout, Sys
 Vulthil.SharedKernel.Outbox.IOutboxStore
 Vulthil.SharedKernel.Outbox.IOutboxStore.AddOutboxMessage(Vulthil.SharedKernel.Outbox.OutboxMessage! message) -> void
 Vulthil.SharedKernel.Outbox.IOutboxStore.IsInTransaction.get -> bool
-Vulthil.SharedKernel.Outbox.IOutboxStore.ProcessBatchAsync(System.Func<Vulthil.SharedKernel.Outbox.OutboxMessageData, System.Threading.CancellationToken, System.Threading.Tasks.Task<string?>!>! dispatch, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
 Vulthil.SharedKernel.Outbox.IOutboxStore.SaveChangesAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
 Vulthil.SharedKernel.Outbox.OutboxDestination
 Vulthil.SharedKernel.Outbox.OutboxDestination.DomainEvent = 0 -> Vulthil.SharedKernel.Outbox.OutboxDestination
@@ -52,9 +49,7 @@ Vulthil.SharedKernel.Outbox.OutboxMessage.ProcessedOnUtc.set -> void
 Vulthil.SharedKernel.Outbox.OutboxMessage.RetryCount.get -> int
 Vulthil.SharedKernel.Outbox.OutboxMessage.RetryCount.set -> void
 Vulthil.SharedKernel.Outbox.OutboxMessage.TraceParent.get -> string?
-Vulthil.SharedKernel.Outbox.OutboxMessage.TraceParent.set -> void
 Vulthil.SharedKernel.Outbox.OutboxMessage.TraceState.get -> string?
-Vulthil.SharedKernel.Outbox.OutboxMessage.TraceState.set -> void
 Vulthil.SharedKernel.Outbox.OutboxMessage.Type.get -> string!
 Vulthil.SharedKernel.Outbox.OutboxMessage.Type.init -> void
 Vulthil.SharedKernel.Outbox.OutboxMessageData
@@ -94,16 +89,11 @@ Vulthil.SharedKernel.Outbox.OutboxProcessingOptions.EnableTracing.get -> bool
 Vulthil.SharedKernel.Outbox.OutboxProcessingOptions.EnableTracing.set -> void
 Vulthil.SharedKernel.Outbox.OutboxProcessingOptions.MaxDegreeOfParallelism.get -> int
 Vulthil.SharedKernel.Outbox.OutboxProcessingOptions.MaxDegreeOfParallelism.set -> void
-Vulthil.SharedKernel.Outbox.OutboxProcessingOptions.MaxDelaySeconds.get -> int
-Vulthil.SharedKernel.Outbox.OutboxProcessingOptions.MaxDelaySeconds.set -> void
 Vulthil.SharedKernel.Outbox.OutboxProcessingOptions.MaxRetries.get -> int
 Vulthil.SharedKernel.Outbox.OutboxProcessingOptions.MaxRetries.set -> void
-Vulthil.SharedKernel.Outbox.OutboxProcessingOptions.OutboxProcessingDelaySeconds.get -> int
-Vulthil.SharedKernel.Outbox.OutboxProcessingOptions.OutboxProcessingDelaySeconds.set -> void
 Vulthil.SharedKernel.Outbox.OutboxProcessingOptions.OutboxProcessingOptions() -> void
 Vulthil.SharedKernel.Outbox.OutboxProcessingOptions.Retention.get -> Vulthil.SharedKernel.Outbox.OutboxRetentionOptions!
 Vulthil.SharedKernel.Outbox.IOutboxRetentionStore
-Vulthil.SharedKernel.Outbox.IOutboxRetentionStore.DeleteProcessedAsync(System.DateTimeOffset olderThanUtc, int batchSize, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
 Vulthil.SharedKernel.Outbox.OutboxRetentionOptions
 Vulthil.SharedKernel.Outbox.OutboxRetentionOptions.BatchSize.get -> int
 Vulthil.SharedKernel.Outbox.OutboxRetentionOptions.BatchSize.set -> void
@@ -114,9 +104,28 @@ Vulthil.SharedKernel.Outbox.OutboxRetentionOptions.RetentionPeriod.get -> System
 Vulthil.SharedKernel.Outbox.OutboxRetentionOptions.RetentionPeriod.set -> void
 Vulthil.SharedKernel.Outbox.OutboxRetentionOptions.SweepInterval.get -> System.TimeSpan
 Vulthil.SharedKernel.Outbox.OutboxRetentionOptions.SweepInterval.set -> void
-Vulthil.SharedKernel.Outbox.Telemetry
 Vulthil.SharedKernel.Outbox.TracerProviderBuilderExtensions
 ~override Vulthil.SharedKernel.Outbox.OutboxMessageData.Equals(object obj) -> bool
 ~override Vulthil.SharedKernel.Outbox.OutboxMessageData.ToString() -> string
 ~override Vulthil.SharedKernel.Outbox.OutboxMessageFailure.Equals(object obj) -> bool
 ~override Vulthil.SharedKernel.Outbox.OutboxMessageFailure.ToString() -> string
+static Vulthil.SharedKernel.Outbox.OutboxMessageTypes.NameOf(System.Type! type) -> string!
+static Vulthil.SharedKernel.Outbox.OutboxMessageTypes.Resolve(string! typeName) -> System.Type!
+Vulthil.SharedKernel.Outbox.OutboxMessageTypes
+Vulthil.SharedKernel.Outbox.IOutboxRelayUnit
+Vulthil.SharedKernel.Outbox.IOutboxRelayUnit.ClaimAsync(int batchSize, int maxRetries, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Vulthil.SharedKernel.Outbox.OutboxMessageData>!>!
+Vulthil.SharedKernel.Outbox.IOutboxRelayUnit.RecordAsync(System.Collections.Generic.IReadOnlyList<System.Guid>! relayedIds, System.Collections.Generic.IReadOnlyList<Vulthil.SharedKernel.Outbox.OutboxMessageFailure>! failures, int maxRetries, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<System.Guid>!>!
+Vulthil.SharedKernel.Outbox.IOutboxRelayUnit.RunStepAsync(System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task!>! step, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Vulthil.SharedKernel.Outbox.IOutboxStore.RunRelayUnitAsync<TResult>(System.Func<Vulthil.SharedKernel.Outbox.IOutboxRelayUnit!, System.Threading.CancellationToken, System.Threading.Tasks.Task<TResult>!>! unit, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<TResult>!
+Vulthil.SharedKernel.Outbox.IOutboxRetentionStore.DeleteProcessedAsync(System.DateTimeOffset processedOlderThanUtc, System.DateTimeOffset deadLetteredOlderThanUtc, int batchSize, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
+Vulthil.SharedKernel.Outbox.OutboxRetentionOptions.DeadLetterRetentionPeriod.get -> System.TimeSpan?
+Vulthil.SharedKernel.Outbox.OutboxRetentionOptions.DeadLetterRetentionPeriod.set -> void
+Vulthil.SharedKernel.Outbox.OutboxTelemetry
+const Vulthil.SharedKernel.Outbox.OutboxTelemetry.ActivitySourceName = "Vulthil.SharedKernel.Outbox" -> string!
+const Vulthil.SharedKernel.Outbox.OutboxTelemetry.MeterName = "Vulthil.SharedKernel.Outbox" -> string!
+Vulthil.SharedKernel.Outbox.OutboxMessage.TraceParent.init -> void
+Vulthil.SharedKernel.Outbox.OutboxMessage.TraceState.init -> void
+Vulthil.SharedKernel.Outbox.OutboxProcessingOptions.MaxPollingInterval.get -> System.TimeSpan
+Vulthil.SharedKernel.Outbox.OutboxProcessingOptions.MaxPollingInterval.set -> void
+Vulthil.SharedKernel.Outbox.OutboxProcessingOptions.PollingInterval.get -> System.TimeSpan
+Vulthil.SharedKernel.Outbox.OutboxProcessingOptions.PollingInterval.set -> void

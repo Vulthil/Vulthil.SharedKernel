@@ -3,11 +3,8 @@ Vulthil.Messaging.Inbox.InboxOptions.EnableMetrics.get -> bool
 Vulthil.Messaging.Inbox.InboxOptions.EnableMetrics.set -> void
 Vulthil.Messaging.Inbox.InboxTelemetry
 Vulthil.Messaging.Inbox.MeterProviderBuilderExtensions
-static readonly Vulthil.Messaging.Inbox.InboxTelemetry.MeterName -> string!
 static Vulthil.Messaging.Inbox.MeterProviderBuilderExtensions.AddVulthilInboxInstrumentation(this OpenTelemetry.Metrics.MeterProviderBuilder! builder) -> OpenTelemetry.Metrics.MeterProviderBuilder!
-static Vulthil.Messaging.Inbox.InboxRetentionServiceCollectionExtensions.AddInboxRetention(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<Vulthil.Messaging.Inbox.InboxOptions!>? configure = null) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 Vulthil.Messaging.Inbox.IIdempotencyStore
-Vulthil.Messaging.Inbox.IIdempotencyStore.ProcessAsync(string! idempotencyKey, Vulthil.Messaging.Abstractions.Consumers.IMessageContext! context, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task!>! process, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
 Vulthil.Messaging.Inbox.IInboxKeySelector<TMessage>
 Vulthil.Messaging.Inbox.IInboxKeySelector<TMessage>.GetKey(Vulthil.Messaging.Abstractions.Consumers.IMessageContext<TMessage>! context) -> string?
 Vulthil.Messaging.Inbox.InboxConfiguratorExtensions
@@ -32,6 +29,7 @@ Vulthil.Messaging.Inbox.InboxRetentionOptions.RetentionPeriod.get -> System.Time
 Vulthil.Messaging.Inbox.InboxRetentionOptions.RetentionPeriod.set -> void
 Vulthil.Messaging.Inbox.InboxRetentionOptions.SweepInterval.get -> System.TimeSpan
 Vulthil.Messaging.Inbox.InboxRetentionOptions.SweepInterval.set -> void
-Vulthil.Messaging.Inbox.InboxRetentionServiceCollectionExtensions
 Vulthil.Messaging.Inbox.InboxCoreServiceCollectionExtensions
 static Vulthil.Messaging.Inbox.InboxCoreServiceCollectionExtensions.AddInboxCore(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<Vulthil.Messaging.Inbox.InboxOptions!>? configure = null) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+Vulthil.Messaging.Inbox.IIdempotencyStore.ProcessAsync(string! idempotencyKey, Vulthil.Messaging.Abstractions.Consumers.IMessageContext! context, System.Func<System.Threading.Tasks.Task!>! process, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
+const Vulthil.Messaging.Inbox.InboxTelemetry.MeterName = "Vulthil.Messaging.Inbox" -> string!

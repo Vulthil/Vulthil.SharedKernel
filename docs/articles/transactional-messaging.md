@@ -28,17 +28,15 @@ Enabling both touches four seams. Each is a separate module with its own entry p
 
 ## 1. The `DbContext`
 
-Derive from `BaseDbContext` (outbox set, `IUnitOfWork`), implement `ISaveInboxMessages` (inbox set), and apply both
-mappings. The base class is optional: a context that derives from `DbContext` and implements `ISaveOutboxMessages`
-works the same, because `AddDbContext` gives the host an `IUnitOfWork` that runs on it.
+Implement `ISaveOutboxMessages` (outbox set) and `ISaveInboxMessages` (inbox set), and apply both mappings. The
+context needs no base class, because `AddDbContext` gives the host an `IUnitOfWork` that runs on it:
 
 ```csharp
 public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
-    : BaseDbContext(options), ISaveInboxMessages
+    : DbContext(options), ISaveOutboxMessages, ISaveInboxMessages
 {
-    protected override Assembly? ConfigurationAssembly => typeof(AppDbContext).Assembly;
-
     public DbSet<Order> Orders => Set<Order>();
+    public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
     public DbSet<InboxMessage> InboxMessages => Set<InboxMessage>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -49,6 +47,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     }
 }
 ```
+
+The optional `BaseDbContext` implements `ISaveOutboxMessages` and `IUnitOfWork` for you, and applies the entity
+configurations of one assembly; see [DbContext requirements](outbox-pattern.md#dbcontext-requirements).
 
 Both entities are valid by convention alone — `OutboxMessage.Id` is a conventional key and `InboxMessage.MessageId`
 is annotated as a bounded key — so a missing `Apply*` call does not break the model. What the calls add is the

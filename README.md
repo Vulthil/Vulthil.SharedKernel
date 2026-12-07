@@ -26,6 +26,98 @@ foundations for building maintainable .NET applications. Each package is focused
 single concern — from result primitives and domain abstractions to messaging and test
 infrastructure — so you can adopt only what you need.
 
+## Why use it
+
+- **One stack that fits together.** Results, DDD primitives, a CQRS pipeline, messaging over RabbitMQ,
+  a transactional outbox and inbox, and test fixtures are designed to work as one.
+- **Reliable messaging.** Domain events and bus publishes are saved in the same transaction as your data and
+  relayed after the commit. The inbox drops duplicate deliveries.
+- **Explicit errors.** Handlers return `Result` and `Result<T>`; the API turns each error type into the
+  matching HTTP status and ProblemDetails response.
+- **Your database.** PostgreSQL, MySQL, and Azure Cosmos DB through EF Core.
+- **Testable.** xUnit base classes with Testcontainers, Respawn, and AutoMocker, plus an in-memory messaging
+  test harness.
+- **Free.** MIT-licensed, also for commercial use. Targets .NET 10 and .NET 11.
+
+## At a glance
+
+An aggregate validates its input and raises a domain event. A command handler saves it in one transaction.
+The outbox relays the domain event after the commit, and its handler publishes an integration event to the bus.
+The endpoint turns the `Result` into `201 Created` or a ProblemDetails response.
+
+```csharp
+public sealed record OrderPlaced(OrderId OrderId) : IDomainEvent;
+
+public sealed class Order : AggregateRoot<OrderId>
+{
+    private Order(string description) : base(OrderId.New()) => Description = description;
+
+    public string Description { get; private set; }
+
+    public static Result<Order> Place(string description) =>
+        Result.Success(description.Trim())
+            .Ensure(text => text.Length > 0, Error.Validation("Order.DescriptionRequired", "An order needs a description."))
+            .Map(text => new Order(text))
+            .Tap(order => order.Raise(new OrderPlaced(order.Id)));
+}
+
+public sealed record PlaceOrderCommand(string Description) : ITransactionalCommand<Result<Guid>>;
+
+public sealed class PlaceOrderHandler(IOrdersDbContext db) : ICommandHandler<PlaceOrderCommand, Result<Guid>>
+{
+    public async Task<Result<Guid>> HandleAsync(PlaceOrderCommand command, CancellationToken cancellationToken = default) =>
+        await Order.Place(command.Description)
+            .Tap(order => db.Orders.Add(order))
+            .TapAsync(_ => db.SaveChangesAsync(cancellationToken))
+            .MapAsync(order => order.Id.Value);
+}
+
+public sealed class OrderPlacedHandler(IPublisher publisher) : IDomainEventHandler<OrderPlaced>
+{
+    public Task HandleAsync(OrderPlaced domainEvent, CancellationToken cancellationToken = default) =>
+        publisher.PublishAsync(new OrderPlacedIntegrationEvent(domainEvent.OrderId.Value), cancellationToken);
+}
+
+public sealed class PlaceOrderEndpoint : IEndpoint
+{
+    public void MapEndpoint(IEndpointRouteBuilder app) =>
+        app.MapPost("orders", async (PlaceOrderCommand command, ICommandHandler<PlaceOrderCommand, Result<Guid>> handler, CancellationToken cancellationToken) =>
+            (await handler.HandleAsync(command, cancellationToken))
+                .ToCreatedAtRouteHttpResult("GetOrder", id => new { id }));
+}
+```
+
+The setup in `Program.cs`:
+
+```csharp
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddApplication(options => options
+    .AddValidationPipelineBehavior()
+    .AddTransactionalPipelineBehavior()
+    .RegisterHandlerAssemblies(typeof(Program).Assembly)
+    .RegisterFluentValidationAssemblies(typeof(Program).Assembly));
+
+builder.AddDbContext<IOrdersDbContext, OrdersDbContext>(database => database
+    .UseNpgsql("orders-db")
+    .EnableOutboxProcessing());
+
+builder.AddMessaging(messaging =>
+{
+    messaging.AddTransactionalOutbox();
+    messaging.UseRabbitMq("rabbitmq");
+});
+
+builder.Services.AddEndpoints(typeof(Program).Assembly);
+
+var app = builder.Build();
+app.MapEndpoints();
+await app.RunAsync();
+```
+
+The [samples](samples) folder runs a small shop (three services and a Blazor front end) under one Aspire AppHost,
+and shows every package in use. Start with the [Getting Started](docs/articles/getting-started.md) guide.
+
 ## Packages
 
 Adopt only what you need — every package is focused on a single concern. The packages are

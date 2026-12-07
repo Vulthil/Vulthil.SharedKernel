@@ -147,15 +147,13 @@ design-time factory) and the runtime model are identical. A mapping applied from
 would be invisible to a design-time factory, and EF Core 9+ refuses to migrate a model with pending changes.</li>
 </ul>
 <h2 id="1-the-dbcontext">1. The <code>DbContext</code></h2>
-<p>Derive from <code>BaseDbContext</code> (outbox set, <code>IUnitOfWork</code>), implement <code>ISaveInboxMessages</code> (inbox set), and apply both
-mappings. The base class is optional: a context that derives from <code>DbContext</code> and implements <code>ISaveOutboxMessages</code>
-works the same, because <code>AddDbContext</code> gives the host an <code>IUnitOfWork</code> that runs on it.</p>
+<p>Implement <code>ISaveOutboxMessages</code> (outbox set) and <code>ISaveInboxMessages</code> (inbox set), and apply both mappings. The
+context needs no base class, because <code>AddDbContext</code> gives the host an <code>IUnitOfWork</code> that runs on it:</p>
 <pre><code class="lang-csharp">public sealed class AppDbContext(DbContextOptions&lt;AppDbContext&gt; options)
-    : BaseDbContext(options), ISaveInboxMessages
+    : DbContext(options), ISaveOutboxMessages, ISaveInboxMessages
 {
-    protected override Assembly? ConfigurationAssembly =&gt; typeof(AppDbContext).Assembly;
-
     public DbSet&lt;Order&gt; Orders =&gt; Set&lt;Order&gt;();
+    public DbSet&lt;OutboxMessage&gt; OutboxMessages =&gt; Set&lt;OutboxMessage&gt;();
     public DbSet&lt;InboxMessage&gt; InboxMessages =&gt; Set&lt;InboxMessage&gt;();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -166,6 +164,8 @@ works the same, because <code>AddDbContext</code> gives the host an <code>IUnitO
     }
 }
 </code></pre>
+<p>The optional <code>BaseDbContext</code> implements <code>ISaveOutboxMessages</code> and <code>IUnitOfWork</code> for you, and applies the entity
+configurations of one assembly; see <a href="outbox-pattern.html#dbcontext-requirements">DbContext requirements</a>.</p>
 <p>Both entities are valid by convention alone — <code>OutboxMessage.Id</code> is a conventional key and <code>InboxMessage.MessageId</code>
 is annotated as a bounded key — so a missing <code>Apply*</code> call does not break the model. What the calls add is the
 provider-optimized layout: for PostgreSQL a <code>jsonb</code> content column and a filtered index over the pending rows, for

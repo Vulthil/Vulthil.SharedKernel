@@ -12,3 +12,11 @@ Vulthil.SharedKernel.Api.ProducesErrorAttribute.ProducesErrorAttribute(Vulthil.R
 Vulthil.SharedKernel.Api.ProducesErrorsExtensions
 *REMOVED*static Vulthil.SharedKernel.Api.EndpointExtensions.MapEndpoints(this Microsoft.AspNetCore.Builder.WebApplication! app, Microsoft.AspNetCore.Routing.RouteGroupBuilder? routeGroupBuilder = null) -> Microsoft.AspNetCore.Builder.IApplicationBuilder!
 static Vulthil.SharedKernel.Api.EndpointExtensions.MapEndpoints<TBuilder>(this TBuilder builder) -> TBuilder
+const Vulthil.SharedKernel.Api.DependencyInjection.GracefulShutdownHealthCheckName = "graceful-shutdown" -> string!
+const Vulthil.SharedKernel.Api.GracefulShutdownOptions.SectionName = "GracefulShutdown" -> string!
+static Vulthil.SharedKernel.Api.DependencyInjection.AddGracefulShutdown(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Vulthil.SharedKernel.Api.DependencyInjection.AddGracefulShutdown(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<Vulthil.SharedKernel.Api.GracefulShutdownOptions!>! configure) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+Vulthil.SharedKernel.Api.GracefulShutdownOptions
+Vulthil.SharedKernel.Api.GracefulShutdownOptions.Delay.get -> System.TimeSpan?
+Vulthil.SharedKernel.Api.GracefulShutdownOptions.Delay.set -> void
+Vulthil.SharedKernel.Api.GracefulShutdownOptions.GracefulShutdownOptions() -> void

@@ -6,6 +6,7 @@ Use `Vulthil.SharedKernel.Api` to standardize API endpoint composition.
 
 - Endpoint/controller base abstractions
 - API-layer extension methods and conventions
+- Rolling deploys without failed requests (graceful shutdown)
 
 ## Pattern
 
@@ -91,3 +92,42 @@ public sealed class UsersController(ISender sender) : BaseController
     }
 }
 ```
+
+### Graceful shutdown
+
+When a platform stops an instance, for example in a rolling deploy, the router in front of it learns this a few
+seconds later. In that time a request can still reach the instance after its web server has closed. Add the graceful
+shutdown to close that gap:
+
+```csharp
+builder.Services.AddGracefulShutdown();
+```
+
+When the host starts to stop:
+
+1. The readiness health check `graceful-shutdown` (tag `ready`) fails, so a router that polls the readiness endpoint
+   stops sending traffic.
+2. The application keeps serving for `GracefulShutdown:Delay`. The web server still answers, and the message
+   consumers keep running.
+3. The host stops its services: the web server finishes its requests, and the consumers finish their messages.
+
+| Setting | Default |
+|---|---|
+| `GracefulShutdown:Delay` | 10 seconds when the application runs in Kubernetes (the `KUBERNETES_SERVICE_HOST` variable is set), otherwise 0. |
+
+Set the delay in configuration, or in code with `AddGracefulShutdown(options => options.Delay = ...)`; the code
+wins.
+
+- **Map the check to readiness only.** A stopping application is not ready, but it is alive, so the check must not be
+  part of the liveness endpoint. The Aspire service defaults map `/health` to every check, so it includes this one.
+- **Kubernetes** takes a stopping pod out of its Services by itself, so there the wait matters and the check does no
+  harm. Behind a load balancer that polls the readiness endpoint, set the delay to at least the poll interval
+  times the number of failed polls after which it removes the instance.
+- **The wait is part of `HostOptions.ShutdownTimeout`** (30 seconds by default). With a 10-second wait, the services
+  get the other 20 seconds to stop. In Kubernetes, set `terminationGracePeriodSeconds` longer than the shutdown
+  timeout.
+- **Only a stop from the platform waits:** a signal such as `SIGTERM`, a service stop, or
+  `IHostApplicationLifetime.StopApplication`. Code that calls `IHost.StopAsync` directly, as a test host does when it
+  is disposed, stops at once, so tests do not wait.
+- **A Kubernetes `preStop` sleep** gives the same wait without code, outside the shutdown timeout. Do not use both,
+  or the waits add up.

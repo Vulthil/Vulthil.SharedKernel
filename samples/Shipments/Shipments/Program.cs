@@ -13,6 +13,7 @@ builder.AddServiceDefaults();
 builder.Services.AddEndpoints(typeof(Program).Assembly);
 builder.Services.AddOpenApiServices();
 builder.Services.AddProblemDetailsHandling();
+builder.Services.AddGracefulShutdown();
 
 builder.Services.AddApplication(application => application
     .AddRequestLoggingPipelineBehavior()

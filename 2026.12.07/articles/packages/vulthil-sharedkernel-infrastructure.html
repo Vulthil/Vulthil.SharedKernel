@@ -94,8 +94,8 @@
 <h1 id="vulthilsharedkernelinfrastructure">Vulthil.SharedKernel.Infrastructure</h1>
 
 <p>Use <code>Vulthil.SharedKernel.Infrastructure</code> for persistence and outbox integration. It hosts the outbox engine
-(factored into <a href="vulthil-sharedkernel-outbox.html"><code>Vulthil.SharedKernel.Outbox</code></a>) and adds the <code>DbContext</code> base and
-the DI wiring (<code>EnableOutboxProcessing</code>).</p>
+(factored into <a href="vulthil-sharedkernel-outbox.html"><code>Vulthil.SharedKernel.Outbox</code></a>) and adds the DI wiring
+(<code>AddDbContext</code>, <code>EnableOutboxProcessing</code>) and an optional <code>DbContext</code> base.</p>
 <h2 id="when-to-use">When to use</h2>
 <ul>
 <li>EF Core <code>DbContext</code> setup and migrations/ensure-created helpers</li>
@@ -110,6 +110,22 @@ the DI wiring (<code>EnableOutboxProcessing</code>).</p>
 </ul>
 <h2 id="usage">Usage</h2>
 <h3 id="defining-a-dbcontext">Defining a DbContext</h3>
+<p>A context needs no base class. With outbox processing, it implements <code>ISaveOutboxMessages</code>:</p>
+<pre><code class="lang-csharp">public sealed class AppDbContext(DbContextOptions&lt;AppDbContext&gt; options) : DbContext(options), ISaveOutboxMessages
+{
+    public DbSet&lt;User&gt; Users =&gt; Set&lt;User&gt;();
+    public DbSet&lt;OutboxMessage&gt; OutboxMessages =&gt; Set&lt;OutboxMessage&gt;();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        base.OnModelCreating(modelBuilder);
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
+        modelBuilder.ApplyNpgsqlOutbox();
+    }
+}
+</code></pre>
+<p>The optional <code>BaseDbContext</code> does the same work: it implements <code>ISaveOutboxMessages</code> and <code>IUnitOfWork</code>, and applies
+the configurations of the assembly that <code>ConfigurationAssembly</code> returns:</p>
 <pre><code class="lang-csharp">public sealed class AppDbContext(DbContextOptions&lt;AppDbContext&gt; options) : BaseDbContext(options)
 {
     protected override Assembly? ConfigurationAssembly =&gt; typeof(AppDbContext).Assembly;
@@ -141,7 +157,8 @@ single <code>IOutboxStore</code>, so a second <code>EnableOutboxProcessing()</co
 <code>InvalidOperationException</code> at startup instead of silently leaving the first context's messages unrelayed.</p>
 <h3 id="several-dbcontexts">Several DbContexts</h3>
 <p>Each context registered with <code>AddDbContext</code> is part of the host's <code>IUnitOfWork</code>. With one context, <code>IUnitOfWork</code> is
-that context. With several, <code>IUnitOfWork</code> spans all of them, so transactional commands and transactional consumers
+that context when it implements <code>IUnitOfWork</code> (as <code>BaseDbContext</code> does), and a unit of work that runs on the context
+otherwise. With several, <code>IUnitOfWork</code> spans all of them, so transactional commands and transactional consumers
 open a transaction on every context:</p>
 <ul>
 <li><code>SaveChangesAsync</code> saves every context, and the contexts commit one by one: in registration order, with the

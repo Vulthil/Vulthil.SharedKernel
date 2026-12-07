@@ -111,7 +111,7 @@ scale should supply an SDK-backed store.</p>
   <div class="markdown conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public class CosmosOutboxStore&lt;TContext&gt; : EntityFrameworkOutboxStore&lt;TContext&gt;, IOutboxStore, IOutboxRetentionStore where TContext : DbContext, ISaveOutboxMessages</code></pre>
+    <pre><code class="lang-csharp hljs">public class CosmosOutboxStore&lt;TContext&gt; : EntityFrameworkOutboxStore&lt;TContext&gt;, IOutboxStore, IOutboxRetentionStore where TContext : DbContext</code></pre>
   </div>
 
 
@@ -119,7 +119,7 @@ scale should supply an SDK-backed store.</p>
   <h4 class="section">Type Parameters</h4>
   <dl class="parameters">
     <dt><code>TContext</code></dt>
-    <dd><p>The application's Cosmos <a class="xref" href="https://learn.microsoft.com/dotnet/api/microsoft.entityframeworkcore.dbcontext">DbContext</a>, which exposes the outbox set.</p>
+    <dd><p>The application's Cosmos <a class="xref" href="https://learn.microsoft.com/dotnet/api/microsoft.entityframeworkcore.dbcontext">DbContext</a>, which maps the <a class="xref" href="Vulthil.SharedKernel.Outbox.OutboxMessage.html">OutboxMessage</a> entity.</p>
 </dd>
   </dl>
 

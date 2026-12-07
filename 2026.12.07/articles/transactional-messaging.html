@@ -148,7 +148,8 @@ would be invisible to a design-time factory, and EF Core 9+ refuses to migrate a
 </ul>
 <h2 id="1-the-dbcontext">1. The <code>DbContext</code></h2>
 <p>Derive from <code>BaseDbContext</code> (outbox set, <code>IUnitOfWork</code>), implement <code>ISaveInboxMessages</code> (inbox set), and apply both
-mappings:</p>
+mappings. The base class is optional: a context that derives from <code>DbContext</code> and implements <code>ISaveOutboxMessages</code>
+works the same, because <code>AddDbContext</code> gives the host an <code>IUnitOfWork</code> that runs on it.</p>
 <pre><code class="lang-csharp">public sealed class AppDbContext(DbContextOptions&lt;AppDbContext&gt; options)
     : BaseDbContext(options), ISaveInboxMessages
 {

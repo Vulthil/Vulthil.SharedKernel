@@ -96,7 +96,7 @@
 
   <h1 id="Vulthil_SharedKernel_Infrastructure_MySql_OutboxProcessing_MySqlOutboxStore_1" data-uid="Vulthil.SharedKernel.Infrastructure.MySql.OutboxProcessing.MySqlOutboxStore`1" class="text-break">
     <span dir="auto">Class MySqlOutboxStore&lt;TContext&gt;</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure.MySql/OutboxProcessing/MySqlOutboxStore.cs/#L15"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure.MySql/OutboxProcessing/MySqlOutboxStore.cs/#L14"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -112,7 +112,7 @@ column names, so custom identifiers (a naming convention, <code>ToTable</code>, 
   <div class="markdown conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public class MySqlOutboxStore&lt;TContext&gt; : RelationalOutboxStore&lt;TContext&gt;, IOutboxStore, IOutboxRetentionStore where TContext : DbContext, ISaveOutboxMessages</code></pre>
+    <pre><code class="lang-csharp hljs">public class MySqlOutboxStore&lt;TContext&gt; : RelationalOutboxStore&lt;TContext&gt;, IOutboxStore, IOutboxRetentionStore where TContext : DbContext</code></pre>
   </div>
 
 
@@ -120,7 +120,7 @@ column names, so custom identifiers (a naming convention, <code>ToTable</code>, 
   <h4 class="section">Type Parameters</h4>
   <dl class="parameters">
     <dt><code>TContext</code></dt>
-    <dd><p>The application's <a class="xref" href="https://learn.microsoft.com/dotnet/api/microsoft.entityframeworkcore.dbcontext">DbContext</a>, which exposes the outbox set.</p>
+    <dd><p>The application's <a class="xref" href="https://learn.microsoft.com/dotnet/api/microsoft.entityframeworkcore.dbcontext">DbContext</a>, which maps the <a class="xref" href="Vulthil.SharedKernel.Outbox.OutboxMessage.html">OutboxMessage</a> entity.</p>
 </dd>
   </dl>
 
@@ -146,9 +146,6 @@ column names, so custom identifiers (a naming convention, <code>ToTable</code>, 
   <dl class="typelist inheritedMembers">
     <dt>Inherited Members</dt>
     <dd>
-    <div>
-      <a class="xref" href="Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.RelationalOutboxStore-1.html#Vulthil_SharedKernel_Infrastructure_Relational_OutboxProcessing_RelationalOutboxStore_1_BeginTransactionAsync_System_Threading_CancellationToken_">RelationalOutboxStore&lt;TContext&gt;.BeginTransactionAsync(CancellationToken)</a>
-    </div>
     <div>
       <a class="xref" href="Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.RelationalOutboxStore-1.html#Vulthil_SharedKernel_Infrastructure_Relational_OutboxProcessing_RelationalOutboxStore_1_FetchMessagesWithRowLockAsync_System_String_System_Int32_System_Int32_System_Threading_CancellationToken_">RelationalOutboxStore&lt;TContext&gt;.FetchMessagesWithRowLockAsync(string, int, int, CancellationToken)</a>
     </div>
@@ -178,6 +175,9 @@ column names, so custom identifiers (a naming convention, <code>ToTable</code>, 
     </div>
     <div>
       <a class="xref" href="Vulthil.SharedKernel.Outbox.EntityFrameworkCore.EntityFrameworkOutboxStore-1.html#Vulthil_SharedKernel_Outbox_EntityFrameworkCore_EntityFrameworkOutboxStore_1_RunRelayUnitAsync__1_System_Func_Vulthil_SharedKernel_Outbox_IOutboxRelayUnit_System_Threading_CancellationToken_System_Threading_Tasks_Task___0___System_Threading_CancellationToken_">EntityFrameworkOutboxStore&lt;TContext&gt;.RunRelayUnitAsync&lt;TResult&gt;(Func&lt;IOutboxRelayUnit, CancellationToken, Task&lt;TResult&gt;&gt;, CancellationToken)</a>
+    </div>
+    <div>
+      <a class="xref" href="Vulthil.SharedKernel.Outbox.EntityFrameworkCore.EntityFrameworkOutboxStore-1.html#Vulthil_SharedKernel_Outbox_EntityFrameworkCore_EntityFrameworkOutboxStore_1_BeginTransactionAsync_System_Threading_CancellationToken_">EntityFrameworkOutboxStore&lt;TContext&gt;.BeginTransactionAsync(CancellationToken)</a>
     </div>
     <div>
       <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.equals#system-object-equals(system-object)">object.Equals(object)</a>
@@ -222,7 +222,7 @@ column names, so custom identifiers (a naming convention, <code>ToTable</code>, 
 
   <h3 id="Vulthil_SharedKernel_Infrastructure_MySql_OutboxProcessing_MySqlOutboxStore_1__ctor__0_System_TimeProvider_" data-uid="Vulthil.SharedKernel.Infrastructure.MySql.OutboxProcessing.MySqlOutboxStore`1.#ctor(`0,System.TimeProvider)">
     <span dir="auto">MySqlOutboxStore(TContext, TimeProvider)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure.MySql/OutboxProcessing/MySqlOutboxStore.cs/#L15"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure.MySql/OutboxProcessing/MySqlOutboxStore.cs/#L14"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>MySQL-optimized outbox store that fetches messages with <code>SELECT ... FOR UPDATE SKIP LOCKED</code> so multiple
@@ -263,7 +263,7 @@ column names, so custom identifiers (a naming convention, <code>ToTable</code>, 
 
   <h3 id="Vulthil_SharedKernel_Infrastructure_MySql_OutboxProcessing_MySqlOutboxStore_1_FetchMessagesAsync_System_Int32_System_Int32_System_Threading_CancellationToken_" data-uid="Vulthil.SharedKernel.Infrastructure.MySql.OutboxProcessing.MySqlOutboxStore`1.FetchMessagesAsync(System.Int32,System.Int32,System.Threading.CancellationToken)">
     <span dir="auto">FetchMessagesAsync(int, int, CancellationToken)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure.MySql/OutboxProcessing/MySqlOutboxStore.cs/#L22"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure.MySql/OutboxProcessing/MySqlOutboxStore.cs/#L21"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Fetches a batch of unprocessed messages for a relay unit's claim. Providers override this to add row-level
@@ -309,7 +309,7 @@ locking (e.g. <code>FOR UPDATE SKIP LOCKED</code>).</p>
 </article>
 
         <div class="contribution d-print-none">
-          <a href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure.MySql/OutboxProcessing/MySqlOutboxStore.cs/#L15" class="edit-link">Edit this page</a>
+          <a href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure.MySql/OutboxProcessing/MySqlOutboxStore.cs/#L14" class="edit-link">Edit this page</a>
         </div>
 
 

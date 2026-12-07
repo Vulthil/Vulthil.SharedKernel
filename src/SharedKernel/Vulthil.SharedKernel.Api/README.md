@@ -2,7 +2,7 @@
 
 [![NuGet](https://img.shields.io/nuget/v/Vulthil.SharedKernel.Api)](https://www.nuget.org/packages/Vulthil.SharedKernel.Api)
 
-API-layer helpers for endpoints, controllers, and cross-cutting HTTP concerns. `AddTrafficDrain` keeps a stopping
+API-layer helpers for endpoints, controllers, and cross-cutting HTTP concerns. `AddGracefulShutdown` keeps a stopping
 instance serving for a moment after it reports not ready, so a rolling deploy fails no requests.
 
 ## Install

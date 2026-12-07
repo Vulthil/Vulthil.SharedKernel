@@ -6,33 +6,33 @@ using Vulthil.xUnit;
 
 namespace Vulthil.SharedKernel.Api.Tests;
 
-public sealed class TrafficDrainTests : BaseUnitTestCase
+public sealed class GracefulShutdownTests : BaseUnitTestCase
 {
     private const string KubernetesServiceHostKey = "KUBERNETES_SERVICE_HOST";
 
-    private static readonly TimeSpan Duration = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan Delay = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
 
     private readonly TimerAwareFakeTimeProvider _time = new();
     private readonly StopRecorder _recorder = new();
 
     [Fact]
-    public async Task AStopThroughTheApplicationLifetimeKeepsTheServicesRunningForTheDrainDuration()
+    public async Task AStopThroughTheApplicationLifetimeKeepsTheServicesRunningForTheDelay()
     {
         // Arrange
-        using var host = await StartHostAsync(Duration);
+        using var host = await StartHostAsync(Delay);
 
         // Act
         host.Services.GetRequiredService<IHostApplicationLifetime>().StopApplication();
         var stop = host.StopAsync(CancellationToken);
         await _time.TimerCreated.WaitAsync(Patience, CancellationToken);
-        _time.Advance(Duration - TimeSpan.FromTicks(1));
-        var stoppedBeforeTheDuration = _recorder.Stopped.IsCompleted;
+        _time.Advance(Delay - TimeSpan.FromTicks(1));
+        var stoppedBeforeTheDelay = _recorder.Stopped.IsCompleted;
         _time.Advance(TimeSpan.FromTicks(1));
         await stop.WaitAsync(Patience, CancellationToken);
 
         // Assert
-        stoppedBeforeTheDuration.ShouldBeFalse();
+        stoppedBeforeTheDelay.ShouldBeFalse();
         _recorder.Stopped.IsCompleted.ShouldBeTrue();
     }
 
@@ -40,7 +40,7 @@ public sealed class TrafficDrainTests : BaseUnitTestCase
     public async Task ADirectStopFromCodeThatOwnsTheHostDoesNotWait()
     {
         // Arrange
-        using var host = await StartHostAsync(Duration);
+        using var host = await StartHostAsync(Delay);
 
         // Act
         await host.StopAsync(CancellationToken).WaitAsync(Patience, CancellationToken);
@@ -51,10 +51,10 @@ public sealed class TrafficDrainTests : BaseUnitTestCase
     }
 
     [Fact]
-    public async Task AStopThroughTheApplicationLifetimeDoesNotWaitWithoutADuration()
+    public async Task AStopThroughTheApplicationLifetimeDoesNotWaitWithoutADelay()
     {
         // Arrange
-        using var host = await StartHostAsync(duration: null);
+        using var host = await StartHostAsync(delay: null);
 
         // Act
         host.Services.GetRequiredService<IHostApplicationLifetime>().StopApplication();
@@ -86,7 +86,7 @@ public sealed class TrafficDrainTests : BaseUnitTestCase
     public async Task TheReadinessCheckFailsFromTheMomentTheHostStartsToStop()
     {
         // Arrange
-        using var host = await StartHostAsync(Duration);
+        using var host = await StartHostAsync(Delay);
         var healthChecks = host.Services.GetRequiredService<HealthCheckService>();
         var beforeTheStop = await CheckReadinessAsync(healthChecks);
 
@@ -94,98 +94,98 @@ public sealed class TrafficDrainTests : BaseUnitTestCase
         host.Services.GetRequiredService<IHostApplicationLifetime>().StopApplication();
         var stop = host.StopAsync(CancellationToken);
         await _time.TimerCreated.WaitAsync(Patience, CancellationToken);
-        var duringTheDrain = await CheckReadinessAsync(healthChecks);
-        _time.Advance(Duration);
+        var duringTheDelay = await CheckReadinessAsync(healthChecks);
+        _time.Advance(Delay);
         await stop.WaitAsync(Patience, CancellationToken);
 
         // Assert
         beforeTheStop.ShouldBe(HealthStatus.Healthy);
-        duringTheDrain.ShouldBe(HealthStatus.Unhealthy);
+        duringTheDelay.ShouldBe(HealthStatus.Unhealthy);
     }
 
     [Theory]
     [InlineData("10.0.0.1", 10)]
     [InlineData(null, 0)]
-    public void TheDurationDefaultsToTenSecondsInKubernetesAndToZeroElsewhere(string? kubernetesServiceHost, int expectedSeconds)
+    public void TheDelayDefaultsToTenSecondsInKubernetesAndToZeroElsewhere(string? kubernetesServiceHost, int expectedSeconds)
     {
         // Arrange
         var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
         builder.Configuration[KubernetesServiceHostKey] = kubernetesServiceHost;
-        builder.Services.AddTrafficDrain();
+        builder.Services.AddGracefulShutdown();
 
         // Act
         using var host = builder.Build();
 
         // Assert
-        DurationOf(host).ShouldBe(TimeSpan.FromSeconds(expectedSeconds));
+        DelayOf(host).ShouldBe(TimeSpan.FromSeconds(expectedSeconds));
     }
 
     [Fact]
-    public void AConfiguredDurationReplacesTheKubernetesDefault()
+    public void AConfiguredDelayReplacesTheKubernetesDefault()
     {
         // Arrange
         var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
         builder.Configuration[KubernetesServiceHostKey] = "10.0.0.1";
-        builder.Configuration[$"{TrafficDrainOptions.SectionName}:Duration"] = "00:00:30";
-        builder.Services.AddTrafficDrain();
+        builder.Configuration[$"{GracefulShutdownOptions.SectionName}:Delay"] = "00:00:30";
+        builder.Services.AddGracefulShutdown();
 
         // Act
         using var host = builder.Build();
 
         // Assert
-        DurationOf(host).ShouldBe(TimeSpan.FromSeconds(30));
+        DelayOf(host).ShouldBe(TimeSpan.FromSeconds(30));
     }
 
     [Fact]
-    public void ADurationSetInCodeOverridesTheConfiguredDuration()
+    public void ADelaySetInCodeOverridesTheConfiguredDelay()
     {
         // Arrange
         var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
-        builder.Configuration[$"{TrafficDrainOptions.SectionName}:Duration"] = "00:00:30";
-        builder.Services.AddTrafficDrain(options => options.Duration = TimeSpan.FromSeconds(5));
+        builder.Configuration[$"{GracefulShutdownOptions.SectionName}:Delay"] = "00:00:30";
+        builder.Services.AddGracefulShutdown(options => options.Delay = TimeSpan.FromSeconds(5));
 
         // Act
         using var host = builder.Build();
 
         // Assert
-        DurationOf(host).ShouldBe(TimeSpan.FromSeconds(5));
+        DelayOf(host).ShouldBe(TimeSpan.FromSeconds(5));
     }
 
     [Fact]
-    public void CallingItAgainKeepsOneDrainAndOneHealthCheckAndAppliesTheLaterConfiguration()
+    public void CallingItAgainKeepsOneGracefulShutdownAndOneHealthCheckAndAppliesTheLaterConfiguration()
     {
         // Arrange
         var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
 
         // Act
-        builder.Services.AddTrafficDrain(options => options.Duration = TimeSpan.FromSeconds(1));
-        builder.Services.AddTrafficDrain(options => options.Duration = TimeSpan.FromSeconds(2));
+        builder.Services.AddGracefulShutdown(options => options.Delay = TimeSpan.FromSeconds(1));
+        builder.Services.AddGracefulShutdown(options => options.Delay = TimeSpan.FromSeconds(2));
         using var host = builder.Build();
 
         // Assert
         host.Services.GetServices<IHostedService>()
-            .Where(service => service.GetType().Assembly == typeof(TrafficDrainOptions).Assembly)
+            .Where(service => service.GetType().Assembly == typeof(GracefulShutdownOptions).Assembly)
             .ShouldHaveSingleItem();
         host.Services.GetRequiredService<IOptions<HealthCheckServiceOptions>>().Value.Registrations
-            .ShouldHaveSingleItem().Name.ShouldBe(DependencyInjection.TrafficDrainHealthCheckName);
-        DurationOf(host).ShouldBe(TimeSpan.FromSeconds(2));
+            .ShouldHaveSingleItem().Name.ShouldBe(DependencyInjection.GracefulShutdownHealthCheckName);
+        DelayOf(host).ShouldBe(TimeSpan.FromSeconds(2));
     }
 
-    private static TimeSpan? DurationOf(IHost host) =>
-        host.Services.GetRequiredService<IOptions<TrafficDrainOptions>>().Value.Duration;
+    private static TimeSpan? DelayOf(IHost host) =>
+        host.Services.GetRequiredService<IOptions<GracefulShutdownOptions>>().Value.Delay;
 
     private static async Task<HealthStatus> CheckReadinessAsync(HealthCheckService healthChecks)
     {
         var report = await healthChecks.CheckHealthAsync(registration => registration.Tags.Contains("ready"), CancellationToken);
-        return report.Entries[DependencyInjection.TrafficDrainHealthCheckName].Status;
+        return report.Entries[DependencyInjection.GracefulShutdownHealthCheckName].Status;
     }
 
-    private async Task<IHost> StartHostAsync(TimeSpan? duration, Action<HostApplicationBuilder>? configure = null)
+    private async Task<IHost> StartHostAsync(TimeSpan? delay, Action<HostApplicationBuilder>? configure = null)
     {
         var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
         builder.Services.AddSingleton<TimeProvider>(_time);
         builder.Services.AddHostedService(_ => _recorder);
-        builder.Services.AddTrafficDrain(options => options.Duration = duration);
+        builder.Services.AddGracefulShutdown(options => options.Delay = delay);
         configure?.Invoke(builder);
 
         var host = builder.Build();
@@ -208,7 +208,7 @@ public sealed class TrafficDrainTests : BaseUnitTestCase
         }
     }
 
-    // Reports when the drain starts its wait: advancing the clock before the wait exists would leave the wait pending.
+    // Reports when the graceful shutdown starts its wait: advancing the clock before the wait exists would leave the wait pending.
     private sealed class TimerAwareFakeTimeProvider : FakeTimeProvider
     {
         private readonly TaskCompletionSource _timerCreated = new(TaskCreationOptions.RunContinuationsAsynchronously);

@@ -5,11 +5,11 @@ using Microsoft.Extensions.Options;
 
 namespace Vulthil.SharedKernel.Api;
 
-internal sealed partial class TrafficDrain(
-    IOptions<TrafficDrainOptions> options,
+internal sealed partial class GracefulShutdown(
+    IOptions<GracefulShutdownOptions> options,
     IHostApplicationLifetime lifetime,
     TimeProvider timeProvider,
-    ILogger<TrafficDrain> logger) : IHostedLifecycleService, IHealthCheck
+    ILogger<GracefulShutdown> logger) : IHostedLifecycleService, IHealthCheck
 {
     private volatile bool _stopping;
 
@@ -22,17 +22,17 @@ internal sealed partial class TrafficDrain(
     {
         _stopping = true;
 
-        var duration = options.Value.Duration.GetValueOrDefault();
-        if (!StopComesFromThePlatform || duration <= TimeSpan.Zero)
+        var delay = options.Value.Delay.GetValueOrDefault();
+        if (!StopComesFromThePlatform || delay <= TimeSpan.Zero)
         {
             return;
         }
 
-        LogDraining(logger, duration);
+        LogDelayingShutdown(logger, delay);
 
         // The host runs every StoppingAsync before it stops any hosted service, so the web server still answers while
         // this waits; the token fires when the host's shutdown timeout expires and ends the wait early.
-        await Task.Delay(duration, timeProvider, cancellationToken).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        await Task.Delay(delay, timeProvider, cancellationToken).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
     }
 
     // A platform stops the application through its lifetime (a signal, a service stop, StopApplication), which fires
@@ -50,6 +50,6 @@ internal sealed partial class TrafficDrain(
 
     public Task StoppedAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "The application is stopping: it reports not ready and keeps serving for {Duration} before its services stop.")]
-    private static partial void LogDraining(ILogger logger, TimeSpan duration);
+    [LoggerMessage(Level = LogLevel.Information, Message = "The application is stopping: it reports not ready and keeps serving for {Delay} before its services stop.")]
+    private static partial void LogDelayingShutdown(ILogger logger, TimeSpan delay);
 }

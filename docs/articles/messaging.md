@@ -471,7 +471,7 @@ it when your handlers can take longer:
 builder.Services.Configure<HostOptions>(options => options.ShutdownTimeout = TimeSpan.FromMinutes(2));
 ```
 
-A [traffic drain](packages/vulthil-sharedkernel-api.md#traffic-drain-on-shutdown) waits before the consumers stop,
+A [graceful shutdown](packages/vulthil-sharedkernel-api.md#graceful-shutdown) waits before the consumers stop,
 and that wait is part of the same timeout.
 
 At that deadline the handlers that still run are canceled through their `CancellationToken`, and

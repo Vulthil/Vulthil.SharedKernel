@@ -19,13 +19,13 @@ public static class DependencyInjection
     public const string DefaultDocumentName = "v1";
 
     /// <summary>
-    /// The name of the readiness health check that <see cref="AddTrafficDrain(IServiceCollection)"/> registers.
+    /// The name of the readiness health check that <see cref="AddGracefulShutdown(IServiceCollection)"/> registers.
     /// </summary>
-    public const string TrafficDrainHealthCheckName = "traffic-drain";
+    public const string GracefulShutdownHealthCheckName = "graceful-shutdown";
 
     private const string ReadyTag = "ready";
     private const string KubernetesServiceHostKey = "KUBERNETES_SERVICE_HOST";
-    private static readonly TimeSpan KubernetesTrafficDrainDuration = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan KubernetesShutdownDelay = TimeSpan.FromSeconds(10);
 
     /// <summary>
     /// Registers OpenAPI services with the default document name.
@@ -80,13 +80,13 @@ public static class DependencyInjection
     }
 
     /// <summary>
-    /// Registers the traffic drain. When the host starts to stop, the application reports not ready, and keeps
-    /// serving for <see cref="TrafficDrainOptions.Duration"/> before its services stop. The load balancer or
+    /// Registers the graceful shutdown. When the host starts to stop, the application reports not ready, and keeps
+    /// serving for <see cref="GracefulShutdownOptions.Delay"/> before its services stop. The load balancer or
     /// orchestrator in front of it stops sending traffic in that time, so no request reaches a closed port.
     /// </summary>
     /// <remarks>
     /// <para>
-    /// Registers the readiness health check <see cref="TrafficDrainHealthCheckName"/>, tagged <c>ready</c>. It fails
+    /// Registers the readiness health check <see cref="GracefulShutdownHealthCheckName"/>, tagged <c>ready</c>. It fails
     /// from the moment the host starts to stop. Map it to the readiness endpoint and not to the liveness endpoint: a
     /// stopping application is still alive.
     /// </para>
@@ -96,28 +96,28 @@ public static class DependencyInjection
     /// <c>IHost.StopAsync</c> directly, such as a test host, stops at once.
     /// </para>
     /// <para>
-    /// The options bind from the <see cref="TrafficDrainOptions.SectionName"/> configuration section. Calling this
+    /// The options bind from the <see cref="GracefulShutdownOptions.SectionName"/> configuration section. Calling this
     /// method again changes nothing.
     /// </para>
     /// </remarks>
     /// <param name="services">The service collection.</param>
     /// <returns>The service collection for chaining.</returns>
-    public static IServiceCollection AddTrafficDrain(this IServiceCollection services)
+    public static IServiceCollection AddGracefulShutdown(this IServiceCollection services)
     {
-        if (services.Any(static service => service.ServiceType == typeof(TrafficDrain)))
+        if (services.Any(static service => service.ServiceType == typeof(GracefulShutdown)))
         {
             return services;
         }
 
-        services.AddOptions<TrafficDrainOptions>()
-            .BindConfiguration(TrafficDrainOptions.SectionName)
-            .PostConfigure<IConfiguration>(static (options, configuration) => options.Duration ??= DefaultTrafficDrainDuration(configuration));
+        services.AddOptions<GracefulShutdownOptions>()
+            .BindConfiguration(GracefulShutdownOptions.SectionName)
+            .PostConfigure<IConfiguration>(static (options, configuration) => options.Delay ??= DefaultShutdownDelay(configuration));
         services.TryAddSingleton(TimeProvider.System);
-        services.AddSingleton<TrafficDrain>();
-        services.AddHostedService(static provider => provider.GetRequiredService<TrafficDrain>());
+        services.AddSingleton<GracefulShutdown>();
+        services.AddHostedService(static provider => provider.GetRequiredService<GracefulShutdown>());
         services.AddHealthChecks().Add(new HealthCheckRegistration(
-            TrafficDrainHealthCheckName,
-            static provider => provider.GetRequiredService<TrafficDrain>(),
+            GracefulShutdownHealthCheckName,
+            static provider => provider.GetRequiredService<GracefulShutdown>(),
             failureStatus: null,
             tags: [ReadyTag]));
 
@@ -125,24 +125,24 @@ public static class DependencyInjection
     }
 
     /// <summary>
-    /// Registers the traffic drain (see <see cref="AddTrafficDrain(IServiceCollection)"/>) and configures its options
+    /// Registers the graceful shutdown (see <see cref="AddGracefulShutdown(IServiceCollection)"/>) and configures its options
     /// in code. The code runs after the options bind from configuration, so it overrides them.
     /// </summary>
     /// <remarks>
     /// Calling this method again only adds <paramref name="configure"/>.
     /// </remarks>
     /// <param name="services">The service collection.</param>
-    /// <param name="configure">An action to configure the traffic drain options.</param>
+    /// <param name="configure">An action to configure the graceful shutdown options.</param>
     /// <returns>The service collection for chaining.</returns>
-    public static IServiceCollection AddTrafficDrain(this IServiceCollection services, Action<TrafficDrainOptions> configure)
+    public static IServiceCollection AddGracefulShutdown(this IServiceCollection services, Action<GracefulShutdownOptions> configure)
     {
         ArgumentNullException.ThrowIfNull(configure);
 
-        services.AddTrafficDrain();
+        services.AddGracefulShutdown();
         services.Configure(configure);
         return services;
     }
 
-    private static TimeSpan DefaultTrafficDrainDuration(IConfiguration configuration)
-        => string.IsNullOrEmpty(configuration[KubernetesServiceHostKey]) ? TimeSpan.Zero : KubernetesTrafficDrainDuration;
+    private static TimeSpan DefaultShutdownDelay(IConfiguration configuration)
+        => string.IsNullOrEmpty(configuration[KubernetesServiceHostKey]) ? TimeSpan.Zero : KubernetesShutdownDelay;
 }

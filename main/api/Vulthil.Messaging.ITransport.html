@@ -171,13 +171,13 @@ Interface ITransport  <a class="header-action link-secondary" title="View source
 
   <h3 id="Vulthil_Messaging_ITransport_StopAsync_System_Threading_CancellationToken_" data-uid="Vulthil.Messaging.ITransport.StopAsync(System.Threading.CancellationToken)">
   StopAsync(CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/ITransport.cs/#L33"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/ITransport.cs/#L36"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Stops message consumption. When the returned task completes, no new message is delivered and the messages that
-were being handled have finished (a transport may bound that wait); messages that were not delivered stay with
-the broker. A stopped transport consumes again after <a class="xref" href="Vulthil.Messaging.ITransport.html#Vulthil_Messaging_ITransport_StartAsync_System_Threading_CancellationToken_">StartAsync(CancellationToken)</a>. The default implementation does
-nothing, for a transport without background consumers.</p>
+were being handled have finished, unless <code class="paramref">cancellationToken</code> fired first; messages that were
+not delivered stay with the broker. A stopped transport consumes again after <a class="xref" href="Vulthil.Messaging.ITransport.html#Vulthil_Messaging_ITransport_StartAsync_System_Threading_CancellationToken_">StartAsync(CancellationToken)</a>. The
+default implementation does nothing, for a transport without background consumers.</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 
@@ -188,7 +188,8 @@ nothing, for a transport without background consumers.</p>
   <h4 class="section">Parameters</h4>
   <dl class="parameters">
     <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
-    <dd><p>A token to observe for cancellation.</p>
+    <dd><p>The stop deadline: when it fires, the transport stops waiting for the messages being handled, ends their
+handlers, and leaves those messages to the broker, which delivers them again.</p>
 </dd>
   </dl>
 

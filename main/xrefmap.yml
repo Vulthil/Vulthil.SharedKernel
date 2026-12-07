@@ -125,6 +125,19 @@ references:
   isSpec: "True"
   fullName: Vulthil.Extensions.Hosting.RestartableBackgroundService.StopAsync
   nameWithType: RestartableBackgroundService.StopAsync
+- uid: Vulthil.Extensions.Hosting.RestartableBackgroundService.StopDeadline
+  name: StopDeadline
+  href: api/Vulthil.Extensions.Hosting.RestartableBackgroundService.html#Vulthil_Extensions_Hosting_RestartableBackgroundService_StopDeadline
+  commentId: P:Vulthil.Extensions.Hosting.RestartableBackgroundService.StopDeadline
+  fullName: Vulthil.Extensions.Hosting.RestartableBackgroundService.StopDeadline
+  nameWithType: RestartableBackgroundService.StopDeadline
+- uid: Vulthil.Extensions.Hosting.RestartableBackgroundService.StopDeadline*
+  name: StopDeadline
+  href: api/Vulthil.Extensions.Hosting.RestartableBackgroundService.html#Vulthil_Extensions_Hosting_RestartableBackgroundService_StopDeadline_
+  commentId: Overload:Vulthil.Extensions.Hosting.RestartableBackgroundService.StopDeadline
+  isSpec: "True"
+  fullName: Vulthil.Extensions.Hosting.RestartableBackgroundService.StopDeadline
+  nameWithType: RestartableBackgroundService.StopDeadline
 - uid: Vulthil.Extensions.Retention
   name: Vulthil.Extensions.Retention
   href: api/Vulthil.Extensions.Retention.html

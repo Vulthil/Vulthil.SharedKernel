@@ -89,7 +89,7 @@
 
 
   <h1 id="Vulthil_Extensions_Hosting_RestartableBackgroundService" data-uid="Vulthil.Extensions.Hosting.RestartableBackgroundService" class="text-break">
-Class RestartableBackgroundService  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Extensions/Vulthil.Extensions.Hosting/RestartableBackgroundService.cs/#L51"><i class="bi bi-code-slash"></i></a>
+Class RestartableBackgroundService  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Extensions/Vulthil.Extensions.Hosting/RestartableBackgroundService.cs/#L52"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -193,7 +193,8 @@ ends. They hold no timer or kernel handle, so unreferenced retired sources are r
 <a class="xref" href="Vulthil.Extensions.Hosting.RestartableBackgroundService.html#Vulthil_Extensions_Hosting_RestartableBackgroundService_Dispose_System_Boolean_">Dispose(bool)</a> disposes a source, and only one whose cancellation it also requested itself — the
 synchronous first-caller <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtokensource.cancel#system-threading-cancellationtokensource-cancel">Cancel()</a> runs the callbacks to completion before the
 disposal. A source some stop already canceled may still have its notification in flight, so it is left to garbage
-collection like the retired ones.
+collection like the retired ones. Stop deadline sources are never disposed: a stop that gives up can still cancel
+one after the service is disposed.
 </p>
 <p>
 A caller's <a class="xref" href="Vulthil.Extensions.Hosting.RestartableBackgroundService.html#Vulthil_Extensions_Hosting_RestartableBackgroundService_StopAsync_System_Threading_CancellationToken_">StopAsync(CancellationToken)</a> can return while the execute task it was waiting for is still winding down — its
@@ -214,7 +215,7 @@ as the stale one takes to notice its own cancellation, which is exactly the over
 
   <h3 id="Vulthil_Extensions_Hosting_RestartableBackgroundService__ctor_Microsoft_Extensions_Hosting_IHostApplicationLifetime_Microsoft_Extensions_Logging_ILogger_" data-uid="Vulthil.Extensions.Hosting.RestartableBackgroundService.#ctor(Microsoft.Extensions.Hosting.IHostApplicationLifetime,Microsoft.Extensions.Logging.ILogger)">
   RestartableBackgroundService(IHostApplicationLifetime, ILogger)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Extensions/Vulthil.Extensions.Hosting/RestartableBackgroundService.cs/#L65"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Extensions/Vulthil.Extensions.Hosting/RestartableBackgroundService.cs/#L73"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Initializes the service.</p>
@@ -254,7 +255,7 @@ as the stale one takes to notice its own cancellation, which is exactly the over
 
   <h3 id="Vulthil_Extensions_Hosting_RestartableBackgroundService_ExecuteTask" data-uid="Vulthil.Extensions.Hosting.RestartableBackgroundService.ExecuteTask">
   ExecuteTask
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Extensions/Vulthil.Extensions.Hosting/RestartableBackgroundService.cs/#L80"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Extensions/Vulthil.Extensions.Hosting/RestartableBackgroundService.cs/#L88"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets the task running the current generation, or <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> before the first start. The task always
@@ -288,7 +289,7 @@ no caller ever observes an exception from a stopped service.</p>
 
   <h3 id="Vulthil_Extensions_Hosting_RestartableBackgroundService_Logger" data-uid="Vulthil.Extensions.Hosting.RestartableBackgroundService.Logger">
   Logger
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Extensions/Vulthil.Extensions.Hosting/RestartableBackgroundService.cs/#L85"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Extensions/Vulthil.Extensions.Hosting/RestartableBackgroundService.cs/#L93"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets the logger passed to the constructor.</p>
@@ -316,6 +317,46 @@ no caller ever observes an exception from a stopped service.</p>
 
 
 
+  <a id="Vulthil_Extensions_Hosting_RestartableBackgroundService_StopDeadline_" data-uid="Vulthil.Extensions.Hosting.RestartableBackgroundService.StopDeadline*"></a>
+
+  <h3 id="Vulthil_Extensions_Hosting_RestartableBackgroundService_StopDeadline" data-uid="Vulthil.Extensions.Hosting.RestartableBackgroundService.StopDeadline">
+  StopDeadline
+  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Extensions/Vulthil.Extensions.Hosting/RestartableBackgroundService.cs/#L104"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Gets the stop deadline of the running generation: a token that fires when the caller that waits for the
+generation to stop gives up. That is when the token passed to <a class="xref" href="Vulthil.Extensions.Hosting.RestartableBackgroundService.html#Vulthil_Extensions_Hosting_RestartableBackgroundService_StopAsync_System_Threading_CancellationToken_">StopAsync(CancellationToken)</a>, or to a
+<a class="xref" href="Vulthil.Extensions.Hosting.RestartableBackgroundService.html#Vulthil_Extensions_Hosting_RestartableBackgroundService_StartAsync_System_Threading_CancellationToken_">StartAsync(CancellationToken)</a> that retires the generation, fires. Disposal fires it too. After the stopping token
+fires, a generation can finish its work gracefully until this deadline; after the deadline nobody waits for it,
+so it should end at once.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">protected CancellationToken StopDeadline { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>The stop deadline of the running generation, or <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken.none">None</a> before the first start.</p>
+</dd>
+  </dl>
+
+
+
+
+  <h4 class="section" id="Vulthil_Extensions_Hosting_RestartableBackgroundService_StopDeadline_remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>Each generation has its own deadline, so read it in <a class="xref" href="Vulthil.Extensions.Hosting.RestartableBackgroundService.html#Vulthil_Extensions_Hosting_RestartableBackgroundService_ExecuteAsync_System_Threading_CancellationToken_">ExecuteAsync(CancellationToken)</a>.</p>
+</div>
+
+
+
+
   <h2 class="section" id="methods">Methods
 </h2>
 
@@ -324,7 +365,7 @@ no caller ever observes an exception from a stopped service.</p>
 
   <h3 id="Vulthil_Extensions_Hosting_RestartableBackgroundService_Dispose" data-uid="Vulthil.Extensions.Hosting.RestartableBackgroundService.Dispose">
   Dispose()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Extensions/Vulthil.Extensions.Hosting/RestartableBackgroundService.cs/#L167"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Extensions/Vulthil.Extensions.Hosting/RestartableBackgroundService.cs/#L220"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Performs application-defined tasks associated with freeing, releasing, or resetting unmanaged resources.</p>
@@ -351,11 +392,11 @@ no caller ever observes an exception from a stopped service.</p>
 
   <h3 id="Vulthil_Extensions_Hosting_RestartableBackgroundService_Dispose_System_Boolean_" data-uid="Vulthil.Extensions.Hosting.RestartableBackgroundService.Dispose(System.Boolean)">
   Dispose(bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Extensions/Vulthil.Extensions.Hosting/RestartableBackgroundService.cs/#L178"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Extensions/Vulthil.Extensions.Hosting/RestartableBackgroundService.cs/#L231"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Marks the service disposed, so a later start does nothing and a later stop only waits for the canceled
-generation, and cancels the running generation.</p>
+generation, and cancels the running generation and its <a class="xref" href="Vulthil.Extensions.Hosting.RestartableBackgroundService.html#Vulthil_Extensions_Hosting_RestartableBackgroundService_StopDeadline">StopDeadline</a>.</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 
@@ -385,7 +426,7 @@ generation, and cancels the running generation.</p>
 
   <h3 id="Vulthil_Extensions_Hosting_RestartableBackgroundService_ExecuteAsync_System_Threading_CancellationToken_" data-uid="Vulthil.Extensions.Hosting.RestartableBackgroundService.ExecuteAsync(System.Threading.CancellationToken)">
   ExecuteAsync(CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Extensions/Vulthil.Extensions.Hosting/RestartableBackgroundService.cs/#L94"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Extensions/Vulthil.Extensions.Hosting/RestartableBackgroundService.cs/#L122"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Runs one generation of the service until <code class="paramref">stoppingToken</code> is canceled. Each start calls it again
@@ -426,7 +467,7 @@ starts only after this one has finished.</p>
 
   <h3 id="Vulthil_Extensions_Hosting_RestartableBackgroundService_StartAsync_System_Threading_CancellationToken_" data-uid="Vulthil.Extensions.Hosting.RestartableBackgroundService.StartAsync(System.Threading.CancellationToken)">
   StartAsync(CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Extensions/Vulthil.Extensions.Hosting/RestartableBackgroundService.cs/#L97"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Extensions/Vulthil.Extensions.Hosting/RestartableBackgroundService.cs/#L125"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Triggered when the application host is ready to start the service.</p>
@@ -465,7 +506,7 @@ starts only after this one has finished.</p>
 
   <h3 id="Vulthil_Extensions_Hosting_RestartableBackgroundService_StopAsync_System_Threading_CancellationToken_" data-uid="Vulthil.Extensions.Hosting.RestartableBackgroundService.StopAsync(System.Threading.CancellationToken)">
   StopAsync(CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Extensions/Vulthil.Extensions.Hosting/RestartableBackgroundService.cs/#L138"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Extensions/Vulthil.Extensions.Hosting/RestartableBackgroundService.cs/#L177"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Triggered when the application host is performing a graceful shutdown.</p>
@@ -504,7 +545,7 @@ starts only after this one has finished.</p>
 </article>
 
         <div class="contribution d-print-none">
-          <a href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Extensions/Vulthil.Extensions.Hosting/RestartableBackgroundService.cs/#L51" class="edit-link">Edit this page</a>
+          <a href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Extensions/Vulthil.Extensions.Hosting/RestartableBackgroundService.cs/#L52" class="edit-link">Edit this page</a>
         </div>
 
 

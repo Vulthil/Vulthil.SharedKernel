@@ -27,9 +27,6 @@ override Vulthil.Messaging.Queues.DeadLetterDefinition.ToString() -> string!
 override Vulthil.Messaging.Queues.MessageType.Equals(object? obj) -> bool
 override Vulthil.Messaging.Queues.MessageType.GetHashCode() -> int
 override Vulthil.Messaging.Queues.MessageType.ToString() -> string!
-override Vulthil.Messaging.Queues.QueueDefinition.Equals(object? obj) -> bool
-override Vulthil.Messaging.Queues.QueueDefinition.GetHashCode() -> int
-override Vulthil.Messaging.Queues.QueueDefinition.ToString() -> string!
 override Vulthil.Messaging.Queues.Registration.Equals(object? obj) -> bool
 override Vulthil.Messaging.Queues.Registration.GetHashCode() -> int
 override Vulthil.Messaging.Queues.Registration.ToString() -> string!
@@ -43,9 +40,6 @@ override Vulthil.Messaging.Queues.RetryPolicyDefinition.ToString() -> string!
 override Vulthil.Messaging.Queues.Subscription.Equals(object? obj) -> bool
 override Vulthil.Messaging.Queues.Subscription.GetHashCode() -> int
 override Vulthil.Messaging.Queues.Subscription.ToString() -> string!
-override Vulthil.Messaging.Transport.HandlerEntry<THandler>.Equals(object? obj) -> bool
-override Vulthil.Messaging.Transport.HandlerEntry<THandler>.GetHashCode() -> int
-override Vulthil.Messaging.Transport.HandlerEntry<THandler>.ToString() -> string!
 override Vulthil.Messaging.Transport.MessageContext.Equals(object? obj) -> bool
 override Vulthil.Messaging.Transport.MessageContext.GetHashCode() -> int
 override Vulthil.Messaging.Transport.MessageContext.ToString() -> string!
@@ -62,7 +56,6 @@ override Vulthil.Messaging.Transport.MessageExecutionPlan<THandler>.ToString() -
 override Vulthil.Messaging.Transport.RpcFault.Equals(object? obj) -> bool
 override Vulthil.Messaging.Transport.RpcFault.GetHashCode() -> int
 override Vulthil.Messaging.Transport.RpcFault.ToString() -> string!
-static Vulthil.Messaging.DependencyInjection.AddMessaging(this Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder, System.Action<Vulthil.Messaging.IMessagingConfigurator!>! messagingConfiguratorAction) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static Vulthil.Messaging.MessageConfiguration.operator !=(Vulthil.Messaging.MessageConfiguration? left, Vulthil.Messaging.MessageConfiguration? right) -> bool
 static Vulthil.Messaging.MessageConfiguration.operator ==(Vulthil.Messaging.MessageConfiguration? left, Vulthil.Messaging.MessageConfiguration? right) -> bool
 static Vulthil.Messaging.PartitionSpec.operator !=(Vulthil.Messaging.PartitionSpec? left, Vulthil.Messaging.PartitionSpec? right) -> bool
@@ -75,8 +68,6 @@ static Vulthil.Messaging.Queues.DeadLetterDefinition.operator !=(Vulthil.Messagi
 static Vulthil.Messaging.Queues.DeadLetterDefinition.operator ==(Vulthil.Messaging.Queues.DeadLetterDefinition? left, Vulthil.Messaging.Queues.DeadLetterDefinition? right) -> bool
 static Vulthil.Messaging.Queues.MessageType.operator !=(Vulthil.Messaging.Queues.MessageType? left, Vulthil.Messaging.Queues.MessageType? right) -> bool
 static Vulthil.Messaging.Queues.MessageType.operator ==(Vulthil.Messaging.Queues.MessageType? left, Vulthil.Messaging.Queues.MessageType? right) -> bool
-static Vulthil.Messaging.Queues.QueueDefinition.operator !=(Vulthil.Messaging.Queues.QueueDefinition? left, Vulthil.Messaging.Queues.QueueDefinition? right) -> bool
-static Vulthil.Messaging.Queues.QueueDefinition.operator ==(Vulthil.Messaging.Queues.QueueDefinition? left, Vulthil.Messaging.Queues.QueueDefinition? right) -> bool
 static Vulthil.Messaging.Queues.Registration.operator !=(Vulthil.Messaging.Queues.Registration? left, Vulthil.Messaging.Queues.Registration? right) -> bool
 static Vulthil.Messaging.Queues.Registration.operator ==(Vulthil.Messaging.Queues.Registration? left, Vulthil.Messaging.Queues.Registration? right) -> bool
 static Vulthil.Messaging.Queues.RequestConsumerRegistration.operator !=(Vulthil.Messaging.Queues.RequestConsumerRegistration? left, Vulthil.Messaging.Queues.RequestConsumerRegistration? right) -> bool
@@ -86,8 +77,6 @@ static Vulthil.Messaging.Queues.RetryPolicyDefinition.operator ==(Vulthil.Messag
 static Vulthil.Messaging.Queues.Subscription.operator !=(Vulthil.Messaging.Queues.Subscription? left, Vulthil.Messaging.Queues.Subscription? right) -> bool
 static Vulthil.Messaging.Queues.Subscription.operator ==(Vulthil.Messaging.Queues.Subscription? left, Vulthil.Messaging.Queues.Subscription? right) -> bool
 static Vulthil.Messaging.Transport.ConsumePipelineFactory.Build<TMessage>(System.IServiceProvider! sp, Vulthil.Messaging.Abstractions.Consumers.ConsumeDelegate<TMessage>! terminal) -> Vulthil.Messaging.Abstractions.Consumers.ConsumeDelegate<TMessage>!
-static Vulthil.Messaging.Transport.HandlerEntry<THandler>.operator !=(Vulthil.Messaging.Transport.HandlerEntry<THandler>? left, Vulthil.Messaging.Transport.HandlerEntry<THandler>? right) -> bool
-static Vulthil.Messaging.Transport.HandlerEntry<THandler>.operator ==(Vulthil.Messaging.Transport.HandlerEntry<THandler>? left, Vulthil.Messaging.Transport.HandlerEntry<THandler>? right) -> bool
 static Vulthil.Messaging.Transport.MessageContext.CreateFromEnvelope<TMessage>(TMessage message, Vulthil.Messaging.Transport.MessageEnvelope! envelope, string! routingKey, bool redelivered, int retryCount, string? replyToFallback, Vulthil.Messaging.Abstractions.Publishers.IPublisher? publisher, Vulthil.Messaging.Abstractions.Publishers.ISendEndpointProvider? sendEndpointProvider, System.Threading.CancellationToken cancellationToken) -> Vulthil.Messaging.Transport.MessageContext<TMessage>!
 static Vulthil.Messaging.Transport.MessageContext.operator !=(Vulthil.Messaging.Transport.MessageContext? left, Vulthil.Messaging.Transport.MessageContext? right) -> bool
 static Vulthil.Messaging.Transport.MessageContext.operator ==(Vulthil.Messaging.Transport.MessageContext? left, Vulthil.Messaging.Transport.MessageContext? right) -> bool
@@ -99,7 +88,6 @@ static Vulthil.Messaging.Transport.MessageEnvelopeFactory.Create<TMessage>(TMess
 static Vulthil.Messaging.Transport.MessageExecutionPlan<THandler>.operator !=(Vulthil.Messaging.Transport.MessageExecutionPlan<THandler>? left, Vulthil.Messaging.Transport.MessageExecutionPlan<THandler>? right) -> bool
 static Vulthil.Messaging.Transport.MessageExecutionPlan<THandler>.operator ==(Vulthil.Messaging.Transport.MessageExecutionPlan<THandler>? left, Vulthil.Messaging.Transport.MessageExecutionPlan<THandler>? right) -> bool
 static Vulthil.Messaging.Transport.PublishFilteringServiceCollectionExtensions.AddPublishFiltering(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
-static Vulthil.Messaging.Transport.PublishPipelineFactory.Build(System.IServiceProvider! serviceProvider, Vulthil.Messaging.Transport.PublishFilterDelegate! terminal) -> Vulthil.Messaging.Transport.PublishFilterDelegate!
 static Vulthil.Messaging.Transport.RpcFault.operator !=(Vulthil.Messaging.Transport.RpcFault? left, Vulthil.Messaging.Transport.RpcFault? right) -> bool
 static Vulthil.Messaging.Transport.RpcFault.operator ==(Vulthil.Messaging.Transport.RpcFault? left, Vulthil.Messaging.Transport.RpcFault? right) -> bool
 static Vulthil.Messaging.Transport.RpcFault.UrnUri.get -> System.Uri!
@@ -220,18 +208,15 @@ Vulthil.Messaging.Queues.DeadLetterDefinition.ExchangeName.set -> void
 Vulthil.Messaging.Queues.DeadLetterDefinition.QueueName.get -> string?
 Vulthil.Messaging.Queues.DeadLetterDefinition.QueueName.set -> void
 Vulthil.Messaging.Queues.IBaseConfigurator<TConfigurator>
-Vulthil.Messaging.Queues.IBaseConfigurator<TConfigurator>.UseRetry(System.Action<Vulthil.Messaging.Queues.RetryPolicyConfigurator!>! value) -> TConfigurator!
 Vulthil.Messaging.Queues.IConsumerConfigurator<TConsumer>
 Vulthil.Messaging.Queues.IQueueConfigurator
 Vulthil.Messaging.Queues.IQueueConfigurator.AddConsumer<TConsumer>(System.Action<Vulthil.Messaging.Queues.IConsumerConfigurator<TConsumer!>!>? configure = null) -> Vulthil.Messaging.Queues.IQueueConfigurator!
-Vulthil.Messaging.Queues.IQueueConfigurator.AddRequestConsumer<TConsumer>(System.Action<Vulthil.Messaging.Queues.IRequestConfigurator<TConsumer!>!>? configure = null) -> Vulthil.Messaging.Queues.IQueueConfigurator!
 Vulthil.Messaging.Queues.IQueueConfigurator.ConfigureQueue(System.Action<Vulthil.Messaging.Queues.QueueDefinition!>! configureAction) -> Vulthil.Messaging.Queues.IQueueConfigurator!
 Vulthil.Messaging.Queues.IQueueConfigurator.Subscribe<TMessage>(string? routingKey = null) -> Vulthil.Messaging.Queues.IQueueConfigurator!
 Vulthil.Messaging.Queues.IQueueConfigurator.SubscribeAll<TInterface>(System.Reflection.Assembly! assembly, string? routingKey = null) -> Vulthil.Messaging.Queues.IQueueConfigurator!
 Vulthil.Messaging.Queues.IQueueConfigurator.UseDeadLetterQueue(string? queueName = null, string? exchangeName = null) -> Vulthil.Messaging.Queues.IQueueConfigurator!
 Vulthil.Messaging.Queues.IQueueConfigurator.UseRetry(System.Action<Vulthil.Messaging.Queues.RetryPolicyConfigurator!>! configure) -> Vulthil.Messaging.Queues.IQueueConfigurator!
 Vulthil.Messaging.Queues.IQueueConfigurator.UseSingleActiveConsumer() -> Vulthil.Messaging.Queues.IQueueConfigurator!
-Vulthil.Messaging.Queues.IRequestConfigurator<TConsumer>
 Vulthil.Messaging.Queues.MessageType
 Vulthil.Messaging.Queues.MessageType.<Clone>$() -> Vulthil.Messaging.Queues.MessageType!
 Vulthil.Messaging.Queues.MessageType.Deconstruct(out System.Type! Type) -> void
@@ -241,9 +226,6 @@ Vulthil.Messaging.Queues.MessageType.Name.get -> string!
 Vulthil.Messaging.Queues.MessageType.Type.get -> System.Type!
 Vulthil.Messaging.Queues.MessageType.Type.init -> void
 Vulthil.Messaging.Queues.QueueDefinition
-Vulthil.Messaging.Queues.QueueDefinition.<Clone>$() -> Vulthil.Messaging.Queues.QueueDefinition!
-Vulthil.Messaging.Queues.QueueDefinition.AddConsumer(Vulthil.Messaging.Queues.Registration! registration) -> void
-Vulthil.Messaging.Queues.QueueDefinition.AddSubscription(Vulthil.Messaging.Queues.Subscription! subscription) -> void
 Vulthil.Messaging.Queues.QueueDefinition.AutoDelete.get -> bool
 Vulthil.Messaging.Queues.QueueDefinition.AutoDelete.set -> void
 Vulthil.Messaging.Queues.QueueDefinition.ChannelCount.get -> ushort
@@ -252,12 +234,10 @@ Vulthil.Messaging.Queues.QueueDefinition.ConcurrencyLimit.get -> ushort
 Vulthil.Messaging.Queues.QueueDefinition.ConcurrencyLimit.set -> void
 Vulthil.Messaging.Queues.QueueDefinition.DeadLetter.get -> Vulthil.Messaging.Queues.DeadLetterDefinition?
 Vulthil.Messaging.Queues.QueueDefinition.DeadLetter.set -> void
-Vulthil.Messaging.Queues.QueueDefinition.Deconstruct(out string! Name) -> void
 Vulthil.Messaging.Queues.QueueDefinition.DefaultRetryPolicy.get -> Vulthil.Messaging.Queues.RetryPolicyDefinition?
 Vulthil.Messaging.Queues.QueueDefinition.DefaultRetryPolicy.set -> void
 Vulthil.Messaging.Queues.QueueDefinition.Durable.get -> bool
 Vulthil.Messaging.Queues.QueueDefinition.Durable.set -> void
-Vulthil.Messaging.Queues.QueueDefinition.Equals(Vulthil.Messaging.Queues.QueueDefinition? other) -> bool
 Vulthil.Messaging.Queues.QueueDefinition.ExchangeArguments.get -> System.Collections.Generic.IDictionary<string!, object?>!
 Vulthil.Messaging.Queues.QueueDefinition.ExchangeAutoDelete.get -> bool
 Vulthil.Messaging.Queues.QueueDefinition.ExchangeAutoDelete.set -> void
@@ -273,7 +253,6 @@ Vulthil.Messaging.Queues.QueueDefinition.Name.get -> string!
 Vulthil.Messaging.Queues.QueueDefinition.Name.set -> void
 Vulthil.Messaging.Queues.QueueDefinition.PrefetchCount.get -> ushort
 Vulthil.Messaging.Queues.QueueDefinition.PrefetchCount.set -> void
-Vulthil.Messaging.Queues.QueueDefinition.QueueDefinition(string! Name) -> void
 Vulthil.Messaging.Queues.QueueDefinition.Registrations.get -> System.Collections.Generic.IReadOnlyCollection<Vulthil.Messaging.Queues.Registration!>!
 Vulthil.Messaging.Queues.QueueDefinition.RetryEnabled.get -> bool
 Vulthil.Messaging.Queues.QueueDefinition.SingleActiveConsumer.get -> bool
@@ -295,21 +274,14 @@ Vulthil.Messaging.Queues.RequestConsumerRegistration.ResponseType.get -> System.
 Vulthil.Messaging.Queues.RequestConsumerRegistration.ResponseType.init -> void
 Vulthil.Messaging.Queues.RetryPolicyConfigurator
 Vulthil.Messaging.Queues.RetryPolicyConfigurator.Build() -> Vulthil.Messaging.Queues.RetryPolicyDefinition!
-Vulthil.Messaging.Queues.RetryPolicyConfigurator.Exponential(int retryCount, System.TimeSpan initialInterval, System.TimeSpan maxInterval, double multiplier = 2) -> void
-Vulthil.Messaging.Queues.RetryPolicyConfigurator.Ignore<TException>() -> void
 Vulthil.Messaging.Queues.RetryPolicyConfigurator.IgnoredExceptions.get -> System.Collections.Generic.IReadOnlySet<System.Type!>!
-Vulthil.Messaging.Queues.RetryPolicyConfigurator.Immediate(int retryCount) -> void
-Vulthil.Messaging.Queues.RetryPolicyConfigurator.InMemory() -> void
 Vulthil.Messaging.Queues.RetryPolicyConfigurator.Intervals.get -> System.Collections.Generic.IReadOnlyList<System.TimeSpan>!
 Vulthil.Messaging.Queues.RetryPolicyConfigurator.RetryLimit.get -> int
 Vulthil.Messaging.Queues.RetryPolicyConfigurator.RetryPolicyConfigurator() -> void
-Vulthil.Messaging.Queues.RetryPolicyConfigurator.SetIntervals(params System.TimeSpan[]! intervals) -> void
-Vulthil.Messaging.Queues.RetryPolicyConfigurator.UseJitter(double factor) -> void
 Vulthil.Messaging.Queues.RetryPolicyDefinition
 Vulthil.Messaging.Queues.RetryPolicyDefinition.<Clone>$() -> Vulthil.Messaging.Queues.RetryPolicyDefinition!
 Vulthil.Messaging.Queues.RetryPolicyDefinition.Equals(Vulthil.Messaging.Queues.RetryPolicyDefinition? other) -> bool
 Vulthil.Messaging.Queues.RetryPolicyDefinition.GetDelay(int attempt) -> System.TimeSpan
-Vulthil.Messaging.Queues.RetryPolicyDefinition.GetIgnoredExceptionTypes() -> System.Collections.Generic.HashSet<System.Type!>!
 Vulthil.Messaging.Queues.RetryPolicyDefinition.IgnoreExceptions.get -> System.Collections.Generic.ICollection<string!>!
 Vulthil.Messaging.Queues.RetryPolicyDefinition.InMemory.get -> bool
 Vulthil.Messaging.Queues.RetryPolicyDefinition.InMemory.set -> void
@@ -329,27 +301,14 @@ Vulthil.Messaging.Queues.Subscription.RoutingKey.get -> string?
 Vulthil.Messaging.Queues.Subscription.RoutingKey.init -> void
 Vulthil.Messaging.Queues.Subscription.Subscription(Vulthil.Messaging.Queues.MessageType! MessageType, string? RoutingKey = null) -> void
 Vulthil.Messaging.Transport.ConsumePipelineFactory
-Vulthil.Messaging.Transport.HandlerEntry<THandler>
-Vulthil.Messaging.Transport.HandlerEntry<THandler>.<Clone>$() -> Vulthil.Messaging.Transport.HandlerEntry<THandler>!
-Vulthil.Messaging.Transport.HandlerEntry<THandler>.Deconstruct(out THandler Handler, out Vulthil.Messaging.Transport.HandlerKind Kind) -> void
-Vulthil.Messaging.Transport.HandlerEntry<THandler>.Equals(Vulthil.Messaging.Transport.HandlerEntry<THandler>? other) -> bool
-Vulthil.Messaging.Transport.HandlerEntry<THandler>.Handler.get -> THandler
-Vulthil.Messaging.Transport.HandlerEntry<THandler>.Handler.init -> void
-Vulthil.Messaging.Transport.HandlerEntry<THandler>.HandlerEntry(THandler Handler, Vulthil.Messaging.Transport.HandlerKind Kind) -> void
-Vulthil.Messaging.Transport.HandlerEntry<THandler>.Kind.get -> Vulthil.Messaging.Transport.HandlerKind
-Vulthil.Messaging.Transport.HandlerEntry<THandler>.Kind.init -> void
 Vulthil.Messaging.Transport.HandlerKind
 Vulthil.Messaging.Transport.HandlerKind.Consumer = 0 -> Vulthil.Messaging.Transport.HandlerKind
 Vulthil.Messaging.Transport.HandlerKind.RequestConsumer = 1 -> Vulthil.Messaging.Transport.HandlerKind
 Vulthil.Messaging.Transport.IMessageHandlerFactory<THandler>
-Vulthil.Messaging.Transport.IMessageHandlerFactory<THandler>.ForConsumer(System.Type! consumerType, System.Type! messageType, Vulthil.Messaging.Queues.RetryPolicyDefinition? retryPolicy) -> Vulthil.Messaging.Transport.HandlerEntry<THandler>!
-Vulthil.Messaging.Transport.IMessageHandlerFactory<THandler>.ForRequestConsumer(System.Type! consumerType, System.Type! requestType, System.Type! responseType, Vulthil.Messaging.Queues.RetryPolicyDefinition? retryPolicy) -> Vulthil.Messaging.Transport.HandlerEntry<THandler>!
 Vulthil.Messaging.Transport.IPublishFilter
 Vulthil.Messaging.Transport.IPublishFilter.PublishAsync(Vulthil.Messaging.Transport.PublishFilterContext! context, Vulthil.Messaging.Transport.PublishFilterDelegate! next) -> System.Threading.Tasks.Task!
 Vulthil.Messaging.Transport.ITransportPublisher
-Vulthil.Messaging.Transport.ITransportPublisher.PublishAsync<TMessage>(TMessage message, System.Func<Vulthil.Messaging.Abstractions.Publishers.IPublishContext!, System.Threading.Tasks.ValueTask>? configureContext = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 Vulthil.Messaging.Transport.ITransportSendEndpointProvider
-Vulthil.Messaging.Transport.ITransportSendEndpointProvider.GetSendEndpointAsync(System.Uri! address, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Vulthil.Messaging.Abstractions.Publishers.ISendEndpoint!>
 Vulthil.Messaging.Transport.MessageContext
 Vulthil.Messaging.Transport.MessageContext.CancellationToken.get -> System.Threading.CancellationToken
 Vulthil.Messaging.Transport.MessageContext.CancellationToken.init -> void
@@ -409,7 +368,6 @@ Vulthil.Messaging.Transport.MessageEnvelope.ExpirationTime.get -> System.DateTim
 Vulthil.Messaging.Transport.MessageEnvelope.ExpirationTime.init -> void
 Vulthil.Messaging.Transport.MessageEnvelope.FaultAddress.get -> string?
 Vulthil.Messaging.Transport.MessageEnvelope.FaultAddress.init -> void
-Vulthil.Messaging.Transport.MessageEnvelope.Headers.get -> System.Collections.Generic.Dictionary<string!, object?>?
 Vulthil.Messaging.Transport.MessageEnvelope.Headers.init -> void
 Vulthil.Messaging.Transport.MessageEnvelope.InitiatorId.get -> string?
 Vulthil.Messaging.Transport.MessageEnvelope.InitiatorId.init -> void
@@ -433,7 +391,6 @@ Vulthil.Messaging.Transport.MessageExecutionPlan<THandler>
 Vulthil.Messaging.Transport.MessageExecutionPlan<THandler>.<Clone>$() -> Vulthil.Messaging.Transport.MessageExecutionPlan<THandler>!
 Vulthil.Messaging.Transport.MessageExecutionPlan<THandler>.Deconstruct(out Vulthil.Messaging.Queues.MessageType! MessageType, out System.Uri! Urn) -> void
 Vulthil.Messaging.Transport.MessageExecutionPlan<THandler>.Equals(Vulthil.Messaging.Transport.MessageExecutionPlan<THandler>? other) -> bool
-Vulthil.Messaging.Transport.MessageExecutionPlan<THandler>.Handlers.get -> System.Collections.ObjectModel.Collection<THandler>!
 Vulthil.Messaging.Transport.MessageExecutionPlan<THandler>.IsPartitioned.get -> bool
 Vulthil.Messaging.Transport.MessageExecutionPlan<THandler>.MessageExecutionPlan(Vulthil.Messaging.Queues.MessageType! MessageType, System.Uri! Urn) -> void
 Vulthil.Messaging.Transport.MessageExecutionPlan<THandler>.MessageType.get -> Vulthil.Messaging.Queues.MessageType!
@@ -452,7 +409,6 @@ Vulthil.Messaging.Transport.MessageExecutionRegistry<THandler>.Plans.get -> Syst
 Vulthil.Messaging.Transport.MessageExecutionRegistry<THandler>.RegisterQueue(Vulthil.Messaging.Queues.QueueDefinition! queue) -> void
 Vulthil.Messaging.Transport.PublishContext
 Vulthil.Messaging.Transport.PublishContext.AddHeader(string! key, object? value) -> void
-Vulthil.Messaging.Transport.PublishContext.AddHeaders(System.Collections.Generic.IDictionary<string!, object?>! headers) -> void
 Vulthil.Messaging.Transport.PublishContext.ConversationId.get -> string?
 Vulthil.Messaging.Transport.PublishContext.CorrelationId.get -> string?
 Vulthil.Messaging.Transport.PublishContext.DestinationAddress.get -> System.Uri?
@@ -492,7 +448,6 @@ Vulthil.Messaging.Transport.PublishFilteringServiceCollectionExtensions
 Vulthil.Messaging.Transport.PublishKind
 Vulthil.Messaging.Transport.PublishKind.Publish = 0 -> Vulthil.Messaging.Transport.PublishKind
 Vulthil.Messaging.Transport.PublishKind.Send = 1 -> Vulthil.Messaging.Transport.PublishKind
-Vulthil.Messaging.Transport.PublishPipelineFactory
 Vulthil.Messaging.Transport.RequestContext
 Vulthil.Messaging.Transport.RequestContext.RequestContext() -> void
 Vulthil.Messaging.Transport.RequestContext.SetTimeout(System.TimeSpan timeout) -> void
@@ -509,3 +464,74 @@ Vulthil.Messaging.Transport.RpcFault.Message.init -> void
 Vulthil.Messaging.Transport.RpcFault.RpcFault() -> void
 Vulthil.Messaging.Transport.RpcFault.StackTrace.get -> string?
 Vulthil.Messaging.Transport.RpcFault.StackTrace.init -> void
+const Vulthil.Messaging.Transport.MessageHeaders.ConversationId = "ConversationId" -> string!
+const Vulthil.Messaging.Transport.MessageHeaders.DestinationAddress = "DestinationAddress" -> string!
+const Vulthil.Messaging.Transport.MessageHeaders.FaultAddress = "FaultAddress" -> string!
+const Vulthil.Messaging.Transport.MessageHeaders.InitiatorId = "InitiatorId" -> string!
+const Vulthil.Messaging.Transport.MessageHeaders.ResponseAddress = "ResponseAddress" -> string!
+const Vulthil.Messaging.Transport.MessageHeaders.SourceAddress = "SourceAddress" -> string!
+static Vulthil.Messaging.Transport.MessageAddress.Parse(string? value) -> System.Uri?
+static Vulthil.Messaging.Transport.MessageAddress.Queue(string! queueName) -> System.Uri!
+static Vulthil.Messaging.Transport.MessageAddress.QueueName(System.Uri! address) -> string?
+static Vulthil.Messaging.Transport.MessageAddress.ToHeaderValue(System.Uri! address) -> string!
+static Vulthil.Messaging.Transport.MessageHeaders.IsReserved(string! key) -> bool
+Vulthil.Messaging.Transport.MessageAddress
+Vulthil.Messaging.Transport.MessageHeaders
+Vulthil.Messaging.Transport.IMessageHandlerFactory<THandler>.ForConsumer(System.Type! consumerType, System.Type! messageType, Vulthil.Messaging.Queues.RetryPolicyDefinition? retryPolicy) -> THandler
+Vulthil.Messaging.Transport.IMessageHandlerFactory<THandler>.ForRequestConsumer(System.Type! consumerType, System.Type! requestType, System.Type! responseType) -> THandler
+Vulthil.Messaging.Transport.RpcReply
+static Vulthil.Messaging.Transport.RpcReply.Fault(System.Exception! exception, Vulthil.Messaging.IMessageConfigurationProvider! provider, string? requestId, string? correlationId) -> Vulthil.Messaging.Transport.MessageEnvelope!
+static Vulthil.Messaging.Transport.RpcReply.ShortCircuited(Vulthil.Messaging.IMessageConfigurationProvider! provider, string? requestId, string? correlationId) -> Vulthil.Messaging.Transport.MessageEnvelope!
+static Vulthil.Messaging.Transport.RpcReply.Success<TResponse>(TResponse response, Vulthil.Messaging.IMessageConfigurationProvider! provider, string? requestId, string? correlationId) -> Vulthil.Messaging.Transport.MessageEnvelope!
+static Vulthil.Messaging.Transport.RpcReply.ToResult<TResponse>(Vulthil.Messaging.Transport.MessageEnvelope! reply, Vulthil.Messaging.IMessageConfigurationProvider! provider) -> Vulthil.Results.Result<TResponse>!
+Vulthil.Messaging.Transport.DeliveryDispatcher
+Vulthil.Messaging.Transport.DeliveryDispatcher.DeliveryDispatcher(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory! scopeFactory, Microsoft.Extensions.Logging.ILogger<Vulthil.Messaging.Transport.DeliveryDispatcher!>! logger) -> void
+Vulthil.Messaging.Transport.DeliveryDispatcher.DispatchAsync(System.Collections.Generic.IReadOnlyCollection<Vulthil.Messaging.Transport.DeliveryHandler!>! handlers, object! message, Vulthil.Messaging.Transport.IDeliveryPort! port) -> System.Threading.Tasks.Task<Vulthil.Messaging.Transport.DeliveryOutcome!>!
+Vulthil.Messaging.Transport.DeliveryHandler
+Vulthil.Messaging.Transport.DeliveryHandler.Identity.get -> string!
+Vulthil.Messaging.Transport.DeliveryHandler.Kind.get -> Vulthil.Messaging.Transport.HandlerKind
+Vulthil.Messaging.Transport.DeliveryHandler.RetryPolicy.get -> Vulthil.Messaging.Queues.RetryPolicyDefinition?
+Vulthil.Messaging.Transport.DeliveryHandlerFactory
+Vulthil.Messaging.Transport.DeliveryHandlerFactory.DeliveryHandlerFactory() -> void
+Vulthil.Messaging.Transport.DeliveryHandlerFactory.ForConsumer(System.Type! consumerType, System.Type! messageType, Vulthil.Messaging.Queues.RetryPolicyDefinition? retryPolicy) -> Vulthil.Messaging.Transport.DeliveryHandler!
+Vulthil.Messaging.Transport.DeliveryHandlerFactory.ForRequestConsumer(System.Type! consumerType, System.Type! requestType, System.Type! responseType) -> Vulthil.Messaging.Transport.DeliveryHandler!
+Vulthil.Messaging.Transport.DeliveryOutcome
+Vulthil.Messaging.Transport.DeliveryOutcome.Consumed.get -> System.Collections.Generic.IReadOnlyList<Vulthil.Messaging.Transport.DeliveryHandler!>!
+Vulthil.Messaging.Transport.DeliveryOutcome.Failures.get -> System.Collections.Generic.IReadOnlyList<System.Exception!>!
+Vulthil.Messaging.Transport.DeliveryOutcome.RedeliveryDelay.get -> System.TimeSpan
+Vulthil.Messaging.Transport.DeliveryOutcome.RedeliveryHandlerIdentities.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Vulthil.Messaging.Transport.DeliveryOutcome.RedeliveryRetryCount.get -> int
+Vulthil.Messaging.Transport.DeliveryOutcome.Settlement.get -> Vulthil.Messaging.Transport.DeliverySettlement
+Vulthil.Messaging.Transport.DeliverySettlement
+Vulthil.Messaging.Transport.DeliverySettlement.Abandon = 3 -> Vulthil.Messaging.Transport.DeliverySettlement
+Vulthil.Messaging.Transport.DeliverySettlement.Acknowledge = 0 -> Vulthil.Messaging.Transport.DeliverySettlement
+Vulthil.Messaging.Transport.DeliverySettlement.DeadLetter = 1 -> Vulthil.Messaging.Transport.DeliverySettlement
+Vulthil.Messaging.Transport.DeliverySettlement.RedeliverLater = 2 -> Vulthil.Messaging.Transport.DeliverySettlement
+Vulthil.Messaging.Transport.IDeliveryPort
+Vulthil.Messaging.Transport.IDeliveryPort.CanRedeliverLater.get -> bool
+Vulthil.Messaging.Transport.IDeliveryPort.CancellationToken.get -> System.Threading.CancellationToken
+Vulthil.Messaging.Transport.IDeliveryPort.CreateContext<TMessage>(TMessage message, System.IServiceProvider! services, int retryCount) -> Vulthil.Messaging.Transport.MessageContext<TMessage>!
+Vulthil.Messaging.Transport.IDeliveryPort.PublishFaultAsync<TMessage>(Vulthil.Messaging.Abstractions.Consumers.Fault<TMessage>! fault) -> System.Threading.Tasks.Task!
+Vulthil.Messaging.Transport.IDeliveryPort.RetryCount.get -> int
+Vulthil.Messaging.Transport.IDeliveryPort.SendReplyAsync(Vulthil.Messaging.Transport.MessageEnvelope! reply) -> System.Threading.Tasks.Task!
+Vulthil.Messaging.Transport.IDeliveryPort.WaitBeforeRetryAsync(System.TimeSpan delay) -> System.Threading.Tasks.Task!
+Vulthil.Messaging.ITransport.StopAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Vulthil.Messaging.Transport.ITransportPublisher.PublishAsync(object! message, Vulthil.Messaging.Transport.PublishContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Vulthil.Messaging.Transport.ITransportSendEndpoint
+Vulthil.Messaging.Transport.ITransportSendEndpoint.Address.get -> System.Uri!
+Vulthil.Messaging.Transport.ITransportSendEndpoint.SendAsync(object! message, Vulthil.Messaging.Transport.PublishContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Vulthil.Messaging.Transport.ITransportSendEndpointProvider.GetSendEndpointAsync(System.Uri! address, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Vulthil.Messaging.Transport.ITransportSendEndpoint!>
+Vulthil.Messaging.Queues.IBaseConfigurator<TConfigurator>.UseRetry(System.Action<Vulthil.Messaging.Queues.RetryPolicyConfigurator!>! configure) -> TConfigurator!
+Vulthil.Messaging.Queues.QueueDefinition.QueueDefinition(string! name) -> void
+Vulthil.Messaging.Queues.RetryPolicyConfigurator.Exponential(int retryCount, System.TimeSpan initialInterval, System.TimeSpan maxInterval, double multiplier = 2) -> Vulthil.Messaging.Queues.RetryPolicyConfigurator!
+Vulthil.Messaging.Queues.RetryPolicyConfigurator.Ignore<TException>() -> Vulthil.Messaging.Queues.RetryPolicyConfigurator!
+Vulthil.Messaging.Queues.RetryPolicyConfigurator.Immediate(int retryCount) -> Vulthil.Messaging.Queues.RetryPolicyConfigurator!
+Vulthil.Messaging.Queues.RetryPolicyConfigurator.InMemory() -> Vulthil.Messaging.Queues.RetryPolicyConfigurator!
+Vulthil.Messaging.Queues.RetryPolicyConfigurator.SetIntervals(params System.TimeSpan[]! intervals) -> Vulthil.Messaging.Queues.RetryPolicyConfigurator!
+Vulthil.Messaging.Queues.RetryPolicyConfigurator.UseJitter(double factor) -> Vulthil.Messaging.Queues.RetryPolicyConfigurator!
+Vulthil.Messaging.Queues.RetryPolicyDefinition.GetIgnoredExceptionTypes() -> System.Collections.Generic.IReadOnlySet<System.Type!>!
+Vulthil.Messaging.Transport.MessageEnvelope.Headers.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object?>?
+Vulthil.Messaging.Transport.MessageExecutionPlan<THandler>.Handlers.get -> System.Collections.Generic.IReadOnlyList<THandler>!
+Vulthil.Messaging.Transport.PublishContext.AddHeaders(System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string!, object?>>! headers) -> void
+static Vulthil.Messaging.DependencyInjection.AddMessaging(this Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder, System.Action<Vulthil.Messaging.IMessagingConfigurator!>! messagingConfiguratorAction) -> Microsoft.Extensions.Hosting.IHostApplicationBuilder!
+Vulthil.Messaging.Queues.IQueueConfigurator.AddRequestConsumer<TConsumer>() -> Vulthil.Messaging.Queues.IQueueConfigurator!

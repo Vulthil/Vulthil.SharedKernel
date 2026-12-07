@@ -10,10 +10,6 @@ static Vulthil.Messaging.Abstractions.Consumers.Fault<TMessage>.operator ==(Vult
 static Vulthil.Messaging.Abstractions.Consumers.MessageContextSnapshot.operator !=(Vulthil.Messaging.Abstractions.Consumers.MessageContextSnapshot? left, Vulthil.Messaging.Abstractions.Consumers.MessageContextSnapshot? right) -> bool
 static Vulthil.Messaging.Abstractions.Consumers.MessageContextSnapshot.operator ==(Vulthil.Messaging.Abstractions.Consumers.MessageContextSnapshot? left, Vulthil.Messaging.Abstractions.Consumers.MessageContextSnapshot? right) -> bool
 virtual Vulthil.Messaging.Abstractions.Consumers.ConsumeDelegate<TMessage>.Invoke(Vulthil.Messaging.Abstractions.Consumers.IMessageContext<TMessage>! context) -> System.Threading.Tasks.Task!
-virtual Vulthil.Messaging.Abstractions.Consumers.Fault<TMessage>.<Clone>$() -> Vulthil.Messaging.Abstractions.Consumers.Fault<TMessage>!
-virtual Vulthil.Messaging.Abstractions.Consumers.Fault<TMessage>.EqualityContract.get -> System.Type!
-virtual Vulthil.Messaging.Abstractions.Consumers.Fault<TMessage>.Equals(Vulthil.Messaging.Abstractions.Consumers.Fault<TMessage>? other) -> bool
-virtual Vulthil.Messaging.Abstractions.Consumers.Fault<TMessage>.PrintMembers(System.Text.StringBuilder! builder) -> bool
 Vulthil.Messaging.Abstractions.Consumers.ConsumeDelegate<TMessage>
 Vulthil.Messaging.Abstractions.Consumers.Fault<TMessage>
 Vulthil.Messaging.Abstractions.Consumers.Fault<TMessage>.ExceptionMessage.get -> string!
@@ -21,7 +17,6 @@ Vulthil.Messaging.Abstractions.Consumers.Fault<TMessage>.ExceptionMessage.init -
 Vulthil.Messaging.Abstractions.Consumers.Fault<TMessage>.ExceptionType.get -> string!
 Vulthil.Messaging.Abstractions.Consumers.Fault<TMessage>.ExceptionType.init -> void
 Vulthil.Messaging.Abstractions.Consumers.Fault<TMessage>.Fault() -> void
-Vulthil.Messaging.Abstractions.Consumers.Fault<TMessage>.Fault(Vulthil.Messaging.Abstractions.Consumers.Fault<TMessage>! original) -> void
 Vulthil.Messaging.Abstractions.Consumers.Fault<TMessage>.FaultedAt.get -> System.DateTimeOffset
 Vulthil.Messaging.Abstractions.Consumers.Fault<TMessage>.FaultedAt.init -> void
 Vulthil.Messaging.Abstractions.Consumers.Fault<TMessage>.Message.get -> TMessage
@@ -87,7 +82,6 @@ Vulthil.Messaging.Abstractions.Consumers.MessageContextSnapshot.SourceAddress.ge
 Vulthil.Messaging.Abstractions.Consumers.MessageContextSnapshot.SourceAddress.init -> void
 Vulthil.Messaging.Abstractions.Publishers.IPublishContext
 Vulthil.Messaging.Abstractions.Publishers.IPublishContext.AddHeader(string! key, object? value) -> void
-Vulthil.Messaging.Abstractions.Publishers.IPublishContext.AddHeaders(System.Collections.Generic.IDictionary<string!, object?>! headers) -> void
 Vulthil.Messaging.Abstractions.Publishers.IPublishContext.SetConversationId(string! conversationId) -> void
 Vulthil.Messaging.Abstractions.Publishers.IPublishContext.SetCorrelationId(string! correlationId) -> void
 Vulthil.Messaging.Abstractions.Publishers.IPublishContext.SetFaultAddress(System.Uri! faultAddress) -> void
@@ -109,3 +103,13 @@ Vulthil.Messaging.Abstractions.Publishers.ISendEndpoint.SendAsync<TMessage>(TMes
 Vulthil.Messaging.Abstractions.Publishers.ISendEndpoint.SendAsync<TMessage>(TMessage message, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 Vulthil.Messaging.Abstractions.Publishers.ISendEndpointProvider
 Vulthil.Messaging.Abstractions.Publishers.ISendEndpointProvider.GetSendEndpointAsync(System.Uri! address, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Vulthil.Messaging.Abstractions.Publishers.ISendEndpoint!>
+const Vulthil.Messaging.Abstractions.Publishers.RequestErrorCodes.Cancelled = "Messaging.Request.Cancelled" -> string!
+const Vulthil.Messaging.Abstractions.Publishers.RequestErrorCodes.Deserialize = "Messaging.Request.Deserialize" -> string!
+const Vulthil.Messaging.Abstractions.Publishers.RequestErrorCodes.Failure = "Messaging.Request.Failure" -> string!
+const Vulthil.Messaging.Abstractions.Publishers.RequestErrorCodes.Publish = "Messaging.Request.Publish" -> string!
+const Vulthil.Messaging.Abstractions.Publishers.RequestErrorCodes.Timeout = "Messaging.Request.Timeout" -> string!
+const Vulthil.Messaging.Abstractions.Publishers.RequestErrorCodes.TransportUnavailable = "Messaging.Request.TransportUnavailable" -> string!
+Vulthil.Messaging.Abstractions.Publishers.RequestErrorCodes
+Vulthil.Messaging.Abstractions.Consumers.Fault<TMessage>.<Clone>$() -> Vulthil.Messaging.Abstractions.Consumers.Fault<TMessage>!
+Vulthil.Messaging.Abstractions.Consumers.Fault<TMessage>.Equals(Vulthil.Messaging.Abstractions.Consumers.Fault<TMessage>? other) -> bool
+Vulthil.Messaging.Abstractions.Publishers.IPublishContext.AddHeaders(System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string!, object?>>! headers) -> void

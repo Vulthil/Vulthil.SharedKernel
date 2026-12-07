@@ -24,3 +24,5 @@ Vulthil.Messaging.TestHarness.ITestHarness.Requested<TMessage>() -> System.Colle
 Vulthil.Messaging.TestHarness.ITestHarness.Respond<TRequest, TResponse>(System.Func<Vulthil.Messaging.Abstractions.Consumers.IMessageContext<TRequest>!, TResponse>! responder) -> void
 Vulthil.Messaging.TestHarness.ITestHarness.Sent<TMessage>() -> System.Collections.Generic.IReadOnlyList<Vulthil.Messaging.TestHarness.CapturedMessage<TMessage>!>!
 Vulthil.Messaging.TestHarness.TestHarnessExtensions
+Vulthil.Messaging.TestHarness.CapturedMessage<TMessage>.DestinationAddress.get -> System.Uri?
+Vulthil.Messaging.TestHarness.CapturedMessage<TMessage>.DestinationAddress.init -> void

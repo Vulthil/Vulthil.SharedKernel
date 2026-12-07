@@ -35,19 +35,29 @@ public sealed class RelationalOutboxStoreTests : BaseUnitTestCase
     }
 
     [Fact]
-    public async Task ARelayUnitThrowsDescriptiveErrorWhenContextDoesNotImplementUnitOfWork()
+    public async Task ARelayUnitOpensATransactionAndRelaysMessagesWhenContextDoesNotImplementUnitOfWork()
     {
         // Arrange
+        await using var seed = NewPlainContext();
+        seed.OutboxMessages.Add(NewMessage());
+        await seed.SaveChangesAsync(CancellationToken);
         await using var context = NewPlainContext();
         var store = NewPlainStore(context);
+        var inTransaction = false;
 
         // Act
-        var exception = await Should.ThrowAsync<InvalidOperationException>(
-            () => store.RelayBatchAsync((_, _) => Task.FromResult<string?>(null), CancellationToken));
+        var processed = await store.RelayBatchAsync((_, _) =>
+        {
+            inTransaction = context.Database.CurrentTransaction is not null;
+            return Task.FromResult<string?>(null);
+        }, CancellationToken);
 
         // Assert
-        exception.Message.ShouldContain(nameof(PlainDbContext));
-        exception.Message.ShouldContain("IUnitOfWork");
+        processed.ShouldBe(1);
+        inTransaction.ShouldBeTrue();
+        await using var verify = NewPlainContext();
+        var message = await verify.OutboxMessages.SingleAsync(CancellationToken);
+        message.ProcessedOnUtc.ShouldNotBeNull();
     }
 
     [Fact]

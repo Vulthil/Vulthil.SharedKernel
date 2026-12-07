@@ -38,47 +38,52 @@ builder.AddDbContext<AppDbContext>(config =>
 
 ### DbContext requirements
 
-Your context must derive from `BaseDbContext`, which already implements `ISaveOutboxMessages` and includes the `OutboxMessages` `DbSet`:
+An outbox-enabled context implements `ISaveOutboxMessages`, which exposes the `OutboxMessages` `DbSet`. It needs no
+base class:
 
 ```csharp
 public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
-    : BaseDbContext(options)
+    : DbContext(options), ISaveOutboxMessages
 {
-    protected override Assembly? ConfigurationAssembly =>
-        typeof(AppDbContext).Assembly;
-
     public DbSet<User> Users => Set<User>();
+    public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
         modelBuilder.ApplyNpgsqlOutbox();
     }
 }
 ```
 
-`BaseDbContext` owns the `OutboxMessages` `DbSet`; apply the provider-optimized mapping in `OnModelCreating` by calling your provider's extension — `ApplyNpgsqlOutbox()`, `ApplyMySqlOutbox()`, or `ApplyCosmosOutbox()` (as shown above). The agnostic `ApplyOutbox()` is available for custom providers.
+`AddDbContext` throws at registration when outbox processing is enabled for a context that does not implement
+`ISaveOutboxMessages`. The optional `BaseDbContext` implements `ISaveOutboxMessages` and `IUnitOfWork`, and applies the
+configurations of the assembly that `ConfigurationAssembly` returns.
 
-If the provider call is missing, the entity is still mapped by convention (`BaseDbContext` exposes the `DbSet` and
+Apply the provider-optimized mapping in `OnModelCreating` by calling your provider's extension — `ApplyNpgsqlOutbox()`, `ApplyMySqlOutbox()`, or `ApplyCosmosOutbox()` (as shown above). The agnostic `ApplyOutbox()` is available for custom providers.
+
+If the provider call is missing, the entity is still mapped by convention (the context exposes the `DbSet` and
 `Id` is a conventional key), so the relay works — but without the provider's column types and pending-message index.
 The mapping deliberately stays in `OnModelCreating` rather than being applied by the host registration: design-time
 tooling (`dotnet ef migrations add`, a design-time factory) builds the context without the host's services, and EF
 Core 9+ refuses to migrate a model with pending changes, so the model must be complete in code.
 
-Because the `DbSet` lives on the base class, EF Core's convention discovery puts the `OutboxMessage` entity into
-**every** derived context's model — and its migrations — even when outbox processing is never enabled for that
-context. A context that will never use the outbox can opt out with `modelBuilder.Ignore<OutboxMessage>()` in its
-`OnModelCreating`; an outbox-enabled context must keep the mapping (the relay store refuses to run without it).
+Because the `DbSet` lives on `BaseDbContext`, EF Core's convention discovery puts the `OutboxMessage` entity into
+**every** context derived from it — and its migrations — even when outbox processing is never enabled for that
+context. A context that will never use the outbox can derive from `DbContext` instead, or opt out with
+`modelBuilder.Ignore<OutboxMessage>()` in its `OnModelCreating`; an outbox-enabled context must keep the mapping (the
+relay store refuses to run without it).
 
 Only one outbox-enabled `DbContext` is supported per host: the relay and retention background services resolve a
 single `IOutboxStore`, so calling `EnableOutboxProcessing()` for a second context throws an
 `InvalidOperationException` at startup instead of silently leaving the first context's messages unrelayed. Other
 contexts can still be registered: the unit of work then spans every context and commits the outbox-enabled one last
-(see [Several DbContexts](packages/vulthil-sharedkernel-infrastructure.md#several-dbcontexts)). The
-Npgsql and MySQL stores also require your context to derive from `BaseDbContext` (or otherwise implement
-`IUnitOfWork`) — without a transaction their `FOR UPDATE SKIP LOCKED` fetch would release its locks immediately,
-letting concurrent relay instances double-dispatch the same messages, so `RelationalOutboxStore` throws instead of
-running unprotected.
+(see [Several DbContexts](packages/vulthil-sharedkernel-infrastructure.md#several-dbcontexts)). Each relay batch
+runs in a transaction: through the context's `IUnitOfWork` when the context implements it, and on the context's
+database otherwise. The Npgsql and MySQL stores need it, because without a transaction their
+`FOR UPDATE SKIP LOCKED` fetch would release its locks immediately and let concurrent relay instances double-dispatch
+the same messages.
 
 ## Outbox Processing Options
 

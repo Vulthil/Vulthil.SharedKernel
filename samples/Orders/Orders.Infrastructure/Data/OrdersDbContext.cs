@@ -36,7 +36,9 @@ public sealed class OrdersDbContext(DbContextOptions<OrdersDbContext> options) :
 
 /// <summary>
 /// Equivalent to <see cref="OrdersDbContext"/> without <see cref="BaseDbContext"/>: it implements the unit of work and
-/// the outbox store itself. The service does not register it.
+/// the outbox store itself. It implements <see cref="IUnitOfWork"/> only because <see cref="IOrdersDbContext"/> extends
+/// it: <c>AddDbContext</c> accepts a context that does not, and gives the host a unit of work that runs on it. The
+/// service does not register it.
 /// </summary>
 public sealed class OrdersDbContextWithoutBase(DbContextOptions<OrdersDbContextWithoutBase> options) : DbContext(options), ISaveOutboxMessages, ISaveInboxMessages, IOrdersDbContext
 {

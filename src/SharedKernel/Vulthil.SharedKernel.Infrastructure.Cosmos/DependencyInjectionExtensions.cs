@@ -1,7 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Hosting;
 using Vulthil.SharedKernel.Infrastructure.Cosmos.OutboxProcessing;
-using Vulthil.SharedKernel.Outbox.EntityFrameworkCore;
 
 namespace Vulthil.SharedKernel.Infrastructure.Cosmos;
 
@@ -23,7 +22,7 @@ public static class DependencyInjectionExtensions
         string connectionStringKey,
         Action<Aspire.Microsoft.EntityFrameworkCore.Cosmos.EntityFrameworkCoreCosmosSettings>? configureSettings = null,
         Action<DbContextOptionsBuilder>? configureDbContextOptions = null)
-        where TDbContext : DbContext, ISaveOutboxMessages
+        where TDbContext : DbContext
     {
         ArgumentNullException.ThrowIfNull(configurator);
 

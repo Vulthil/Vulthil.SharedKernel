@@ -2,7 +2,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Vulthil.SharedKernel.Outbox.EntityFrameworkCore;
 using Vulthil.SharedKernel.Infrastructure.MySql.OutboxProcessing;
 using Vulthil.SharedKernel.Infrastructure.Relational;
 
@@ -25,7 +24,7 @@ public static class DependencyInjectionExtensions
     /// when the host starts. The underlying registrations are deferred until the configuration chain has executed, so
     /// the order of <c>UseMySql</c>, <c>EnableOutboxProcessing</c>, and <c>UseOutboxStore</c> does not matter.
     /// </remarks>
-    /// <typeparam name="TDbContext">The application's <c>DbContext</c>; it must expose the outbox set via <c>ISaveOutboxMessages</c>.</typeparam>
+    /// <typeparam name="TDbContext">The application's <c>DbContext</c>; with outbox processing, it implements <c>ISaveOutboxMessages</c>.</typeparam>
     /// <param name="configurator">The database infrastructure configurator.</param>
     /// <param name="connectionStringKey">The connection-string name resolved from the host's configuration.</param>
     /// <param name="configureMySql">An optional action to configure the MySQL provider options (e.g. command timeout).</param>
@@ -39,7 +38,7 @@ public static class DependencyInjectionExtensions
         string connectionStringKey,
         Action<MySqlDbContextOptionsBuilder>? configureMySql = null,
         Action<DbContextOptionsBuilder>? configureDbContextOptions = null)
-        where TDbContext : DbContext, ISaveOutboxMessages
+        where TDbContext : DbContext
     {
         ArgumentNullException.ThrowIfNull(configurator);
 

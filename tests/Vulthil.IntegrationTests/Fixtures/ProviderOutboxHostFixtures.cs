@@ -3,10 +3,10 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Vulthil.SharedKernel.Infrastructure;
-using Vulthil.SharedKernel.Infrastructure.Data;
 using Vulthil.SharedKernel.Infrastructure.MySql;
 using Vulthil.SharedKernel.Infrastructure.Npgsql;
 using Vulthil.SharedKernel.Outbox;
+using Vulthil.SharedKernel.Outbox.EntityFrameworkCore;
 using Vulthil.xUnit.Fixtures;
 
 namespace Vulthil.IntegrationTests.Fixtures;
@@ -19,7 +19,7 @@ namespace Vulthil.IntegrationTests.Fixtures;
 /// </summary>
 /// <typeparam name="TDbContext">The provider-mapped context under test.</typeparam>
 public abstract class ProviderOutboxHostFixture<TDbContext>(IntegrationTestContainerHost containerHost) : IAsyncLifetime
-    where TDbContext : BaseDbContext
+    where TDbContext : DbContext, ISaveOutboxMessages
 {
     private ITestContainer? _databaseScope;
     private IHost? _host;

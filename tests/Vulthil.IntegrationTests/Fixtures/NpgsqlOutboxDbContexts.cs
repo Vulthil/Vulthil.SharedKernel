@@ -2,18 +2,22 @@ using System.Reflection;
 using Microsoft.EntityFrameworkCore;
 using Vulthil.SharedKernel.Infrastructure.Data;
 using Vulthil.SharedKernel.Infrastructure.Npgsql;
+using Vulthil.SharedKernel.Outbox;
+using Vulthil.SharedKernel.Outbox.EntityFrameworkCore;
 
 namespace Vulthil.IntegrationTests.Fixtures;
 
 /// <summary>
 /// PostgreSQL-mapped context for the relational outbox store tests: the Npgsql-optimized outbox mapping plus the
-/// <see cref="OutboxProbe"/> aggregate whose domain events feed the capture interceptor.
+/// <see cref="OutboxProbe"/> aggregate whose domain events feed the capture interceptor. It derives from
+/// <see cref="DbContext"/> without <see cref="BaseDbContext"/>, so the PostgreSQL tests cover a context without the
+/// base class, and the MySQL tests cover one with it.
 /// </summary>
-public sealed class NpgsqlOutboxDbContext(DbContextOptions<NpgsqlOutboxDbContext> options) : BaseDbContext(options)
+public sealed class NpgsqlOutboxDbContext(DbContextOptions<NpgsqlOutboxDbContext> options) : DbContext(options), ISaveOutboxMessages
 {
     public DbSet<OutboxProbe> Probes => Set<OutboxProbe>();
 
-    protected override Assembly? ConfigurationAssembly => null;
+    public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

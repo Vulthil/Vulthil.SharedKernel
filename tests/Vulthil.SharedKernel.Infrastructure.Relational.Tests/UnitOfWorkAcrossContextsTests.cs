@@ -16,10 +16,12 @@ using Vulthil.xUnit;
 namespace Vulthil.SharedKernel.Infrastructure.Relational.Tests;
 
 /// <summary>
-/// Pins the host's <see cref="IUnitOfWork"/> when <c>AddDbContext</c> registers one or several contexts: one context is
-/// its own unit of work, and several share one unit of work that saves, opens transactions on and commits every
-/// context, the outbox context last. Two SQLite databases stand in for two relational contexts, and a strategy that
-/// retries once on a <see cref="TimeoutException"/> stands in for a provider's retrying strategy.
+/// Pins the host's <see cref="IUnitOfWork"/> when <c>AddDbContext</c> registers one or several contexts: one context that
+/// implements <see cref="IUnitOfWork"/> is its own unit of work, one context without a base class gets a unit of work
+/// that runs on it, and several share one unit of work that saves, opens transactions on and commits every context,
+/// the outbox context last. <see cref="OrdersContext"/> derives from <see cref="BaseDbContext"/> and
+/// <see cref="BillingContext"/> does not. Two SQLite databases stand in for two relational contexts, and a strategy
+/// that retries once on a <see cref="TimeoutException"/> stands in for a provider's retrying strategy.
 /// </summary>
 public sealed class UnitOfWorkAcrossContextsTests : BaseUnitTestCase
 {
@@ -103,14 +105,75 @@ public sealed class UnitOfWorkAcrossContextsTests : BaseUnitTestCase
     {
         // Arrange
         AddContext<OrdersContext>(_ordersConnection);
-        _builder.Services.AddScoped<IUnitOfWork>(services => services.GetRequiredService<BillingContext>());
+        _builder.Services.AddScoped<IUnitOfWork>(services => services.GetRequiredService<OrdersContext>());
         AddContext<BillingContext>(_billingConnection);
 
         // Act
         var unitOfWork = Target;
 
         // Assert
-        unitOfWork.ShouldBeSameAs(Billing);
+        unitOfWork.ShouldBeSameAs(Orders);
+    }
+
+    [Fact]
+    public async Task TheUnitOfWorkOfOneContextWithoutABaseClassCommitsItInATransaction()
+    {
+        // Arrange
+        AddContext<BillingContext>(_billingConnection);
+        await CreateSchemasAsync();
+
+        // Act
+        await Target.ExecuteInTransactionAsync(SaveAnInvoiceAsync, CancellationToken);
+
+        // Assert
+        _commits.ShouldBe([nameof(BillingContext)]);
+        (await InvoiceCountAsync()).ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task TheUnitOfWorkOfOneContextWithoutABaseClassRollsBackAFailedResult()
+    {
+        // Arrange
+        AddContext<BillingContext>(_billingConnection);
+        await CreateSchemasAsync();
+
+        // Act
+        await Target.ExecuteInTransactionAsync(SaveAnInvoiceAsync, static _ => false, CancellationToken);
+
+        // Assert
+        (await InvoiceCountAsync()).ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task TheUnitOfWorkOfOneContextWithoutABaseClassRetriesFromACleanChangeTracker()
+    {
+        // Arrange
+        AddContext<BillingContext>(_billingConnection);
+        await CreateSchemasAsync();
+        var attempts = 0;
+
+        // Act
+        await Target.ExecuteInTransactionAsync(async cancellationToken =>
+        {
+            attempts++;
+            var written = await SaveAnInvoiceAsync(cancellationToken);
+            return attempts == 1 ? throw new TimeoutException("transient") : written;
+        }, CancellationToken);
+
+        // Assert
+        attempts.ShouldBe(2);
+        (await InvoiceCountAsync()).ShouldBe(1);
+    }
+
+    [Fact]
+    public void OutboxProcessingForAContextWithoutTheOutboxInterfaceThrowsAtRegistration()
+    {
+        // Act
+        var exception = Should.Throw<InvalidOperationException>(() => AddContext<BillingContext>(_billingConnection, enableOutbox: true));
+
+        // Assert
+        exception.Message.ShouldContain(nameof(BillingContext));
+        exception.Message.ShouldContain("ISaveOutboxMessages");
     }
 
     [Fact]
@@ -320,7 +383,7 @@ public sealed class UnitOfWorkAcrossContextsTests : BaseUnitTestCase
     }
 
     private void AddContext<TContext>(SqliteConnection connection, bool enableOutbox = false, bool withRetries = true, IInterceptor? interceptor = null)
-        where TContext : BaseDbContext
+        where TContext : DbContext
     {
         IInterceptor[] interceptors = interceptor is null
             ? [new CommitRecorder(_commits, typeof(TContext).Name)]
@@ -366,6 +429,18 @@ public sealed class UnitOfWorkAcrossContextsTests : BaseUnitTestCase
         return await Orders.SaveChangesAsync(cancellationToken) + await Billing.SaveChangesAsync(cancellationToken);
     }
 
+    private Task<int> SaveAnInvoiceAsync(CancellationToken cancellationToken)
+    {
+        Billing.Rows.Add(new InvoiceRow());
+        return Billing.SaveChangesAsync(cancellationToken);
+    }
+
+    private async Task<int> InvoiceCountAsync()
+    {
+        await using var scope = _lazyHost.Value.Services.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<BillingContext>().Rows.CountAsync(CancellationToken);
+    }
+
     private async Task<(int Orders, int Invoices)> RowCountsAsync()
     {
         await using var scope = _lazyHost.Value.Services.CreateAsyncScope();
@@ -392,11 +467,9 @@ public sealed class UnitOfWorkAcrossContextsTests : BaseUnitTestCase
         protected override Assembly? ConfigurationAssembly => null;
     }
 
-    public sealed class BillingContext(DbContextOptions<BillingContext> options) : BaseDbContext(options)
+    public sealed class BillingContext(DbContextOptions<BillingContext> options) : DbContext(options)
     {
         public DbSet<InvoiceRow> Rows => Set<InvoiceRow>();
-
-        protected override Assembly? ConfigurationAssembly => null;
     }
 
     public sealed class CatalogContext(DbContextOptions<CatalogContext> options) : BaseDbContext(options)

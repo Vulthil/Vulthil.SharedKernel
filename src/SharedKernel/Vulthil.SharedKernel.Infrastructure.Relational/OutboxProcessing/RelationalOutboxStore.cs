@@ -4,7 +4,6 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Logging;
-using Vulthil.SharedKernel.Application.Data;
 using Vulthil.SharedKernel.Outbox;
 using Vulthil.SharedKernel.Outbox.EntityFrameworkCore;
 
@@ -17,31 +16,12 @@ namespace Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing;
 /// <see cref="EntityFrameworkOutboxStore{TContext}.FetchMessagesAsync"/> with a call to
 /// <see cref="FetchMessagesWithRowLockAsync"/> and their dialect's lock clause.
 /// </summary>
-/// <typeparam name="TContext">The application's <see cref="DbContext"/>, which exposes the outbox set.</typeparam>
+/// <typeparam name="TContext">The application's <see cref="DbContext"/>, which maps the <see cref="OutboxMessage"/> entity.</typeparam>
 public class RelationalOutboxStore<TContext>(TContext dbContext, TimeProvider timeProvider)
     : EntityFrameworkOutboxStore<TContext>(dbContext, timeProvider)
-    where TContext : DbContext, ISaveOutboxMessages
+    where TContext : DbContext
 {
     private OutboxSqlIdentifiers? _identifiers;
-
-    /// <summary>
-    /// Opens the transaction for a relay unit, requiring <typeparamref name="TContext"/> to support one.
-    /// </summary>
-    /// <param name="cancellationToken">A token to observe for cancellation.</param>
-    /// <returns>The transaction to commit on success.</returns>
-    /// <exception cref="InvalidOperationException">
-    /// <typeparamref name="TContext"/> does not implement <see cref="IUnitOfWork"/>, so no transaction could be opened.
-    /// </exception>
-    protected override async Task<IUnitOfWorkTransaction?> BeginTransactionAsync(CancellationToken cancellationToken)
-    {
-        var transaction = await base.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
-
-        return transaction ?? throw new InvalidOperationException(
-            $"RelationalOutboxStore could not open a transaction because '{typeof(TContext).Name}' does not implement " +
-            "IUnitOfWork. Without a transaction, provider row-locking (e.g. FOR UPDATE SKIP LOCKED) releases immediately " +
-            "after the fetch statement, so concurrent relay instances can double-dispatch the same messages. Derive " +
-            $"'{typeof(TContext).Name}' from BaseDbContext or implement IUnitOfWork so a transaction can be opened.");
-    }
 
     /// <summary>
     /// Fetches a batch of unprocessed messages with a raw <c>SELECT</c> that ends in <paramref name="rowLockClause"/>

@@ -1,7 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing;
 using Vulthil.SharedKernel.Outbox;
-using Vulthil.SharedKernel.Outbox.EntityFrameworkCore;
 
 namespace Vulthil.SharedKernel.Infrastructure.Npgsql.OutboxProcessing;
 
@@ -11,10 +10,10 @@ namespace Vulthil.SharedKernel.Infrastructure.Npgsql.OutboxProcessing;
 /// <see cref="RelationalOutboxStore{TContext}.FetchMessagesWithRowLockAsync"/> from the model's mapped table and
 /// column names, so custom identifiers (a naming convention, <c>ToTable</c>, or <c>HasColumnName</c>) are supported.
 /// </summary>
-/// <typeparam name="TContext">The application's <see cref="DbContext"/>, which exposes the outbox set.</typeparam>
+/// <typeparam name="TContext">The application's <see cref="DbContext"/>, which maps the <see cref="OutboxMessage"/> entity.</typeparam>
 public class NpgsqlOutboxStore<TContext>(TContext dbContext, TimeProvider timeProvider)
     : RelationalOutboxStore<TContext>(dbContext, timeProvider)
-    where TContext : DbContext, ISaveOutboxMessages
+    where TContext : DbContext
 {
     private const string RowLockClause = "FOR UPDATE SKIP LOCKED";
 

@@ -29,7 +29,8 @@ Enabling both touches four seams. Each is a separate module with its own entry p
 ## 1. The `DbContext`
 
 Derive from `BaseDbContext` (outbox set, `IUnitOfWork`), implement `ISaveInboxMessages` (inbox set), and apply both
-mappings:
+mappings. The base class is optional: a context that derives from `DbContext` and implements `ISaveOutboxMessages`
+works the same, because `AddDbContext` gives the host an `IUnitOfWork` that runs on it.
 
 ```csharp
 public sealed class AppDbContext(DbContextOptions<AppDbContext> options)

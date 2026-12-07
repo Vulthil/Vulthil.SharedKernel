@@ -23,10 +23,16 @@
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -89,7 +95,8 @@
 
 
   <h1 id="Vulthil_Messaging_TestHarness_ITestHarness" data-uid="Vulthil.Messaging.TestHarness.ITestHarness" class="text-break">
-Interface ITestHarness  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.TestHarness/ITestHarness.cs/#L32"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Interface ITestHarness</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.TestHarness/ITestHarness.cs/#L32"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -152,11 +159,11 @@ and removes its stubs after each test. <a class="xref" href="Vulthil.Messaging.T
 </h2>
 
 
-  <a id="Vulthil_Messaging_TestHarness_ITestHarness_Clear_" data-uid="Vulthil.Messaging.TestHarness.ITestHarness.Clear*"></a>
+  <a id="Vulthil_Messaging_TestHarness_ITestHarness_Clear_" data-uid="Vulthil.Messaging.TestHarness.ITestHarness.Clear*" data-overload></a>
 
   <h3 id="Vulthil_Messaging_TestHarness_ITestHarness_Clear" data-uid="Vulthil.Messaging.TestHarness.ITestHarness.Clear">
-  Clear()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.TestHarness/ITestHarness.cs/#L75"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Clear()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.TestHarness/ITestHarness.cs/#L75"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Clears all captured published, sent, consumed, and requested messages. Registered stubs are retained.</p>
@@ -179,11 +186,11 @@ and removes its stubs after each test. <a class="xref" href="Vulthil.Messaging.T
 
 
 
-  <a id="Vulthil_Messaging_TestHarness_ITestHarness_Consumed_" data-uid="Vulthil.Messaging.TestHarness.ITestHarness.Consumed*"></a>
+  <a id="Vulthil_Messaging_TestHarness_ITestHarness_Consumed_" data-uid="Vulthil.Messaging.TestHarness.ITestHarness.Consumed*" data-overload></a>
 
   <h3 id="Vulthil_Messaging_TestHarness_ITestHarness_Consumed__1" data-uid="Vulthil.Messaging.TestHarness.ITestHarness.Consumed``1">
-  Consumed&lt;TMessage&gt;()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.TestHarness/ITestHarness.cs/#L47"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Consumed&lt;TMessage&gt;()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.TestHarness/ITestHarness.cs/#L47"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets the messages delivered to a registered consumer that are assignable to <code class="typeparamref">TMessage</code>, in order. A message handled by several consumers is captured once per consumer.</p>
@@ -217,11 +224,11 @@ and removes its stubs after each test. <a class="xref" href="Vulthil.Messaging.T
 
 
 
-  <a id="Vulthil_Messaging_TestHarness_ITestHarness_Handle_" data-uid="Vulthil.Messaging.TestHarness.ITestHarness.Handle*"></a>
+  <a id="Vulthil_Messaging_TestHarness_ITestHarness_Handle_" data-uid="Vulthil.Messaging.TestHarness.ITestHarness.Handle*" data-overload></a>
 
   <h3 id="Vulthil_Messaging_TestHarness_ITestHarness_Handle__1_System_Func_Vulthil_Messaging_Abstractions_Consumers_IMessageContext___0__System_Threading_Tasks_Task__" data-uid="Vulthil.Messaging.TestHarness.ITestHarness.Handle``1(System.Func{Vulthil.Messaging.Abstractions.Consumers.IMessageContext{``0},System.Threading.Tasks.Task})">
-  Handle&lt;TMessage&gt;(Func&lt;IMessageContext&lt;TMessage&gt;, Task&gt;)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.TestHarness/ITestHarness.cs/#L60"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Handle&lt;TMessage&gt;(Func&lt;IMessageContext&lt;TMessage&gt;, Task&gt;)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.TestHarness/ITestHarness.cs/#L60"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Registers a stub that runs whenever a <code class="typeparamref">TMessage</code> is published or sent (to any address), in
@@ -258,11 +265,11 @@ follow-up messages through its context.</p>
 
 
 
-  <a id="Vulthil_Messaging_TestHarness_ITestHarness_Published_" data-uid="Vulthil.Messaging.TestHarness.ITestHarness.Published*"></a>
+  <a id="Vulthil_Messaging_TestHarness_ITestHarness_Published_" data-uid="Vulthil.Messaging.TestHarness.ITestHarness.Published*" data-overload></a>
 
   <h3 id="Vulthil_Messaging_TestHarness_ITestHarness_Published__1" data-uid="Vulthil.Messaging.TestHarness.ITestHarness.Published``1">
-  Published&lt;TMessage&gt;()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.TestHarness/ITestHarness.cs/#L36"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Published&lt;TMessage&gt;()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.TestHarness/ITestHarness.cs/#L36"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets the messages published via <code>IPublisher.PublishAsync</code> that are assignable to <code class="typeparamref">TMessage</code>, in order.</p>
@@ -296,11 +303,11 @@ follow-up messages through its context.</p>
 
 
 
-  <a id="Vulthil_Messaging_TestHarness_ITestHarness_Requested_" data-uid="Vulthil.Messaging.TestHarness.ITestHarness.Requested*"></a>
+  <a id="Vulthil_Messaging_TestHarness_ITestHarness_Requested_" data-uid="Vulthil.Messaging.TestHarness.ITestHarness.Requested*" data-overload></a>
 
   <h3 id="Vulthil_Messaging_TestHarness_ITestHarness_Requested__1" data-uid="Vulthil.Messaging.TestHarness.ITestHarness.Requested``1">
-  Requested&lt;TMessage&gt;()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.TestHarness/ITestHarness.cs/#L51"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Requested&lt;TMessage&gt;()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.TestHarness/ITestHarness.cs/#L51"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets the requests issued via <code>IRequester.RequestAsync</code> that are assignable to <code class="typeparamref">TMessage</code>, in order.</p>
@@ -334,11 +341,11 @@ follow-up messages through its context.</p>
 
 
 
-  <a id="Vulthil_Messaging_TestHarness_ITestHarness_Respond_" data-uid="Vulthil.Messaging.TestHarness.ITestHarness.Respond*"></a>
+  <a id="Vulthil_Messaging_TestHarness_ITestHarness_Respond_" data-uid="Vulthil.Messaging.TestHarness.ITestHarness.Respond*" data-overload></a>
 
   <h3 id="Vulthil_Messaging_TestHarness_ITestHarness_Respond__2_System_Func_Vulthil_Messaging_Abstractions_Consumers_IMessageContext___0____1__" data-uid="Vulthil.Messaging.TestHarness.ITestHarness.Respond``2(System.Func{Vulthil.Messaging.Abstractions.Consumers.IMessageContext{``0},``1})">
-  Respond&lt;TRequest, TResponse&gt;(Func&lt;IMessageContext&lt;TRequest&gt;, TResponse&gt;)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.TestHarness/ITestHarness.cs/#L70"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Respond&lt;TRequest, TResponse&gt;(Func&lt;IMessageContext&lt;TRequest&gt;, TResponse&gt;)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.TestHarness/ITestHarness.cs/#L70"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Registers a stub that answers requests of type <code class="typeparamref">TRequest</code> with a
@@ -378,11 +385,11 @@ takes precedence over a real request consumer for the same request type.</p>
 
 
 
-  <a id="Vulthil_Messaging_TestHarness_ITestHarness_Sent_" data-uid="Vulthil.Messaging.TestHarness.ITestHarness.Sent*"></a>
+  <a id="Vulthil_Messaging_TestHarness_ITestHarness_Sent_" data-uid="Vulthil.Messaging.TestHarness.ITestHarness.Sent*" data-overload></a>
 
   <h3 id="Vulthil_Messaging_TestHarness_ITestHarness_Sent__1" data-uid="Vulthil.Messaging.TestHarness.ITestHarness.Sent``1">
-  Sent&lt;TMessage&gt;()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.TestHarness/ITestHarness.cs/#L43"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Sent&lt;TMessage&gt;()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.TestHarness/ITestHarness.cs/#L43"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets the messages sent via <code>ISendEndpoint.SendAsync</code> that are assignable to <code class="typeparamref">TMessage</code>,

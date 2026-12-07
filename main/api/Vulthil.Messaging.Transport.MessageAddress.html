@@ -23,10 +23,16 @@
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -89,7 +95,8 @@
 
 
   <h1 id="Vulthil_Messaging_Transport_MessageAddress" data-uid="Vulthil.Messaging.Transport.MessageAddress" class="text-break">
-Class MessageAddress  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/MessageAddress.cs/#L9"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Class MessageAddress</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/MessageAddress.cs/#L9"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -156,11 +163,11 @@ reply-to queue name, a header value and a <code>queue:</code> URI all denote the
 </h2>
 
 
-  <a id="Vulthil_Messaging_Transport_MessageAddress_Parse_" data-uid="Vulthil.Messaging.Transport.MessageAddress.Parse*"></a>
+  <a id="Vulthil_Messaging_Transport_MessageAddress_Parse_" data-uid="Vulthil.Messaging.Transport.MessageAddress.Parse*" data-overload></a>
 
   <h3 id="Vulthil_Messaging_Transport_MessageAddress_Parse_System_String_" data-uid="Vulthil.Messaging.Transport.MessageAddress.Parse(System.String)">
-  Parse(string?)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/MessageAddress.cs/#L19"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Parse(string?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/MessageAddress.cs/#L19"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Parses an address carried as a string. An absolute URI is returned as is; a bare name denotes a queue and
@@ -196,11 +203,11 @@ becomes <code>queue:&lt;name&gt;</code>; a <a href="https://learn.microsoft.com/
 
 
 
-  <a id="Vulthil_Messaging_Transport_MessageAddress_Queue_" data-uid="Vulthil.Messaging.Transport.MessageAddress.Queue*"></a>
+  <a id="Vulthil_Messaging_Transport_MessageAddress_Queue_" data-uid="Vulthil.Messaging.Transport.MessageAddress.Queue*" data-overload></a>
 
   <h3 id="Vulthil_Messaging_Transport_MessageAddress_Queue_System_String_" data-uid="Vulthil.Messaging.Transport.MessageAddress.Queue(System.String)">
-  Queue(string)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/MessageAddress.cs/#L34"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Queue(string)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/MessageAddress.cs/#L34"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Creates the <code>queue:</code> address that denotes <code class="paramref">queueName</code>.</p>
@@ -235,11 +242,11 @@ becomes <code>queue:&lt;name&gt;</code>; a <a href="https://learn.microsoft.com/
 
 
 
-  <a id="Vulthil_Messaging_Transport_MessageAddress_QueueName_" data-uid="Vulthil.Messaging.Transport.MessageAddress.QueueName*"></a>
+  <a id="Vulthil_Messaging_Transport_MessageAddress_QueueName_" data-uid="Vulthil.Messaging.Transport.MessageAddress.QueueName*" data-overload></a>
 
   <h3 id="Vulthil_Messaging_Transport_MessageAddress_QueueName_System_Uri_" data-uid="Vulthil.Messaging.Transport.MessageAddress.QueueName(System.Uri)">
-  QueueName(Uri)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/MessageAddress.cs/#L46"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">QueueName(Uri)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/MessageAddress.cs/#L46"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Returns the queue name a <code>queue:</code> address denotes, or <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> for an address of any other
@@ -275,11 +282,11 @@ scheme.</p>
 
 
 
-  <a id="Vulthil_Messaging_Transport_MessageAddress_ToHeaderValue_" data-uid="Vulthil.Messaging.Transport.MessageAddress.ToHeaderValue*"></a>
+  <a id="Vulthil_Messaging_Transport_MessageAddress_ToHeaderValue_" data-uid="Vulthil.Messaging.Transport.MessageAddress.ToHeaderValue*" data-overload></a>
 
   <h3 id="Vulthil_Messaging_Transport_MessageAddress_ToHeaderValue_System_Uri_" data-uid="Vulthil.Messaging.Transport.MessageAddress.ToHeaderValue(System.Uri)">
-  ToHeaderValue(Uri)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/MessageAddress.cs/#L58"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">ToHeaderValue(Uri)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/MessageAddress.cs/#L58"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Formats an address for a header: a <code>queue:</code> address is stored as its bare queue name, any other address as

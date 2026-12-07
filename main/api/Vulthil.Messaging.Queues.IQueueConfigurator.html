@@ -23,10 +23,16 @@
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -89,7 +95,8 @@
 
 
   <h1 id="Vulthil_Messaging_Queues_IQueueConfigurator" data-uid="Vulthil.Messaging.Queues.IQueueConfigurator" class="text-break">
-Interface IQueueConfigurator  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Queues/IQueueConfigurator.cs/#L9"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Interface IQueueConfigurator</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Queues/IQueueConfigurator.cs/#L9"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -128,11 +135,11 @@ Interface IQueueConfigurator  <a class="header-action link-secondary" title="Vie
 </h2>
 
 
-  <a id="Vulthil_Messaging_Queues_IQueueConfigurator_AddConsumer_" data-uid="Vulthil.Messaging.Queues.IQueueConfigurator.AddConsumer*"></a>
+  <a id="Vulthil_Messaging_Queues_IQueueConfigurator_AddConsumer_" data-uid="Vulthil.Messaging.Queues.IQueueConfigurator.AddConsumer*" data-overload></a>
 
   <h3 id="Vulthil_Messaging_Queues_IQueueConfigurator_AddConsumer__1_System_Action_Vulthil_Messaging_Queues_IConsumerConfigurator___0___" data-uid="Vulthil.Messaging.Queues.IQueueConfigurator.AddConsumer``1(System.Action{Vulthil.Messaging.Queues.IConsumerConfigurator{``0}})">
-  AddConsumer&lt;TConsumer&gt;(Action&lt;IConsumerConfigurator&lt;TConsumer&gt;&gt;?)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Queues/IQueueConfigurator.cs/#L19"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">AddConsumer&lt;TConsumer&gt;(Action&lt;IConsumerConfigurator&lt;TConsumer&gt;&gt;?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Queues/IQueueConfigurator.cs/#L19"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Registers a one-way consumer on this queue with optional per-consumer configuration.
@@ -175,11 +182,11 @@ retry settings are equal; a different retry policy throws an <a class="xref" hre
 
 
 
-  <a id="Vulthil_Messaging_Queues_IQueueConfigurator_AddRequestConsumer_" data-uid="Vulthil.Messaging.Queues.IQueueConfigurator.AddRequestConsumer*"></a>
+  <a id="Vulthil_Messaging_Queues_IQueueConfigurator_AddRequestConsumer_" data-uid="Vulthil.Messaging.Queues.IQueueConfigurator.AddRequestConsumer*" data-overload></a>
 
   <h3 id="Vulthil_Messaging_Queues_IQueueConfigurator_AddRequestConsumer__1" data-uid="Vulthil.Messaging.Queues.IQueueConfigurator.AddRequestConsumer``1">
-  AddRequestConsumer&lt;TConsumer&gt;()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Queues/IQueueConfigurator.cs/#L27"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">AddRequestConsumer&lt;TConsumer&gt;()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Queues/IQueueConfigurator.cs/#L27"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Registers a request/reply consumer on this queue. Request consumers do not retry — a thrown exception is
@@ -216,11 +223,11 @@ request type, or the same consumer on another queue, throws an <a class="xref" h
 
 
 
-  <a id="Vulthil_Messaging_Queues_IQueueConfigurator_ConfigureQueue_" data-uid="Vulthil.Messaging.Queues.IQueueConfigurator.ConfigureQueue*"></a>
+  <a id="Vulthil_Messaging_Queues_IQueueConfigurator_ConfigureQueue_" data-uid="Vulthil.Messaging.Queues.IQueueConfigurator.ConfigureQueue*" data-overload></a>
 
   <h3 id="Vulthil_Messaging_Queues_IQueueConfigurator_ConfigureQueue_System_Action_Vulthil_Messaging_Queues_QueueDefinition__" data-uid="Vulthil.Messaging.Queues.IQueueConfigurator.ConfigureQueue(System.Action{Vulthil.Messaging.Queues.QueueDefinition})">
-  ConfigureQueue(Action&lt;QueueDefinition&gt;)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Queues/IQueueConfigurator.cs/#L59"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">ConfigureQueue(Action&lt;QueueDefinition&gt;)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Queues/IQueueConfigurator.cs/#L59"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Applies additional configuration to the underlying <a class="xref" href="Vulthil.Messaging.Queues.QueueDefinition.html">QueueDefinition</a>.</p>
@@ -253,61 +260,11 @@ request type, or the same consumer on another queue, throws an <a class="xref" h
 
 
 
-  <a id="Vulthil_Messaging_Queues_IQueueConfigurator_SubscribeAll_" data-uid="Vulthil.Messaging.Queues.IQueueConfigurator.SubscribeAll*"></a>
-
-  <h3 id="Vulthil_Messaging_Queues_IQueueConfigurator_SubscribeAll__1_System_Reflection_Assembly_System_String_" data-uid="Vulthil.Messaging.Queues.IQueueConfigurator.SubscribeAll``1(System.Reflection.Assembly,System.String)">
-  SubscribeAll&lt;TInterface&gt;(Assembly, string?)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Queues/IQueueConfigurator.cs/#L54"><i class="bi bi-code-slash"></i></a>
-  </h3>
-
-  <div class="markdown level1 summary"><p>Discovers every concrete (non-abstract, non-interface) type in <code class="paramref">assembly</code> that is
-assignable to <code class="typeparamref">TInterface</code>, and calls <a class="xref" href="Vulthil.Messaging.Queues.IQueueConfigurator.html#Vulthil_Messaging_Queues_IQueueConfigurator_Subscribe__1_System_String_">Subscribe&lt;TMessage&gt;(string?)</a> for each.
-Pair with a polymorphic <code>AddConsumer&lt;TConsumer&gt;()</code> (where <code>TConsumer : IConsumer&lt;TInterface&gt;</code>)
-to dispatch all implementers through one consumer.</p>
-</div>
-  <div class="markdown level1 conceptual"></div>
-
-  <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">IQueueConfigurator SubscribeAll&lt;TInterface&gt;(Assembly assembly, string? routingKey = null) where TInterface : class</code></pre>
-  </div>
-
-  <h4 class="section">Parameters</h4>
-  <dl class="parameters">
-    <dt><code>assembly</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.reflection.assembly">Assembly</a></dt>
-    <dd><p>The assembly to scan for concrete implementers.</p>
-</dd>
-    <dt><code>routingKey</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
-    <dd><p>The binding pattern applied to every discovered implementer's exchange. <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> = broker default.</p>
-</dd>
-  </dl>
-
-  <h4 class="section">Returns</h4>
-  <dl class="parameters">
-    <dt><a class="xref" href="Vulthil.Messaging.Queues.IQueueConfigurator.html">IQueueConfigurator</a></dt>
-    <dd></dd>
-  </dl>
-
-  <h4 class="section">Type Parameters</h4>
-  <dl class="parameters">
-    <dt><code>TInterface</code></dt>
-    <dd><p>The polymorphic dispatch type — typically an interface or abstract base class.</p>
-</dd>
-  </dl>
-
-
-
-
-
-
-
-
-
-
-  <a id="Vulthil_Messaging_Queues_IQueueConfigurator_Subscribe_" data-uid="Vulthil.Messaging.Queues.IQueueConfigurator.Subscribe*"></a>
+  <a id="Vulthil_Messaging_Queues_IQueueConfigurator_Subscribe_" data-uid="Vulthil.Messaging.Queues.IQueueConfigurator.Subscribe*" data-overload></a>
 
   <h3 id="Vulthil_Messaging_Queues_IQueueConfigurator_Subscribe__1_System_String_" data-uid="Vulthil.Messaging.Queues.IQueueConfigurator.Subscribe``1(System.String)">
-  Subscribe&lt;TMessage&gt;(string?)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Queues/IQueueConfigurator.cs/#L43"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Subscribe&lt;TMessage&gt;(string?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Queues/IQueueConfigurator.cs/#L43"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Subscribes this queue to receive deliveries of the concrete message type <code class="typeparamref">TMessage</code>.
@@ -354,11 +311,61 @@ pattern (e.g. <code>&quot;order.created&quot;</code> for direct, <code>&quot;ord
 
 
 
-  <a id="Vulthil_Messaging_Queues_IQueueConfigurator_UseDeadLetterQueue_" data-uid="Vulthil.Messaging.Queues.IQueueConfigurator.UseDeadLetterQueue*"></a>
+  <a id="Vulthil_Messaging_Queues_IQueueConfigurator_SubscribeAll_" data-uid="Vulthil.Messaging.Queues.IQueueConfigurator.SubscribeAll*" data-overload></a>
+
+  <h3 id="Vulthil_Messaging_Queues_IQueueConfigurator_SubscribeAll__1_System_Reflection_Assembly_System_String_" data-uid="Vulthil.Messaging.Queues.IQueueConfigurator.SubscribeAll``1(System.Reflection.Assembly,System.String)">
+    <span dir="auto">SubscribeAll&lt;TInterface&gt;(Assembly, string?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Queues/IQueueConfigurator.cs/#L54"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Discovers every concrete (non-abstract, non-interface) type in <code class="paramref">assembly</code> that is
+assignable to <code class="typeparamref">TInterface</code>, and calls <a class="xref" href="Vulthil.Messaging.Queues.IQueueConfigurator.html#Vulthil_Messaging_Queues_IQueueConfigurator_Subscribe__1_System_String_">Subscribe&lt;TMessage&gt;(string?)</a> for each.
+Pair with a polymorphic <code>AddConsumer&lt;TConsumer&gt;()</code> (where <code>TConsumer : IConsumer&lt;TInterface&gt;</code>)
+to dispatch all implementers through one consumer.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">IQueueConfigurator SubscribeAll&lt;TInterface&gt;(Assembly assembly, string? routingKey = null) where TInterface : class</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>assembly</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.reflection.assembly">Assembly</a></dt>
+    <dd><p>The assembly to scan for concrete implementers.</p>
+</dd>
+    <dt><code>routingKey</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd><p>The binding pattern applied to every discovered implementer's exchange. <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> = broker default.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="Vulthil.Messaging.Queues.IQueueConfigurator.html">IQueueConfigurator</a></dt>
+    <dd></dd>
+  </dl>
+
+  <h4 class="section">Type Parameters</h4>
+  <dl class="parameters">
+    <dt><code>TInterface</code></dt>
+    <dd><p>The polymorphic dispatch type — typically an interface or abstract base class.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+  <a id="Vulthil_Messaging_Queues_IQueueConfigurator_UseDeadLetterQueue_" data-uid="Vulthil.Messaging.Queues.IQueueConfigurator.UseDeadLetterQueue*" data-overload></a>
 
   <h3 id="Vulthil_Messaging_Queues_IQueueConfigurator_UseDeadLetterQueue_System_String_System_String_" data-uid="Vulthil.Messaging.Queues.IQueueConfigurator.UseDeadLetterQueue(System.String,System.String)">
-  UseDeadLetterQueue(string?, string?)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Queues/IQueueConfigurator.cs/#L76"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">UseDeadLetterQueue(string?, string?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Queues/IQueueConfigurator.cs/#L76"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Enables a dead letter queue for this queue.</p>
@@ -395,11 +402,11 @@ pattern (e.g. <code>&quot;order.created&quot;</code> for direct, <code>&quot;ord
 
 
 
-  <a id="Vulthil_Messaging_Queues_IQueueConfigurator_UseRetry_" data-uid="Vulthil.Messaging.Queues.IQueueConfigurator.UseRetry*"></a>
+  <a id="Vulthil_Messaging_Queues_IQueueConfigurator_UseRetry_" data-uid="Vulthil.Messaging.Queues.IQueueConfigurator.UseRetry*" data-overload></a>
 
   <h3 id="Vulthil_Messaging_Queues_IQueueConfigurator_UseRetry_System_Action_Vulthil_Messaging_Queues_RetryPolicyConfigurator__" data-uid="Vulthil.Messaging.Queues.IQueueConfigurator.UseRetry(System.Action{Vulthil.Messaging.Queues.RetryPolicyConfigurator})">
-  UseRetry(Action&lt;RetryPolicyConfigurator&gt;)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Queues/IQueueConfigurator.cs/#L70"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">UseRetry(Action&lt;RetryPolicyConfigurator&gt;)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Queues/IQueueConfigurator.cs/#L70"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Configures the default retry policy for this queue's one-way consumers. A consumer-level
@@ -438,11 +445,11 @@ replaced.</p>
 
 
 
-  <a id="Vulthil_Messaging_Queues_IQueueConfigurator_UseSingleActiveConsumer_" data-uid="Vulthil.Messaging.Queues.IQueueConfigurator.UseSingleActiveConsumer*"></a>
+  <a id="Vulthil_Messaging_Queues_IQueueConfigurator_UseSingleActiveConsumer_" data-uid="Vulthil.Messaging.Queues.IQueueConfigurator.UseSingleActiveConsumer*" data-overload></a>
 
   <h3 id="Vulthil_Messaging_Queues_IQueueConfigurator_UseSingleActiveConsumer" data-uid="Vulthil.Messaging.Queues.IQueueConfigurator.UseSingleActiveConsumer">
-  UseSingleActiveConsumer()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Queues/IQueueConfigurator.cs/#L85"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">UseSingleActiveConsumer()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Queues/IQueueConfigurator.cs/#L85"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Declares the queue with RabbitMQ's single active consumer feature: only one consumer is active at a

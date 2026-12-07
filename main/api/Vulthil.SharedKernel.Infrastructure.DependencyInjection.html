@@ -23,10 +23,16 @@
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -89,7 +95,8 @@
 
 
   <h1 id="Vulthil_SharedKernel_Infrastructure_DependencyInjection" data-uid="Vulthil.SharedKernel.Infrastructure.DependencyInjection" class="text-break">
-Class DependencyInjection  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure/DependencyInjection.cs/#L16"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Class DependencyInjection</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure/DependencyInjection.cs/#L16"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -153,11 +160,11 @@ Class DependencyInjection  <a class="header-action link-secondary" title="View s
 </h2>
 
 
-  <a id="Vulthil_SharedKernel_Infrastructure_DependencyInjection_AddDbContext_" data-uid="Vulthil.SharedKernel.Infrastructure.DependencyInjection.AddDbContext*"></a>
+  <a id="Vulthil_SharedKernel_Infrastructure_DependencyInjection_AddDbContext_" data-uid="Vulthil.SharedKernel.Infrastructure.DependencyInjection.AddDbContext*" data-overload></a>
 
   <h3 id="Vulthil_SharedKernel_Infrastructure_DependencyInjection_AddDbContext__1_Microsoft_Extensions_Hosting_IHostApplicationBuilder_System_Action_Vulthil_SharedKernel_Infrastructure_IDatabaseInfrastructureConfigurator___0___" data-uid="Vulthil.SharedKernel.Infrastructure.DependencyInjection.AddDbContext``1(Microsoft.Extensions.Hosting.IHostApplicationBuilder,System.Action{Vulthil.SharedKernel.Infrastructure.IDatabaseInfrastructureConfigurator{``0}})">
-  AddDbContext&lt;TDbContext&gt;(IHostApplicationBuilder, Action&lt;IDatabaseInfrastructureConfigurator&lt;TDbContext&gt;&gt;)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure/DependencyInjection.cs/#L41"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">AddDbContext&lt;TDbContext&gt;(IHostApplicationBuilder, Action&lt;IDatabaseInfrastructureConfigurator&lt;TDbContext&gt;&gt;)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure/DependencyInjection.cs/#L41"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Registers a <a class="xref" href="Vulthil.SharedKernel.Infrastructure.Data.BaseDbContext.html">BaseDbContext</a>-derived context with unit-of-work and optional outbox processing.</p>
@@ -217,11 +224,11 @@ the <code>AddDbContext</code> calls.
 
 
 
-  <a id="Vulthil_SharedKernel_Infrastructure_DependencyInjection_AddDbContext_" data-uid="Vulthil.SharedKernel.Infrastructure.DependencyInjection.AddDbContext*"></a>
+  <a id="Vulthil_SharedKernel_Infrastructure_DependencyInjection_AddDbContext_" data-uid="Vulthil.SharedKernel.Infrastructure.DependencyInjection.AddDbContext*" data-overload></a>
 
   <h3 id="Vulthil_SharedKernel_Infrastructure_DependencyInjection_AddDbContext__2_Microsoft_Extensions_Hosting_IHostApplicationBuilder_System_Action_Vulthil_SharedKernel_Infrastructure_IDatabaseInfrastructureConfigurator___1___" data-uid="Vulthil.SharedKernel.Infrastructure.DependencyInjection.AddDbContext``2(Microsoft.Extensions.Hosting.IHostApplicationBuilder,System.Action{Vulthil.SharedKernel.Infrastructure.IDatabaseInfrastructureConfigurator{``1}})">
-  AddDbContext&lt;TDbContextInterface, TDbContext&gt;(IHostApplicationBuilder, Action&lt;IDatabaseInfrastructureConfigurator&lt;TDbContext&gt;&gt;)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure/DependencyInjection.cs/#L71"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">AddDbContext&lt;TDbContextInterface, TDbContext&gt;(IHostApplicationBuilder, Action&lt;IDatabaseInfrastructureConfigurator&lt;TDbContext&gt;&gt;)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure/DependencyInjection.cs/#L71"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Registers a <a class="xref" href="Vulthil.SharedKernel.Infrastructure.Data.BaseDbContext.html">BaseDbContext</a>-derived context with an additional service interface and optional outbox processing.</p>
@@ -268,11 +275,11 @@ the <code>AddDbContext</code> calls.
 
 
 
-  <a id="Vulthil_SharedKernel_Infrastructure_DependencyInjection_EnsureCreatedAsync_" data-uid="Vulthil.SharedKernel.Infrastructure.DependencyInjection.EnsureCreatedAsync*"></a>
+  <a id="Vulthil_SharedKernel_Infrastructure_DependencyInjection_EnsureCreatedAsync_" data-uid="Vulthil.SharedKernel.Infrastructure.DependencyInjection.EnsureCreatedAsync*" data-overload></a>
 
   <h3 id="Vulthil_SharedKernel_Infrastructure_DependencyInjection_EnsureCreatedAsync__1_Microsoft_Extensions_Hosting_IHost_" data-uid="Vulthil.SharedKernel.Infrastructure.DependencyInjection.EnsureCreatedAsync``1(Microsoft.Extensions.Hosting.IHost)">
-  EnsureCreatedAsync&lt;TDbContext&gt;(IHost)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure/DependencyInjection.cs/#L138"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">EnsureCreatedAsync&lt;TDbContext&gt;(IHost)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure/DependencyInjection.cs/#L138"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Ensures the database for <code class="typeparamref">TDbContext</code> has been created.</p>
@@ -312,11 +319,11 @@ the <code>AddDbContext</code> calls.
 
 
 
-  <a id="Vulthil_SharedKernel_Infrastructure_DependencyInjection_EnsureCreatedAsync_" data-uid="Vulthil.SharedKernel.Infrastructure.DependencyInjection.EnsureCreatedAsync*"></a>
+  <a id="Vulthil_SharedKernel_Infrastructure_DependencyInjection_EnsureCreatedAsync_" data-uid="Vulthil.SharedKernel.Infrastructure.DependencyInjection.EnsureCreatedAsync*" data-overload></a>
 
   <h3 id="Vulthil_SharedKernel_Infrastructure_DependencyInjection_EnsureCreatedAsync__1_System_IServiceProvider_" data-uid="Vulthil.SharedKernel.Infrastructure.DependencyInjection.EnsureCreatedAsync``1(System.IServiceProvider)">
-  EnsureCreatedAsync&lt;TDbContext&gt;(IServiceProvider)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure/DependencyInjection.cs/#L147"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">EnsureCreatedAsync&lt;TDbContext&gt;(IServiceProvider)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure/DependencyInjection.cs/#L147"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Ensures the database for <code class="typeparamref">TDbContext</code> has been created using the provided service provider.</p>

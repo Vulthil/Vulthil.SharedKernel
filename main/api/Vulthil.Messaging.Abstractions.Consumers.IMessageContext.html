@@ -23,10 +23,16 @@
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -89,7 +95,8 @@
 
 
   <h1 id="Vulthil_Messaging_Abstractions_Consumers_IMessageContext" data-uid="Vulthil.Messaging.Abstractions.Consumers.IMessageContext" class="text-break">
-Interface IMessageContext  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.Abstractions/Consumers/IMessageContext.cs/#L8"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Interface IMessageContext</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.Abstractions/Consumers/IMessageContext.cs/#L8"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -128,11 +135,11 @@ Interface IMessageContext  <a class="header-action link-secondary" title="View s
 </h2>
 
 
-  <a id="Vulthil_Messaging_Abstractions_Consumers_IMessageContext_CancellationToken_" data-uid="Vulthil.Messaging.Abstractions.Consumers.IMessageContext.CancellationToken*"></a>
+  <a id="Vulthil_Messaging_Abstractions_Consumers_IMessageContext_CancellationToken_" data-uid="Vulthil.Messaging.Abstractions.Consumers.IMessageContext.CancellationToken*" data-overload></a>
 
   <h3 id="Vulthil_Messaging_Abstractions_Consumers_IMessageContext_CancellationToken" data-uid="Vulthil.Messaging.Abstractions.Consumers.IMessageContext.CancellationToken">
-  CancellationToken
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.Abstractions/Consumers/IMessageContext.cs/#L95"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">CancellationToken</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.Abstractions/Consumers/IMessageContext.cs/#L95"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets the cancellation token associated with the current delivery. Combines the transport's stop signal
@@ -161,11 +168,11 @@ with the consumer scope, allowing handlers to observe both.</p>
 
 
 
-  <a id="Vulthil_Messaging_Abstractions_Consumers_IMessageContext_ConversationId_" data-uid="Vulthil.Messaging.Abstractions.Consumers.IMessageContext.ConversationId*"></a>
+  <a id="Vulthil_Messaging_Abstractions_Consumers_IMessageContext_ConversationId_" data-uid="Vulthil.Messaging.Abstractions.Consumers.IMessageContext.ConversationId*" data-overload></a>
 
   <h3 id="Vulthil_Messaging_Abstractions_Consumers_IMessageContext_ConversationId" data-uid="Vulthil.Messaging.Abstractions.Consumers.IMessageContext.ConversationId">
-  ConversationId
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.Abstractions/Consumers/IMessageContext.cs/#L22"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">ConversationId</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.Abstractions/Consumers/IMessageContext.cs/#L22"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets the conversation identifier that groups related messages across services, or <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> if not set.</p>
@@ -193,11 +200,11 @@ with the consumer scope, allowing handlers to observe both.</p>
 
 
 
-  <a id="Vulthil_Messaging_Abstractions_Consumers_IMessageContext_CorrelationId_" data-uid="Vulthil.Messaging.Abstractions.Consumers.IMessageContext.CorrelationId*"></a>
+  <a id="Vulthil_Messaging_Abstractions_Consumers_IMessageContext_CorrelationId_" data-uid="Vulthil.Messaging.Abstractions.Consumers.IMessageContext.CorrelationId*" data-overload></a>
 
   <h3 id="Vulthil_Messaging_Abstractions_Consumers_IMessageContext_CorrelationId" data-uid="Vulthil.Messaging.Abstractions.Consumers.IMessageContext.CorrelationId">
-  CorrelationId
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.Abstractions/Consumers/IMessageContext.cs/#L26"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">CorrelationId</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.Abstractions/Consumers/IMessageContext.cs/#L26"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets the correlation identifier linking this message to a business transaction, or <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> if not set.</p>
@@ -225,11 +232,11 @@ with the consumer scope, allowing handlers to observe both.</p>
 
 
 
-  <a id="Vulthil_Messaging_Abstractions_Consumers_IMessageContext_DestinationAddress_" data-uid="Vulthil.Messaging.Abstractions.Consumers.IMessageContext.DestinationAddress*"></a>
+  <a id="Vulthil_Messaging_Abstractions_Consumers_IMessageContext_DestinationAddress_" data-uid="Vulthil.Messaging.Abstractions.Consumers.IMessageContext.DestinationAddress*" data-overload></a>
 
   <h3 id="Vulthil_Messaging_Abstractions_Consumers_IMessageContext_DestinationAddress" data-uid="Vulthil.Messaging.Abstractions.Consumers.IMessageContext.DestinationAddress">
-  DestinationAddress
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.Abstractions/Consumers/IMessageContext.cs/#L40"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">DestinationAddress</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.Abstractions/Consumers/IMessageContext.cs/#L40"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets the intended destination address for the message, or <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> if not set.</p>
@@ -257,11 +264,11 @@ with the consumer scope, allowing handlers to observe both.</p>
 
 
 
-  <a id="Vulthil_Messaging_Abstractions_Consumers_IMessageContext_ExpirationTime_" data-uid="Vulthil.Messaging.Abstractions.Consumers.IMessageContext.ExpirationTime*"></a>
+  <a id="Vulthil_Messaging_Abstractions_Consumers_IMessageContext_ExpirationTime_" data-uid="Vulthil.Messaging.Abstractions.Consumers.IMessageContext.ExpirationTime*" data-overload></a>
 
   <h3 id="Vulthil_Messaging_Abstractions_Consumers_IMessageContext_ExpirationTime" data-uid="Vulthil.Messaging.Abstractions.Consumers.IMessageContext.ExpirationTime">
-  ExpirationTime
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.Abstractions/Consumers/IMessageContext.cs/#L78"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">ExpirationTime</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.Abstractions/Consumers/IMessageContext.cs/#L78"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets the UTC timestamp after which the message should be discarded, or <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> if it does not expire.</p>
@@ -289,11 +296,11 @@ with the consumer scope, allowing handlers to observe both.</p>
 
 
 
-  <a id="Vulthil_Messaging_Abstractions_Consumers_IMessageContext_FaultAddress_" data-uid="Vulthil.Messaging.Abstractions.Consumers.IMessageContext.FaultAddress*"></a>
+  <a id="Vulthil_Messaging_Abstractions_Consumers_IMessageContext_FaultAddress_" data-uid="Vulthil.Messaging.Abstractions.Consumers.IMessageContext.FaultAddress*" data-overload></a>
 
   <h3 id="Vulthil_Messaging_Abstractions_Consumers_IMessageContext_FaultAddress" data-uid="Vulthil.Messaging.Abstractions.Consumers.IMessageContext.FaultAddress">
-  FaultAddress
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.Abstractions/Consumers/IMessageContext.cs/#L48"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">FaultAddress</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.Abstractions/Consumers/IMessageContext.cs/#L48"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets the address where fault notifications should be sent, or <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> to use the default.</p>
@@ -321,11 +328,11 @@ with the consumer scope, allowing handlers to observe both.</p>
 
 
 
-  <a id="Vulthil_Messaging_Abstractions_Consumers_IMessageContext_Headers_" data-uid="Vulthil.Messaging.Abstractions.Consumers.IMessageContext.Headers*"></a>
+  <a id="Vulthil_Messaging_Abstractions_Consumers_IMessageContext_Headers_" data-uid="Vulthil.Messaging.Abstractions.Consumers.IMessageContext.Headers*" data-overload></a>
 
   <h3 id="Vulthil_Messaging_Abstractions_Consumers_IMessageContext_Headers" data-uid="Vulthil.Messaging.Abstractions.Consumers.IMessageContext.Headers">
-  Headers
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.Abstractions/Consumers/IMessageContext.cs/#L68"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Headers</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.Abstractions/Consumers/IMessageContext.cs/#L68"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets the transport headers associated with the message, containing custom metadata.</p>
@@ -363,11 +370,11 @@ objects have no CLR type on the wire and surface in their JSON form: as a
 
 
 
-  <a id="Vulthil_Messaging_Abstractions_Consumers_IMessageContext_InitiatorId_" data-uid="Vulthil.Messaging.Abstractions.Consumers.IMessageContext.InitiatorId*"></a>
+  <a id="Vulthil_Messaging_Abstractions_Consumers_IMessageContext_InitiatorId_" data-uid="Vulthil.Messaging.Abstractions.Consumers.IMessageContext.InitiatorId*" data-overload></a>
 
   <h3 id="Vulthil_Messaging_Abstractions_Consumers_IMessageContext_InitiatorId" data-uid="Vulthil.Messaging.Abstractions.Consumers.IMessageContext.InitiatorId">
-  InitiatorId
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.Abstractions/Consumers/IMessageContext.cs/#L30"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">InitiatorId</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.Abstractions/Consumers/IMessageContext.cs/#L30"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets the identifier of the message that initiated this chain, or <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> if not set.</p>
@@ -395,11 +402,11 @@ objects have no CLR type on the wire and surface in their JSON form: as a
 
 
 
-  <a id="Vulthil_Messaging_Abstractions_Consumers_IMessageContext_MessageId_" data-uid="Vulthil.Messaging.Abstractions.Consumers.IMessageContext.MessageId*"></a>
+  <a id="Vulthil_Messaging_Abstractions_Consumers_IMessageContext_MessageId_" data-uid="Vulthil.Messaging.Abstractions.Consumers.IMessageContext.MessageId*" data-overload></a>
 
   <h3 id="Vulthil_Messaging_Abstractions_Consumers_IMessageContext_MessageId" data-uid="Vulthil.Messaging.Abstractions.Consumers.IMessageContext.MessageId">
-  MessageId
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.Abstractions/Consumers/IMessageContext.cs/#L14"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">MessageId</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.Abstractions/Consumers/IMessageContext.cs/#L14"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets the unique message identifier assigned by the transport, or <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> if not set.</p>
@@ -427,11 +434,11 @@ objects have no CLR type on the wire and surface in their JSON form: as a
 
 
 
-  <a id="Vulthil_Messaging_Abstractions_Consumers_IMessageContext_Redelivered_" data-uid="Vulthil.Messaging.Abstractions.Consumers.IMessageContext.Redelivered*"></a>
+  <a id="Vulthil_Messaging_Abstractions_Consumers_IMessageContext_Redelivered_" data-uid="Vulthil.Messaging.Abstractions.Consumers.IMessageContext.Redelivered*" data-overload></a>
 
   <h3 id="Vulthil_Messaging_Abstractions_Consumers_IMessageContext_Redelivered" data-uid="Vulthil.Messaging.Abstractions.Consumers.IMessageContext.Redelivered">
-  Redelivered
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.Abstractions/Consumers/IMessageContext.cs/#L88"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Redelivered</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.Abstractions/Consumers/IMessageContext.cs/#L88"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets a value indicating whether the broker redelivered this message (e.g., after a consumer crash).</p>
@@ -459,11 +466,11 @@ objects have no CLR type on the wire and surface in their JSON form: as a
 
 
 
-  <a id="Vulthil_Messaging_Abstractions_Consumers_IMessageContext_RequestId_" data-uid="Vulthil.Messaging.Abstractions.Consumers.IMessageContext.RequestId*"></a>
+  <a id="Vulthil_Messaging_Abstractions_Consumers_IMessageContext_RequestId_" data-uid="Vulthil.Messaging.Abstractions.Consumers.IMessageContext.RequestId*" data-overload></a>
 
   <h3 id="Vulthil_Messaging_Abstractions_Consumers_IMessageContext_RequestId" data-uid="Vulthil.Messaging.Abstractions.Consumers.IMessageContext.RequestId">
-  RequestId
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.Abstractions/Consumers/IMessageContext.cs/#L18"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">RequestId</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.Abstractions/Consumers/IMessageContext.cs/#L18"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets the request identifier used to correlate a reply back to the original request, or <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> if not set.</p>
@@ -491,11 +498,11 @@ objects have no CLR type on the wire and surface in their JSON form: as a
 
 
 
-  <a id="Vulthil_Messaging_Abstractions_Consumers_IMessageContext_ResponseAddress_" data-uid="Vulthil.Messaging.Abstractions.Consumers.IMessageContext.ResponseAddress*"></a>
+  <a id="Vulthil_Messaging_Abstractions_Consumers_IMessageContext_ResponseAddress_" data-uid="Vulthil.Messaging.Abstractions.Consumers.IMessageContext.ResponseAddress*" data-overload></a>
 
   <h3 id="Vulthil_Messaging_Abstractions_Consumers_IMessageContext_ResponseAddress" data-uid="Vulthil.Messaging.Abstractions.Consumers.IMessageContext.ResponseAddress">
-  ResponseAddress
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.Abstractions/Consumers/IMessageContext.cs/#L44"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">ResponseAddress</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.Abstractions/Consumers/IMessageContext.cs/#L44"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets the address where replies should be sent, or <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> if no reply is expected.</p>
@@ -523,11 +530,11 @@ objects have no CLR type on the wire and surface in their JSON form: as a
 
 
 
-  <a id="Vulthil_Messaging_Abstractions_Consumers_IMessageContext_RetryCount_" data-uid="Vulthil.Messaging.Abstractions.Consumers.IMessageContext.RetryCount*"></a>
+  <a id="Vulthil_Messaging_Abstractions_Consumers_IMessageContext_RetryCount_" data-uid="Vulthil.Messaging.Abstractions.Consumers.IMessageContext.RetryCount*" data-overload></a>
 
   <h3 id="Vulthil_Messaging_Abstractions_Consumers_IMessageContext_RetryCount" data-uid="Vulthil.Messaging.Abstractions.Consumers.IMessageContext.RetryCount">
-  RetryCount
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.Abstractions/Consumers/IMessageContext.cs/#L84"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">RetryCount</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.Abstractions/Consumers/IMessageContext.cs/#L84"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets the number of times this message has been retried. A value of 0 indicates the first delivery attempt.</p>
@@ -555,11 +562,11 @@ objects have no CLR type on the wire and surface in their JSON form: as a
 
 
 
-  <a id="Vulthil_Messaging_Abstractions_Consumers_IMessageContext_RoutingKey_" data-uid="Vulthil.Messaging.Abstractions.Consumers.IMessageContext.RoutingKey*"></a>
+  <a id="Vulthil_Messaging_Abstractions_Consumers_IMessageContext_RoutingKey_" data-uid="Vulthil.Messaging.Abstractions.Consumers.IMessageContext.RoutingKey*" data-overload></a>
 
   <h3 id="Vulthil_Messaging_Abstractions_Consumers_IMessageContext_RoutingKey" data-uid="Vulthil.Messaging.Abstractions.Consumers.IMessageContext.RoutingKey">
-  RoutingKey
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.Abstractions/Consumers/IMessageContext.cs/#L54"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">RoutingKey</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.Abstractions/Consumers/IMessageContext.cs/#L54"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets the routing key that was used by the transport to deliver this message.</p>
@@ -587,11 +594,11 @@ objects have no CLR type on the wire and surface in their JSON form: as a
 
 
 
-  <a id="Vulthil_Messaging_Abstractions_Consumers_IMessageContext_SentTime_" data-uid="Vulthil.Messaging.Abstractions.Consumers.IMessageContext.SentTime*"></a>
+  <a id="Vulthil_Messaging_Abstractions_Consumers_IMessageContext_SentTime_" data-uid="Vulthil.Messaging.Abstractions.Consumers.IMessageContext.SentTime*" data-overload></a>
 
   <h3 id="Vulthil_Messaging_Abstractions_Consumers_IMessageContext_SentTime" data-uid="Vulthil.Messaging.Abstractions.Consumers.IMessageContext.SentTime">
-  SentTime
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.Abstractions/Consumers/IMessageContext.cs/#L74"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">SentTime</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.Abstractions/Consumers/IMessageContext.cs/#L74"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets the UTC timestamp when the message was originally sent, or <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> if not recorded.</p>
@@ -619,11 +626,11 @@ objects have no CLR type on the wire and surface in their JSON form: as a
 
 
 
-  <a id="Vulthil_Messaging_Abstractions_Consumers_IMessageContext_SourceAddress_" data-uid="Vulthil.Messaging.Abstractions.Consumers.IMessageContext.SourceAddress*"></a>
+  <a id="Vulthil_Messaging_Abstractions_Consumers_IMessageContext_SourceAddress_" data-uid="Vulthil.Messaging.Abstractions.Consumers.IMessageContext.SourceAddress*" data-overload></a>
 
   <h3 id="Vulthil_Messaging_Abstractions_Consumers_IMessageContext_SourceAddress" data-uid="Vulthil.Messaging.Abstractions.Consumers.IMessageContext.SourceAddress">
-  SourceAddress
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.Abstractions/Consumers/IMessageContext.cs/#L36"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">SourceAddress</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.Abstractions/Consumers/IMessageContext.cs/#L36"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets the address of the endpoint that sent the message, or <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> if unknown.</p>
@@ -655,11 +662,11 @@ objects have no CLR type on the wire and surface in their JSON form: as a
 </h2>
 
 
-  <a id="Vulthil_Messaging_Abstractions_Consumers_IMessageContext_PublishAsync_" data-uid="Vulthil.Messaging.Abstractions.Consumers.IMessageContext.PublishAsync*"></a>
+  <a id="Vulthil_Messaging_Abstractions_Consumers_IMessageContext_PublishAsync_" data-uid="Vulthil.Messaging.Abstractions.Consumers.IMessageContext.PublishAsync*" data-overload></a>
 
   <h3 id="Vulthil_Messaging_Abstractions_Consumers_IMessageContext_PublishAsync__1___0_System_Func_Vulthil_Messaging_Abstractions_Publishers_IPublishContext_System_Threading_Tasks_ValueTask__" data-uid="Vulthil.Messaging.Abstractions.Consumers.IMessageContext.PublishAsync``1(``0,System.Func{Vulthil.Messaging.Abstractions.Publishers.IPublishContext,System.Threading.Tasks.ValueTask})">
-  PublishAsync&lt;TMessage&gt;(TMessage, Func&lt;IPublishContext, ValueTask&gt;?)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.Abstractions/Consumers/IMessageContext.cs/#L106"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">PublishAsync&lt;TMessage&gt;(TMessage, Func&lt;IPublishContext, ValueTask&gt;?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.Abstractions/Consumers/IMessageContext.cs/#L106"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Publishes a message via the underlying transport, automatically propagating correlation metadata
@@ -705,11 +712,11 @@ The caller-supplied <code class="paramref">configure</code> callback runs after 
 
 
 
-  <a id="Vulthil_Messaging_Abstractions_Consumers_IMessageContext_SendAsync_" data-uid="Vulthil.Messaging.Abstractions.Consumers.IMessageContext.SendAsync*"></a>
+  <a id="Vulthil_Messaging_Abstractions_Consumers_IMessageContext_SendAsync_" data-uid="Vulthil.Messaging.Abstractions.Consumers.IMessageContext.SendAsync*" data-overload></a>
 
   <h3 id="Vulthil_Messaging_Abstractions_Consumers_IMessageContext_SendAsync__1_System_Uri___0_System_Func_Vulthil_Messaging_Abstractions_Publishers_IPublishContext_System_Threading_Tasks_ValueTask__" data-uid="Vulthil.Messaging.Abstractions.Consumers.IMessageContext.SendAsync``1(System.Uri,``0,System.Func{Vulthil.Messaging.Abstractions.Publishers.IPublishContext,System.Threading.Tasks.ValueTask})">
-  SendAsync&lt;TMessage&gt;(Uri, TMessage, Func&lt;IPublishContext, ValueTask&gt;?)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.Abstractions/Consumers/IMessageContext.cs/#L121"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">SendAsync&lt;TMessage&gt;(Uri, TMessage, Func&lt;IPublishContext, ValueTask&gt;?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.Abstractions/Consumers/IMessageContext.cs/#L121"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Sends a message point-to-point to the specified destination, automatically propagating correlation metadata

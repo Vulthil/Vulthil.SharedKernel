@@ -23,10 +23,16 @@
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -89,7 +95,8 @@
 
 
   <h1 id="Vulthil_Messaging_Inbox_IIdempotencyStore" data-uid="Vulthil.Messaging.Inbox.IIdempotencyStore" class="text-break">
-Interface IIdempotencyStore  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.Inbox/IIdempotencyStore.cs/#L17"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Interface IIdempotencyStore</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.Inbox/IIdempotencyStore.cs/#L17"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -137,11 +144,11 @@ strategy is configured. The reference relational implementation lives in <code>V
 </h2>
 
 
-  <a id="Vulthil_Messaging_Inbox_IIdempotencyStore_ProcessAsync_" data-uid="Vulthil.Messaging.Inbox.IIdempotencyStore.ProcessAsync*"></a>
+  <a id="Vulthil_Messaging_Inbox_IIdempotencyStore_ProcessAsync_" data-uid="Vulthil.Messaging.Inbox.IIdempotencyStore.ProcessAsync*" data-overload></a>
 
   <h3 id="Vulthil_Messaging_Inbox_IIdempotencyStore_ProcessAsync_System_String_Vulthil_Messaging_Abstractions_Consumers_IMessageContext_System_Func_System_Threading_Tasks_Task__System_Threading_CancellationToken_" data-uid="Vulthil.Messaging.Inbox.IIdempotencyStore.ProcessAsync(System.String,Vulthil.Messaging.Abstractions.Consumers.IMessageContext,System.Func{System.Threading.Tasks.Task},System.Threading.CancellationToken)">
-  ProcessAsync(string, IMessageContext, Func&lt;Task&gt;, CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.Inbox/IIdempotencyStore.cs/#L39"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">ProcessAsync(string, IMessageContext, Func&lt;Task&gt;, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.Inbox/IIdempotencyStore.cs/#L39"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Processes the current delivery exactly once for the given idempotency key. If the key has not been seen,

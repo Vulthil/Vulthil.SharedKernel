@@ -13,6 +13,7 @@ builder.Services.AddControllers();
 builder.Services.AddEndpoints(typeof(Program).Assembly);
 builder.Services.AddOpenApiServices();
 builder.Services.AddProblemDetailsHandling();
+builder.Services.AddGracefulShutdown();
 
 builder.Services.AddOrdersApplication();
 builder.AddOrdersPersistence(ServiceNames.OrdersDatabaseServiceName)

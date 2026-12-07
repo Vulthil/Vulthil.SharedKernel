@@ -6,7 +6,7 @@
 	     release: every intentional break is recorded in the owning project's CompatibilitySuppressions.xml
 	     (IsBaselineSuppression) until the stable release folds it. -->
 	<PropertyGroup Condition="'$(IsPackable)' != 'false'">
-		<PackageValidationBaselineVersion>2.0.0</PackageValidationBaselineVersion>
+		<PackageValidationBaselineVersion>2.1.0</PackageValidationBaselineVersion>
 	</PropertyGroup>
 
 </Project>

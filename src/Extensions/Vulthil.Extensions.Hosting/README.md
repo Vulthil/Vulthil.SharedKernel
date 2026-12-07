@@ -22,7 +22,8 @@ Implement it only on services whose `StartAsync`/`StopAsync` are idempotent acro
 A restart-safe base class for such a service, used in place of `BackgroundService`. Every start runs `ExecuteAsync`
 as a new generation. A stop cancels the generation and waits for it, and a start first waits for the previous
 generation to finish, so two generations never run at the same time. A fault in a generation is logged and stops the
-application, like a faulted `BackgroundService`.
+application, like a faulted `BackgroundService`. `StopDeadline` fires when the caller that stops the generation gives
+up waiting, so a generation can finish its work gracefully until then.
 
 ```csharp
 internal sealed class PollingWorker(IHostApplicationLifetime lifetime, ILogger<PollingWorker> logger)

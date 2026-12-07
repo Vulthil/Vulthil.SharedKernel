@@ -33,9 +33,14 @@ A restart-safe base class for a long-running service with the marker, used in pl
 - The execute task (`ExecuteTask`) always completes successfully. A cancellation after a stop ends it gracefully;
   any other exception is logged and stops the application, like a faulted `BackgroundService`.
 - `Dispose` cancels the running generation; a later start does nothing.
+- `StopDeadline` is the running generation's second token. It fires when the caller that stops the generation gives
+  up waiting for it (its token fires, for example at the host's `ShutdownTimeout`), and on `Dispose`. After the
+  stopping token fires, a generation can finish its work gracefully until `StopDeadline` fires. Each generation has
+  its own deadline, so read it in `ExecuteAsync`.
 
 A generation releases everything it acquired before it returns, because the next generation starts only after it
-has finished. The messaging consumer host relies on this: each generation starts the transport and stops it again.
+has finished. The messaging consumer host relies on this: each generation starts the transport and stops it again,
+and it passes `StopDeadline` to the stop, so the consumers finish the messages in progress until the host gives up.
 
 ```csharp
 internal sealed class PollingWorker(IHostApplicationLifetime lifetime, ILogger<PollingWorker> logger)

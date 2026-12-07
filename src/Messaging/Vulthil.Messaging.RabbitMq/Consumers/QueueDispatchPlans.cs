@@ -26,6 +26,7 @@ internal sealed class QueueDispatchPlans
         _registry = new MessageExecutionRegistry<DeliveryHandler>(provider, new DeliveryHandlerFactory());
         _registry.RegisterQueue(queue);
         IsPartitioned = _registry.IsQueuePartitioned(queue);
+        UsesSingleActiveConsumer = queue.SingleActiveConsumer || IsPartitioned;
         _plansByUrn = _registry.Plans.ToDictionary(plan => plan.Urn, BuildPlan);
     }
 
@@ -35,6 +36,13 @@ internal sealed class QueueDispatchPlans
     /// broker's single-active-consumer argument.
     /// </summary>
     public bool IsPartitioned { get; }
+
+    /// <summary>
+    /// Gets a value indicating whether the queue is declared with the broker's single-active-consumer argument: the
+    /// queue asks for it, or it is partitioned. The broker then keeps one consumer active and hands the queue to the
+    /// next one, in order, when the active consumer goes away.
+    /// </summary>
+    public bool UsesSingleActiveConsumer { get; }
 
     /// <summary>Resolves the plan for a wire URN (envelope path), or <see langword="null"/> when the queue has none for it.</summary>
     public RabbitMqPlan? GetPlanByUrn(Uri urn) => _plansByUrn.GetValueOrDefault(urn);

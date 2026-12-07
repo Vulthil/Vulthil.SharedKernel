@@ -6,7 +6,7 @@
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
       <meta name="title" content="Class BaseDbContext | Vulthil.SharedKernel ">
       
-      <meta name="description" content="Abstract base  that implements  and  for outbox integration.">
+      <meta name="description" content="Optional base  that implements  and  for outbox integration, and applies the entity type configurations of one assembly.">
       <link rel="icon" href="../images/favicon.ico">
       <link rel="stylesheet" href="../public/docfx.min.css">
       <link rel="stylesheet" href="../public/main.css">
@@ -96,7 +96,7 @@
 
   <h1 id="Vulthil_SharedKernel_Infrastructure_Data_BaseDbContext" data-uid="Vulthil.SharedKernel.Infrastructure.Data.BaseDbContext" class="text-break">
     <span dir="auto">Class BaseDbContext</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure/Data/BaseDbContext.cs/#L13"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure/Data/BaseDbContext.cs/#L19"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -104,7 +104,8 @@
   <dl><dt>Assembly</dt><dd>Vulthil.SharedKernel.Infrastructure.dll</dd></dl>
   </div>
 
-  <div class="markdown summary"><p>Abstract base <a class="xref" href="https://learn.microsoft.com/dotnet/api/microsoft.entityframeworkcore.dbcontext">DbContext</a> that implements <a class="xref" href="Vulthil.SharedKernel.Application.Data.IUnitOfWork.html">IUnitOfWork</a> and <a class="xref" href="Vulthil.SharedKernel.Outbox.EntityFrameworkCore.ISaveOutboxMessages.html">ISaveOutboxMessages</a> for outbox integration.</p>
+  <div class="markdown summary"><p>Optional base <a class="xref" href="https://learn.microsoft.com/dotnet/api/microsoft.entityframeworkcore.dbcontext">DbContext</a> that implements <a class="xref" href="Vulthil.SharedKernel.Application.Data.IUnitOfWork.html">IUnitOfWork</a> and <a class="xref" href="Vulthil.SharedKernel.Outbox.EntityFrameworkCore.ISaveOutboxMessages.html">ISaveOutboxMessages</a>
+for outbox integration, and applies the entity type configurations of one assembly.</p>
 </div>
   <div class="markdown conceptual"></div>
 
@@ -314,6 +315,11 @@
 
 
 
+  <h2 id="Vulthil_SharedKernel_Infrastructure_Data_BaseDbContext_remarks">Remarks</h2>
+  <div class="markdown level0 remarks"><p>A context does not need this base class: <code>AddDbContext</code> accepts any <a class="xref" href="https://learn.microsoft.com/dotnet/api/microsoft.entityframeworkcore.dbcontext">DbContext</a>, gives the host an
+<a class="xref" href="Vulthil.SharedKernel.Application.Data.IUnitOfWork.html">IUnitOfWork</a> with the same behavior, and needs only <a class="xref" href="Vulthil.SharedKernel.Outbox.EntityFrameworkCore.ISaveOutboxMessages.html">ISaveOutboxMessages</a> on a context with
+outbox processing.</p>
+</div>
 
 
   <h2 class="section" id="constructors">Constructors
@@ -324,10 +330,11 @@
 
   <h3 id="Vulthil_SharedKernel_Infrastructure_Data_BaseDbContext__ctor_Microsoft_EntityFrameworkCore_DbContextOptions_" data-uid="Vulthil.SharedKernel.Infrastructure.Data.BaseDbContext.#ctor(Microsoft.EntityFrameworkCore.DbContextOptions)">
     <span dir="auto">BaseDbContext(DbContextOptions)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure/Data/BaseDbContext.cs/#L13"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure/Data/BaseDbContext.cs/#L19"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>Abstract base <a class="xref" href="https://learn.microsoft.com/dotnet/api/microsoft.entityframeworkcore.dbcontext">DbContext</a> that implements <a class="xref" href="Vulthil.SharedKernel.Application.Data.IUnitOfWork.html">IUnitOfWork</a> and <a class="xref" href="Vulthil.SharedKernel.Outbox.EntityFrameworkCore.ISaveOutboxMessages.html">ISaveOutboxMessages</a> for outbox integration.</p>
+  <div class="markdown level1 summary"><p>Optional base <a class="xref" href="https://learn.microsoft.com/dotnet/api/microsoft.entityframeworkcore.dbcontext">DbContext</a> that implements <a class="xref" href="Vulthil.SharedKernel.Application.Data.IUnitOfWork.html">IUnitOfWork</a> and <a class="xref" href="Vulthil.SharedKernel.Outbox.EntityFrameworkCore.ISaveOutboxMessages.html">ISaveOutboxMessages</a>
+for outbox integration, and applies the entity type configurations of one assembly.</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 
@@ -349,6 +356,11 @@
 
 
 
+  <h4 class="section" id="Vulthil_SharedKernel_Infrastructure_Data_BaseDbContext__ctor_Microsoft_EntityFrameworkCore_DbContextOptions__remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>A context does not need this base class: <code>AddDbContext</code> accepts any <a class="xref" href="https://learn.microsoft.com/dotnet/api/microsoft.entityframeworkcore.dbcontext">DbContext</a>, gives the host an
+<a class="xref" href="Vulthil.SharedKernel.Application.Data.IUnitOfWork.html">IUnitOfWork</a> with the same behavior, and needs only <a class="xref" href="Vulthil.SharedKernel.Outbox.EntityFrameworkCore.ISaveOutboxMessages.html">ISaveOutboxMessages</a> on a context with
+outbox processing.</p>
+</div>
 
 
 
@@ -361,7 +373,7 @@
 
   <h3 id="Vulthil_SharedKernel_Infrastructure_Data_BaseDbContext_ConfigurationAssembly" data-uid="Vulthil.SharedKernel.Infrastructure.Data.BaseDbContext.ConfigurationAssembly">
     <span dir="auto">ConfigurationAssembly</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure/Data/BaseDbContext.cs/#L27"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure/Data/BaseDbContext.cs/#L35"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets the assembly containing EF Core entity type configurations to apply during model creation.
@@ -394,7 +406,7 @@ Return <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/key
 
   <h3 id="Vulthil_SharedKernel_Infrastructure_Data_BaseDbContext_ConfigurationTypeConstraints" data-uid="Vulthil.SharedKernel.Infrastructure.Data.BaseDbContext.ConfigurationTypeConstraints">
     <span dir="auto">ConfigurationTypeConstraints</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure/Data/BaseDbContext.cs/#L32"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure/Data/BaseDbContext.cs/#L40"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets an optional type filter predicate applied when scanning for entity type configurations.
@@ -427,7 +439,7 @@ When <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywo
 
   <h3 id="Vulthil_SharedKernel_Infrastructure_Data_BaseDbContext_IsInTransaction" data-uid="Vulthil.SharedKernel.Infrastructure.Data.BaseDbContext.IsInTransaction">
     <span dir="auto">IsInTransaction</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure/Data/BaseDbContext.cs/#L21"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure/Data/BaseDbContext.cs/#L29"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets a value indicating whether the context currently has an active database transaction.</p>
@@ -459,7 +471,7 @@ When <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywo
 
   <h3 id="Vulthil_SharedKernel_Infrastructure_Data_BaseDbContext_OutboxMessages" data-uid="Vulthil.SharedKernel.Infrastructure.Data.BaseDbContext.OutboxMessages">
     <span dir="auto">OutboxMessages</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure/Data/BaseDbContext.cs/#L16"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure/Data/BaseDbContext.cs/#L24"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets the <a class="xref" href="Vulthil.SharedKernel.Outbox.OutboxMessage.html">OutboxMessage</a> set tracked by the persistence context.
@@ -496,7 +508,7 @@ Used by the outbox processor to read, update, and add outbox messages.</p>
 
   <h3 id="Vulthil_SharedKernel_Infrastructure_Data_BaseDbContext_BeginTransactionAsync_System_Threading_CancellationToken_" data-uid="Vulthil.SharedKernel.Infrastructure.Data.BaseDbContext.BeginTransactionAsync(System.Threading.CancellationToken)">
     <span dir="auto">BeginTransactionAsync(CancellationToken)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure/Data/BaseDbContext.cs/#L46"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure/Data/BaseDbContext.cs/#L54"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Begins a new database transaction.</p>
@@ -535,7 +547,7 @@ Used by the outbox processor to read, update, and add outbox messages.</p>
 
   <h3 id="Vulthil_SharedKernel_Infrastructure_Data_BaseDbContext_ExecuteInTransactionAsync__1_System_Func_System_Threading_CancellationToken_System_Threading_Tasks_Task___0___System_Func___0_System_Boolean__System_Threading_CancellationToken_" data-uid="Vulthil.SharedKernel.Infrastructure.Data.BaseDbContext.ExecuteInTransactionAsync``1(System.Func{System.Threading.CancellationToken,System.Threading.Tasks.Task{``0}},System.Func{``0,System.Boolean},System.Threading.CancellationToken)">
     <span dir="auto">ExecuteInTransactionAsync&lt;TResult&gt;(Func&lt;CancellationToken, Task&lt;TResult&gt;&gt;, Func&lt;TResult, bool&gt;, CancellationToken)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure/Data/BaseDbContext.cs/#L53"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure/Data/BaseDbContext.cs/#L62"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Runs <code class="paramref">operation</code> inside a database transaction, committing only when
@@ -603,7 +615,7 @@ the operation cannot be retried.</p>
 
   <h3 id="Vulthil_SharedKernel_Infrastructure_Data_BaseDbContext_ExecuteInTransactionAsync__1_System_Func_System_Threading_CancellationToken_System_Threading_Tasks_Task___0___System_Threading_CancellationToken_" data-uid="Vulthil.SharedKernel.Infrastructure.Data.BaseDbContext.ExecuteInTransactionAsync``1(System.Func{System.Threading.CancellationToken,System.Threading.Tasks.Task{``0}},System.Threading.CancellationToken)">
     <span dir="auto">ExecuteInTransactionAsync&lt;TResult&gt;(Func&lt;CancellationToken, Task&lt;TResult&gt;&gt;, CancellationToken)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure/Data/BaseDbContext.cs/#L49"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure/Data/BaseDbContext.cs/#L58"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Runs <code class="paramref">operation</code> inside a database transaction, committing on success and rolling back on
@@ -675,7 +687,7 @@ the operation cannot be retried.</p>
 
   <h3 id="Vulthil_SharedKernel_Infrastructure_Data_BaseDbContext_OnModelCreating_Microsoft_EntityFrameworkCore_ModelBuilder_" data-uid="Vulthil.SharedKernel.Infrastructure.Data.BaseDbContext.OnModelCreating(Microsoft.EntityFrameworkCore.ModelBuilder)">
     <span dir="auto">OnModelCreating(ModelBuilder)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure/Data/BaseDbContext.cs/#L35"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure/Data/BaseDbContext.cs/#L43"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Override this method to further configure the model that was discovered by convention from the entity types
@@ -722,7 +734,7 @@ to a given database.</p>
 </article>
 
         <div class="contribution d-print-none">
-          <a href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure/Data/BaseDbContext.cs/#L13" class="edit-link">Edit this page</a>
+          <a href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure/Data/BaseDbContext.cs/#L19" class="edit-link">Edit this page</a>
         </div>
 
 

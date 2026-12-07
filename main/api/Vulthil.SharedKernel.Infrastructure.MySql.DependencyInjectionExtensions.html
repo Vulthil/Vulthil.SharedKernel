@@ -96,7 +96,7 @@
 
   <h1 id="Vulthil_SharedKernel_Infrastructure_MySql_DependencyInjectionExtensions" data-uid="Vulthil.SharedKernel.Infrastructure.MySql.DependencyInjectionExtensions" class="text-break">
     <span dir="auto">Class DependencyInjectionExtensions</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure.MySql/DependencyInjectionExtensions.cs/#L14"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure.MySql/DependencyInjectionExtensions.cs/#L13"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -164,7 +164,7 @@
 
   <h3 id="Vulthil_SharedKernel_Infrastructure_MySql_DependencyInjectionExtensions_UseMySql__1_Vulthil_SharedKernel_Infrastructure_IDatabaseInfrastructureConfigurator___0__System_String_System_Action_Microsoft_EntityFrameworkCore_Infrastructure_MySqlDbContextOptionsBuilder__System_Action_Microsoft_EntityFrameworkCore_DbContextOptionsBuilder__" data-uid="Vulthil.SharedKernel.Infrastructure.MySql.DependencyInjectionExtensions.UseMySql``1(Vulthil.SharedKernel.Infrastructure.IDatabaseInfrastructureConfigurator{``0},System.String,System.Action{Microsoft.EntityFrameworkCore.Infrastructure.MySqlDbContextOptionsBuilder},System.Action{Microsoft.EntityFrameworkCore.DbContextOptionsBuilder})">
     <span dir="auto">UseMySql&lt;TDbContext&gt;(IDatabaseInfrastructureConfigurator&lt;TDbContext&gt;, string, Action&lt;MySqlDbContextOptionsBuilder&gt;?, Action&lt;DbContextOptionsBuilder&gt;?)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure.MySql/DependencyInjectionExtensions.cs/#L37"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure.MySql/DependencyInjectionExtensions.cs/#L36"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Configures the database infrastructure for MySQL: registers a pooled <code class="typeparamref">TDbContext</code> for
@@ -175,7 +175,7 @@ processing is enabled, the commit-time relay trigger is wired as well.</p>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public static IDatabaseInfrastructureConfigurator&lt;TDbContext&gt; UseMySql&lt;TDbContext&gt;(this IDatabaseInfrastructureConfigurator&lt;TDbContext&gt; configurator, string connectionStringKey, Action&lt;MySqlDbContextOptionsBuilder&gt;? configureMySql = null, Action&lt;DbContextOptionsBuilder&gt;? configureDbContextOptions = null) where TDbContext : DbContext, ISaveOutboxMessages</code></pre>
+    <pre><code class="lang-csharp hljs">public static IDatabaseInfrastructureConfigurator&lt;TDbContext&gt; UseMySql&lt;TDbContext&gt;(this IDatabaseInfrastructureConfigurator&lt;TDbContext&gt; configurator, string connectionStringKey, Action&lt;MySqlDbContextOptionsBuilder&gt;? configureMySql = null, Action&lt;DbContextOptionsBuilder&gt;? configureDbContextOptions = null) where TDbContext : DbContext</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
@@ -205,7 +205,7 @@ naming convention. It runs after the MySQL provider is selected.</p>
   <h4 class="section">Type Parameters</h4>
   <dl class="parameters">
     <dt><code>TDbContext</code></dt>
-    <dd><p>The application's <code>DbContext</code>; it must expose the outbox set via <code>ISaveOutboxMessages</code>.</p>
+    <dd><p>The application's <code>DbContext</code>; with outbox processing, it implements <code>ISaveOutboxMessages</code>.</p>
 </dd>
   </dl>
 
@@ -228,7 +228,7 @@ the order of <code>UseMySql</code>, <code>EnableOutboxProcessing</code>, and <co
 </article>
 
         <div class="contribution d-print-none">
-          <a href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure.MySql/DependencyInjectionExtensions.cs/#L14" class="edit-link">Edit this page</a>
+          <a href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure.MySql/DependencyInjectionExtensions.cs/#L13" class="edit-link">Edit this page</a>
         </div>
 
 

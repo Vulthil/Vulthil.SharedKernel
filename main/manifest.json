@@ -2585,7 +2585,7 @@
       "Uid": null,
       "IsMRef": true,
       "Title": "Vulthil.SharedKernel.Infrastructure.Data.BaseDbContext",
-      "Summary": "<p sourcefile=\"api/Vulthil.SharedKernel.Infrastructure.Data.BaseDbContext.yml\" sourcestartlinenumber=\"1\">Abstract base <xref href=\"Microsoft.EntityFrameworkCore.DbContext\" data-throw-if-not-resolved=\"false\"></xref> that implements <xref href=\"Vulthil.SharedKernel.Application.Data.IUnitOfWork\" data-throw-if-not-resolved=\"false\"></xref> and <xref href=\"Vulthil.SharedKernel.Outbox.EntityFrameworkCore.ISaveOutboxMessages\" data-throw-if-not-resolved=\"false\"></xref> for outbox integration.</p>\n"
+      "Summary": "<p sourcefile=\"api/Vulthil.SharedKernel.Infrastructure.Data.BaseDbContext.yml\" sourcestartlinenumber=\"1\">Optional base <xref href=\"Microsoft.EntityFrameworkCore.DbContext\" data-throw-if-not-resolved=\"false\"></xref> that implements <xref href=\"Vulthil.SharedKernel.Application.Data.IUnitOfWork\" data-throw-if-not-resolved=\"false\"></xref> and <xref href=\"Vulthil.SharedKernel.Outbox.EntityFrameworkCore.ISaveOutboxMessages\" data-throw-if-not-resolved=\"false\"></xref>\nfor outbox integration, and applies the entity type configurations of one assembly.</p>\n"
     },
     {
       "type": "ManagedReference",

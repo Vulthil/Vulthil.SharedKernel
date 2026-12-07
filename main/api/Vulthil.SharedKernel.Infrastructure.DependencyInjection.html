@@ -164,15 +164,15 @@
 
   <h3 id="Vulthil_SharedKernel_Infrastructure_DependencyInjection_AddDbContext__1_Microsoft_Extensions_Hosting_IHostApplicationBuilder_System_Action_Vulthil_SharedKernel_Infrastructure_IDatabaseInfrastructureConfigurator___0___" data-uid="Vulthil.SharedKernel.Infrastructure.DependencyInjection.AddDbContext``1(Microsoft.Extensions.Hosting.IHostApplicationBuilder,System.Action{Vulthil.SharedKernel.Infrastructure.IDatabaseInfrastructureConfigurator{``0}})">
     <span dir="auto">AddDbContext&lt;TDbContext&gt;(IHostApplicationBuilder, Action&lt;IDatabaseInfrastructureConfigurator&lt;TDbContext&gt;&gt;)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure/DependencyInjection.cs/#L41"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure/DependencyInjection.cs/#L46"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>Registers a <a class="xref" href="Vulthil.SharedKernel.Infrastructure.Data.BaseDbContext.html">BaseDbContext</a>-derived context with unit-of-work and optional outbox processing.</p>
+  <div class="markdown level1 summary"><p>Registers a context with unit-of-work and optional outbox processing. The context needs no base class.</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public static IHostApplicationBuilder AddDbContext&lt;TDbContext&gt;(this IHostApplicationBuilder hostApplicationBuilder, Action&lt;IDatabaseInfrastructureConfigurator&lt;TDbContext&gt;&gt; databaseInfrastructureConfiguratorAction) where TDbContext : BaseDbContext</code></pre>
+    <pre><code class="lang-csharp hljs">public static IHostApplicationBuilder AddDbContext&lt;TDbContext&gt;(this IHostApplicationBuilder hostApplicationBuilder, Action&lt;IDatabaseInfrastructureConfigurator&lt;TDbContext&gt;&gt; databaseInfrastructureConfiguratorAction) where TDbContext : DbContext</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
@@ -206,7 +206,9 @@
 
   <h4 class="section" id="Vulthil_SharedKernel_Infrastructure_DependencyInjection_AddDbContext__1_Microsoft_Extensions_Hosting_IHostApplicationBuilder_System_Action_Vulthil_SharedKernel_Infrastructure_IDatabaseInfrastructureConfigurator___0____remarks">Remarks</h4>
   <div class="markdown level1 remarks"><p>
-The context becomes the host's <a class="xref" href="Vulthil.SharedKernel.Application.Data.IUnitOfWork.html">IUnitOfWork</a>. When the host registers several contexts with this
+The context becomes the host's <a class="xref" href="Vulthil.SharedKernel.Application.Data.IUnitOfWork.html">IUnitOfWork</a>: when it implements <a class="xref" href="Vulthil.SharedKernel.Application.Data.IUnitOfWork.html">IUnitOfWork</a>, that
+implementation is used, and otherwise the host gets a unit of work that runs on the context. A context with
+outbox processing must implement <a class="xref" href="Vulthil.SharedKernel.Outbox.EntityFrameworkCore.ISaveOutboxMessages.html">ISaveOutboxMessages</a>. When the host registers several contexts with this
 method, <a class="xref" href="Vulthil.SharedKernel.Application.Data.IUnitOfWork.html">IUnitOfWork</a> spans all of them: saves and transactions cover every context, and the contexts
 commit one by one, in registration order with the outbox-enabled context last. So a failed commit can leave a
 saved change without its message, but never a message for a change that was not saved.
@@ -221,6 +223,12 @@ the <code>AddDbContext</code> calls.
 </p>
 </div>
 
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.invalidoperationexception">InvalidOperationException</a></dt>
+    <dd><p>Outbox processing is enabled, and <code class="typeparamref">TDbContext</code> does not implement <a class="xref" href="Vulthil.SharedKernel.Outbox.EntityFrameworkCore.ISaveOutboxMessages.html">ISaveOutboxMessages</a>.</p>
+</dd>
+  </dl>
 
 
 
@@ -228,15 +236,15 @@ the <code>AddDbContext</code> calls.
 
   <h3 id="Vulthil_SharedKernel_Infrastructure_DependencyInjection_AddDbContext__2_Microsoft_Extensions_Hosting_IHostApplicationBuilder_System_Action_Vulthil_SharedKernel_Infrastructure_IDatabaseInfrastructureConfigurator___1___" data-uid="Vulthil.SharedKernel.Infrastructure.DependencyInjection.AddDbContext``2(Microsoft.Extensions.Hosting.IHostApplicationBuilder,System.Action{Vulthil.SharedKernel.Infrastructure.IDatabaseInfrastructureConfigurator{``1}})">
     <span dir="auto">AddDbContext&lt;TDbContextInterface, TDbContext&gt;(IHostApplicationBuilder, Action&lt;IDatabaseInfrastructureConfigurator&lt;TDbContext&gt;&gt;)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure/DependencyInjection.cs/#L71"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure/DependencyInjection.cs/#L86"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>Registers a <a class="xref" href="Vulthil.SharedKernel.Infrastructure.Data.BaseDbContext.html">BaseDbContext</a>-derived context with an additional service interface and optional outbox processing.</p>
+  <div class="markdown level1 summary"><p>Registers a context with an additional service interface, unit-of-work, and optional outbox processing.</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public static IHostApplicationBuilder AddDbContext&lt;TDbContextInterface, TDbContext&gt;(this IHostApplicationBuilder hostApplicationBuilder, Action&lt;IDatabaseInfrastructureConfigurator&lt;TDbContext&gt;&gt; databaseInfrastructureConfiguratorAction) where TDbContextInterface : class where TDbContext : BaseDbContext, TDbContextInterface</code></pre>
+    <pre><code class="lang-csharp hljs">public static IHostApplicationBuilder AddDbContext&lt;TDbContextInterface, TDbContext&gt;(this IHostApplicationBuilder hostApplicationBuilder, Action&lt;IDatabaseInfrastructureConfigurator&lt;TDbContext&gt;&gt; databaseInfrastructureConfiguratorAction) where TDbContextInterface : class where TDbContext : DbContext, TDbContextInterface</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
@@ -272,6 +280,12 @@ the <code>AddDbContext</code> calls.
 
 
 
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.invalidoperationexception">InvalidOperationException</a></dt>
+    <dd><p>Outbox processing is enabled, and <code class="typeparamref">TDbContext</code> does not implement <a class="xref" href="Vulthil.SharedKernel.Outbox.EntityFrameworkCore.ISaveOutboxMessages.html">ISaveOutboxMessages</a>.</p>
+</dd>
+  </dl>
 
 
 
@@ -279,7 +293,7 @@ the <code>AddDbContext</code> calls.
 
   <h3 id="Vulthil_SharedKernel_Infrastructure_DependencyInjection_EnsureCreatedAsync__1_Microsoft_Extensions_Hosting_IHost_" data-uid="Vulthil.SharedKernel.Infrastructure.DependencyInjection.EnsureCreatedAsync``1(Microsoft.Extensions.Hosting.IHost)">
     <span dir="auto">EnsureCreatedAsync&lt;TDbContext&gt;(IHost)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure/DependencyInjection.cs/#L138"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure/DependencyInjection.cs/#L153"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Ensures the database for <code class="typeparamref">TDbContext</code> has been created.</p>
@@ -323,7 +337,7 @@ the <code>AddDbContext</code> calls.
 
   <h3 id="Vulthil_SharedKernel_Infrastructure_DependencyInjection_EnsureCreatedAsync__1_System_IServiceProvider_" data-uid="Vulthil.SharedKernel.Infrastructure.DependencyInjection.EnsureCreatedAsync``1(System.IServiceProvider)">
     <span dir="auto">EnsureCreatedAsync&lt;TDbContext&gt;(IServiceProvider)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure/DependencyInjection.cs/#L147"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure/DependencyInjection.cs/#L162"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Ensures the database for <code class="typeparamref">TDbContext</code> has been created using the provided service provider.</p>

@@ -7,11 +7,19 @@ using Vulthil.SharedKernel.Outbox.EntityFrameworkCore;
 namespace Vulthil.SharedKernel.Infrastructure.Data;
 
 /// <summary>
-/// Abstract base <see cref="DbContext"/> that implements <see cref="IUnitOfWork"/> and <see cref="ISaveOutboxMessages"/> for outbox integration.
+/// Optional base <see cref="DbContext"/> that implements <see cref="IUnitOfWork"/> and <see cref="ISaveOutboxMessages"/>
+/// for outbox integration, and applies the entity type configurations of one assembly.
 /// </summary>
+/// <remarks>
+/// A context does not need this base class: <c>AddDbContext</c> accepts any <see cref="DbContext"/>, gives the host an
+/// <see cref="IUnitOfWork"/> with the same behavior, and needs only <see cref="ISaveOutboxMessages"/> on a context with
+/// outbox processing.
+/// </remarks>
 /// <param name="options">The options for configuring the context.</param>
 public abstract class BaseDbContext(DbContextOptions options) : DbContext(options), IUnitOfWork, ISaveOutboxMessages
 {
+    private DbContextUnitOfWork UnitOfWork => field ??= new DbContextUnitOfWork(this);
+
     /// <inheritdoc />
     public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
 
@@ -43,31 +51,14 @@ public abstract class BaseDbContext(DbContextOptions options) : DbContext(option
     }
 
     /// <inheritdoc />
-    public async Task<IUnitOfWorkTransaction> BeginTransactionAsync(CancellationToken cancellationToken = default) => new DbContextTransactionWrapper(await Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false));
+    public Task<IUnitOfWorkTransaction> BeginTransactionAsync(CancellationToken cancellationToken = default) =>
+        UnitOfWork.BeginTransactionAsync(cancellationToken);
 
     /// <inheritdoc />
     public Task<TResult> ExecuteInTransactionAsync<TResult>(Func<CancellationToken, Task<TResult>> operation, CancellationToken cancellationToken) =>
-        ExecuteInTransactionAsync(operation, static _ => true, cancellationToken);
+        UnitOfWork.ExecuteInTransactionAsync(operation, cancellationToken);
 
     /// <inheritdoc />
-    public async Task<TResult> ExecuteInTransactionAsync<TResult>(Func<CancellationToken, Task<TResult>> operation, Func<TResult, bool> shouldCommit, CancellationToken cancellationToken = default)
-    {
-        ArgumentNullException.ThrowIfNull(operation);
-        ArgumentNullException.ThrowIfNull(shouldCommit);
-
-        if (Database.CurrentTransaction is not null)
-        {
-            // Already inside a transaction (e.g. an outer filter opened it) — join it; the outer owns the commit.
-            return await operation(cancellationToken).ConfigureAwait(false);
-        }
-
-        var hadUnsavedChanges = ChangeTracker.HasChanges();
-        return await UnitOfWorkRetry.ExecuteAsync(
-            Database.CreateExecutionStrategy(),
-            BeginTransactionAsync,
-            () => UnitOfWorkRetry.Prepare([this], hadUnsavedChanges),
-            operation,
-            shouldCommit,
-            cancellationToken).ConfigureAwait(false);
-    }
+    public Task<TResult> ExecuteInTransactionAsync<TResult>(Func<CancellationToken, Task<TResult>> operation, Func<TResult, bool> shouldCommit, CancellationToken cancellationToken = default) =>
+        UnitOfWork.ExecuteInTransactionAsync(operation, shouldCommit, cancellationToken);
 }

@@ -10,10 +10,10 @@ namespace Vulthil.SharedKernel.Infrastructure.Cosmos.OutboxProcessing;
 /// transaction (best-effort): it uses the base LINQ fetch and materialized update. Consumers targeting Cosmos at
 /// scale should supply an SDK-backed store.
 /// </summary>
-/// <typeparam name="TContext">The application's Cosmos <see cref="DbContext"/>, which exposes the outbox set.</typeparam>
+/// <typeparam name="TContext">The application's Cosmos <see cref="DbContext"/>, which maps the <see cref="OutboxMessage"/> entity.</typeparam>
 public class CosmosOutboxStore<TContext>(TContext dbContext, TimeProvider timeProvider)
     : EntityFrameworkOutboxStore<TContext>(dbContext, timeProvider)
-    where TContext : DbContext, ISaveOutboxMessages
+    where TContext : DbContext
 {
     /// <summary>
     /// Returns <see langword="null"/>: Cosmos DB has no relay-wide transaction, and the base relay unit treats a

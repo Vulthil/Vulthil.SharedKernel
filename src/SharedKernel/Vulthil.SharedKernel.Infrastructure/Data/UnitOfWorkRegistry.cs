@@ -6,8 +6,9 @@ namespace Vulthil.SharedKernel.Infrastructure.Data;
 
 /// <summary>
 /// Records the contexts registered with <c>AddDbContext</c>, in registration order, and owns the host's one
-/// <see cref="IUnitOfWork"/> registration: the context itself when there is one, or a <see cref="CompositeUnitOfWork"/>
-/// over all of them.
+/// <see cref="IUnitOfWork"/> registration: for one context, the context itself when it implements
+/// <see cref="IUnitOfWork"/> and a <see cref="DbContextUnitOfWork"/> over it otherwise; for several, a
+/// <see cref="CompositeUnitOfWork"/> over all of them.
 /// </summary>
 internal sealed class UnitOfWorkRegistry
 {
@@ -78,7 +79,8 @@ internal sealed class UnitOfWorkRegistry
     {
         if (_contextTypes.Count == 1)
         {
-            return (IUnitOfWork)services.GetRequiredService(_contextTypes[0]);
+            var context = services.GetRequiredService(_contextTypes[0]);
+            return context as IUnitOfWork ?? new DbContextUnitOfWork((DbContext)context);
         }
 
         var contexts = _contextTypes.Select(type => (DbContext)services.GetRequiredService(type)).ToList();

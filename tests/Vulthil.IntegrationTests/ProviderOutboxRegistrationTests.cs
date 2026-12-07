@@ -2,6 +2,7 @@ using System.Reflection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Vulthil.SharedKernel.Application.Data;
 using Vulthil.SharedKernel.Infrastructure;
 using Vulthil.SharedKernel.Infrastructure.Cosmos;
 using Vulthil.SharedKernel.Infrastructure.Cosmos.OutboxProcessing;
@@ -20,7 +21,8 @@ namespace Vulthil.IntegrationTests;
 /// <summary>
 /// Pins the outbox-store selection contract: a provider <c>Use*</c> extension proposes its store through
 /// <c>UseDefaultOutboxStore</c>, a store the user chose via <c>UseOutboxStore</c> wins no matter where in the chain
-/// either call sits, and with neither the open Entity Framework store is closed over the context. These are
+/// either call sits, and with neither the open Entity Framework store is closed over the context. A provider also
+/// accepts a context without a base class or the outbox interface when outbox processing is off. These are
 /// registration-shape tests — no database is contacted.
 /// </summary>
 public sealed class ProviderOutboxRegistrationTests : BaseUnitTestCase
@@ -29,6 +31,34 @@ public sealed class ProviderOutboxRegistrationTests : BaseUnitTestCase
     private const string NpgsqlConnectionString = "Host=localhost;Database=registration;Username=registration";
     private const string MySqlConnectionString = "Server=localhost;Database=registration;User ID=registration";
     private const string CosmosConnectionString = "AccountEndpoint=https://localhost:8081/;AccountKey=dGVzdA==;Database=registration";
+
+    [Theory]
+    [InlineData("Npgsql")]
+    [InlineData("MySql")]
+    [InlineData("Cosmos")]
+    public void AProviderRegistersAContextWithoutABaseClassOrTheOutboxInterface(string provider)
+    {
+        // Arrange
+        var builder = NewBuilder(provider switch
+        {
+            "Npgsql" => NpgsqlConnectionString,
+            "MySql" => MySqlConnectionString,
+            _ => CosmosConnectionString,
+        });
+
+        // Act
+        builder.AddDbContext<PlainProbeDbContext>(database => _ = provider switch
+        {
+            "Npgsql" => database.UseNpgsql(ConnectionStringKey),
+            "MySql" => database.UseMySql(ConnectionStringKey),
+            _ => database.UseCosmos(ConnectionStringKey),
+        });
+
+        // Assert
+        builder.Services.ShouldContain(descriptor => descriptor.ServiceType == typeof(PlainProbeDbContext));
+        builder.Services.ShouldContain(descriptor => descriptor.ServiceType == typeof(IUnitOfWork));
+        builder.Services.ShouldNotContain(descriptor => descriptor.ServiceType == typeof(IOutboxStore));
+    }
 
     [Fact]
     public void UseNpgsqlSelectsTheNpgsqlStoreByDefault()
@@ -338,6 +368,8 @@ public sealed class ProviderOutboxRegistrationTests : BaseUnitTestCase
     {
         protected override Assembly? ConfigurationAssembly => null;
     }
+
+    internal sealed class PlainProbeDbContext(DbContextOptions<PlainProbeDbContext> options) : DbContext(options);
 
     internal sealed class CustomOutboxStore(RegistrationProbeDbContext dbContext, TimeProvider timeProvider)
         : EntityFrameworkOutboxStore<RegistrationProbeDbContext>(dbContext, timeProvider);

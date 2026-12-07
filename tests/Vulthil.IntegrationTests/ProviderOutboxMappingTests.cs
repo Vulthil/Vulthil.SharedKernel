@@ -165,7 +165,7 @@ public sealed class ProviderOutboxMappingTests : BaseUnitTestCase
         context.Model.FindEntityType(typeof(OutboxMessage)).ShouldNotBeNull().GetIndexes().ShouldHaveSingleItem();
 
     private static IHost BuildUseNpgsqlHost<TDbContext>()
-        where TDbContext : BaseDbContext
+        where TDbContext : DbContext
     {
         var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
         builder.Configuration[$"ConnectionStrings:{NpgsqlConnectionStringKey}"] = NpgsqlConnectionString;

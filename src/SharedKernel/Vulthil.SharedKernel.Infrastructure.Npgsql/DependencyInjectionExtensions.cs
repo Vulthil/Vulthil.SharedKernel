@@ -3,7 +3,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Hosting;
 using Vulthil.SharedKernel.Infrastructure.Npgsql.OutboxProcessing;
 using Vulthil.SharedKernel.Infrastructure.Relational;
-using Vulthil.SharedKernel.Outbox.EntityFrameworkCore;
 
 namespace Vulthil.SharedKernel.Infrastructure.Npgsql;
 
@@ -42,7 +41,7 @@ public static class DependencyInjectionExtensions
         string connectionStringKey,
         Action<NpgsqlEntityFrameworkCorePostgreSQLSettings>? configureSettings = null,
         Action<DbContextOptionsBuilder>? configureDbContextOptions = null)
-        where TDbContext : DbContext, ISaveOutboxMessages
+        where TDbContext : DbContext
     {
         ArgumentNullException.ThrowIfNull(configurator);
 

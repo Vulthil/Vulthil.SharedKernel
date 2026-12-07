@@ -16,11 +16,13 @@ namespace Vulthil.SharedKernel.Infrastructure;
 public static class DependencyInjection
 {
     /// <summary>
-    /// Registers a <see cref="BaseDbContext"/>-derived context with unit-of-work and optional outbox processing.
+    /// Registers a context with unit-of-work and optional outbox processing. The context needs no base class.
     /// </summary>
     /// <remarks>
     /// <para>
-    /// The context becomes the host's <see cref="IUnitOfWork"/>. When the host registers several contexts with this
+    /// The context becomes the host's <see cref="IUnitOfWork"/>: when it implements <see cref="IUnitOfWork"/>, that
+    /// implementation is used, and otherwise the host gets a unit of work that runs on the context. A context with
+    /// outbox processing must implement <see cref="ISaveOutboxMessages"/>. When the host registers several contexts with this
     /// method, <see cref="IUnitOfWork"/> spans all of them: saves and transactions cover every context, and the contexts
     /// commit one by one, in registration order with the outbox-enabled context last. So a failed commit can leave a
     /// saved change without its message, but never a message for a change that was not saved.
@@ -38,11 +40,22 @@ public static class DependencyInjection
     /// <param name="hostApplicationBuilder">The host application builder.</param>
     /// <param name="databaseInfrastructureConfiguratorAction">An action to configure the database infrastructure.</param>
     /// <returns>The host application builder for chaining.</returns>
+    /// <exception cref="InvalidOperationException">
+    /// Outbox processing is enabled, and <typeparamref name="TDbContext"/> does not implement <see cref="ISaveOutboxMessages"/>.
+    /// </exception>
     public static IHostApplicationBuilder AddDbContext<TDbContext>(this IHostApplicationBuilder hostApplicationBuilder, Action<IDatabaseInfrastructureConfigurator<TDbContext>> databaseInfrastructureConfiguratorAction)
-        where TDbContext : BaseDbContext
+        where TDbContext : DbContext
     {
         var databaseInfrastructureConfigurator = new DatabaseInfrastructureConfigurator<TDbContext>(hostApplicationBuilder);
         databaseInfrastructureConfiguratorAction(databaseInfrastructureConfigurator);
+
+        if (databaseInfrastructureConfigurator.OutboxProcessingEnabled && !typeof(ISaveOutboxMessages).IsAssignableFrom(typeof(TDbContext)))
+        {
+            throw new InvalidOperationException(
+                $"Outbox processing is enabled for '{typeof(TDbContext).Name}', but it does not implement ISaveOutboxMessages. " +
+                "Implement ISaveOutboxMessages on the context, so that its domain events are saved to the outbox.");
+        }
+
         databaseInfrastructureConfigurator.FinalizeConfiguration();
 
         UnitOfWorkRegistry.Register(
@@ -60,16 +73,18 @@ public static class DependencyInjection
     }
 
     /// <summary>
-    /// Registers a <see cref="BaseDbContext"/>-derived context with an additional service interface and optional outbox processing.
+    /// Registers a context with an additional service interface, unit-of-work, and optional outbox processing.
     /// </summary>
     /// <typeparam name="TDbContextInterface">The service interface to register the context as.</typeparam>
     /// <typeparam name="TDbContext">The concrete DbContext type.</typeparam>
     /// <param name="hostApplicationBuilder">The host application builder.</param>
     /// <param name="databaseInfrastructureConfiguratorAction">An action to configure the database infrastructure.</param>
     /// <returns>The host application builder for chaining.</returns>
-
+    /// <exception cref="InvalidOperationException">
+    /// Outbox processing is enabled, and <typeparamref name="TDbContext"/> does not implement <see cref="ISaveOutboxMessages"/>.
+    /// </exception>
     public static IHostApplicationBuilder AddDbContext<TDbContextInterface, TDbContext>(this IHostApplicationBuilder hostApplicationBuilder, Action<IDatabaseInfrastructureConfigurator<TDbContext>> databaseInfrastructureConfiguratorAction)
-        where TDbContext : BaseDbContext, TDbContextInterface
+        where TDbContext : DbContext, TDbContextInterface
         where TDbContextInterface : class
     {
         hostApplicationBuilder.AddDbContext(databaseInfrastructureConfiguratorAction);
@@ -85,7 +100,7 @@ public static class DependencyInjection
     }
 
     private static void AddOutboxProcessing<TDbContext>(this IServiceCollection services, DatabaseInfrastructureConfigurator<TDbContext> configurator)
-        where TDbContext : DbContext, ISaveOutboxMessages
+        where TDbContext : DbContext
     {
         var dbContextLifetime = configurator.DbContextLifetime;
 

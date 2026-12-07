@@ -1,8 +1,8 @@
 # Vulthil.SharedKernel.Infrastructure
 
 Use `Vulthil.SharedKernel.Infrastructure` for persistence and outbox integration. It hosts the outbox engine
-(factored into [`Vulthil.SharedKernel.Outbox`](vulthil-sharedkernel-outbox.md)) and adds the `DbContext` base and
-the DI wiring (`EnableOutboxProcessing`).
+(factored into [`Vulthil.SharedKernel.Outbox`](vulthil-sharedkernel-outbox.md)) and adds the DI wiring
+(`AddDbContext`, `EnableOutboxProcessing`) and an optional `DbContext` base.
 
 ## When to use
 
@@ -19,6 +19,26 @@ the DI wiring (`EnableOutboxProcessing`).
 ## Usage
 
 ### Defining a DbContext
+
+A context needs no base class. With outbox processing, it implements `ISaveOutboxMessages`:
+
+```csharp
+public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options), ISaveOutboxMessages
+{
+    public DbSet<User> Users => Set<User>();
+    public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        base.OnModelCreating(modelBuilder);
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
+        modelBuilder.ApplyNpgsqlOutbox();
+    }
+}
+```
+
+The optional `BaseDbContext` does the same work: it implements `ISaveOutboxMessages` and `IUnitOfWork`, and applies
+the configurations of the assembly that `ConfigurationAssembly` returns:
 
 ```csharp
 public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : BaseDbContext(options)
@@ -60,7 +80,8 @@ single `IOutboxStore`, so a second `EnableOutboxProcessing()` call (on a differe
 ### Several DbContexts
 
 Each context registered with `AddDbContext` is part of the host's `IUnitOfWork`. With one context, `IUnitOfWork` is
-that context. With several, `IUnitOfWork` spans all of them, so transactional commands and transactional consumers
+that context when it implements `IUnitOfWork` (as `BaseDbContext` does), and a unit of work that runs on the context
+otherwise. With several, `IUnitOfWork` spans all of them, so transactional commands and transactional consumers
 open a transaction on every context:
 
 - `SaveChangesAsync` saves every context, and the contexts commit one by one: in registration order, with the

@@ -14,9 +14,9 @@ namespace Vulthil.SharedKernel.Outbox.EntityFrameworkCore;
 /// this type to add row-level locking (<see cref="FetchMessagesAsync"/>), set-based updates
 /// (<see cref="UpdateMessagesAsync"/>), or a no-op transaction (<see cref="BeginTransactionAsync"/>).
 /// </summary>
-/// <typeparam name="TContext">The application's <see cref="DbContext"/>, which exposes the outbox set.</typeparam>
+/// <typeparam name="TContext">The application's <see cref="DbContext"/>, which maps the <see cref="OutboxMessage"/> entity.</typeparam>
 public class EntityFrameworkOutboxStore<TContext> : IOutboxStore, IOutboxRetentionStore
-    where TContext : DbContext, ISaveOutboxMessages
+    where TContext : DbContext
 {
     private const string RelayStepSavepoint = "vulthil_outbox_relay_step";
 
@@ -44,13 +44,13 @@ public class EntityFrameworkOutboxStore<TContext> : IOutboxStore, IOutboxRetenti
     protected ILogger Logger { get; }
 
     /// <summary>Gets the tracked outbox message set.</summary>
-    protected DbSet<OutboxMessage> OutboxMessages => DbContext.OutboxMessages;
+    protected DbSet<OutboxMessage> OutboxMessages => DbContext.Set<OutboxMessage>();
 
     /// <inheritdoc />
     public bool IsInTransaction => DbContext.Database.CurrentTransaction is not null;
 
     /// <inheritdoc />
-    public void AddOutboxMessage(OutboxMessage message) => DbContext.OutboxMessages.Add(message);
+    public void AddOutboxMessage(OutboxMessage message) => OutboxMessages.Add(message);
 
     /// <inheritdoc />
     public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default) => DbContext.SaveChangesAsync(cancellationToken);
@@ -142,8 +142,9 @@ public class EntityFrameworkOutboxStore<TContext> : IOutboxStore, IOutboxRetenti
     }
 
     /// <summary>
-    /// Begins the transaction for a relay unit. The default enlists the context's <see cref="IUnitOfWork"/>;
-    /// providers without ambient transactions (e.g. Cosmos) override this.
+    /// Begins the transaction for a relay unit. The default enlists the context's <see cref="IUnitOfWork"/> when the
+    /// context implements it, and otherwise opens a transaction on the context's database; providers without ambient
+    /// transactions (e.g. Cosmos) override this.
     /// </summary>
     /// <param name="cancellationToken">A token to observe for cancellation.</param>
     /// <returns>The transaction to commit on success, or <see langword="null"/> when none is used.</returns>
@@ -154,7 +155,7 @@ public class EntityFrameworkOutboxStore<TContext> : IOutboxStore, IOutboxRetenti
             return await unitOfWork.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         }
 
-        return null;
+        return new ContextTransaction(await DbContext.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false));
     }
 
     /// <summary>
@@ -269,5 +270,18 @@ public class EntityFrameworkOutboxStore<TContext> : IOutboxStore, IOutboxRetenti
 
         public Task<IReadOnlyList<Guid>> RecordAsync(IReadOnlyList<Guid> relayedIds, IReadOnlyList<OutboxMessageFailure> failures, int maxRetries, CancellationToken cancellationToken) =>
             store.UpdateMessagesAsync(relayedIds, failures, maxRetries, store._timeProvider.GetUtcNow(), cancellationToken);
+    }
+
+    /// <summary>
+    /// A relay unit's transaction on the context's database, for a context that does not implement
+    /// <see cref="IUnitOfWork"/>.
+    /// </summary>
+    private sealed class ContextTransaction(IDbContextTransaction transaction) : IUnitOfWorkTransaction
+    {
+        public Task CommitAsync(CancellationToken cancellationToken = default) => transaction.CommitAsync(cancellationToken);
+
+        public Task RollbackAsync(CancellationToken cancellationToken = default) => transaction.RollbackAsync(cancellationToken);
+
+        public ValueTask DisposeAsync() => transaction.DisposeAsync();
     }
 }

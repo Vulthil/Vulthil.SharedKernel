@@ -1,8 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Vulthil.IntegrationTests.Fixtures;
-using Vulthil.SharedKernel.Infrastructure.Data;
+using Vulthil.SharedKernel.Application.Data;
 using Vulthil.SharedKernel.Outbox;
+using Vulthil.SharedKernel.Outbox.EntityFrameworkCore;
 using Vulthil.SharedKernel.Outbox.Testing;
 using Vulthil.xUnit;
 
@@ -18,7 +19,7 @@ namespace Vulthil.IntegrationTests;
 /// <typeparam name="TDbContext">The provider-mapped context, which maps <see cref="OutboxProbe"/>.</typeparam>
 public abstract class RelayWakeupIntegrationTests<TFixture, TDbContext>(TFixture fixture) : BaseUnitTestCase
     where TFixture : ProviderOutboxHostFixture<TDbContext>
-    where TDbContext : BaseDbContext
+    where TDbContext : DbContext, ISaveOutboxMessages
 {
     protected override async ValueTask DisposeAsyncCore()
     {
@@ -47,9 +48,10 @@ public abstract class RelayWakeupIntegrationTests<TFixture, TDbContext>(TFixture
         // Arrange
         await using var scope = fixture.Services.CreateAsyncScope();
         var context = scope.ServiceProvider.GetRequiredService<TDbContext>();
+        var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
 
         // Act
-        var wakeUpsBeforeCommit = await context.ExecuteInTransactionAsync(async cancellationToken =>
+        var wakeUpsBeforeCommit = await unitOfWork.ExecuteInTransactionAsync(async cancellationToken =>
         {
             context.Set<OutboxProbe>().Add(OutboxProbe.Create());
             await context.SaveChangesAsync(cancellationToken);
@@ -67,9 +69,10 @@ public abstract class RelayWakeupIntegrationTests<TFixture, TDbContext>(TFixture
         // Arrange
         await using var scope = fixture.Services.CreateAsyncScope();
         var context = scope.ServiceProvider.GetRequiredService<TDbContext>();
+        var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
 
         // Act
-        await context.ExecuteInTransactionAsync(async cancellationToken =>
+        await unitOfWork.ExecuteInTransactionAsync(async cancellationToken =>
         {
             context.Set<OutboxProbe>().Add(OutboxProbe.Create());
             await context.SaveChangesAsync(cancellationToken);

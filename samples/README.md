@@ -86,6 +86,7 @@ dotnet test --project samples/Shipments/Shipments.Tests
 | `CustomResults.Problem` | [ShipOrder.cs](Orders/Orders/Endpoints/ShipOrder.cs) |
 | `BaseController`, `ToActionResult`, typed results with `[ProducesError]` | [FulfillmentsController.cs](Orders/Orders/Fulfillments/FulfillmentsController.cs) |
 | `AddProblemDetailsHandling`, `AddOpenApiServices` | any `Program.cs` |
+| `AddGracefulShutdown`, its readiness check on the `/health` endpoint of [ServiceDefaults](AppHost/ServiceDefaults/Extensions.cs) | [Orders/Program.cs](Orders/Orders/Program.cs), [Shipments/Program.cs](Shipments/Shipments/Program.cs), [Catalog/Program.cs](Catalog/Catalog/Program.cs) |
 
 ### Persistence and outbox
 

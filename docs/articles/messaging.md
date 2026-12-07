@@ -404,11 +404,9 @@ Notes:
 - **Failure path:** a partitioned queue retries **in-memory** automatically — the consumer
   is re-invoked in-process while the delivery (and its lane) is held — so a failing message
   cannot be overtaken by a later same-key message. See *Retries* below.
-- **Stopping:** the worker cancels its consumer and waits up to 30 seconds for the lanes, so
-  their deferred acks complete before the channel closes. A lane that still runs after that
-  keeps the channel open: it finishes and acks its delivery in the background, and the
-  channel closes after the last lane. A delivery that is still unacked when the connection
-  closes is delivered again by the broker.
+- **Stopping:** the lanes finish the deliveries in progress and ack them before the channel
+  closes. A delivery that waits on its lane does not start, and neither do the later
+  deliveries of its key; the next instance gets them in order. See *Stopping Consumers* below.
 
 ### Ordering across instances (single active consumer)
 
@@ -441,6 +439,45 @@ Notes and trade-offs:
 - **At-least-once on failover.** When the active consumer dies mid-delivery, unacknowledged
   messages are redelivered to the promoted consumer, so a handler may observe a message more than
   once. Make handlers idempotent; broker-level exactly-once delivery is not provided.
+- **Rolling deploys.** A stopping instance hands the queue over only when it closes its channel,
+  after its deliveries in progress are done, so the next instance continues in order. See
+  *Stopping Consumers* below.
+
+## Stopping Consumers
+
+The consumer host stops the consumers when the application stops (for example in a rolling
+deploy) and when a test harness pauses them. All consumers of the bus stop at the same time:
+
+1. A consumer starts no new delivery. A delivery that arrives after this point does not run:
+   on a normal queue it is requeued, so another instance takes it at once; on a single active
+   consumer queue (every partitioned queue is one) it stays unsettled, and the channel close
+   returns it to its place in the queue.
+2. On a normal queue the consumer is canceled, so the broker sends it no more deliveries. On a
+   single active consumer queue it is **not** canceled: a cancel makes the broker activate the
+   next instance at once, while this one still holds unsettled deliveries, and the next instance
+   could then process a later message before an earlier one.
+3. The deliveries in progress finish and are acknowledged on the open channel. An in-memory retry
+   that waits for its back-off ends at once instead, and its delivery stays unsettled. On a
+   partitioned queue, a delivery that waits on its lane does not start.
+4. The channel closes. The broker returns every unsettled delivery to its original place in the
+   queue, and only then activates the next consumer of a single active consumer queue, which gets
+   the messages in order.
+
+Step 3 waits until the caller that stops the host gives up. At application shutdown that is the
+host's `HostOptions.ShutdownTimeout`: 30 seconds by default, shared by all hosted services. Raise
+it when your handlers can take longer:
+
+```csharp
+builder.Services.Configure<HostOptions>(options => options.ShutdownTimeout = TimeSpan.FromMinutes(2));
+```
+
+At that deadline the handlers that still run are canceled through their `CancellationToken`, and
+the stop returns without waiting for them; each channel closes after its last handler. Their
+messages stay unsettled and are delivered again. A handler that ignores the cancellation can still
+run when the host closes the connection; the next instance then gets its message again, and the
+later ones, while it still runs, so on a single active consumer queue the order no longer holds. A
+crash or a lost connection also delivers unsettled messages again, so make handlers idempotent
+(see *Idempotent receivers (inbox)*).
 
 ## Retries
 
@@ -1027,9 +1064,9 @@ A transport is the glue between the broker and these primitives:
 
 The messaging consumer host calls `StartAsync` when the application starts and `StopAsync` when the consumer host
 stops: at shutdown, or when infrastructure such as `Vulthil.xUnit` pauses it around a test reset. After a stop, it
-can call `StartAsync` again. Implement `StopAsync` to stop consuming and wait for the deliveries being handled; leave
-undelivered messages with the broker. The default `StopAsync` does nothing, which suits a transport without
-background consumers.
+can call `StartAsync` again. Implement `StopAsync` to stop consuming and wait for the deliveries being handled until
+its token, the stop deadline, fires; then end their handlers. Leave undelivered and unsettled messages with the
+broker. The default `StopAsync` does nothing, which suits a transport without background consumers.
 
 ### 1. Build execution plans
 

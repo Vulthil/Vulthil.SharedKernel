@@ -24,11 +24,14 @@ public interface ITransport
 
     /// <summary>
     /// Stops message consumption. When the returned task completes, no new message is delivered and the messages that
-    /// were being handled have finished (a transport may bound that wait); messages that were not delivered stay with
-    /// the broker. A stopped transport consumes again after <see cref="StartAsync"/>. The default implementation does
-    /// nothing, for a transport without background consumers.
+    /// were being handled have finished, unless <paramref name="cancellationToken"/> fired first; messages that were
+    /// not delivered stay with the broker. A stopped transport consumes again after <see cref="StartAsync"/>. The
+    /// default implementation does nothing, for a transport without background consumers.
     /// </summary>
-    /// <param name="cancellationToken">A token to observe for cancellation.</param>
+    /// <param name="cancellationToken">
+    /// The stop deadline: when it fires, the transport stops waiting for the messages being handled, ends their
+    /// handlers, and leaves those messages to the broker, which delivers them again.
+    /// </param>
     /// <returns>A task representing the asynchronous stop operation.</returns>
     Task StopAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
 }

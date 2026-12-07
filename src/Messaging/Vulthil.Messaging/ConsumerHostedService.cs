@@ -61,13 +61,14 @@ internal sealed class ConsumerHostedService : RestartableBackgroundService
     /// <inheritdoc />
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        var stopDeadline = StopDeadline;
         if (await StartTransportAsync(stoppingToken).ConfigureAwait(false) is not { } transport)
         {
             return;
         }
 
         await Task.Delay(Timeout.Infinite, stoppingToken).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
-        await StopTransportAsync(transport).ConfigureAwait(false);
+        await StopTransportAsync(transport, stopDeadline).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -107,14 +108,15 @@ internal sealed class ConsumerHostedService : RestartableBackgroundService
     }
 
     /// <summary>
-    /// Stops the transport this generation started. A failed stop is logged instead of faulting the service, so a
-    /// shutdown or a pause still completes.
+    /// Stops the transport this generation started. The transport waits for the messages being handled until the
+    /// caller that stops the service gives up (<paramref name="stopDeadline"/>). A failed stop is logged instead of
+    /// faulting the service, so a shutdown or a pause still completes.
     /// </summary>
-    private async Task StopTransportAsync(ITransport transport)
+    private async Task StopTransportAsync(ITransport transport, CancellationToken stopDeadline)
     {
         try
         {
-            await transport.StopAsync(CancellationToken.None).ConfigureAwait(false);
+            await transport.StopAsync(stopDeadline).ConfigureAwait(false);
         }
         catch (Exception exception)
         {

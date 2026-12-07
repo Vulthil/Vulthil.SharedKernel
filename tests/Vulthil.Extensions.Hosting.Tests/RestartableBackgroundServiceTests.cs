@@ -257,10 +257,150 @@ public sealed class RestartableBackgroundServiceTests : BaseUnitTestCase
         GetMock<IHostApplicationLifetime>().Verify(lifetime => lifetime.StopApplication(), Times.Never);
     }
 
+    [Fact]
+    public async Task TheStopDeadlineFiresWhenTheStopCallerGivesUp()
+    {
+        // Arrange
+        Target.IgnoresCancellation = true;
+        await Target.StartAsync(CancellationToken);
+        await Target.WaitForGenerationAsync(CancellationToken);
+        var stopDeadline = Target.LastStopDeadline;
+        using var stopTimeout = new CancellationTokenSource();
+
+        // Act
+        var stop = Target.StopAsync(stopTimeout.Token);
+        var firedWhileTheCallerWaited = stopDeadline.IsCancellationRequested;
+        await stopTimeout.CancelAsync();
+        await stop.WaitAsync(TimeSpan.FromSeconds(10), CancellationToken);
+        Target.Release();
+
+        // Assert
+        firedWhileTheCallerWaited.ShouldBeFalse();
+        stopDeadline.IsCancellationRequested.ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task AStopWithAnAlreadyCanceledTokenFiresTheStopDeadlineOfARunningGenerationAtOnce()
+    {
+        // Arrange
+        Target.IgnoresCancellation = true;
+        await Target.StartAsync(CancellationToken);
+        await Target.WaitForGenerationAsync(CancellationToken);
+        var stopDeadline = Target.LastStopDeadline;
+        using var canceledTokenSource = new CancellationTokenSource();
+        await canceledTokenSource.CancelAsync();
+
+        // Act
+        await Target.StopAsync(canceledTokenSource.Token);
+        Target.Release();
+
+        // Assert
+        stopDeadline.IsCancellationRequested.ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task TheStopDeadlineStaysUnfiredWhenTheGenerationEndsBeforeTheCallerGivesUp()
+    {
+        // Arrange
+        await Target.StartAsync(CancellationToken);
+        await Target.WaitForGenerationAsync(CancellationToken);
+        var stopDeadline = Target.LastStopDeadline;
+
+        // Act
+        await Target.StopAsync(CancellationToken);
+
+        // Assert
+        stopDeadline.IsCancellationRequested.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task WithOverlappingStopsTheFirstCallerToGiveUpFiresTheStopDeadline()
+    {
+        // Arrange
+        Target.IgnoresCancellation = true;
+        await Target.StartAsync(CancellationToken);
+        await Target.WaitForGenerationAsync(CancellationToken);
+        var stopDeadline = Target.LastStopDeadline;
+        using var firstStopTimeout = new CancellationTokenSource();
+
+        // Act
+        var firstStop = Target.StopAsync(firstStopTimeout.Token);
+        var secondStop = Target.StopAsync(CancellationToken);
+        await firstStopTimeout.CancelAsync();
+        await firstStop.WaitAsync(TimeSpan.FromSeconds(10), CancellationToken);
+        var firedWhenTheFirstCallerGaveUp = stopDeadline.IsCancellationRequested;
+        Target.Release();
+        await secondStop.WaitAsync(TimeSpan.FromSeconds(10), CancellationToken);
+
+        // Assert
+        firedWhenTheFirstCallerGaveUp.ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task AStartThatGivesUpOnTheRunningGenerationFiresItsStopDeadline()
+    {
+        // Arrange
+        Target.IgnoresCancellation = true;
+        await Target.StartAsync(CancellationToken);
+        await Target.WaitForGenerationAsync(CancellationToken);
+        var stopDeadline = Target.LastStopDeadline;
+        using var startTimeout = new CancellationTokenSource();
+
+        // Act
+        var start = Target.StartAsync(startTimeout.Token);
+        await startTimeout.CancelAsync();
+        await Should.ThrowAsync<OperationCanceledException>(() => start.WaitAsync(TimeSpan.FromSeconds(10), CancellationToken));
+        Target.Release();
+
+        // Assert
+        stopDeadline.IsCancellationRequested.ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task DisposingFiresTheStopDeadline()
+    {
+        // Arrange
+        await Target.StartAsync(CancellationToken);
+        await Target.WaitForGenerationAsync(CancellationToken);
+        var stopDeadline = Target.LastStopDeadline;
+
+        // Act
+        Target.Dispose();
+
+        // Assert
+        stopDeadline.IsCancellationRequested.ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task EachGenerationGetsItsOwnStopDeadline()
+    {
+        // Arrange
+        Target.IgnoresCancellation = true;
+        await Target.StartAsync(CancellationToken);
+        await Target.WaitForGenerationAsync(CancellationToken);
+        var firstStopDeadline = Target.LastStopDeadline;
+        using var canceledTokenSource = new CancellationTokenSource();
+        await canceledTokenSource.CancelAsync();
+        await Target.StopAsync(canceledTokenSource.Token);
+        Target.IgnoresCancellation = false;
+        Target.Release();
+
+        // Act
+        await Target.StartAsync(CancellationToken);
+        await Target.WaitForGenerationAsync(CancellationToken);
+        var secondStopDeadline = Target.LastStopDeadline;
+        await Target.StopAsync(CancellationToken);
+
+        // Assert
+        firstStopDeadline.IsCancellationRequested.ShouldBeTrue();
+        secondStopDeadline.IsCancellationRequested.ShouldBeFalse();
+    }
+
     /// <summary>
     /// A service whose generations announce themselves and then wait until they are stopped. A generation can instead
     /// ignore its token until the test calls <see cref="Release"/> — like one that has not yet noticed its own
-    /// cancellation — or fault. It also records the highest number of generations that ever ran at once.
+    /// cancellation — or fault. It also records the highest number of generations that ever ran at once, and the
+    /// stop deadline of the last generation.
     /// </summary>
     public sealed class ProbeService(IHostApplicationLifetime applicationLifetime, ILogger<ProbeService> logger)
         : RestartableBackgroundService(applicationLifetime, logger)
@@ -279,6 +419,8 @@ public sealed class RestartableBackgroundServiceTests : BaseUnitTestCase
 
         public int MaxConcurrentGenerations => Volatile.Read(ref _maxConcurrentGenerations);
 
+        public CancellationToken LastStopDeadline { get; private set; }
+
         public async Task WaitForGenerationAsync(CancellationToken cancellationToken) => await _generations.Reader.ReadAsync(cancellationToken);
 
         public void Release() => _release.TrySetResult();
@@ -286,6 +428,7 @@ public sealed class RestartableBackgroundServiceTests : BaseUnitTestCase
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
             Interlocked.Increment(ref _generationCount);
+            LastStopDeadline = StopDeadline;
             TrackMax(Interlocked.Increment(ref _running));
             try
             {

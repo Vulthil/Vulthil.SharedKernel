@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Runtime.ExceptionServices;
 using System.Text.Json;
@@ -6,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using RabbitMQ.Client;
 using RabbitMQ.Client.Events;
+using RabbitMQ.Client.Exceptions;
 using Vulthil.Messaging.Abstractions.Consumers;
 using Vulthil.Messaging.Abstractions.Publishers;
 using Vulthil.Messaging.Queues;
@@ -16,8 +16,6 @@ namespace Vulthil.Messaging.RabbitMq.Consumers;
 
 internal sealed class RabbitMqConsumerWorker : IAsyncDisposable
 {
-    private static readonly TimeSpan DrainTimeout = TimeSpan.FromSeconds(30);
-
     private readonly DeliveryDispatcher _dispatcher;
     private readonly QueueDefinition _queueDefinition;
     private readonly IChannel _channel;
@@ -26,13 +24,17 @@ internal sealed class RabbitMqConsumerWorker : IAsyncDisposable
     private readonly ILogger<RabbitMqConsumerWorker> _logger;
     private readonly TimeProvider _timeProvider;
     private readonly int _channelIndex;
-    private readonly ConcurrentDictionary<ulong, Task> _inFlight = new();
+    private readonly DeliveryDrain _drain = new();
 
     // RabbitMQ channels must not be used concurrently. Concurrent dispatch (and, on a partitioned queue, the
     // lanes completing in parallel) settles deliveries (ack/nack/retry-republish/fault) and publishes RPC
     // replies on this shared channel, so every channel write is serialized through this gate to avoid
     // interleaved frames. Message processing stays parallel; only the brief settle/publish frames are serialized.
     private readonly SemaphoreSlim _channelGate = new(1, 1);
+
+    // Set under the channel gate when the channel close begins, so a write either finishes before the close or sees
+    // the flag: the broker answers a method on a closed channel by closing the connection, and with it every channel.
+    private bool _channelClosing;
 
     private JsonSerializerOptions _jsonOptions => _messageConfigurationProvider.JsonSerializerOptions;
 
@@ -60,11 +62,13 @@ internal sealed class RabbitMqConsumerWorker : IAsyncDisposable
 
     /// <summary>
     /// Serializes a single channel write. RabbitMQ channels must not be used concurrently, and a partitioned
-    /// queue's lanes settle in parallel on the shared channel, so every ack/nack/publish goes through here.
+    /// queue's lanes settle in parallel on the shared channel, so every ack/nack/publish goes through here. The stop
+    /// never cancels a channel write, because a delivery that ran must still be settled, so the writes pass
+    /// <see cref="CancellationToken.None"/>.
     /// </summary>
     private async Task OnChannelAsync(Func<ValueTask> channelOperation)
     {
-        await _channelGate.WaitAsync().ConfigureAwait(false);
+        await _channelGate.WaitAsync(CancellationToken.None).ConfigureAwait(false);
         try
         {
             await channelOperation().ConfigureAwait(false);
@@ -75,16 +79,16 @@ internal sealed class RabbitMqConsumerWorker : IAsyncDisposable
         }
     }
 
-    private Task AckAsync(BasicDeliverEventArgs ea) => OnChannelAsync(() => _channel.BasicAckAsync(ea.DeliveryTag, false));
+    private Task AckAsync(BasicDeliverEventArgs ea) => OnChannelAsync(() => _channel.BasicAckAsync(ea.DeliveryTag, false, CancellationToken.None));
 
-    private Task NackAsync(BasicDeliverEventArgs ea) => OnChannelAsync(() => _channel.BasicNackAsync(ea.DeliveryTag, false, requeue: false));
+    private Task NackAsync(BasicDeliverEventArgs ea) => OnChannelAsync(() => _channel.BasicNackAsync(ea.DeliveryTag, false, requeue: false, CancellationToken.None));
 
     /// <summary>
     /// Publishes on the shared consumer channel through the channel gate, so a reply, a fault or a retry
     /// re-publish serializes with the acks and nacks settling other deliveries on this channel.
     /// </summary>
     private Task PublishThroughGateAsync(RabbitMqOutgoingMessage message)
-        => OnChannelAsync(() => _channel.BasicPublishAsync(message.Exchange, message.RoutingKey, message.Mandatory, message.Properties, message.Body));
+        => OnChannelAsync(() => _channel.BasicPublishAsync(message.Exchange, message.RoutingKey, message.Mandatory, message.Properties, message.Body, CancellationToken.None));
 
     public async Task StartAsync(CancellationToken cancellationToken)
     {
@@ -102,38 +106,104 @@ internal sealed class RabbitMqConsumerWorker : IAsyncDisposable
     }
 
     /// <remarks>
+    /// Every delivery is counted by the <see cref="DeliveryDrain"/> until it has finished, so the stop waits for it. A
+    /// delivery that arrives after the stop began does not start (see <see cref="ReturnUnstartedDeliveryAsync"/>).
+    /// </remarks>
+    private async Task OnMessageReceivedAsync(object sender, BasicDeliverEventArgs ea)
+    {
+        if (!_drain.TryEnter())
+        {
+            await ReturnUnstartedDeliveryAsync(ea).ConfigureAwait(false);
+            return;
+        }
+
+        var stillRunning = Task.CompletedTask;
+        try
+        {
+            stillRunning = await ReceiveAsync(ea).ConfigureAwait(false);
+        }
+        finally
+        {
+            ExitDrainWhenFinished(stillRunning);
+        }
+    }
+
+    /// <summary>
+    /// Prepares an admitted delivery and processes it. Returns the work that still runs after the receive callback
+    /// returns: the lane work on a partitioned queue, otherwise a completed task.
+    /// </summary>
+    /// <remarks>
     /// On a partitioned queue dispatch is ordered (single channel, dispatch concurrency 1): each delivery is assigned
-    /// to its partition lane in arrival order and the handler returns so the next delivery is laned in order, while
+    /// to its partition lane in arrival order and the callback returns so the next delivery is laned in order, while
     /// processing/retry/ack run on the lane with a deferred ack — giving cross-key parallelism bounded by
     /// <c>PrefetchCount</c> while preserving per-key order. A non-partitioned type sharing a partitioned queue still
     /// runs off the receive loop so it does not block ordered dispatch.
     /// </remarks>
-    private async Task OnMessageReceivedAsync(object sender, BasicDeliverEventArgs ea)
+    private async Task<Task> ReceiveAsync(BasicDeliverEventArgs ea)
     {
         var prepared = await TryPrepareAsync(ea).ConfigureAwait(false);
         if (prepared is null)
         {
-            return;
+            return Task.CompletedTask;
         }
 
         if (!_plans.IsPartitioned)
         {
             await ProcessAsync(prepared).ConfigureAwait(false);
-            return;
+            return Task.CompletedTask;
         }
 
-        Task work;
         try
         {
-            work = StartPartitionedProcessing(prepared);
+            return StartPartitionedProcessing(prepared);
         }
         catch (Exception exception) when (!ea.CancellationToken.IsCancellationRequested)
         {
             await RejectUnprocessableAsync(ea, prepared.DiagnosticTypeName, exception).ConfigureAwait(false);
+            return Task.CompletedTask;
+        }
+    }
+
+    private void ExitDrainWhenFinished(Task work)
+    {
+        if (work.IsCompleted)
+        {
+            _drain.Exit();
             return;
         }
 
-        TrackInFlight(ea.DeliveryTag, work);
+        _ = work.ContinueWith(
+            static (_, drain) => ((DeliveryDrain)drain!).Exit(),
+            _drain,
+            CancellationToken.None,
+            TaskContinuationOptions.DenyChildAttach,
+            TaskScheduler.Default);
+    }
+
+    /// <summary>
+    /// Hands back a delivery that arrives after the stop began, without processing it. On a single active consumer
+    /// queue it stays unsettled: the consumer stays active until its channel closes, so a requeue would come straight
+    /// back to it, while the close returns the delivery to its place in the queue. On another queue the stop cancels
+    /// the consumer, so a requeue lets another consumer take the delivery at once, unless the channel close began: the
+    /// close returns the delivery too, and no write may follow it.
+    /// </summary>
+    private async Task ReturnUnstartedDeliveryAsync(BasicDeliverEventArgs ea)
+    {
+        if (_plans.UsesSingleActiveConsumer)
+        {
+            return;
+        }
+
+        try
+        {
+            await OnChannelAsync(() => _channelClosing
+                ? ValueTask.CompletedTask
+                : _channel.BasicNackAsync(ea.DeliveryTag, false, requeue: true, CancellationToken.None)).ConfigureAwait(false);
+        }
+        catch (Exception exception) when (exception is OperationInterruptedException or ObjectDisposedException)
+        {
+            // The channel is closing, and the close returns the delivery to the queue.
+        }
     }
 
     /// <summary>
@@ -151,18 +221,16 @@ internal sealed class RabbitMqConsumerWorker : IAsyncDisposable
         var key = partition.ExtractKey(prepared.Message, prepared.Delivery, prepared.Envelope);
         return string.IsNullOrEmpty(key)
             ? ProcessAsync(prepared)
-            : partition.Partitioner.RunSequentialAsync(key, () => ProcessAsync(prepared));
+            : partition.Partitioner.RunSequentialAsync(key, () => ProcessLanedAsync(prepared));
     }
 
-    private void TrackInFlight(ulong deliveryTag, Task work)
-    {
-        _inFlight[deliveryTag] = work;
-        _ = work.ContinueWith(
-            _ => _inFlight.TryRemove(deliveryTag, out Task? _),
-            CancellationToken.None,
-            TaskContinuationOptions.DenyChildAttach,
-            TaskScheduler.Default);
-    }
+    /// <summary>
+    /// Processes a laned delivery when its turn comes, unless the stop began first. A delivery that did not start stays
+    /// unsettled: a partitioned queue has a single active consumer, so the channel close returns it to the queue ahead
+    /// of the later deliveries of its key, which do not start either, and the next consumer processes them in order.
+    /// </summary>
+    private Task ProcessLanedAsync(PreparedDelivery prepared)
+        => _drain.IsStopping ? Task.CompletedTask : ProcessAsync(prepared);
 
     /// <summary>
     /// Runs a prepared delivery through the <see cref="DeliveryDispatcher"/> and settles it the way the outcome
@@ -171,6 +239,10 @@ internal sealed class RabbitMqConsumerWorker : IAsyncDisposable
     /// dispatches only the handlers it names. A dispatch that throws instead of returning an outcome — for example on
     /// metadata the worker cannot parse — rejects the delivery (see <see cref="RejectUnprocessableAsync"/>).
     /// </summary>
+    /// <remarks>
+    /// The delivery ends when its channel shuts down or at the stop deadline, whichever comes first; the stop itself
+    /// lets a running delivery finish.
+    /// </remarks>
     private async Task ProcessAsync(PreparedDelivery prepared)
     {
         var ea = prepared.Delivery;
@@ -182,15 +254,16 @@ internal sealed class RabbitMqConsumerWorker : IAsyncDisposable
             return;
         }
 
+        using var deliveryEnd = CancellationTokenSource.CreateLinkedTokenSource(ea.CancellationToken, _drain.Deadline);
         DeliveryOutcome outcome;
         try
         {
             using (MessagingLog.BeginDelivery(_logger, _queueDefinition.Name, ea.RoutingKey, prepared.DiagnosticTypeName))
             {
-                outcome = await _dispatcher.DispatchAsync(pending, prepared.Message, new DeliveryPort(this, prepared)).ConfigureAwait(false);
+                outcome = await _dispatcher.DispatchAsync(pending, prepared.Message, new DeliveryPort(this, prepared, deliveryEnd)).ConfigureAwait(false);
             }
         }
-        catch (Exception exception) when (!ea.CancellationToken.IsCancellationRequested)
+        catch (Exception exception) when (!deliveryEnd.IsCancellationRequested)
         {
             activity?.AddException(exception);
             activity?.SetStatus(ActivityStatusCode.Error, exception.Message);
@@ -403,36 +476,63 @@ internal sealed class RabbitMqConsumerWorker : IAsyncDisposable
         }
     }
 
-    /// <remarks>
-    /// Cancels the consumer through the channel gate (in-flight lanes may still be settling on the shared channel),
-    /// then waits up to the drain timeout for in-flight partitioned work, so deferred acks complete before the channel
-    /// closes. Work that still runs at the timeout keeps the channel and the gate: it finishes and settles its
-    /// delivery, and the channel closes in the background after the last of it. A failed lane does not stop the
-    /// drain: its delivery stays unsettled and the broker delivers it again. A failed cancel never skips the channel
-    /// close; the failure is thrown after the close. An <see cref="ObjectDisposedException"/> (AutoRecovery already
-    /// disposed the channel) is ignored.
-    /// </remarks>
-    public async ValueTask DisposeAsync()
-    {
-        var cancelFailure = await TryCancelConsumerAsync().ConfigureAwait(false);
+    /// <summary>
+    /// Marks the worker as stopping, so it starts no new delivery. The bus marks every worker before it stops any of
+    /// them: when one channel of a single active consumer queue closes, the broker can make a sibling channel of the
+    /// same process the active consumer, and that channel must not start the deliveries it then gets.
+    /// </summary>
+    public void BeginStop() => _drain.BeginStop();
 
-        var pending = _inFlight.Values.ToArray();
-        var drain = Task.WhenAll(pending);
-        await drain.WaitAsync(DrainTimeout, _timeProvider).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+    /// <summary>
+    /// Stops the worker: it starts no new delivery, waits for the deliveries being handled until
+    /// <paramref name="stopDeadline"/> fires, and closes the channel.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// On a single active consumer queue (every partitioned queue is one) the consumer is not canceled: a cancel makes
+    /// the broker hand the queue to the next consumer at once, while this one still holds unsettled deliveries, so
+    /// the next consumer could process a later message before an earlier one. The channel close instead returns every
+    /// unsettled delivery to its place in the queue before the broker activates the next consumer. On any other queue
+    /// the consumer is canceled first, so the broker sends no more deliveries to this channel.
+    /// </para>
+    /// <para>
+    /// The channel closes only after the drain, so the handlers that run keep an open channel to settle on. At the
+    /// deadline their tokens are canceled, and the stop returns without waiting for them: the channel closes in the
+    /// background after the last one, because closing a channel while a handler runs can block the connection that
+    /// every channel shares. A delivery that stays unsettled is delivered again.
+    /// </para>
+    /// <para>
+    /// A failed cancel never skips the channel close; the failure is thrown after the close. An
+    /// <see cref="ObjectDisposedException"/> (AutoRecovery already disposed the channel) is ignored.
+    /// </para>
+    /// </remarks>
+    public async Task StopAsync(CancellationToken stopDeadline)
+    {
+        var drained = _drain.BeginStop();
+        await _drain.SignalStoppingAsync().ConfigureAwait(false);
+        var cancelFailure = _plans.UsesSingleActiveConsumer ? null : await TryCancelConsumerAsync().ConfigureAwait(false);
+
+        await drained.WaitAsync(stopDeadline).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
 
         Exception? closeFailure = null;
-        if (drain.IsCompleted)
+        if (drained.IsCompleted)
         {
             closeFailure = await TryCloseChannelAsync().ConfigureAwait(false);
         }
         else
         {
-            MessagingLog.DrainTimedOut(_logger, _queueDefinition.Name, _channelIndex, pending.Count(static work => !work.IsCompleted), DrainTimeout.TotalSeconds);
-            _ = CloseChannelAfterDrainAsync(drain);
+            MessagingLog.StopDeadlineReached(_logger, _queueDefinition.Name, _channelIndex, _drain.ActiveCount);
+            await _drain.SignalDeadlineAsync().ConfigureAwait(false);
+            _ = CloseChannelAfterDrainAsync(drained);
         }
 
         ThrowIfFailed(cancelFailure, closeFailure);
     }
+
+    /// <summary>
+    /// Stops the worker without waiting for the deliveries being handled (see <see cref="StopAsync"/>).
+    /// </summary>
+    public ValueTask DisposeAsync() => new(StopAsync(new CancellationToken(canceled: true)));
 
     private async Task<Exception?> TryCancelConsumerAsync()
     {
@@ -443,7 +543,7 @@ internal sealed class RabbitMqConsumerWorker : IAsyncDisposable
 
         try
         {
-            await OnChannelAsync(() => new ValueTask(_channel.BasicCancelAsync(consumerTag))).ConfigureAwait(false);
+            await OnChannelAsync(() => new ValueTask(_channel.BasicCancelAsync(consumerTag, noWait: false, CancellationToken.None))).ConfigureAwait(false);
             return null;
         }
         catch (ObjectDisposedException)
@@ -459,8 +559,8 @@ internal sealed class RabbitMqConsumerWorker : IAsyncDisposable
 
     private async Task CloseChannelAfterDrainAsync(Task drain)
     {
-        // The work that outlived the drain timeout settles its deliveries on this channel, so the close waits for it.
-        // The disposal that started this close has already returned, so a failure can only be logged.
+        // The work that outlived the stop deadline settles its deliveries on this channel, so the close waits for it.
+        // The stop that started this close has already returned, so a failure can only be logged.
         await drain.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
         if (await TryCloseChannelAsync().ConfigureAwait(false) is { } failure)
         {
@@ -472,6 +572,7 @@ internal sealed class RabbitMqConsumerWorker : IAsyncDisposable
     {
         try
         {
+            await OnChannelAsync(MarkChannelClosing).ConfigureAwait(false);
             await _channel.DisposeAsync().ConfigureAwait(false);
             return null;
         }
@@ -486,8 +587,16 @@ internal sealed class RabbitMqConsumerWorker : IAsyncDisposable
         }
         finally
         {
+            // The drain has finished, so no delivery waits on the gate or holds a token linked to the drain's sources.
             _channelGate.Dispose();
+            _drain.Dispose();
         }
+    }
+
+    private ValueTask MarkChannelClosing()
+    {
+        _channelClosing = true;
+        return ValueTask.CompletedTask;
     }
 
     private static void ThrowIfFailed(Exception? cancelFailure, Exception? closeFailure)
@@ -507,25 +616,18 @@ internal sealed class RabbitMqConsumerWorker : IAsyncDisposable
 
     /// <summary>
     /// The worker's <see cref="IDeliveryPort"/> for one delivery. The round comes from the delivery's
-    /// <c>x-retry-count</c> header, and shutdown ends the delivery through the consumer's cancellation token. A failed
-    /// handler goes back through the retry queue, unless the queue is partitioned: a partitioned queue keeps its order
-    /// by retrying in-process.
+    /// <c>x-retry-count</c> header, and the delivery ends through <paramref name="deliveryEnd"/>: when its channel shuts
+    /// down, at the stop deadline, or when the stop ends an in-process retry wait. A failed handler goes back through
+    /// the retry queue, unless the queue is partitioned: a partitioned queue keeps its order by retrying in-process.
     /// </summary>
-    private sealed class DeliveryPort : IDeliveryPort
+    private sealed class DeliveryPort(RabbitMqConsumerWorker worker, PreparedDelivery prepared, CancellationTokenSource deliveryEnd) : IDeliveryPort
     {
-        private readonly RabbitMqConsumerWorker _worker;
-        private readonly PreparedDelivery _prepared;
+        private readonly RabbitMqConsumerWorker _worker = worker;
+        private readonly PreparedDelivery _prepared = prepared;
 
-        public DeliveryPort(RabbitMqConsumerWorker worker, PreparedDelivery prepared)
-        {
-            _worker = worker;
-            _prepared = prepared;
-            RetryCount = RabbitMqConstants.GetRetryCount(prepared.Delivery.BasicProperties.Headers);
-        }
+        public int RetryCount { get; } = RabbitMqConstants.GetRetryCount(prepared.Delivery.BasicProperties.Headers);
 
-        public int RetryCount { get; }
-
-        public CancellationToken CancellationToken => _prepared.Delivery.CancellationToken;
+        public CancellationToken CancellationToken => deliveryEnd.Token;
 
         public bool CanRedeliverLater => !_worker._plans.IsPartitioned;
 
@@ -544,10 +646,28 @@ internal sealed class RabbitMqConsumerWorker : IAsyncDisposable
             return context with { RetryCount = retryCount };
         }
 
-        public Task WaitBeforeRetryAsync(TimeSpan delay)
-            => delay <= TimeSpan.Zero
-                ? Task.CompletedTask
-                : Task.Delay(delay, _worker._timeProvider, CancellationToken);
+        /// <remarks>
+        /// The stop ends the wait at once, and with it the delivery: the delivery's token is canceled, so the
+        /// dispatcher abandons the delivery and leaves it unsettled. The channel close then returns it to the queue,
+        /// on a single active consumer queue to its place, ahead of the later deliveries.
+        /// </remarks>
+        public async Task WaitBeforeRetryAsync(TimeSpan delay)
+        {
+            using var wait = CancellationTokenSource.CreateLinkedTokenSource(CancellationToken, _worker._drain.Stopping);
+            try
+            {
+                wait.Token.ThrowIfCancellationRequested();
+                if (delay > TimeSpan.Zero)
+                {
+                    await Task.Delay(delay, _worker._timeProvider, wait.Token).ConfigureAwait(false);
+                }
+            }
+            catch (OperationCanceledException) when (_worker._drain.Stopping.IsCancellationRequested)
+            {
+                await deliveryEnd.CancelAsync().ConfigureAwait(false);
+                throw;
+            }
+        }
 
         public Task PublishFaultAsync<TMessage>(Fault<TMessage> fault)
             where TMessage : notnull

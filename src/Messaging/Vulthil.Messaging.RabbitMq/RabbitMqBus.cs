@@ -63,7 +63,7 @@ internal sealed class RabbitMqBus : ITransport, IAsyncDisposable
         }
         catch (Exception)
         {
-            await DisposeWorkersAsync().ConfigureAwait(false);
+            await StopWorkersAsync(ExpiredStopDeadline).ConfigureAwait(false);
             throw;
         }
     }
@@ -72,12 +72,14 @@ internal sealed class RabbitMqBus : ITransport, IAsyncDisposable
         _startupStatus.Ready.WaitAsync(cancellationToken);
 
     /// <remarks>
-    /// Cancels every consumer, waits for the deliveries being handled, and closes the consumer channels. The
-    /// connection and the declared topology stay, so <see cref="StartAsync"/> consumes again with new consumers.
+    /// Stops every consumer at the same time: each one starts no new delivery, waits for the deliveries being handled
+    /// until <paramref name="cancellationToken"/> fires, and closes its channel (see
+    /// <see cref="RabbitMqConsumerWorker.StopAsync"/>). The connection and the declared topology stay, so
+    /// <see cref="StartAsync"/> consumes again with new consumers.
     /// </remarks>
     public async Task StopAsync(CancellationToken cancellationToken = default)
     {
-        await DisposeWorkersAsync().ConfigureAwait(false);
+        await StopWorkersAsync(cancellationToken).ConfigureAwait(false);
         MessagingLog.BusStopped(_logger);
     }
 
@@ -188,7 +190,7 @@ internal sealed class RabbitMqBus : ITransport, IAsyncDisposable
             args.Add("x-queue-type", "quorum");
         }
 
-        if (queue.SingleActiveConsumer || plans.IsPartitioned)
+        if (plans.UsesSingleActiveConsumer)
         {
             args.Add("x-single-active-consumer", true);
         }
@@ -289,34 +291,40 @@ internal sealed class RabbitMqBus : ITransport, IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
-        await DisposeWorkersAsync().ConfigureAwait(false);
+        await StopWorkersAsync(ExpiredStopDeadline).ConfigureAwait(false);
         GC.SuppressFinalize(this);
     }
 
     /// <summary>
-    /// Disposes every consumer worker, even when one of them fails, and empties the list, so a later start never keeps
-    /// a worker of an earlier start.
+    /// Gets the stop deadline of a disposal or a failed start: nobody waits for the deliveries being handled, so their
+    /// handlers are canceled at once and the channels close after them in the background.
     /// </summary>
-    /// <exception cref="AggregateException">One or more workers failed to stop; every other worker was still disposed.</exception>
-    private async Task DisposeWorkersAsync()
+    private static CancellationToken ExpiredStopDeadline => new(canceled: true);
+
+    /// <summary>
+    /// Stops every consumer worker at the same time, even when one of them fails, and empties the list, so a later
+    /// start never keeps a worker of an earlier start. Every worker is marked as stopping before any of them stops
+    /// (see <see cref="RabbitMqConsumerWorker.BeginStop"/>).
+    /// </summary>
+    /// <exception cref="AggregateException">One or more workers failed to stop; every other worker was still stopped.</exception>
+    private async Task StopWorkersAsync(CancellationToken stopDeadline)
     {
         var workers = _workers.ToArray();
         _workers.Clear();
 
-        List<Exception>? failures = null;
         foreach (var worker in workers)
         {
-            try
-            {
-                await worker.DisposeAsync().ConfigureAwait(false);
-            }
-            catch (Exception exception)
-            {
-                (failures ??= []).Add(exception);
-            }
+            worker.BeginStop();
         }
 
-        if (failures is not null)
+        var stops = workers.Select(worker => worker.StopAsync(stopDeadline)).ToArray();
+        await Task.WhenAll(stops).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+
+        var failures = stops
+            .Where(static stop => stop.IsFaulted)
+            .SelectMany(static stop => stop.Exception!.InnerExceptions)
+            .ToList();
+        if (failures.Count > 0)
         {
             throw new AggregateException("Stopping one or more RabbitMQ consumers failed.", failures);
         }

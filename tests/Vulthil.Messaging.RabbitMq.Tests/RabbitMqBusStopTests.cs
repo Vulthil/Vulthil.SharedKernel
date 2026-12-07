@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RabbitMQ.Client;
 using RabbitMQ.Client.Events;
 using Vulthil.Messaging.Abstractions.Consumers;
+using Vulthil.Messaging.Queues;
 using Vulthil.Messaging.RabbitMq.HealthChecks;
 using Vulthil.Messaging.Transport;
 using Vulthil.xUnit;
@@ -15,6 +16,7 @@ public sealed class RabbitMqBusStopTests : BaseUnitTestCase
     private readonly List<ConsumerChannel> _consumerChannels = [];
     private readonly Lazy<RabbitMqBus> _lazyTarget;
     private int _handlerHits;
+    private Func<CancellationToken, Task> _consume = _ => Task.CompletedTask;
 
     private RabbitMqBus Target => _lazyTarget.Value;
 
@@ -29,7 +31,11 @@ public sealed class RabbitMqBusStopTests : BaseUnitTestCase
         Use<ILoggerFactory>(NullLoggerFactory.Instance);
         Use<ILogger<RabbitMqBus>>(NullLogger<RabbitMqBus>.Instance);
         Use(new DeliveryDispatcher(new AutoMockerServiceScopeFactory(AutoMocker), NullLogger<DeliveryDispatcher>.Instance));
-        Use(new RecordingConsumer(() => Interlocked.Increment(ref _handlerHits)));
+        Use(new RecordingConsumer(cancellationToken =>
+        {
+            Interlocked.Increment(ref _handlerHits);
+            return _consume(cancellationToken);
+        }));
         Use<IEnumerable<IConsumeFilter<TestMessage>>>([]);
 
         _lazyTarget = new(CreateInstance<RabbitMqBus>);
@@ -96,12 +102,87 @@ public sealed class RabbitMqBusStopTests : BaseUnitTestCase
         _consumerChannels[3].Cancels.ShouldBe(1);
     }
 
-    private void UseQueues(params string[] queueNames) =>
+    [Fact]
+    public async Task StoppingASingleActiveConsumerQueueClosesItsChannelWithoutCancelingTheConsumer()
+    {
+        // Arrange
+        UseQueues(queue => queue.UseSingleActiveConsumer(), "orders");
+        await Target.StartAsync(CancellationToken);
+
+        // Act
+        await Target.StopAsync(CancellationToken);
+
+        // Assert
+        _consumerChannels.ShouldHaveSingleItem().Cancels.ShouldBe(0);
+        _consumerChannels[0].Disposals.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task EveryConsumerIsStoppingBeforeTheFirstChannelCloses()
+    {
+        // Arrange
+        UseQueues(queue => queue.UseSingleActiveConsumer().ConfigureQueue(definition => definition.ChannelCount = 2), "orders");
+        await Target.StartAsync(CancellationToken);
+        var sibling = _consumerChannels[1];
+        _consumerChannels[0].Mock
+            .Setup(c => c.DisposeAsync())
+            .Returns(() => new ValueTask(DeliverAsync(sibling)));
+
+        // Act
+        await Target.StopAsync(CancellationToken);
+
+        // Assert
+        _handlerHits.ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task StoppingStopsEveryConsumerAtTheSameTimeAndWaitsForTheRunningDeliveriesUntilTheDeadline()
+    {
+        // Arrange
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var invoicesClosed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _consume = async cancellationToken =>
+        {
+            started.TrySetResult();
+            await release.Task.WaitAsync(cancellationToken);
+        };
+        UseQueues("orders", "invoices");
+        await Target.StartAsync(CancellationToken);
+        _consumerChannels[1].Mock
+            .Setup(c => c.DisposeAsync())
+            .Callback(() => invoicesClosed.TrySetResult())
+            .Returns(ValueTask.CompletedTask);
+        var delivery = DeliverAsync(_consumerChannels[0]);
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(5), CancellationToken);
+        using var stopDeadline = new CancellationTokenSource();
+
+        // Act
+        var stop = Target.StopAsync(stopDeadline.Token);
+        await invoicesClosed.Task.WaitAsync(TimeSpan.FromSeconds(5), CancellationToken);
+        var ordersClosedWhenInvoicesClosed = _consumerChannels[0].Disposals;
+        var stoppedBeforeTheDeadline = stop.IsCompleted;
+        await stopDeadline.CancelAsync();
+        await stop.WaitAsync(TimeSpan.FromSeconds(5), CancellationToken);
+        await delivery.WaitAsync(TimeSpan.FromSeconds(5), CancellationToken);
+
+        // Assert
+        ordersClosedWhenInvoicesClosed.ShouldBe(0);
+        stoppedBeforeTheDeadline.ShouldBeFalse();
+    }
+
+    private void UseQueues(params string[] queueNames) => UseQueues(_ => { }, queueNames);
+
+    private void UseQueues(Action<IQueueConfigurator> configure, params string[] queueNames) =>
         Use(TestProviders.Build(cfg =>
         {
             foreach (var queueName in queueNames)
             {
-                cfg.ConfigureQueue(queueName, queue => queue.AddConsumer<RecordingConsumer>());
+                cfg.ConfigureQueue(queueName, queue =>
+                {
+                    queue.AddConsumer<RecordingConsumer>();
+                    configure(queue);
+                });
             }
         }));
 
@@ -137,13 +218,10 @@ public sealed class RabbitMqBusStopTests : BaseUnitTestCase
 
     internal sealed record TestMessage(string Value);
 
-    private sealed class RecordingConsumer(Action onConsume) : IConsumer<TestMessage>
+    private sealed class RecordingConsumer(Func<CancellationToken, Task> onConsume) : IConsumer<TestMessage>
     {
         public Task ConsumeAsync(IMessageContext<TestMessage> messageContext, CancellationToken cancellationToken = default)
-        {
-            onConsume();
-            return Task.CompletedTask;
-        }
+            => onConsume(cancellationToken);
     }
 
     /// <summary>

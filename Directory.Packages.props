@@ -25,7 +25,7 @@
          track $(EfCoreVersion) because their EF Core providers are EF-major-locked. -->
     <EfCoreMinimumVersion>$(Net10FrameworkVersion)</EfCoreMinimumVersion>
     <!-- .github/actions/setup-build reads AspireVersion to prepare the matching Aspire CLI bundle. -->
-    <AspireVersion>17.0.0</AspireVersion>
+    <AspireVersion>17.0.1</AspireVersion>
     <!-- The Aspire EF Core client integrations follow EF Core, not Aspire: from Aspire 17.0.0 the Cosmos integration
          takes EF Core 11 on net11.0 and the Npgsql one is only a preview, and EF Core is on the 10.x line on every
          TFM. -->

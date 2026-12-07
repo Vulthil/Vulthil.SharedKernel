@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Testing | Vulthil.SharedKernel </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Testing | Vulthil.SharedKernel ">
+      
+      
+      <link rel="icon" href="../images/favicon.ico">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/docs/articles/testing.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../images/logo.png" alt="Vulthil.SharedKernel">
+            Vulthil.SharedKernel
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="testing">Testing</h1>
+
+<p><code>Vulthil.xUnit</code> and the companion testing packages provide reusable base classes and infrastructure for unit and integration tests.</p>
+<h2 id="packages">Packages</h2>
+<table>
+<thead>
+<tr>
+<th>Package</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Vulthil.xUnit</code></td>
+<td>Base test classes, auto-mocking, <code>WebApplicationFactory</code> support, and Testcontainers integration</td>
+</tr>
+<tr>
+<td><code>Vulthil.xUnit.Cosmos</code></td>
+<td>Azure Cosmos DB emulator fixture with a database per test class</td>
+</tr>
+<tr>
+<td><code>Vulthil.Messaging.TestHarness</code></td>
+<td>In-memory messaging transport for asserting published/consumed messages</td>
+</tr>
+<tr>
+<td><code>Vulthil.Extensions.Testing</code></td>
+<td>Framework-agnostic helpers — <code>Result</code>-based polling, HTTP response deserialization and the <code>IResettableTestState</code> contract; no xUnit dependency</td>
+</tr>
+</tbody>
+</table>
+<h2 id="unit-tests">Unit Tests</h2>
+<h3 id="baseunittestcase">BaseUnitTestCase</h3>
+<p><code>BaseUnitTestCase</code> provides an <code>AutoMocker</code> instance and a <code>CancellationToken</code> scoped to the test:</p>
+<pre><code class="lang-csharp">public sealed class CreateUserCommandHandlerTests : BaseUnitTestCase
+{
+    private readonly Lazy&lt;CreateUserCommandHandler&gt; Target;
+
+    public CreateUserCommandHandlerTests()
+    {
+        Target = new(() =&gt; CreateInstance&lt;CreateUserCommandHandler&gt;());
+    }
+
+    [Fact]
+    public async Task HandleAsync_CreatesUser()
+    {
+        // Arrange
+        var command = new CreateUserCommand(&quot;user@example.com&quot;);
+
+        // Act
+        var result = await Target.Value.HandleAsync(command, CancellationToken);
+
+        // Assert
+        Assert.True(result.IsSuccess);
+    }
+}
+</code></pre>
+<h3 id="baseunittestcasettarget">BaseUnitTestCase&lt;TTarget&gt;</h3>
+<p>When the system-under-test type is accessible, use the generic variant which lazily creates the target for you. The <code>Target</code> property unwraps the underlying <code>Lazy&lt;TTarget&gt;</code> so you access it directly:</p>
+<pre><code class="lang-csharp">public sealed class OrderServiceTests : BaseUnitTestCase&lt;OrderService&gt;
+{
+    [Fact]
+    public async Task PlaceOrder_ReturnsSuccess()
+    {
+        var result = await Target.PlaceOrderAsync(new PlaceOrderRequest(), CancellationToken);
+        Assert.True(result.IsSuccess);
+    }
+}
+</code></pre>
+<h3 id="mocking-dependencies">Mocking Dependencies</h3>
+<pre><code class="lang-csharp">// Retrieve a mock
+var repoMock = GetMock&lt;IUserRepository&gt;();
+repoMock.Setup(r =&gt; r.GetByIdAsync(It.IsAny&lt;UserId&gt;(), It.IsAny&lt;CancellationToken&gt;()))
+    .ReturnsAsync(user);
+
+// Provide an explicit instance
+Use&lt;IOptions&lt;AppSettings&gt;&gt;(Options.Create(new AppSettings { MaxRetries = 3 }));
+
+// Use a real implementation instead of an auto-generated mock, with its own dependencies still auto-mocked
+UseReal&lt;OrderPricingCalculator&gt;();
+UseRealFor&lt;IOrderPricingCalculator, OrderPricingCalculator&gt;();
+</code></pre>
+<p><code>UseReal</code>/<code>UseRealFor</code> register the real type lazily — it is constructed the first time it is resolved (directly, or
+as another created instance's dependency), so a dependency registered afterward but before that first resolution is
+still picked up. Every disposable instance the auto-mocker holds — an explicit <code>Use()</code> instance, a <code>UseReal</code>/
+<code>UseRealFor</code> instance once resolved, or an auto-generated dependency mock — is disposed automatically after each
+test; only a synchronous <code>IDisposable</code> is covered, so an <code>IAsyncDisposable</code>-only registration needs an override of
+<code>DisposeAsyncCore()</code> to dispose it explicitly. The <code>BaseUnitTestCase&lt;TTarget&gt;</code> variant's <code>Target</code> is disposed the same way,
+and always before the auto-mocker's own instances.</p>
+<h2 id="integration-tests">Integration Tests</h2>
+<h3 id="baseintegrationtestcase">BaseIntegrationTestCase</h3>
+<p><code>BaseIntegrationTestCase&lt;TEntryPoint&gt;</code> boots a real <code>WebApplicationFactory</code> backed by test containers. It builds on
+<code>BaseUnitTestCase</code>, so the cancellation token, the <code>InitializeAsyncCore()</code>/<code>DisposeAsyncCore()</code> hooks and the auto-mocker vocabulary
+(<code>Use</code>, <code>GetMock</code>, <code>UseReal</code>) are the same in both kinds of test. The factory is supplied as the xUnit fixture, so its
+containers start once for the scope and are shared across the tests in it:</p>
+<pre><code class="lang-csharp">public sealed class UsersEndpointTests(AppWebFactory factory)
+    : BaseIntegrationTestCase&lt;Program&gt;(factory), IClassFixture&lt;AppWebFactory&gt;
+{
+    [Fact]
+    public async Task CreateUser_Returns201()
+    {
+        var response = await Client.PostAsJsonAsync(&quot;/users&quot;, new { Email = &quot;a@b.com&quot; }, CancellationToken);
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+    }
+}
+</code></pre>
+<p>Use <code>IClassFixture&lt;AppWebFactory&gt;</code> so each test class gets its own factory and, through the factory's
+<a href="#sharing-containers-across-the-assembly-containerhost"><code>ContainerHost</code></a>, its own isolated scope inside the shared
+containers. Tests within a class share the factory's single test host and reset state between runs.</p>
+<p>Key features:</p>
+<ul>
+<li><strong>Scoped services</strong> – <code>ScopedServices</code> gives you a fresh DI scope per test.</li>
+<li><strong>Mocking an application service</strong> – register a double on the test case before the first use of <code>Factory</code>,
+<code>Client</code> or <code>ScopedServices</code> — <code>GetMock&lt;IWeatherClient&gt;()</code>, <code>Use&lt;IWeatherClient&gt;(stub)</code> or <code>UseReal&lt;...&gt;()</code> — and
+the test runs on a per-test copy of the host with that service replaced. Register under the type the application
+resolves (<code>Use&lt;IWeatherClient&gt;(stub)</code>, not <code>Use(stub)</code>). A test that registers nothing runs on the shared host;
+registering after the host is built throws, so a test never silently runs against the real service. Outbound HTTP
+has its own mock, see <a href="#mocking-outbound-http-dependencies">below</a>. The per-test host uses the class's databases and
+virtual hosts, so while it runs, the shared host pauses its restartable hosted services (see the reset below) and
+resumes them after the test: the two hosts never compete for the same queue or the same database rows.</li>
+<li><strong>Automatic database reset</strong> – the database is reset with Respawn after each test, so tests sharing a factory
+start from a clean state. Hosted services implementing <code>IRestartableHostedService</code> (from
+<code>Vulthil.Extensions.Hosting</code>) on every live host of the class are stopped around the reset and restarted afterwards,
+so a database-polling relay such as the outbox background service never contends with it, and the message consumers
+stop consuming until the reset is done. Only the newest live host runs those services at any time: a per-test host
+pauses the hosts built before it until it stops. Every stop, reset and restart step is bounded by its own
+30-second timeout rather than the test's cancellation token, a failing step never skips the remaining ones, and all
+failures are reported together — a test that timed out still leaves a clean fixture for the next one.</li>
+<li><strong>Test double reset</strong> – a test double that keeps state in the host's services, such as the
+<a href="#messaging-test-harness">messaging test harness</a>, is reset after each test in the same pause when it implements
+<code>IResettableTestState</code>. See <a href="#resetting-your-own-test-doubles">Resetting your own test doubles</a>.</li>
+<li><strong>Log capture</strong> – application logs are routed to the currently running test automatically (via <code>TestContext</code>). The
+<code>ITestOutputHelper</code> constructor parameter is for writing test output directly.</li>
+<li><strong>One host per class</strong> – all tests in a class run against the fixture's test host. Override <code>CreateFactory()</code>
+(e.g. <code>FactoryFixture.WithWebHostBuilder(...)</code>) when a class needs other per-test host configuration; call
+<code>ConfigureTestCaseServices</code> from that builder's <code>ConfigureTestServices</code> to keep the registered doubles. Derived
+factories are disposed after each test.</li>
+</ul>
+<h3 id="test-containers">Test Containers</h3>
+<p><code>Vulthil.xUnit</code> ships fixture base classes (in the <code>Vulthil.xUnit.Fixtures</code> namespace) that wrap <a href="https://testcontainers.com/">Testcontainers</a> containers so you can spin up databases, message brokers, and other dependencies as Docker containers. There are three levels, depending on what the container needs to expose:</p>
+<ul>
+<li><code>TestContainerFixture&lt;TBuilderEntity, TContainerEntity&gt;</code> – a plain container with a managed lifecycle (<code>ITestContainer</code>).</li>
+<li><code>TestContainerFixtureWithConnectionString&lt;TBuilderEntity, TContainerEntity&gt;</code> – adds a connection string that is injected into the host's configuration under <code>ConnectionStrings:{ConnectionStringKey}</code> (<code>ITestContainerWithConnectionString</code>). Give <code>ConnectionStringKey</code> the bare name (e.g. <code>&quot;AppDb&quot;</code>); the factory adds the <code>ConnectionStrings:</code> prefix. Every container a factory consumes needs its own key: when two consumed containers use the same key (compared case-insensitively, like configuration keys), the factory's <code>InitializeAsync</code> throws instead of letting one connection string overwrite the other.</li>
+<li><code>TestDatabaseContainerFixture&lt;TDbContext, TBuilderEntity, TContainerEntity&gt;</code> – gives each scope its own database (an <code>ITestDatabaseContainer</code> view), which gets EF Core migrations and a Respawn-based data reset between tests.</li>
+</ul>
+<p>None of them needs constructor arguments. Pass an <code>IMessageSink</code> to route Testcontainers' own log output somewhere
+specific; without one it is forwarded to xUnit's diagnostic messages (visible with <code>diagnosticMessages</code> enabled).</p>
+<p>A database fixture overrides <code>Configure()</code> to build the container and supplies the Respawn <code>DbAdapter</code>, the ADO.NET <code>DbProviderFactory</code>, and the configuration key its connection string is bound to:</p>
+<pre><code class="lang-csharp">internal sealed class PostgresTestContainer
+    : TestDatabaseContainerFixture&lt;AppDbContext, PostgreSqlBuilder, PostgreSqlContainer&gt;
+{
+    private readonly PostgreSqlBuilder _builder = new PostgreSqlBuilder(&quot;postgres:18.1&quot;)
+        .WithPassword(&quot;app&quot;);
+
+    protected override PostgreSqlBuilder Configure() =&gt; _builder;
+
+    protected override IDbAdapter DbAdapter =&gt; Respawn.DbAdapter.Postgres;
+    public override DbProviderFactory DbProviderFactory =&gt; NpgsqlFactory.Instance;
+    public override string ConnectionStringKey =&gt; &quot;AppDb&quot;;
+}
+</code></pre>
+<p>A message broker uses <code>RabbitMqTestContainerFixture</code> (which adds virtual-host-per-scope isolation); any other non-database dependency uses <code>TestContainerFixtureWithConnectionString</code> directly. Both just provide the container configuration and connection string:</p>
+<pre><code class="lang-csharp">public sealed class RabbitMqTestContainer
+    : RabbitMqTestContainerFixture&lt;RabbitMqBuilder, RabbitMqContainer&gt;
+{
+    private readonly RabbitMqBuilder _builder = new RabbitMqBuilder(&quot;rabbitmq:4-management&quot;)
+        .WithUsername(&quot;guest&quot;)
+        .WithPassword(&quot;guest&quot;);
+
+    protected override RabbitMqBuilder Configure() =&gt; _builder;
+
+    public override string ConnectionStringKey =&gt; &quot;RabbitMq&quot;;
+    public override string ConnectionString =&gt; Container.GetConnectionString();
+}
+</code></pre>
+<p>Containers are registered once on a <a href="#sharing-containers-across-the-assembly-containerhost"><code>ContainerHost</code></a> and consumed by every factory in the assembly through an isolated per-class scope. Database containers are migrated during host startup and reset with Respawn between tests.</p>
+<h3 id="webapplicationfactory">WebApplicationFactory</h3>
+<p><code>BaseWebApplicationFactory&lt;TEntryPoint&gt;</code> consumes the containers of a <code>ContainerHost</code> and serves as the xUnit fixture, so a single derived class acts as both the factory and the fixture. It injects the connection strings of the containers it consumes into the host and ensures EF Core migrations run during host startup:</p>
+<pre><code class="lang-csharp">public sealed class AppWebFactory(AppContainerHost containerHost) : BaseWebApplicationFactory&lt;Program&gt;(containerHost)
+{
+    // ConfigureWebHost is sealed; override ConfigureCustomWebHost for extra host setup.
+    protected override void ConfigureCustomWebHost(IWebHostBuilder builder)
+    {
+        builder.ConfigureServices(services =&gt;
+        {
+            // Replace real services with test doubles for every test in the class
+        });
+    }
+}
+</code></pre>
+<p>Migrations run from a startup initializer placed at the front of the host's hosted-service list, so the schema exists <strong>before the application's own background services start</strong> (e.g. an outbox processor that polls the database immediately). It applies only migrations that are still pending and tolerates a concurrent migrator, so an application that already migrates itself on startup (for example <code>app.MigrateAsync()</code> in <code>Program.cs</code>) keeps ownership — the factory sees the schema is up to date and does nothing. Apps that don't self-migrate get migrated by the factory automatically. No test-only environment or production-code changes are required.</p>
+<h3 id="sharing-containers-across-the-assembly-containerhost">Sharing containers across the assembly (ContainerHost)</h3>
+<p>Containers are registered <strong>once</strong>, on an assembly-level <code>ContainerHost</code> fixture, and every factory consumes them through a per-factory <strong>scope</strong> — so twenty test classes share one PostgreSQL server and one broker instead of starting twenty of each:</p>
+<pre><code class="lang-csharp">public sealed class AppContainerHost : ContainerHost
+{
+    protected override void ConfigureContainers()
+    {
+        AddContainer&lt;PostgresTestContainer&gt;();
+        AddContainer&lt;RabbitMqTestContainer&gt;();
+    }
+}
+
+[assembly: AssemblyFixture&lt;AppContainerHost&gt;]
+
+// The factory consumes every container registered on the host.
+public sealed class AppWebFactory(AppContainerHost containerHost) : BaseWebApplicationFactory&lt;Program&gt;(containerHost);
+</code></pre>
+<p>Every container on the host is consumed automatically, so containers are managed in one place. Each factory instance (one per test class with <code>IClassFixture</code>) gets its own <strong>scope</strong> inside the shared containers, so parallel test classes never see each other's state. Scoping is built into the fixture base classes; a consumer only derives thin container wrappers:</p>
+<ul>
+<li><code>TestDatabaseContainerFixture</code> creates a uniquely named database per scope on the shared server, migrates it during host startup, resets it with Respawn between tests, and drops it (best-effort) when the class finishes. The reset covers the scope's own database only, also on MySQL, where every database of the server is a schema in one information schema. Database DDL is engine-aware through the fixture's <code>DbAdapter</code> (PostgreSQL drops use <code>WITH (FORCE)</code>, SQL Server switches to single-user); <code>BuildScopedConnectionString</code>, <code>CreateDatabaseAsync</code>, and <code>DropDatabaseAsync</code> are overridable for exotic engines.</li>
+<li><code>RabbitMqTestContainerFixture</code> creates a <strong>virtual host</strong> per scope on the shared broker (via <code>rabbitmqctl</code> inside the container), so parallel classes never see each other's exchanges, queues, or messages.</li>
+<li><code>CosmosTestContainerFixture</code> (in the <code>Vulthil.xUnit.Cosmos</code> package) starts one Cosmos emulator and gives each scope its own <strong>emulator database</strong>, recreated between tests. It provisions and resets each database through your <code>DbContext</code> resolved from the test host's DI container — so a context whose constructor takes more than its options just works — while a bare <code>DbContext</code> is used only to probe the emulator for readiness and to drop a scope's database on teardown. Each scope's connection string names its database (<code>Database=&lt;scope database&gt;</code>), as the connection string of an Aspire Cosmos DB database resource does, so a host that registers its context with <code>UseCosmos</code> (Aspire's <code>AddCosmosDbContext</code>) starts against it. When the host registered the context itself, pooled or not, the scope keeps that registration and only points it at the emulator database; otherwise the scope registers the context.</li>
+<li>Any other <code>TestContainerFixtureWithConnectionString</code> returns a pass-through scope by default — consumers share the container's namespace; override <code>CreateScope</code> only when the service offers some other isolation unit (see below).</li>
+<li>Containers start <strong>lazily</strong> on first use: a filtered run only pays for the containers its factories actually consume, and concurrent factories share one startup task per container.</li>
+<li>A factory that should not consume every host container overrides <code>ShouldUseContainer</code> (e.g. a factory that swaps the broker for the in-memory test harness consumes only the database container).</li>
+</ul>
+<p>The scope identifier defaults to the factory type name plus a random suffix (override <code>CreateScopeId()</code> to change it), so two classes using the same factory type still get distinct databases and virtual hosts.</p>
+<p>To give your own container per-scope isolation, return a view from <code>CreateScope</code> that derives from <code>TestContainerWithConnectionStringScope&lt;TContainer&gt;</code> (or <code>TestContainerScope&lt;TContainer&gt;</code> for a container without a connection string). The base view forwards the host configuration and the connection string key to the shared container, so the view only describes its namespace:</p>
+<pre><code class="lang-csharp">public sealed class SearchTestContainer : TestContainerFixtureWithConnectionString&lt;SearchBuilder, SearchContainer&gt;
+{
+    public override string ConnectionString =&gt; Container.GetConnectionString();
+    public override string ConnectionStringKey =&gt; &quot;search&quot;;
+
+    public override ITestContainer CreateScope(string scopeId) =&gt; new IndexScope(this, scopeId);
+
+    private sealed class IndexScope(SearchTestContainer container, string index)
+        : TestContainerWithConnectionStringScope&lt;SearchTestContainer&gt;(container, index)
+    {
+        private readonly string _index = index;
+
+        // Point the scope's consumers at their own index.
+        public override string ConnectionString =&gt; $&quot;{Container.ConnectionString};DefaultIndex={_index}&quot;;
+
+        protected override ValueTask CreateNamespaceAsync(string namespaceName) =&gt; Container.CreateIndexAsync(namespaceName);
+
+        protected override ValueTask DeleteNamespaceAsync(string namespaceName) =&gt; Container.DeleteIndexAsync(namespaceName);
+    }
+}
+</code></pre>
+<p>The view creates the namespace when the factory starts and deletes it when the class finishes. Deleting is best-effort: a failure becomes a diagnostic message instead of a test failure, because the namespace goes away with the container anyway. The base view never resets the shared container; implement <code>IResettableResource</code> on the view when its namespace can be reset between tests. The token that <code>ResetAsync</code> gets is cancelled when the reset runs longer than 30 seconds.</p>
+<p>A scope lives as long as its factory: one test class. All tests of the class — and the per-test hosts they build — share its database and virtual host. The database is reset after each test, but the queues are not purged, so a message that one test leaves in a queue is delivered during the next test of the class. Wait for the messages a test publishes before the test ends.</p>
+<h3 id="mocking-outbound-http-dependencies">Mocking outbound HTTP dependencies</h3>
+<p>For a service that calls an external API through an <code>HttpClient</code> from <code>IHttpClientFactory</code>, register an in-process HTTP mock on the factory. It replaces that client's primary message handler, so the real client code runs (URL building, serialization, the delegating-handler pipeline) and only the wire is faked. Both <strong>typed</strong> clients (<code>AddHttpClient&lt;TClient, ...&gt;()</code>, generic client types included) and <strong>named</strong> clients (<code>AddHttpClient(&quot;name&quot;)</code>) are supported; for typed clients the implementation type does not need to be accessible:</p>
+<pre><code class="lang-csharp">public sealed class AppWebFactory : BaseWebApplicationFactory&lt;Program&gt;
+{
+    public AppWebFactory(AppContainerHost containerHost) : base(containerHost)
+    {
+        AddHttpMock&lt;IWeatherClient&gt;();   // typed:  AddHttpClient&lt;IWeatherClient, WeatherClient&gt;()
+        AddHttpMock(&quot;inventory&quot;);        // named:  AddHttpClient(&quot;inventory&quot;)
+    }
+}
+</code></pre>
+<p>Retrieve the named mock the same way — <code>HttpMock(&quot;inventory&quot;)</code> (or <code>GetHttpMock(&quot;inventory&quot;)</code> on the factory) — and configure it exactly like the typed one.</p>
+<p>Configure responses per test via <code>HttpMock&lt;TClient&gt;()</code> and inspect what was sent via <code>ReceivedRequests</code>:</p>
+<pre><code class="lang-csharp">[Fact]
+public async Task Uses_external_forecast()
+{
+    // Strongly-typed body, serialized to JSON, plus a response header:
+    HttpMock&lt;IWeatherClient&gt;()
+        .On(HttpMethod.Get, &quot;/forecast/london&quot;)
+        .RespondWith(HttpStatusCode.OK, new Forecast(&quot;London&quot;, 18))
+        .WithHeader(&quot;X-Source&quot;, &quot;mock&quot;);
+
+    // Or replay a real response captured from the live endpoint and saved as a JSON document:
+    HttpMock&lt;IWeatherClient&gt;()
+        .On(HttpMethod.Get, &quot;/forecast/paris&quot;)
+        .RespondWithJson(HttpStatusCode.OK, await File.ReadAllTextAsync(&quot;captured/paris.json&quot;));
+
+    var result = await Client.GetAsync(&quot;/weather/london&quot;);
+
+    HttpMock&lt;IWeatherClient&gt;().ReceivedRequests
+        .ShouldContain(r =&gt; r.RequestUri!.AbsolutePath == &quot;/forecast/london&quot;);
+}
+</code></pre>
+<div class="IMPORTANT">
+<h5>Important</h5>
+<p>When several rules match a request, the rule registered <strong>first</strong> wins. Moq and NSubstitute work the other way
+around: there the last setup wins. Register specific rules before general ones.</p>
+</div>
+<p><code>ReceivedRequests</code> keeps the method, the URI, the headers and the body of each request. Header names are
+case-insensitive:</p>
+<pre><code class="lang-csharp">var request = HttpMock&lt;IWeatherClient&gt;().ReceivedRequests.ShouldHaveSingleItem();
+request.Headers[&quot;Authorization&quot;].ShouldHaveSingleItem().ShouldBe(&quot;Bearer test-token&quot;);
+</code></pre>
+<p>Mock state is reset after each test, together with the database, so stubs and captured requests never leak between tests. The test case resets the mocks in its teardown; a test does not call a reset itself.</p>
+<h3 id="resetting-your-own-test-doubles">Resetting your own test doubles</h3>
+<p>A test double that keeps state in the test host's services — an in-memory email sender that records what it sent,
+a stub store — is reset after each test when it implements <code>IResettableTestState</code> (from <code>Vulthil.Extensions.Testing</code>)
+and is registered as one:</p>
+<pre><code class="lang-csharp">public sealed class InMemoryEmailSender : IEmailSender, IResettableTestState
+{
+    private readonly ConcurrentQueue&lt;Email&gt; _sent = new();
+
+    public IReadOnlyCollection&lt;Email&gt; Sent =&gt; _sent;
+
+    public Task SendAsync(Email email, CancellationToken cancellationToken = default)
+    {
+        _sent.Enqueue(email);
+        return Task.CompletedTask;
+    }
+
+    public ValueTask ResetAsync(CancellationToken cancellationToken = default)
+    {
+        _sent.Clear();
+        return ValueTask.CompletedTask;
+    }
+}
+
+public sealed class AppWebFactory(AppContainerHost containerHost) : BaseWebApplicationFactory&lt;Program&gt;(containerHost)
+{
+    protected override void ConfigureCustomWebHost(IWebHostBuilder builder) =&gt; builder.ConfigureTestServices(services =&gt;
+    {
+        services.AddSingleton&lt;InMemoryEmailSender&gt;();
+        services.AddSingleton&lt;IEmailSender&gt;(sp =&gt; sp.GetRequiredService&lt;InMemoryEmailSender&gt;());
+        services.AddSingleton&lt;IResettableTestState&gt;(sp =&gt; sp.GetRequiredService&lt;InMemoryEmailSender&gt;());
+    });
+}
+</code></pre>
+<p>After each test, the test case resets every <code>IResettableTestState</code> of every live host of the class. The reset runs
+in the same pause as the database reset and has the same 30-second bound; the token passed to <code>ResetAsync</code> is
+cancelled when the bound runs out. The reset runs after each test, not before it: what the host records while it
+starts, or while its background services restart after a reset, is visible to the test that runs next.</p>
+<h2 id="messaging-test-harness">Messaging Test Harness</h2>
+<p><code>Vulthil.Messaging.TestHarness</code> provides an in-memory transport that runs your consumers with no broker and
+captures every produced and consumed message for assertion. It is built entirely on the public
+<code>Vulthil.Messaging.Transport</code> SDK, so it assembles the same execution plans — consumers, polymorphic dispatch,
+per-consumer retry resolution — from your queue configuration that a real transport would. Dispatch is
+synchronous — by the time a publish/send/request call returns, every consumer (and stub) it triggered has run,
+so assertions need no polling.</p>
+<p>The harness routes messages as the broker does:</p>
+<ul>
+<li>A publish reaches every queue that consumes the message. Each queue gets its own copy and retries its consumers
+in rounds of its own.</li>
+<li>A send reaches only the queue that its address names: <code>queue:&lt;name&gt;</code>, or the path of an <code>amqp://</code>, <code>amqps://</code>, or
+<code>rabbitmq://</code> address. Queue names match case-sensitively.</li>
+<li>A send to a queue that the application does not configure runs none of its consumers, because on a broker that
+queue can belong to another service. <code>Sent&lt;T&gt;()</code> still captures the message, and the <code>Handle&lt;T&gt;</code> stubs still run.</li>
+</ul>
+<p>Partition lanes are not simulated: dispatch is inline and ordered by call.</p>
+<p>The harness runs each delivery through the core <code>DeliveryDispatcher</code>, the same delivery rules the RabbitMQ transport
+and any custom transport use (see <a href="messaging.html#writing-a-custom-transport">Writing a Custom Transport</a>):</p>
+<ul>
+<li>Consumers of one message retry in rounds: each round re-runs only the consumers that failed, so a consumer that
+completed never runs twice. Retries run back-to-back, without the configured delays.</li>
+<li>Every attempt gets its own DI scope.</li>
+<li>A one-way consumer that has failed for good publishes a <code>Fault&lt;T&gt;</code>, while the publish call itself completes
+normally. The fault is observable via <code>Published&lt;Fault&lt;TMessage&gt;&gt;()</code> and runs any <code>Handle&lt;Fault&lt;TMessage&gt;&gt;</code>
+stub, but, as on the broker, it never reaches a registered <code>IConsumer&lt;Fault&lt;TMessage&gt;&gt;</code>.</li>
+<li>When the caller's cancellation token ends a delivery, a publish or send throws <code>OperationCanceledException</code> and
+a request returns a <code>Messaging.Request.Cancelled</code> failure. A consumer's own <code>OperationCanceledException</code> is an
+ordinary failure and is retried.</li>
+</ul>
+<h3 id="composing-a-harness-unitcomponent-tests">Composing a harness (unit/component tests)</h3>
+<p>Call <code>UseTestHarness()</code> in place of a broker transport, then resolve <code>ITestHarness</code> alongside the usual
+<code>IPublisher</code>/<code>ISendEndpoint</code>/<code>IRequester</code>:</p>
+<pre><code class="lang-csharp">var builder = Host.CreateApplicationBuilder();
+builder.AddMessaging(messaging =&gt;
+{
+    messaging.ConfigureQueue(&quot;orders&quot;, q =&gt; q.AddConsumer&lt;OrderCreatedConsumer&gt;());
+    messaging.UseTestHarness();
+});
+using var host = builder.Build();
+
+var publisher = host.Services.GetRequiredService&lt;IPublisher&gt;();
+var harness = host.Services.GetRequiredService&lt;ITestHarness&gt;();
+
+await publisher.PublishAsync(new OrderCreatedEvent(orderId));
+
+harness.Published&lt;OrderCreatedEvent&gt;().ShouldHaveSingleItem().Message.OrderId.ShouldBe(orderId);
+harness.Consumed&lt;OrderCreatedEvent&gt;().ShouldHaveSingleItem();
+</code></pre>
+<p><code>ITestHarness</code> exposes <code>Published&lt;T&gt;()</code>, <code>Sent&lt;T&gt;()</code>, <code>Consumed&lt;T&gt;()</code>, and <code>Requested&lt;T&gt;()</code> (each returns the
+matching <code>CapturedMessage&lt;T&gt;</code> items — <code>.Message</code> is the payload, <code>.Envelope</code> the wire metadata), plus <code>Clear()</code>.</p>
+<p>A send does not write its address into the envelope, so a <code>Sent&lt;T&gt;()</code> item carries it as <code>.DestinationAddress</code>. A
+test can check where a message was sent, also when the address names a queue of another service:</p>
+<pre><code class="lang-csharp">var sendEndpoints = host.Services.GetRequiredService&lt;ISendEndpointProvider&gt;();
+var endpoint = await sendEndpoints.GetSendEndpointAsync(new Uri(&quot;queue:billing-commands&quot;));
+await endpoint.SendAsync(new ChargeOrderCommand(orderId));
+
+harness.Sent&lt;ChargeOrderCommand&gt;().ShouldHaveSingleItem().DestinationAddress.ShouldBe(new Uri(&quot;queue:billing-commands&quot;));
+</code></pre>
+<h3 id="resetting-between-tests">Resetting between tests</h3>
+<p><code>ITestHarness</code> is registered as a singleton, so one host keeps one harness for every test it serves. The harness is
+also registered as an <code>IResettableTestState</code>, so <code>BaseIntegrationTestCase</code> resets it after each test: it clears the
+captured messages and removes the <code>Handle</code>/<code>Respond</code> stubs (see
+<a href="#resetting-your-own-test-doubles">Resetting your own test doubles</a>). A test needs no setup code for this.</p>
+<p>The reset runs after each test, so messages that the host publishes while it starts are visible to the first test
+that uses the host. To ignore them, assert on the ids the test used, or call <code>Clear()</code> in the test body after the
+test registers its doubles. Do not call it from <code>InitializeAsyncCore()</code>: resolving the harness there builds the host before
+the test can register its doubles.</p>
+<p><code>Clear()</code> empties only the captured messages and keeps the stubs, for a test that asserts in phases. A host that you
+build yourself and keep across tests is not reset for you; reset it from your per-test teardown:</p>
+<pre><code class="lang-csharp">foreach (var testState in host.Services.GetServices&lt;IResettableTestState&gt;())
+{
+    await testState.ResetAsync(cancellationToken);
+}
+</code></pre>
+<p>A harness resolved from a fresh host per test (a new <code>Host.CreateApplicationBuilder().Build()</code> in the constructor,
+disposed in teardown, as in the snippet above) needs no reset, since each test gets its own instance.</p>
+<h3 id="mocking-responses">Mocking responses</h3>
+<p>A test can stand in for an external service. <code>Respond&lt;TRequest, TResponse&gt;</code> answers a request (taking precedence
+over a real request consumer), and <code>Handle&lt;TMessage&gt;</code> reacts to a published or sent message — useful to fake a
+downstream service that publishes a follow-up:</p>
+<pre><code class="lang-csharp">harness.Respond&lt;GetWeatherRequest, WeatherForecast&gt;(ctx =&gt; new WeatherForecast(ctx.Message.City, 20));
+harness.Handle&lt;OrderShippedEvent&gt;(ctx =&gt; { observed.Add(ctx.Message.OrderId); return Task.CompletedTask; });
+
+var result = await requester.RequestAsync&lt;GetWeatherRequest, WeatherForecast&gt;(new GetWeatherRequest(&quot;Oslo&quot;));
+result.Value.TemperatureC.ShouldBe(20);
+</code></pre>
+<p>A request with neither a responder nor a registered request consumer <strong>times out</strong> with a
+<code>Messaging.Request.Timeout</code> failure — just as it would against a real broker, where no consumer means no reply;
+a request consumer that throws surfaces as a <code>Messaging.Request.Failure</code>.</p>
+<h3 id="swapping-the-transport-in-integration-tests">Swapping the transport in integration tests</h3>
+<p>To exercise the production composition root without a broker, call <code>ReplaceTransportWithTestHarness()</code> from the
+test host's service hook (for example a <code>WebApplicationFactory</code>). It swaps the registered transport for the
+harness and leaves the rest of the application untouched — production code is not modified for tests:</p>
+<pre><code class="lang-csharp">public sealed class AppWebFactory(AppContainerHost containerHost) : BaseWebApplicationFactory&lt;Program&gt;(containerHost)
+{
+    protected override void ConfigureCustomWebHost(IWebHostBuilder builder)
+        =&gt; builder.ConfigureServices(services =&gt; services.ReplaceTransportWithTestHarness());
+}
+</code></pre>
+<p>The orphaned broker registrations remain but are never resolved, so no connection is attempted. Disable the
+broker's own health check via configuration (for example <code>Aspire:RabbitMQ:Client:DisableHealthChecks</code>) if a
+readiness probe would otherwise wait on it.</p>
+<p>See <a href="messaging.html">Messaging</a> for more on the messaging architecture.</p>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/docs/articles/testing.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          <span>Made with <a href="https://dotnet.github.io/docfx">docfx</a></span>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

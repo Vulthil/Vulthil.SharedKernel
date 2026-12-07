@@ -12,3 +12,11 @@ Vulthil.SharedKernel.Api.ProducesErrorAttribute.ProducesErrorAttribute(Vulthil.R
 Vulthil.SharedKernel.Api.ProducesErrorsExtensions
 *REMOVED*static Vulthil.SharedKernel.Api.EndpointExtensions.MapEndpoints(this Microsoft.AspNetCore.Builder.WebApplication! app, Microsoft.AspNetCore.Routing.RouteGroupBuilder? routeGroupBuilder = null) -> Microsoft.AspNetCore.Builder.IApplicationBuilder!
 static Vulthil.SharedKernel.Api.EndpointExtensions.MapEndpoints<TBuilder>(this TBuilder builder) -> TBuilder
+const Vulthil.SharedKernel.Api.DependencyInjection.TrafficDrainHealthCheckName = "traffic-drain" -> string!
+const Vulthil.SharedKernel.Api.TrafficDrainOptions.SectionName = "TrafficDrain" -> string!
+static Vulthil.SharedKernel.Api.DependencyInjection.AddTrafficDrain(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Vulthil.SharedKernel.Api.DependencyInjection.AddTrafficDrain(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<Vulthil.SharedKernel.Api.TrafficDrainOptions!>! configure) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+Vulthil.SharedKernel.Api.TrafficDrainOptions
+Vulthil.SharedKernel.Api.TrafficDrainOptions.Duration.get -> System.TimeSpan?
+Vulthil.SharedKernel.Api.TrafficDrainOptions.Duration.set -> void
+Vulthil.SharedKernel.Api.TrafficDrainOptions.TrafficDrainOptions() -> void

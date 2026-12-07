@@ -48,8 +48,8 @@ dotnet test Vulthil.SharedKernel.slnx -c Release
 ### Commit Messages
 
 This repository follows the [Conventional Commits](https://www.conventionalcommits.org/)
-specification — the changelog and version bumps are generated from commit history. Use a
-single-line message in the form `<type>(<scope>): <description>`, for example:
+specification — the release notes are generated from the commit history and grouped by type.
+Use a single-line message in the form `<type>(<scope>): <description>`, for example:
 
 ```
 feat(messaging): add publisher confirms to RabbitMQ transport
@@ -57,7 +57,9 @@ fix(results): preserve error metadata when mapping
 docs(readme): clarify package responsibilities
 ```
 
-Recognized types: `feat`, `fix`, `docs`, `perf`, `refactor`, `test`, `chore`, `ci`.
+Recognized types: `feat`, `fix`, `perf`, `refactor`, `revert`, `docs`, `test`, `build`, `ci`,
+`style`, `chore`. Mark a breaking change with `!` after the type or scope, for example
+`refactor(results)!: throw on a null value in the implicit Result conversion`.
 
 ### Versioning
 

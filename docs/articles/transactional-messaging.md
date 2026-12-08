@@ -48,9 +48,6 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
 }
 ```
 
-The optional `BaseDbContext` implements `ISaveOutboxMessages` and `IUnitOfWork` for you, and applies the entity
-configurations of one assembly; see [DbContext requirements](outbox-pattern.md#dbcontext-requirements).
-
 Both entities are valid by convention alone — `OutboxMessage.Id` is a conventional key and `InboxMessage.MessageId`
 is annotated as a bounded key — so a missing `Apply*` call does not break the model. What the calls add is the
 provider-optimized layout: for PostgreSQL a `jsonb` content column and a filtered index over the pending rows, for

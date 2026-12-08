@@ -37,23 +37,10 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
 }
 ```
 
-The optional `BaseDbContext` does the same work: it implements `ISaveOutboxMessages` and `IUnitOfWork`, and applies
-the configurations of the assembly that `ConfigurationAssembly` returns:
-
-```csharp
-public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : BaseDbContext(options)
-{
-    protected override Assembly? ConfigurationAssembly => typeof(AppDbContext).Assembly;
-
-    public DbSet<User> Users => Set<User>();
-
-    protected override void OnModelCreating(ModelBuilder modelBuilder)
-    {
-        base.OnModelCreating(modelBuilder);
-        modelBuilder.ApplyNpgsqlOutbox();
-    }
-}
-```
+`AddDbContext` gives the host an `IUnitOfWork` that runs on the context. The package also has an optional
+`BaseDbContext`, which implements `ISaveOutboxMessages` and `IUnitOfWork` itself. It puts the `OutboxMessage` entity
+into the model of every context derived from it, so a derived context without the outbox removes it with
+`modelBuilder.Ignore<OutboxMessage>()`.
 
 ### Registration with outbox processing
 
@@ -80,9 +67,9 @@ single `IOutboxStore`, so a second `EnableOutboxProcessing()` call (on a differe
 ### Several DbContexts
 
 Each context registered with `AddDbContext` is part of the host's `IUnitOfWork`. With one context, `IUnitOfWork` is
-that context when it implements `IUnitOfWork` (as `BaseDbContext` does), and a unit of work that runs on the context
-otherwise. With several, `IUnitOfWork` spans all of them, so transactional commands and transactional consumers
-open a transaction on every context:
+a unit of work that runs on that context, or the context itself when it implements `IUnitOfWork`. With several,
+`IUnitOfWork` spans all of them, so transactional commands and transactional consumers open a transaction on every
+context:
 
 - `SaveChangesAsync` saves every context, and the contexts commit one by one: in registration order, with the
   outbox-enabled context last. A failed commit can leave a saved change without its message, but never a message for
@@ -96,8 +83,9 @@ open a transaction on every context:
   not rolled back with the others.
 - Every transactional unit opens a transaction, and a connection, on every context, even when it uses only one.
 
-To make one context the unit of work instead, register `IUnitOfWork` yourself after the `AddDbContext` calls, for
-example `services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<OrdersDbContext>())`.
+To use another unit of work instead, register `IUnitOfWork` yourself after the `AddDbContext` calls. For example,
+with a context that implements `IUnitOfWork`:
+`services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<OrdersDbContext>())`.
 
 ### Database initialization
 

@@ -1,11 +1,9 @@
-using System.Reflection;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Microsoft.Extensions.Options;
 using Vulthil.SharedKernel.Events;
-using Vulthil.SharedKernel.Infrastructure.Data;
 using Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing;
 using Vulthil.SharedKernel.Outbox;
 using Vulthil.SharedKernel.Outbox.EntityFrameworkCore;
@@ -256,11 +254,11 @@ public sealed class OutboxCommitInterceptorTests : BaseUnitTestCase
             FetchMessagesWithRowLockAsync(string.Empty, batchSize, maxRetries, cancellationToken);
     }
 
-    public sealed class WakeupDbContext(DbContextOptions<WakeupDbContext> options) : BaseDbContext(options)
+    public sealed class WakeupDbContext(DbContextOptions<WakeupDbContext> options) : DbContext(options), ISaveOutboxMessages
     {
         public DbSet<WakeupAggregate> Aggregates => Set<WakeupAggregate>();
 
-        protected override Assembly? ConfigurationAssembly => null;
+        public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

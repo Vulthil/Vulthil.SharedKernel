@@ -5,6 +5,7 @@ using Vulthil.IntegrationTests.Fixtures;
 using Vulthil.Messaging.Abstractions.Publishers;
 using Vulthil.Messaging.TestHarness;
 using Vulthil.Results;
+using Vulthil.SharedKernel.Application.Data;
 using Vulthil.SharedKernel.Outbox;
 using Vulthil.SharedKernel.Outbox.EntityFrameworkCore;
 using Vulthil.TestHost.Data;
@@ -24,7 +25,7 @@ public sealed class TransactionalOutboxIntegrationTests(TestHarnessWebApplicatio
     {
         // Arrange
         var id = Guid.NewGuid();
-        var dbContext = ScopedServices.GetRequiredService<TestHostDbContext>();
+        var unitOfWork = ScopedServices.GetRequiredService<IUnitOfWork>();
         var outbox = ScopedServices.GetRequiredService<ISaveOutboxMessages>();
         var publisher = ScopedServices.GetRequiredService<IPublisher>();
 
@@ -32,7 +33,7 @@ public sealed class TransactionalOutboxIntegrationTests(TestHarnessWebApplicatio
         var sentDuringTransaction = false;
 
         // Act — publish while a business transaction is open.
-        await dbContext.ExecuteInTransactionAsync(async cancellationToken =>
+        await unitOfWork.ExecuteInTransactionAsync(async cancellationToken =>
         {
             await publisher.PublishAsync(new ProbeCreatedIntegrationEvent(id), cancellationToken);
 
@@ -54,11 +55,11 @@ public sealed class TransactionalOutboxIntegrationTests(TestHarnessWebApplicatio
         // Arrange
         var id = Guid.NewGuid();
         var messageId = Guid.NewGuid().ToString();
-        var dbContext = ScopedServices.GetRequiredService<TestHostDbContext>();
+        var unitOfWork = ScopedServices.GetRequiredService<IUnitOfWork>();
         var publisher = ScopedServices.GetRequiredService<IPublisher>();
 
         // Act — publish inside a committed transaction, then wait for the real relay to dispatch it.
-        await dbContext.ExecuteInTransactionAsync(async cancellationToken =>
+        await unitOfWork.ExecuteInTransactionAsync(async cancellationToken =>
         {
             await publisher.PublishAsync(
                 new ProbeCreatedIntegrationEvent(id),
@@ -96,10 +97,11 @@ public sealed class TransactionalOutboxIntegrationTests(TestHarnessWebApplicatio
         // Arrange
         var id = Guid.NewGuid();
         var dbContext = ScopedServices.GetRequiredService<TestHostDbContext>();
+        var unitOfWork = ScopedServices.GetRequiredService<IUnitOfWork>();
         var publisher = ScopedServices.GetRequiredService<IPublisher>();
 
         // Act — the operation reports failure, so ExecuteInTransactionAsync rolls back instead of committing.
-        await dbContext.ExecuteInTransactionAsync(
+        await unitOfWork.ExecuteInTransactionAsync(
             async cancellationToken =>
             {
                 await publisher.PublishAsync(new ProbeCreatedIntegrationEvent(id), cancellationToken);

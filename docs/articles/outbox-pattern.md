@@ -58,8 +58,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
 ```
 
 `AddDbContext` throws at registration when outbox processing is enabled for a context that does not implement
-`ISaveOutboxMessages`. The optional `BaseDbContext` implements `ISaveOutboxMessages` and `IUnitOfWork`, and applies the
-configurations of the assembly that `ConfigurationAssembly` returns.
+`ISaveOutboxMessages`.
 
 Apply the provider-optimized mapping in `OnModelCreating` by calling your provider's extension — `ApplyNpgsqlOutbox()`, `ApplyMySqlOutbox()`, or `ApplyCosmosOutbox()` (as shown above). The agnostic `ApplyOutbox()` is available for custom providers.
 
@@ -69,11 +68,9 @@ The mapping deliberately stays in `OnModelCreating` rather than being applied by
 tooling (`dotnet ef migrations add`, a design-time factory) builds the context without the host's services, and EF
 Core 9+ refuses to migrate a model with pending changes, so the model must be complete in code.
 
-Because the `DbSet` lives on `BaseDbContext`, EF Core's convention discovery puts the `OutboxMessage` entity into
-**every** context derived from it — and its migrations — even when outbox processing is never enabled for that
-context. A context that will never use the outbox can derive from `DbContext` instead, or opt out with
-`modelBuilder.Ignore<OutboxMessage>()` in its `OnModelCreating`; an outbox-enabled context must keep the mapping (the
-relay store refuses to run without it).
+The `OutboxMessage` entity is in a context's model, and its migrations, only when the context maps it: through the
+`OutboxMessages` `DbSet` or an `Apply*Outbox()` call. A context that never uses the outbox leaves out both; an
+outbox-enabled context must keep the mapping (the relay store refuses to run without it).
 
 Only one outbox-enabled `DbContext` is supported per host: the relay and retention background services resolve a
 single `IOutboxStore`, so calling `EnableOutboxProcessing()` for a second context throws an

@@ -5,7 +5,14 @@ plan (before the build):
     For every family, computes the public release version with nbgv and the notes of its unreleased commits with
     git-cliff. A family is released when its version has no tag yet AND the notes list at least one commit; the
     notes skip release-automation commits (cliff.toml), so the commit that marks a release's public API as shipped
-    does not cause another release on its own. For each released family this writes the full notes to
+    does not cause another release on its own, and eng/keep_family_versions.py keeps that commit from moving the
+    family's version. A version can still have no tag and no notes, for example after a commit that only bumps the
+    version, and a pack stamps each project reference with the referenced family's current version, so a family is
+    also released, with notes that say it has no changes of its own, when a package of another family references a
+    version of it that has no tag: a family released in this run references the current versions, and the packages
+    of a family's newest stable tag in the history of HEAD reference the versions of that tag's commit, where they
+    were packed. A referenced version that is no longer the family's current version cannot be released; the plan
+    warns about it, and NuGet restores the next higher version. For each released family this writes the full notes to
     <notes-dir>/<prefix>.md (the GitHub Release body) and a copy capped to nuget.org's release notes limit to
     RELEASE_NOTES.md next to the family's version.json, which src/Directory.Build.props packs as the packages'
     release notes. The plan is written as JSON to --output, and the GITHUB_OUTPUT key "has_stable" says whether a
@@ -33,20 +40,34 @@ import families
 # nuget.org rejects a package whose release notes are longer than 35,000 characters.
 PACKAGE_NOTES_LIMIT = 30000
 DEFAULT_REPOSITORY = "Vulthil/Vulthil.SharedKernel"
+STABLE_VERSION = re.compile(r"^[0-9]+\.[0-9]+\.[0-9]+$")
 
 
 def run(args):
     return subprocess.run(args, check=True, capture_output=True, text=True).stdout.strip()
 
 
-def public_version(family):
+def public_version(family, commit="HEAD"):
     return run(
-        ["dotnet", "nbgv", "get-version", "-p", family.directory, "-v", "NuGetPackageVersion", "--public-release=true"]
+        [
+            "dotnet", "nbgv", "get-version", commit,
+            "-p", family.directory, "-v", "NuGetPackageVersion", "--public-release=true",
+        ]
     )
 
 
 def tag_exists(tag):
     return subprocess.run(["git", "rev-parse", "-q", "--verify", f"refs/tags/{tag}"], capture_output=True).returncode == 0
+
+
+def newest_stable_tag(family):
+    prefix = f"{family.tag_prefix}/v"
+    tags = run(["git", "tag", "--list", "--merged", "HEAD", f"{prefix}*"]).splitlines()
+    versions = [tag[len(prefix):] for tag in tags]
+    stable = [version for version in versions if STABLE_VERSION.match(version)]
+    if not stable:
+        return None
+    return family.tag(max(stable, key=lambda version: tuple(int(part) for part in version.split("."))))
 
 
 def unreleased_notes(family, git_cliff):
@@ -74,26 +95,70 @@ def write_output(values):
             handle.write(f"{key}={value}\n")
 
 
+def add_referenced_families(all_families, candidates, releasing):
+    pending = [(family, newest_stable_tag(family)) for family in all_families]
+    pending = [(family, tag) for family, tag in pending if tag]
+    pending += [(family, "HEAD") for family in all_families if family.name in releasing]
+    while pending:
+        dependent, commit = pending.pop(0)
+        version = candidates[dependent.name]["version"] if commit == "HEAD" else commit.partition("/v")[2]
+        title = f"{dependent.display_name} {version}"
+        for dependency in dependent.dependencies(all_families):
+            candidate = candidates[dependency.name]
+            referenced = candidate["version"] if commit == "HEAD" else public_version(dependency, commit)
+            if tag_exists(dependency.tag(referenced)):
+                continue
+            if referenced != candidate["version"]:
+                print(
+                    f"::warning::{title} references {dependency.display_name} {referenced}, which was never released; "
+                    f"NuGet restores the next higher version instead."
+                )
+            if candidate["tagged"]:
+                continue
+            candidate["needed_by"].append(title)
+            if dependency.name not in releasing:
+                releasing.add(dependency.name)
+                pending.append((dependency, "HEAD"))
+
+
 def plan(args):
     os.makedirs(args.notes_dir, exist_ok=True)
     os.makedirs(os.path.dirname(args.output) or ".", exist_ok=True)
-    released = []
-    for family in families.discover():
+    all_families = families.discover()
+    candidates = {}
+    releasing = set()
+    for family in all_families:
         notes_file = os.path.join(family.directory, "RELEASE_NOTES.md")
         if os.path.exists(notes_file):
             os.remove(notes_file)
 
         version = public_version(family)
         tag = family.tag(version)
-        if tag_exists(tag):
+        tagged = tag_exists(tag)
+        notes = "" if tagged else unreleased_notes(family, args.git_cliff)
+        candidates[family.name] = {"version": version, "tag": tag, "tagged": tagged, "notes": notes, "needed_by": []}
+        if notes:
+            releasing.add(family.name)
+
+    add_referenced_families(all_families, candidates, releasing)
+
+    released = []
+    for family in all_families:
+        candidate = candidates[family.name]
+        version, tag, notes = candidate["version"], candidate["tag"], candidate["notes"]
+        if candidate["tagged"]:
             print(f"{family.name}: {tag} already exists; skipped.")
             continue
-
-        notes = unreleased_notes(family, args.git_cliff)
-        if not notes:
+        if family.name not in releasing:
             print(f"{family.name}: no unreleased changes since its last release; skipped.")
             continue
+        if not notes:
+            dependents = list(dict.fromkeys(candidate["needed_by"]))
+            verb = "needs" if len(dependents) == 1 else "need"
+            notes = f"This release has no changes of its own. {', '.join(dependents)} {verb} this version."
+            print(f"{family.name}: no unreleased changes, but {', '.join(dependents)} {verb} {version}.")
 
+        notes_file = os.path.join(family.directory, "RELEASE_NOTES.md")
         release_url = f"https://github.com/{args.repository}/releases/tag/{tag}"
         full_notes_file = os.path.join(args.notes_dir, f"{family.tag_prefix}.md")
         with open(full_notes_file, "w", encoding="utf-8", newline="\n") as handle:

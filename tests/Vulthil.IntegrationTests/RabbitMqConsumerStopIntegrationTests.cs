@@ -161,7 +161,7 @@ public sealed class RabbitMqConsumerStopIntegrationTests(IntegrationTestContaine
 
     private async Task<ITestContainer> StartBrokerScopeAsync()
     {
-        var container = containerHost.Containers.OfType<RabbitMqTestContainer>().Single();
+        var container = containerHost.Containers.OfType<IMessageBrokerTestContainer>().Single();
         await containerHost.EnsureStartedAsync(container);
 
         var scope = ((ITestContainerScopeProvider)container).CreateScope($"consumerstop_{Guid.NewGuid().ToString("N")[..8]}");

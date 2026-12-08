@@ -271,6 +271,23 @@ jobs:
           echo "tags=$(jq -r 'map(.tag) | join(", ")' "$RUNNER_TEMP/stable.json")" >> "$GITHUB_OUTPUT"
           echo "slug=$(jq -r 'map(.tag | gsub("/"; "-")) | join("_")' "$RUNNER_TEMP/stable.json")" >> "$GITHUB_OUTPUT"
 
+      # create-pull-request passes add-paths to git add, which stops at a
+      # pathspec that matches no file, and the repository can hold no
+      # CompatibilitySuppressions.xml at all. So only the paths that match a
+      # tracked or new file go to add-paths.
+      - name: List the paths of the promotion PR
+        id: paths
+        run: |
+          {
+            echo "add<<EOF"
+            for path in 'src/**/PublicAPI.*.txt' 'src/**/CompatibilitySuppressions.xml' 'src/*/Directory.Build.props' 'src/*/version.json'; do
+              if [ -n "$(git ls-files --cached --others --exclude-standard -- "$path")" ]; then
+                echo "$path"
+              fi
+            done
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
       - name: Open public API promotion PR
         id: cpr
         uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8
@@ -279,11 +296,7 @@ jobs:
           # the default GITHUB_TOKEN, pushes from a workflow do not trigger CI.
           # Enforced by the "Require automation token" step above -- no fallback.
           token: ${{ secrets.AUTOMATION_TOKEN }}
-          add-paths: |
-            src/**/PublicAPI.*.txt
-            src/**/CompatibilitySuppressions.xml
-            src/*/Directory.Build.props
-            src/*/version.json
+          add-paths: ${{ steps.paths.outputs.add }}
           branch: chore/mark-api-shipped-${{ steps.names.outputs.slug }}
           delete-branch: true
           commit-message: "chore: mark public API shipped for ${{ steps.names.outputs.tags }}"
@@ -444,6 +457,21 @@ jobs:
         if: steps.propagate.outputs.bumped == 'true'
         run: python3 eng/keep_family_versions.py
 
+      # See mark-api-shipped's step "List the paths of the promotion PR".
+      - name: List the paths of the propagation PR
+        id: paths
+        if: steps.propagate.outputs.bumped == 'true'
+        run: |
+          {
+            echo "add<<EOF"
+            for path in 'src/*/Directory.Build.props' 'src/**/CompatibilitySuppressions.xml' 'src/*/version.json'; do
+              if [ -n "$(git ls-files --cached --others --exclude-standard -- "$path")" ]; then
+                echo "$path"
+              fi
+            done
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
       - name: Open baseline propagation PR
         id: cpr
         if: steps.propagate.outputs.bumped == 'true'
@@ -453,10 +481,7 @@ jobs:
           # the default GITHUB_TOKEN, pushes from a workflow do not trigger CI.
           # Enforced by the "Require automation token" step above -- no fallback.
           token: ${{ secrets.AUTOMATION_TOKEN }}
-          add-paths: |
-            src/*/Directory.Build.props
-            src/**/CompatibilitySuppressions.xml
-            src/*/version.json
+          add-paths: ${{ steps.paths.outputs.add }}
           branch: chore/baseline-${{ steps.propagate.outputs.slug }}-to-main
           delete-branch: true
           commit-message: "chore: validate packages against the ${{ steps.propagate.outputs.tags }} baselines"

@@ -1,5 +1,5 @@
-# Single source of truth for the test commands run by ci.yml's "Test" step --
-# keep this script and that step in sync; ci.yml invokes this script directly
+# Single source of truth for the test commands run by ci.yml's test jobs --
+# keep this script and those jobs in sync; ci.yml invokes this script directly
 # instead of duplicating the commands below.
 #
 # The test projects run as three dotnet test invocations at the same time, so
@@ -21,6 +21,9 @@
 #     silently retry (mask) real flake in the unit suites too.
 #   - Every other project.
 #
+# -Group runs one of these invocations alone. CI runs each group in its own
+# job, so the groups do not share the CPU threads of one machine.
+#
 # All project sets below are computed fresh from `dotnet sln list` and the
 # project sources on every run -- never hardcode project names/paths here.
 # Other test projects land in this solution independently of this script, and
@@ -29,7 +32,13 @@
 param(
     [switch]$NoBuild,
     # Runs the tests without collecting coverage and without the report.
-    [switch]$NoCoverage
+    [switch]$NoCoverage,
+    # Runs only this group of test projects, and builds only the projects of
+    # that group. The group's coverage files stay in place without a report: a
+    # report of one group shows the code that only the other groups test as
+    # not covered. eng/coverage-report.ps1 merges the files of all groups.
+    [ValidateSet('Containers', 'Aspire', 'Other')]
+    [string]$Group
 )
 
 $ErrorActionPreference = 'Stop'
@@ -46,12 +55,13 @@ Remove-Item -Path (Join-Path $repoRoot '.coverage-*.generated.slnx') -Force -Err
 # Coverage files are GUID-named per test module (see the dotnet test calls
 # below), so reruns add files instead of overwriting them -- without this
 # sweep, reportgenerator would merge stale reports from prior runs into this
-# run's report. Deletes what the -reports glob at the bottom matches.
+# run's report. Deletes what the default -Reports glob of
+# eng/coverage-report.ps1 matches.
 Get-ChildItem -Path $repoRoot -Recurse -Directory -Filter 'TestResults' -ErrorAction SilentlyContinue |
     Get-ChildItem -Filter '*.cobertura.xml' -File |
     Remove-Item -Force
 
-if (-not $NoBuild) {
+if (-not $NoBuild -and -not $Group) {
     dotnet build -c Release
 }
 
@@ -96,9 +106,12 @@ function Test-UsesContainerHost {
 }
 
 function Start-DotnetTest {
-    param([string]$Solution, [string[]]$TestArguments)
+    param([string]$Solution, [string[]]$DotnetTestArguments, [string[]]$TestArguments)
 
     $arguments = @('test', $Solution, '-c', 'Release', '--no-build')
+    if ($DotnetTestArguments.Count -gt 0) {
+        $arguments += $DotnetTestArguments
+    }
     # A bare trailing `--` reaches every test module as an argument, which
     # Microsoft.Testing.Platform rejects (exit code 5).
     if ($TestArguments.Count -gt 0) {
@@ -118,6 +131,23 @@ function Start-DotnetTest {
     return [System.Diagnostics.Process]::Start($startInfo)
 }
 
+function Test-RunsGroup {
+    param([string]$Name)
+
+    return (-not $Group) -or ($Group -eq $Name)
+}
+
+function Build-GroupProjects {
+    param([string[]]$ProjectPaths)
+
+    if (-not $Group -or $NoBuild) {
+        return
+    }
+
+    New-GeneratedSolution -ProjectPaths $ProjectPaths -OutFile $buildSolution
+    dotnet build $buildSolution -c Release
+}
+
 $solutionFile = Get-ChildItem -Path $repoRoot -Filter '*.slnx' -File |
     Where-Object { $_.Name -notlike '.coverage-*' } |
     Select-Object -First 1
@@ -130,7 +160,8 @@ $allProjects = @(Get-FilteredSolutionProjects -SolutionPath $solutionFile.FullNa
 # Path-pattern exclusion, not a project-name list: matches the flaky suite's
 # directory on both Windows (local) and Linux (CI) path separators.
 $dcpSuitePattern = '^tests[\\/]MessagingIntegrationTests[\\/]'
-$dcpTestProjects = @($allProjects | Where-Object { $_ -match $dcpSuitePattern -and $_ -match '\.Tests\.csproj$' })
+$dcpProjects = @($allProjects | Where-Object { $_ -match $dcpSuitePattern })
+$dcpTestProjects = @($dcpProjects | Where-Object { $_ -match '\.Tests\.csproj$' })
 $remainingProjects = @($allProjects | Where-Object { $_ -notmatch $dcpSuitePattern })
 $containerTestProjects = @($remainingProjects | Where-Object { Test-UsesContainerHost -ProjectPath $_ })
 $otherProjects = @($remainingProjects | Where-Object { $_ -notin $containerTestProjects })
@@ -140,6 +171,12 @@ $coverageArguments = if ($NoCoverage) { @() } else { @('--coverage', '--coverage
 $otherSolution = Join-Path $repoRoot '.coverage-other.generated.slnx'
 $containerSolution = Join-Path $repoRoot '.coverage-containers.generated.slnx'
 $dcpSolution = Join-Path $repoRoot '.coverage-integration.generated.slnx'
+$buildSolution = Join-Path $repoRoot '.coverage-build.generated.slnx'
+
+# dotnet test runs only as many test modules at once as the machine has CPU
+# threads. The container suites mostly wait on Docker, so their invocation runs
+# twice as many.
+$containerModuleLimit = [string]([Environment]::ProcessorCount * 2)
 
 $invocations = [System.Collections.Generic.List[object]]::new()
 try {
@@ -153,30 +190,41 @@ try {
     # microsoft/codecoverage#226), so don't pin the package back; the option
     # also has no per-module placeholder support. The default GUID filenames
     # are unique per module, keeping the parallel writes disjoint.
-    if ($containerTestProjects.Count -gt 0) {
+    if ((Test-RunsGroup 'Containers') -and $containerTestProjects.Count -gt 0) {
+        Build-GroupProjects -ProjectPaths $containerTestProjects
         New-GeneratedSolution -ProjectPaths $containerTestProjects -OutFile $containerSolution
         $invocations.Add([pscustomobject]@{
             Name    = 'container suites'
-            Process = Start-DotnetTest -Solution $containerSolution -TestArguments ($coverageArguments + @('--max-threads', '2.0x'))
+            Process = Start-DotnetTest -Solution $containerSolution `
+                -DotnetTestArguments @('--max-parallel-test-modules', $containerModuleLimit) `
+                -TestArguments ($coverageArguments + @('--max-threads', '2.0x'))
         })
     }
 
-    if ($dcpTestProjects.Count -gt 0) {
-        New-GeneratedSolution -ProjectPaths $dcpTestProjects -OutFile $dcpSolution
+    if (Test-RunsGroup 'Aspire') {
+        if ($dcpTestProjects.Count -gt 0) {
+            # No project of the suite references its service projects, so a
+            # build of the test project alone leaves them out.
+            Build-GroupProjects -ProjectPaths $dcpProjects
+            New-GeneratedSolution -ProjectPaths $dcpTestProjects -OutFile $dcpSolution
+            $invocations.Add([pscustomobject]@{
+                Name    = 'Aspire DCP suite'
+                Process = Start-DotnetTest -Solution $dcpSolution -TestArguments ($coverageArguments + @('--retry-failed-tests', '1'))
+            })
+        }
+        else {
+            Write-Warning "No project matched tests/MessagingIntegrationTests/**/*.Tests.csproj -- skipping the isolated retried run."
+        }
+    }
+
+    if (Test-RunsGroup 'Other') {
+        Build-GroupProjects -ProjectPaths $otherProjects
+        New-GeneratedSolution -ProjectPaths $otherProjects -OutFile $otherSolution
         $invocations.Add([pscustomobject]@{
-            Name    = 'Aspire DCP suite'
-            Process = Start-DotnetTest -Solution $dcpSolution -TestArguments ($coverageArguments + @('--retry-failed-tests', '1'))
+            Name    = 'other projects'
+            Process = Start-DotnetTest -Solution $otherSolution -TestArguments $coverageArguments
         })
     }
-    else {
-        Write-Warning "No project matched tests/MessagingIntegrationTests/**/*.Tests.csproj -- skipping the isolated retried run."
-    }
-
-    New-GeneratedSolution -ProjectPaths $otherProjects -OutFile $otherSolution
-    $invocations.Add([pscustomobject]@{
-        Name    = 'other projects'
-        Process = Start-DotnetTest -Solution $otherSolution -TestArguments $coverageArguments
-    })
 
     foreach ($invocation in $invocations) {
         $invocation.Process.WaitForExit()
@@ -200,6 +248,7 @@ finally {
     [System.IO.File]::Delete($otherSolution)
     [System.IO.File]::Delete($containerSolution)
     [System.IO.File]::Delete($dcpSolution)
+    [System.IO.File]::Delete($buildSolution)
 }
 
 $failedInvocations = @($invocations | Where-Object { $_.Process.ExitCode -ne 0 })
@@ -210,13 +259,8 @@ if ($failedInvocations.Count -gt 0) {
     exit 1
 }
 
-if ($NoCoverage) {
+if ($NoCoverage -or $Group) {
     return
 }
 
-dotnet tool restore
-
-dotnet reportgenerator -reports:"**/TestResults/*.cobertura.xml" -targetdir:"./CoverageReport" -reporttypes:"Html;Badges"
-
-$reportPath = Join-Path $PWD "CoverageReport" "index.html"
-Write-Host "Coverage report: $reportPath"
+& (Join-Path $PSScriptRoot 'coverage-report.ps1')

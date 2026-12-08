@@ -124,21 +124,10 @@
     }
 }
 </code></pre>
-<p>The optional <code>BaseDbContext</code> does the same work: it implements <code>ISaveOutboxMessages</code> and <code>IUnitOfWork</code>, and applies
-the configurations of the assembly that <code>ConfigurationAssembly</code> returns:</p>
-<pre><code class="lang-csharp">public sealed class AppDbContext(DbContextOptions&lt;AppDbContext&gt; options) : BaseDbContext(options)
-{
-    protected override Assembly? ConfigurationAssembly =&gt; typeof(AppDbContext).Assembly;
-
-    public DbSet&lt;User&gt; Users =&gt; Set&lt;User&gt;();
-
-    protected override void OnModelCreating(ModelBuilder modelBuilder)
-    {
-        base.OnModelCreating(modelBuilder);
-        modelBuilder.ApplyNpgsqlOutbox();
-    }
-}
-</code></pre>
+<p><code>AddDbContext</code> gives the host an <code>IUnitOfWork</code> that runs on the context. The package also has an optional
+<code>BaseDbContext</code>, which implements <code>ISaveOutboxMessages</code> and <code>IUnitOfWork</code> itself. It puts the <code>OutboxMessage</code> entity
+into the model of every context derived from it, so a derived context without the outbox removes it with
+<code>modelBuilder.Ignore&lt;OutboxMessage&gt;()</code>.</p>
 <h3 id="registration-with-outbox-processing">Registration with outbox processing</h3>
 <p><code>AddDbContext</code> is an extension on <code>IHostApplicationBuilder</code>. The provider extension (e.g. <code>UseNpgsql</code>, in <code>Vulthil.SharedKernel.Infrastructure.Npgsql</code>) handles the EF Core registration, so chain it directly on the configurator:</p>
 <pre><code class="lang-csharp">builder.AddDbContext&lt;AppDbContext&gt;(config =&gt; config
@@ -157,9 +146,9 @@ single <code>IOutboxStore</code>, so a second <code>EnableOutboxProcessing()</co
 <code>InvalidOperationException</code> at startup instead of silently leaving the first context's messages unrelayed.</p>
 <h3 id="several-dbcontexts">Several DbContexts</h3>
 <p>Each context registered with <code>AddDbContext</code> is part of the host's <code>IUnitOfWork</code>. With one context, <code>IUnitOfWork</code> is
-that context when it implements <code>IUnitOfWork</code> (as <code>BaseDbContext</code> does), and a unit of work that runs on the context
-otherwise. With several, <code>IUnitOfWork</code> spans all of them, so transactional commands and transactional consumers
-open a transaction on every context:</p>
+a unit of work that runs on that context, or the context itself when it implements <code>IUnitOfWork</code>. With several,
+<code>IUnitOfWork</code> spans all of them, so transactional commands and transactional consumers open a transaction on every
+context:</p>
 <ul>
 <li><code>SaveChangesAsync</code> saves every context, and the contexts commit one by one: in registration order, with the
 outbox-enabled context last. A failed commit can leave a saved change without its message, but never a message for
@@ -173,8 +162,9 @@ fault of the second kind is not retried.</li>
 not rolled back with the others.</li>
 <li>Every transactional unit opens a transaction, and a connection, on every context, even when it uses only one.</li>
 </ul>
-<p>To make one context the unit of work instead, register <code>IUnitOfWork</code> yourself after the <code>AddDbContext</code> calls, for
-example <code>services.AddScoped&lt;IUnitOfWork&gt;(sp =&gt; sp.GetRequiredService&lt;OrdersDbContext&gt;())</code>.</p>
+<p>To use another unit of work instead, register <code>IUnitOfWork</code> yourself after the <code>AddDbContext</code> calls. For example,
+with a context that implements <code>IUnitOfWork</code>:
+<code>services.AddScoped&lt;IUnitOfWork&gt;(sp =&gt; sp.GetRequiredService&lt;OrdersDbContext&gt;())</code>.</p>
 <h3 id="database-initialization">Database initialization</h3>
 <pre><code class="lang-csharp">// Apply pending migrations on startup
 await app.MigrateAsync&lt;AppDbContext&gt;();

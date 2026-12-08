@@ -164,8 +164,6 @@ context needs no base class, because <code>AddDbContext</code> gives the host an
     }
 }
 </code></pre>
-<p>The optional <code>BaseDbContext</code> implements <code>ISaveOutboxMessages</code> and <code>IUnitOfWork</code> for you, and applies the entity
-configurations of one assembly; see <a href="outbox-pattern.html#dbcontext-requirements">DbContext requirements</a>.</p>
 <p>Both entities are valid by convention alone — <code>OutboxMessage.Id</code> is a conventional key and <code>InboxMessage.MessageId</code>
 is annotated as a bounded key — so a missing <code>Apply*</code> call does not break the model. What the calls add is the
 provider-optimized layout: for PostgreSQL a <code>jsonb</code> content column and a filtered index over the pending rows, for

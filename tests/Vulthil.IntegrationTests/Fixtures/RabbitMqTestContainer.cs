@@ -4,7 +4,7 @@ using Vulthil.xUnit.Fixtures;
 
 namespace Vulthil.IntegrationTests.Fixtures;
 
-internal sealed class RabbitMqTestContainer : RabbitMqTestContainerFixture<RabbitMqBuilder, RabbitMqContainer>
+internal sealed class RabbitMqTestContainer : RabbitMqTestContainerFixture<RabbitMqBuilder, RabbitMqContainer>, IMessageBrokerTestContainer
 {
     private readonly RabbitMqBuilder _builder = new RabbitMqBuilder("rabbitmq:4-management")
         .WithUsername("guest")

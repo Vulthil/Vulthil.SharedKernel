@@ -58,7 +58,7 @@ public sealed class RabbitMqDelayedRetryIntegrationTests(RabbitMqDelayedRetryInt
 
         public async ValueTask InitializeAsync()
         {
-            var container = containerHost.Containers.OfType<RabbitMqTestContainer>().Single();
+            var container = containerHost.Containers.OfType<IMessageBrokerTestContainer>().Single();
             await containerHost.EnsureStartedAsync(container);
 
             _brokerScope = ((ITestContainerScopeProvider)container).CreateScope($"delayedretry_{Guid.NewGuid().ToString("N")[..8]}");

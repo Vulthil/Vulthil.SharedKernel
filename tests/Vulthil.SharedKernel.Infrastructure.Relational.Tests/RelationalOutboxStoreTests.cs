@@ -1,8 +1,6 @@
-using System.Reflection;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
-using Vulthil.SharedKernel.Infrastructure.Data;
 using Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing;
 using Vulthil.SharedKernel.Outbox;
 using Vulthil.SharedKernel.Outbox.EntityFrameworkCore;
@@ -14,23 +12,17 @@ namespace Vulthil.SharedKernel.Infrastructure.Relational.Tests;
 public sealed class RelationalOutboxStoreTests : BaseUnitTestCase
 {
     private readonly SqliteConnection _plainConnection = new("DataSource=:memory:");
-    private readonly SqliteConnection _unitOfWorkConnection = new("DataSource=:memory:");
 
     protected override async ValueTask InitializeAsyncCore()
     {
         await _plainConnection.OpenAsync(CancellationToken);
         await using var plain = NewPlainContext();
         await plain.Database.EnsureCreatedAsync(CancellationToken);
-
-        await _unitOfWorkConnection.OpenAsync(CancellationToken);
-        await using var unitOfWork = NewUnitOfWorkContext();
-        await unitOfWork.Database.EnsureCreatedAsync(CancellationToken);
     }
 
     protected override async ValueTask DisposeAsyncCore()
     {
         await _plainConnection.DisposeAsync();
-        await _unitOfWorkConnection.DisposeAsync();
         await base.DisposeAsyncCore();
     }
 
@@ -61,36 +53,16 @@ public sealed class RelationalOutboxStoreTests : BaseUnitTestCase
     }
 
     [Fact]
-    public async Task ARelayUnitOpensATransactionAndRelaysMessagesWhenContextImplementsUnitOfWork()
-    {
-        // Arrange
-        await using var seed = NewUnitOfWorkContext();
-        seed.OutboxMessages.Add(NewMessage());
-        await seed.SaveChangesAsync(CancellationToken);
-        await using var context = NewUnitOfWorkContext();
-        var store = NewUnitOfWorkStore(context);
-
-        // Act
-        var processed = await store.RelayBatchAsync((_, _) => Task.FromResult<string?>(null), CancellationToken);
-
-        // Assert
-        processed.ShouldBe(1);
-        await using var verify = NewUnitOfWorkContext();
-        var message = await verify.OutboxMessages.SingleAsync(CancellationToken);
-        message.ProcessedOnUtc.ShouldNotBeNull();
-    }
-
-    [Fact]
     public async Task AFailedStepIsRolledBackToItsSavepointSoWhatItSavedDoesNotCommit()
     {
         // Arrange
         var failing = NewMessage();
         var succeeding = NewMessage();
-        await using var seed = NewUnitOfWorkContext();
+        await using var seed = NewPlainContext();
         seed.OutboxMessages.AddRange(failing, succeeding);
         await seed.SaveChangesAsync(CancellationToken);
-        await using var context = NewUnitOfWorkContext();
-        var store = NewUnitOfWorkStore(context);
+        await using var context = NewPlainContext();
+        var store = NewPlainStore(context);
         var savedThenFailed = NewMessage();
         var kept = NewMessage();
 
@@ -110,7 +82,7 @@ public sealed class RelationalOutboxStoreTests : BaseUnitTestCase
 
         // Assert
         processed.ShouldBe(1);
-        await using var verify = NewUnitOfWorkContext();
+        await using var verify = NewPlainContext();
         var rows = await verify.OutboxMessages.AsNoTracking().ToListAsync(CancellationToken);
         rows.Select(row => row.Id).ShouldBe([failing.Id, succeeding.Id, kept.Id], ignoreOrder: true);
         rows.Single(row => row.Id == failing.Id).RetryCount.ShouldBe(1);
@@ -125,11 +97,11 @@ public sealed class RelationalOutboxStoreTests : BaseUnitTestCase
         existing.ProcessedOnUtc = DateTimeOffset.UtcNow;
         var failing = NewMessage();
         var succeeding = NewMessage();
-        await using var seed = NewUnitOfWorkContext();
+        await using var seed = NewPlainContext();
         seed.OutboxMessages.AddRange(existing, failing, succeeding);
         await seed.SaveChangesAsync(CancellationToken);
-        await using var context = NewUnitOfWorkContext();
-        var store = NewUnitOfWorkStore(context);
+        await using var context = NewPlainContext();
+        var store = NewPlainStore(context);
 
         // Act
         var processed = await store.RelayBatchAsync(async (data, token) =>
@@ -141,7 +113,7 @@ public sealed class RelationalOutboxStoreTests : BaseUnitTestCase
 
         // Assert
         processed.ShouldBe(1);
-        await using var verify = NewUnitOfWorkContext();
+        await using var verify = NewPlainContext();
         var rows = await verify.OutboxMessages.AsNoTracking().ToListAsync(CancellationToken);
         rows.Single(row => row.Id == failing.Id).RetryCount.ShouldBe(1);
         rows.Single(row => row.Id == succeeding.Id).ProcessedOnUtc.ShouldNotBeNull();
@@ -154,11 +126,11 @@ public sealed class RelationalOutboxStoreTests : BaseUnitTestCase
         // Arrange
         var failing = NewMessage();
         var succeeding = NewMessage();
-        await using var seed = NewUnitOfWorkContext();
+        await using var seed = NewPlainContext();
         seed.OutboxMessages.AddRange(failing, succeeding);
         await seed.SaveChangesAsync(CancellationToken);
-        await using var context = NewUnitOfWorkContext();
-        var store = NewUnitOfWorkStore(context);
+        await using var context = NewPlainContext();
+        var store = NewPlainStore(context);
 
         // Act
         var outcome = await store.RelayBatchWithOutcomeAsync(
@@ -175,11 +147,11 @@ public sealed class RelationalOutboxStoreTests : BaseUnitTestCase
     public async Task RecordingAFailureBelowTheRetryLimitReturnsNoDeadLetteredIds()
     {
         // Arrange
-        await using var seed = NewUnitOfWorkContext();
+        await using var seed = NewPlainContext();
         seed.OutboxMessages.Add(NewMessage());
         await seed.SaveChangesAsync(CancellationToken);
-        await using var context = NewUnitOfWorkContext();
-        var store = NewUnitOfWorkStore(context);
+        await using var context = NewPlainContext();
+        var store = NewPlainStore(context);
 
         // Act
         var outcome = await store.RelayBatchWithOutcomeAsync((_, _) => Task.FromResult<string?>("boom"), CancellationToken, maxRetries: 2);
@@ -197,18 +169,18 @@ public sealed class RelationalOutboxStoreTests : BaseUnitTestCase
         processed.ProcessedOnUtc = now.AddDays(-10);
         var deadLettered = NewMessage();
         deadLettered.FailedOnUtc = now.AddDays(-10);
-        await using var seed = NewUnitOfWorkContext();
+        await using var seed = NewPlainContext();
         seed.OutboxMessages.AddRange(processed, deadLettered);
         await seed.SaveChangesAsync(CancellationToken);
-        await using var context = NewUnitOfWorkContext();
-        var store = NewUnitOfWorkStore(context);
+        await using var context = NewPlainContext();
+        var store = NewPlainStore(context);
 
         // Act
         var deleted = await store.DeleteProcessedAsync(now.AddDays(-7), now.AddDays(-30), batchSize: 100, CancellationToken);
 
         // Assert
         deleted.ShouldBe(1);
-        await using var verify = NewUnitOfWorkContext();
+        await using var verify = NewPlainContext();
         var remaining = await verify.OutboxMessages.AsNoTracking().ToListAsync(CancellationToken);
         remaining.ShouldHaveSingleItem().Id.ShouldBe(deadLettered.Id);
     }
@@ -222,18 +194,18 @@ public sealed class RelationalOutboxStoreTests : BaseUnitTestCase
         processed.ProcessedOnUtc = now.AddDays(-10);
         var deadLettered = NewMessage();
         deadLettered.FailedOnUtc = now.AddDays(-10);
-        await using var seed = NewUnitOfWorkContext();
+        await using var seed = NewPlainContext();
         seed.OutboxMessages.AddRange(processed, deadLettered);
         await seed.SaveChangesAsync(CancellationToken);
-        await using var context = NewUnitOfWorkContext();
-        var store = NewUnitOfWorkStore(context);
+        await using var context = NewPlainContext();
+        var store = NewPlainStore(context);
 
         // Act
         var deleted = await store.DeleteProcessedAsync(now.AddDays(-30), now.AddDays(-7), batchSize: 100, CancellationToken);
 
         // Assert
         deleted.ShouldBe(1);
-        await using var verify = NewUnitOfWorkContext();
+        await using var verify = NewPlainContext();
         var remaining = await verify.OutboxMessages.AsNoTracking().ToListAsync(CancellationToken);
         remaining.ShouldHaveSingleItem().Id.ShouldBe(processed.Id);
     }
@@ -259,24 +231,7 @@ public sealed class RelationalOutboxStoreTests : BaseUnitTestCase
     private static RelationalOutboxStore<PlainDbContext> NewPlainStore(PlainDbContext context) =>
         new(context, TimeProvider.System);
 
-    private static RelationalOutboxStore<UnitOfWorkDbContext> NewUnitOfWorkStore(UnitOfWorkDbContext context) =>
-        new(context, TimeProvider.System);
-
     private PlainDbContext NewPlainContext() => new(new DbContextOptionsBuilder<PlainDbContext>().UseSqlite(_plainConnection).Options);
-
-    private UnitOfWorkDbContext NewUnitOfWorkContext() => new(new DbContextOptionsBuilder<UnitOfWorkDbContext>().UseSqlite(_unitOfWorkConnection).Options);
-
-    private static void ConfigureOutboxDateConversions(ModelBuilder modelBuilder)
-    {
-        var utcConverter = new ValueConverter<DateTimeOffset, DateTime>(
-            value => value.UtcDateTime,
-            value => new DateTimeOffset(value, TimeSpan.Zero));
-
-        var entity = modelBuilder.Entity<OutboxMessage>();
-        entity.Property(message => message.OccurredOnUtc).HasConversion(utcConverter);
-        entity.Property(message => message.ProcessedOnUtc).HasConversion(utcConverter);
-        entity.Property(message => message.FailedOnUtc).HasConversion(utcConverter);
-    }
 
     public sealed class PlainDbContext(DbContextOptions<PlainDbContext> options) : DbContext(options), ISaveOutboxMessages
     {
@@ -288,17 +243,17 @@ public sealed class RelationalOutboxStoreTests : BaseUnitTestCase
             modelBuilder.ApplyOutbox();
             ConfigureOutboxDateConversions(modelBuilder);
         }
-    }
 
-    public sealed class UnitOfWorkDbContext(DbContextOptions<UnitOfWorkDbContext> options) : BaseDbContext(options)
-    {
-        protected override Assembly? ConfigurationAssembly => null;
-
-        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        private static void ConfigureOutboxDateConversions(ModelBuilder modelBuilder)
         {
-            base.OnModelCreating(modelBuilder);
-            modelBuilder.ApplyOutbox();
-            ConfigureOutboxDateConversions(modelBuilder);
+            var utcConverter = new ValueConverter<DateTimeOffset, DateTime>(
+                value => value.UtcDateTime,
+                value => new DateTimeOffset(value, TimeSpan.Zero));
+
+            var entity = modelBuilder.Entity<OutboxMessage>();
+            entity.Property(message => message.OccurredOnUtc).HasConversion(utcConverter);
+            entity.Property(message => message.ProcessedOnUtc).HasConversion(utcConverter);
+            entity.Property(message => message.FailedOnUtc).HasConversion(utcConverter);
         }
     }
 }

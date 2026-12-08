@@ -1,6 +1,5 @@
 using System.Collections.Concurrent;
 using System.Data.Common;
-using System.Reflection;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -9,17 +8,16 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Vulthil.SharedKernel.Application.Data;
-using Vulthil.SharedKernel.Infrastructure.Data;
 using Vulthil.SharedKernel.Outbox;
+using Vulthil.SharedKernel.Outbox.EntityFrameworkCore;
 using Vulthil.xUnit;
 
 namespace Vulthil.SharedKernel.Infrastructure.Relational.Tests;
 
 /// <summary>
-/// Pins the host's <see cref="IUnitOfWork"/> when <c>AddDbContext</c> registers one or several contexts: one context that
-/// implements <see cref="IUnitOfWork"/> is its own unit of work, one context without a base class gets a unit of work
-/// that runs on it, and several share one unit of work that saves, opens transactions on and commits every context,
-/// the outbox context last. <see cref="OrdersContext"/> derives from <see cref="BaseDbContext"/> and
+/// Pins the host's <see cref="IUnitOfWork"/> when <c>AddDbContext</c> registers one or several plain contexts: one
+/// context gets a unit of work that runs on it, and several share one unit of work that saves, opens transactions on
+/// and commits every context, the outbox context last. <see cref="OrdersContext"/> holds the outbox and
 /// <see cref="BillingContext"/> does not. Two SQLite databases stand in for two relational contexts, and a strategy
 /// that retries once on a <see cref="TimeoutException"/> stands in for a provider's retrying strategy.
 /// </summary>
@@ -73,46 +71,39 @@ public sealed class UnitOfWorkAcrossContextsTests : BaseUnitTestCase
     }
 
     [Fact]
-    public void OneContextIsItsOwnUnitOfWork()
-    {
-        // Arrange
-        AddContext<OrdersContext>(_ordersConnection);
-
-        // Act
-        var unitOfWork = Target;
-
-        // Assert
-        unitOfWork.ShouldBeSameAs(Orders);
-    }
-
-    [Fact]
-    public void TheSameContextAddedTwiceIsStillItsOwnUnitOfWork()
+    public async Task TheSameContextAddedTwiceGetsOneUnitOfWorkThatRunsOnIt()
     {
         // Arrange
         AddContext<OrdersContext>(_ordersConnection);
         AddContext<OrdersContext>(_ordersConnection);
+        await CreateSchemasAsync();
 
         // Act
-        var unitOfWork = Target;
+        await Target.ExecuteInTransactionAsync(cancellationToken =>
+        {
+            Orders.Rows.Add(new OrderRow());
+            return Orders.SaveChangesAsync(cancellationToken);
+        }, CancellationToken);
 
         // Assert
-        unitOfWork.ShouldBeSameAs(Orders);
         _builder.Services.Count(descriptor => descriptor.ServiceType == typeof(IUnitOfWork)).ShouldBe(1);
+        (await RowCountsAsync()).Orders.ShouldBe(1);
     }
 
     [Fact]
     public void AnIUnitOfWorkTheHostRegistersAfterAddDbContextWins()
     {
         // Arrange
+        var hostUnitOfWork = GetMock<IUnitOfWork>().Object;
         AddContext<OrdersContext>(_ordersConnection);
-        _builder.Services.AddScoped<IUnitOfWork>(services => services.GetRequiredService<OrdersContext>());
+        _builder.Services.AddScoped(_ => hostUnitOfWork);
         AddContext<BillingContext>(_billingConnection);
 
         // Act
         var unitOfWork = Target;
 
         // Assert
-        unitOfWork.ShouldBeSameAs(Orders);
+        unitOfWork.ShouldBeSameAs(hostUnitOfWork);
     }
 
     [Fact]
@@ -460,11 +451,11 @@ public sealed class UnitOfWorkAcrossContextsTests : BaseUnitTestCase
         public Guid Id { get; init; } = Guid.NewGuid();
     }
 
-    public sealed class OrdersContext(DbContextOptions<OrdersContext> options) : BaseDbContext(options)
+    public sealed class OrdersContext(DbContextOptions<OrdersContext> options) : DbContext(options), ISaveOutboxMessages
     {
         public DbSet<OrderRow> Rows => Set<OrderRow>();
 
-        protected override Assembly? ConfigurationAssembly => null;
+        public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
     }
 
     public sealed class BillingContext(DbContextOptions<BillingContext> options) : DbContext(options)
@@ -472,16 +463,7 @@ public sealed class UnitOfWorkAcrossContextsTests : BaseUnitTestCase
         public DbSet<InvoiceRow> Rows => Set<InvoiceRow>();
     }
 
-    public sealed class CatalogContext(DbContextOptions<CatalogContext> options) : BaseDbContext(options)
-    {
-        protected override Assembly? ConfigurationAssembly => null;
-
-        protected override void OnModelCreating(ModelBuilder modelBuilder)
-        {
-            base.OnModelCreating(modelBuilder);
-            modelBuilder.Ignore<OutboxMessage>();
-        }
-    }
+    public sealed class CatalogContext(DbContextOptions<CatalogContext> options) : DbContext(options);
 
     /// <summary>
     /// Retries once, with no delay, when the operation throws a <see cref="TimeoutException"/>, standing in for a

@@ -1,4 +1,3 @@
-using System.Reflection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.Extensions.DependencyInjection;
@@ -6,7 +5,6 @@ using Microsoft.Extensions.Hosting;
 using Vulthil.IntegrationTests.Fixtures;
 using Vulthil.SharedKernel.Infrastructure;
 using Vulthil.SharedKernel.Infrastructure.Cosmos;
-using Vulthil.SharedKernel.Infrastructure.Data;
 using Vulthil.SharedKernel.Infrastructure.MySql;
 using Vulthil.SharedKernel.Infrastructure.Npgsql;
 using Vulthil.SharedKernel.Outbox;
@@ -173,9 +171,9 @@ public sealed class ProviderOutboxMappingTests : BaseUnitTestCase
         return builder.Build();
     }
 
-    internal sealed class NpgsqlMappedDbContext(DbContextOptions<NpgsqlMappedDbContext> options) : BaseDbContext(options)
+    internal sealed class NpgsqlMappedDbContext(DbContextOptions<NpgsqlMappedDbContext> options) : DbContext(options), ISaveOutboxMessages
     {
-        protected override Assembly? ConfigurationAssembly => null;
+        public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -184,9 +182,9 @@ public sealed class ProviderOutboxMappingTests : BaseUnitTestCase
         }
     }
 
-    internal sealed class RenamedAfterMappingDbContext(DbContextOptions<RenamedAfterMappingDbContext> options) : BaseDbContext(options)
+    internal sealed class RenamedAfterMappingDbContext(DbContextOptions<RenamedAfterMappingDbContext> options) : DbContext(options), ISaveOutboxMessages
     {
-        protected override Assembly? ConfigurationAssembly => null;
+        public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -196,11 +194,11 @@ public sealed class ProviderOutboxMappingTests : BaseUnitTestCase
         }
     }
 
-    internal sealed class ExplicitPendingFilterDbContext(DbContextOptions<ExplicitPendingFilterDbContext> options) : BaseDbContext(options)
+    internal sealed class ExplicitPendingFilterDbContext(DbContextOptions<ExplicitPendingFilterDbContext> options) : DbContext(options), ISaveOutboxMessages
     {
         public const string Filter = "\"RetryCount\" < 3";
 
-        protected override Assembly? ConfigurationAssembly => null;
+        public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -210,9 +208,9 @@ public sealed class ProviderOutboxMappingTests : BaseUnitTestCase
         }
     }
 
-    internal sealed class AgnosticPendingIndexDbContext(DbContextOptions<AgnosticPendingIndexDbContext> options) : BaseDbContext(options)
+    internal sealed class AgnosticPendingIndexDbContext(DbContextOptions<AgnosticPendingIndexDbContext> options) : DbContext(options), ISaveOutboxMessages
     {
-        protected override Assembly? ConfigurationAssembly => null;
+        public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -222,9 +220,9 @@ public sealed class ProviderOutboxMappingTests : BaseUnitTestCase
         }
     }
 
-    internal sealed class MySqlMappedDbContext(DbContextOptions<MySqlMappedDbContext> options) : BaseDbContext(options)
+    internal sealed class MySqlMappedDbContext(DbContextOptions<MySqlMappedDbContext> options) : DbContext(options), ISaveOutboxMessages
     {
-        protected override Assembly? ConfigurationAssembly => null;
+        public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -233,9 +231,9 @@ public sealed class ProviderOutboxMappingTests : BaseUnitTestCase
         }
     }
 
-    internal sealed class CosmosMappedDbContext(DbContextOptions<CosmosMappedDbContext> options) : BaseDbContext(options)
+    internal sealed class CosmosMappedDbContext(DbContextOptions<CosmosMappedDbContext> options) : DbContext(options), ISaveOutboxMessages
     {
-        protected override Assembly? ConfigurationAssembly => null;
+        public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

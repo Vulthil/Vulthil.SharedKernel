@@ -13,7 +13,7 @@ Focused usage guidance for each package in `src`. Pick the page that matches the
 
 ## Infrastructure
 
-- [Vulthil.SharedKernel.Infrastructure](vulthil-sharedkernel-infrastructure.md) – `AddDbContext`, the optional `BaseDbContext`, generic repository, and outbox composition entry point.
+- [Vulthil.SharedKernel.Infrastructure](vulthil-sharedkernel-infrastructure.md) – `AddDbContext` for a plain `DbContext`, generic repository, and outbox composition entry point.
 - [Vulthil.SharedKernel.Outbox](vulthil-sharedkernel-outbox.md) – the EF-free transactional outbox engine (relay, dispatchers, `IOutboxStore` seam).
 - [Vulthil.SharedKernel.Outbox.EntityFrameworkCore](vulthil-sharedkernel-outbox-entityframeworkcore.md) – the EF Core implementation of the outbox engine.
 - [Vulthil.SharedKernel.Infrastructure.Relational](vulthil-sharedkernel-infrastructure-relational.md) – relational outbox store base and `MigrateAsync` for EF Core providers.

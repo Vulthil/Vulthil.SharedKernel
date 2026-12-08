@@ -161,7 +161,8 @@ jobs:
   # baseline, never a preview.
   # The PR's commit does not cause another release of the family on its own:
   # cliff.toml skips its subject, so eng/release_plan.py finds no unreleased
-  # change in it.
+  # change in it, and eng/keep_family_versions.py keeps the version of each
+  # family it touches.
   mark-api-shipped:
     needs: release
     if: needs.release.outputs.has_stable == 'true'
@@ -259,6 +260,11 @@ jobs:
             python3 eng/refresh_compat_suppressions.py --root "$(jq -r '.directory' <<<"$family")"
           done < <(jq -c '.[]' "$RUNNER_TEMP/stable.json")
 
+      # Runs after every other change of this PR, because it lowers the
+      # versionHeightOffset of each family that those changes touch.
+      - name: Keep the family versions
+        run: python3 eng/keep_family_versions.py
+
       - name: Name the promotion PR
         id: names
         run: |
@@ -277,6 +283,7 @@ jobs:
             src/**/PublicAPI.*.txt
             src/**/CompatibilitySuppressions.xml
             src/*/Directory.Build.props
+            src/*/version.json
           branch: chore/mark-api-shipped-${{ steps.names.outputs.slug }}
           delete-branch: true
           commit-message: "chore: mark public API shipped for ${{ steps.names.outputs.tags }}"
@@ -288,6 +295,8 @@ jobs:
             Each `PublicAPI.Unshipped.txt` of the released families was folded into its sibling `PublicAPI.Shipped.txt` and reset to the `#nullable enable` header. Merge this so the next development cycle starts from a clean unshipped surface and package validation compares against the release that just shipped.
 
             Any `CompatibilitySuppressions.xml` entry the new baselines no longer need was pruned (or the file removed, if none remain) in the same commit.
+
+            Each touched family's `versionHeightOffset` is one lower, so this commit keeps the family's version. Merge it with a squash merge.
 
       # Hands-off promotion, mirroring the dependabot auto-approve-and-merge flow.
       # Approve with GITHUB_TOKEN (the github-actions[bot] identity) so the review
@@ -430,6 +439,11 @@ jobs:
             python3 eng/refresh_compat_suppressions.py --root "$(jq -r '.directory' <<<"$family")"
           done < <(jq -c '.[]' "$RUNNER_TEMP/families.json")
 
+      # See mark-api-shipped's identically-named step.
+      - name: Keep the family versions
+        if: steps.propagate.outputs.bumped == 'true'
+        run: python3 eng/keep_family_versions.py
+
       - name: Open baseline propagation PR
         id: cpr
         if: steps.propagate.outputs.bumped == 'true'
@@ -442,6 +456,7 @@ jobs:
           add-paths: |
             src/*/Directory.Build.props
             src/**/CompatibilitySuppressions.xml
+            src/*/version.json
           branch: chore/baseline-${{ steps.propagate.outputs.slug }}-to-main
           delete-branch: true
           commit-message: "chore: validate packages against the ${{ steps.propagate.outputs.tags }} baselines"
@@ -451,6 +466,8 @@ jobs:
             **${{ github.ref_name }}** released **${{ steps.propagate.outputs.tags }}**. This raises main's `PackageValidationBaselineVersion` of each of those families to match, so main keeps validating their packages against the newest release they must stay compatible with.
 
             Any `CompatibilitySuppressions.xml` entry the new baselines no longer need was pruned (or the file removed, if none remain) in the same commit.
+
+            Each touched family's `versionHeightOffset` is one lower, so this commit keeps the family's version on main. Merge it with a squash merge.
 
       - name: Approve the propagation PR
         if: steps.cpr.outputs.pull-request-number

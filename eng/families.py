@@ -66,6 +66,22 @@ class Family:
         paths.extend(f"{SRC_ROOT}/{project}/**" for project in self.projects)
         return paths
 
+    def is_in_path_filters(self, path):
+        """Returns whether the repository-relative path is one of the version.json pathFilters or under one of them.
+
+        A commit that changes such a path moves the family's nbgv version.
+        """
+        for path_filter in self.path_filters:
+            if path_filter.startswith(REPO_ROOT_PREFIX):
+                root = path_filter[len(REPO_ROOT_PREFIX):]
+            elif path_filter == ".":
+                root = self.directory
+            else:
+                root = f"{self.directory}/{path_filter}"
+            if path == root or path.startswith(f"{root}/"):
+                return True
+        return False
+
     def probe_package(self):
         """Returns the package id that stands for the family when polling a feed for a published version."""
         if self.display_name in self.projects:

@@ -5,13 +5,14 @@ plan (before the build):
     For every family, computes the public release version with nbgv and the notes of its unreleased commits with
     git-cliff. A family is released when its version has no tag yet AND the notes list at least one commit; the
     notes skip release-automation commits (cliff.toml), so the commit that marks a release's public API as shipped
-    does not cause another release on its own. That commit still moves the family's version, and a pack stamps each
-    project reference with the referenced family's current version, so a family is also released, with notes that
-    say it has no changes of its own, when a package of another family references a version of it that has no tag:
-    a family released in this run references the current versions, and the packages of a family's newest stable tag
-    in the history of HEAD reference the versions of that tag's commit, where they were packed. A referenced
-    version that is no longer the family's current version cannot be released; the plan warns about it, and NuGet
-    restores the next higher version. For each released family this writes the full notes to
+    does not cause another release on its own, and eng/keep_family_versions.py keeps that commit from moving the
+    family's version. A version can still have no tag and no notes, for example after a commit that only bumps the
+    version, and a pack stamps each project reference with the referenced family's current version, so a family is
+    also released, with notes that say it has no changes of its own, when a package of another family references a
+    version of it that has no tag: a family released in this run references the current versions, and the packages
+    of a family's newest stable tag in the history of HEAD reference the versions of that tag's commit, where they
+    were packed. A referenced version that is no longer the family's current version cannot be released; the plan
+    warns about it, and NuGet restores the next higher version. For each released family this writes the full notes to
     <notes-dir>/<prefix>.md (the GitHub Release body) and a copy capped to nuget.org's release notes limit to
     RELEASE_NOTES.md next to the family's version.json, which src/Directory.Build.props packs as the packages'
     release notes. The plan is written as JSON to --output, and the GITHUB_OUTPUT key "has_stable" says whether a

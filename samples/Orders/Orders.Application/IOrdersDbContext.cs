@@ -1,13 +1,14 @@
 using Microsoft.EntityFrameworkCore;
 using Orders.Domain.Fulfillments;
 using Orders.Domain.Orders;
-using Vulthil.SharedKernel.Application.Data;
 
 namespace Orders.Application;
 
-public interface IOrdersDbContext : IUnitOfWork
+public interface IOrdersDbContext
 {
     DbSet<Order> Orders { get; }
 
     DbSet<Fulfillment> Fulfillments { get; }
+
+    Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

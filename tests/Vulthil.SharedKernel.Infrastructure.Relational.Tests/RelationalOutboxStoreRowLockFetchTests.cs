@@ -1,8 +1,6 @@
-using System.Reflection;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
-using Vulthil.SharedKernel.Infrastructure.Data;
 using Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing;
 using Vulthil.SharedKernel.Outbox;
 using Vulthil.SharedKernel.Outbox.EntityFrameworkCore;
@@ -171,7 +169,7 @@ public sealed class RelationalOutboxStoreRowLockFetchTests : BaseUnitTestCase
     };
 
     private static RowLockOutboxStore<TContext> NewStore<TContext>(TContext context, string rowLockClause)
-        where TContext : DbContext, ISaveOutboxMessages =>
+        where TContext : DbContext =>
         new(context, rowLockClause);
 
     private OutboxDbContext NewContext() => new(new DbContextOptionsBuilder<OutboxDbContext>().UseSqlite(_connection).Options);
@@ -199,15 +197,15 @@ public sealed class RelationalOutboxStoreRowLockFetchTests : BaseUnitTestCase
 
     public sealed class RowLockOutboxStore<TContext>(TContext dbContext, string rowLockClause)
         : RelationalOutboxStore<TContext>(dbContext, TimeProvider.System)
-        where TContext : DbContext, ISaveOutboxMessages
+        where TContext : DbContext
     {
         protected override Task<IReadOnlyList<OutboxMessageData>> FetchMessagesAsync(int batchSize, int maxRetries, CancellationToken cancellationToken) =>
             FetchMessagesWithRowLockAsync(rowLockClause, batchSize, maxRetries, cancellationToken);
     }
 
-    public sealed class OutboxDbContext(DbContextOptions<OutboxDbContext> options) : BaseDbContext(options)
+    public sealed class OutboxDbContext(DbContextOptions<OutboxDbContext> options) : DbContext(options), ISaveOutboxMessages
     {
-        protected override Assembly? ConfigurationAssembly => null;
+        public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -217,9 +215,9 @@ public sealed class RelationalOutboxStoreRowLockFetchTests : BaseUnitTestCase
         }
     }
 
-    public sealed class RenamedOutboxDbContext(DbContextOptions<RenamedOutboxDbContext> options) : BaseDbContext(options)
+    public sealed class RenamedOutboxDbContext(DbContextOptions<RenamedOutboxDbContext> options) : DbContext(options), ISaveOutboxMessages
     {
-        protected override Assembly? ConfigurationAssembly => null;
+        public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -239,14 +237,5 @@ public sealed class RelationalOutboxStoreRowLockFetchTests : BaseUnitTestCase
         }
     }
 
-    public sealed class UnmappedOutboxDbContext(DbContextOptions<UnmappedOutboxDbContext> options) : BaseDbContext(options)
-    {
-        protected override Assembly? ConfigurationAssembly => null;
-
-        protected override void OnModelCreating(ModelBuilder modelBuilder)
-        {
-            base.OnModelCreating(modelBuilder);
-            modelBuilder.Ignore<OutboxMessage>();
-        }
-    }
+    public sealed class UnmappedOutboxDbContext(DbContextOptions<UnmappedOutboxDbContext> options) : DbContext(options);
 }

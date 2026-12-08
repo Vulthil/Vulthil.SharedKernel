@@ -1,32 +1,36 @@
-using System.Reflection;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
-using Vulthil.SharedKernel.Infrastructure.Data;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Vulthil.SharedKernel.Application.Data;
 using Vulthil.xUnit;
 
 namespace Vulthil.SharedKernel.Infrastructure.Relational.Tests;
 
 /// <summary>
-/// Pins what <see cref="BaseDbContext"/>'s <c>ExecuteInTransactionAsync</c> does with the change tracker, on SQLite
-/// under a strategy that retries once on a <see cref="TimeoutException"/>: the first attempt keeps what the context
-/// tracked before the call, a retry starts from a clean change tracker, and a retry that would drop unsaved changes
-/// from before the call throws instead.
+/// Pins what <c>ExecuteInTransactionAsync</c> on the <see cref="IUnitOfWork"/> that <c>AddDbContext</c> gives one plain
+/// <see cref="DbContext"/> does with the change tracker, on SQLite under a strategy that retries once on a
+/// <see cref="TimeoutException"/>: the first attempt keeps what the context tracked before the call, a retry starts
+/// from a clean change tracker, and a retry that would drop unsaved changes from before the call throws instead.
 /// </summary>
-public sealed class BaseDbContextTransactionTests : BaseUnitTestCase
+public sealed class PlainDbContextUnitOfWorkTests : BaseUnitTestCase
 {
     private readonly SqliteConnection _connection = new("DataSource=:memory:");
-    private readonly Lazy<OrdersDbContext> _lazyTarget;
+    private readonly Lazy<IHost> _lazyHost;
+    private AsyncServiceScope? _scope;
+    private bool _withRetries = true;
 
-    private OrdersDbContext Target => _lazyTarget.Value;
-
-    public BaseDbContextTransactionTests()
+    public PlainDbContextUnitOfWorkTests()
     {
-        _lazyTarget = new(CreateInstance<OrdersDbContext>);
-        Use(new DbContextOptionsBuilder<OrdersDbContext>()
-            .UseSqlite(_connection, sqlite => sqlite.ExecutionStrategy(dependencies => new RetryOnceExecutionStrategy(dependencies)))
-            .Options);
+        _lazyHost = new(BuildHost);
     }
+
+    private IServiceProvider Services => (_scope ??= _lazyHost.Value.Services.CreateAsyncScope()).ServiceProvider;
+
+    private IUnitOfWork Target => Services.GetRequiredService<IUnitOfWork>();
+
+    private OrdersDbContext Context => Services.GetRequiredService<OrdersDbContext>();
 
     protected override async ValueTask InitializeAsyncCore()
     {
@@ -37,9 +41,14 @@ public sealed class BaseDbContextTransactionTests : BaseUnitTestCase
 
     protected override async ValueTask DisposeAsyncCore()
     {
-        if (_lazyTarget.IsValueCreated)
+        if (_scope is { } scope)
         {
-            await Target.DisposeAsync();
+            await scope.DisposeAsync();
+        }
+
+        if (_lazyHost.IsValueCreated)
+        {
+            _lazyHost.Value.Dispose();
         }
 
         await _connection.DisposeAsync();
@@ -50,10 +59,10 @@ public sealed class BaseDbContextTransactionTests : BaseUnitTestCase
     public async Task AnOrderAddedBeforeTheCallIsSavedInTheTransaction()
     {
         // Arrange
-        Target.Orders.Add(new Order { Name = "added before" });
+        Context.Orders.Add(new Order { Name = "added before" });
 
         // Act
-        await Target.ExecuteInTransactionAsync(cancellationToken => Target.SaveChangesAsync(cancellationToken), CancellationToken);
+        await Target.ExecuteInTransactionAsync(cancellationToken => Context.SaveChangesAsync(cancellationToken), CancellationToken);
 
         // Assert
         (await OrderNamesAsync()).ShouldBe(["added before"]);
@@ -64,13 +73,13 @@ public sealed class BaseDbContextTransactionTests : BaseUnitTestCase
     {
         // Arrange
         await SeedOrderAsync("draft");
-        var order = await Target.Orders.SingleAsync(CancellationToken);
+        var order = await Context.Orders.SingleAsync(CancellationToken);
 
         // Act
         await Target.ExecuteInTransactionAsync(cancellationToken =>
         {
             order.Name = "shipped";
-            return Target.SaveChangesAsync(cancellationToken);
+            return Context.SaveChangesAsync(cancellationToken);
         }, CancellationToken);
 
         // Assert
@@ -87,13 +96,13 @@ public sealed class BaseDbContextTransactionTests : BaseUnitTestCase
         await Target.ExecuteInTransactionAsync(cancellationToken =>
         {
             attempts++;
-            Target.Orders.Add(new Order { Name = $"attempt {attempts}" });
+            Context.Orders.Add(new Order { Name = $"attempt {attempts}" });
             if (attempts == 1)
             {
                 throw new TimeoutException("transient");
             }
 
-            return Target.SaveChangesAsync(cancellationToken);
+            return Context.SaveChangesAsync(cancellationToken);
         }, CancellationToken);
 
         // Assert
@@ -105,7 +114,7 @@ public sealed class BaseDbContextTransactionTests : BaseUnitTestCase
     public async Task ARetryThrowsInsteadOfDroppingUnsavedChangesFromBeforeTheCall()
     {
         // Arrange
-        Target.Orders.Add(new Order { Name = "added before" });
+        Context.Orders.Add(new Order { Name = "added before" });
         var attempts = 0;
 
         // Act
@@ -117,7 +126,7 @@ public sealed class BaseDbContextTransactionTests : BaseUnitTestCase
                 throw new TimeoutException("transient");
             }
 
-            return Target.SaveChangesAsync(cancellationToken);
+            return Context.SaveChangesAsync(cancellationToken);
         }, CancellationToken));
 
         // Assert
@@ -131,20 +140,20 @@ public sealed class BaseDbContextTransactionTests : BaseUnitTestCase
     {
         // Arrange
         await SeedOrderAsync("existing");
-        _ = await Target.Orders.SingleAsync(CancellationToken);
+        _ = await Context.Orders.SingleAsync(CancellationToken);
         var attempts = 0;
 
         // Act
         await Target.ExecuteInTransactionAsync(cancellationToken =>
         {
             attempts++;
-            Target.Orders.Add(new Order { Name = "new" });
+            Context.Orders.Add(new Order { Name = "new" });
             if (attempts == 1)
             {
                 throw new TimeoutException("transient");
             }
 
-            return Target.SaveChangesAsync(cancellationToken);
+            return Context.SaveChangesAsync(cancellationToken);
         }, CancellationToken);
 
         // Assert
@@ -156,18 +165,32 @@ public sealed class BaseDbContextTransactionTests : BaseUnitTestCase
     public async Task InsideAnOpenTransactionTheOperationJoinsItAndTheOuterTransactionDecides()
     {
         // Arrange
-        await using var context = NewContext();
-        await using var outer = await context.Database.BeginTransactionAsync(CancellationToken);
-        context.Orders.Add(new Order { Name = "joined" });
+        _withRetries = false;
+        await using var outer = await Context.Database.BeginTransactionAsync(CancellationToken);
+        Context.Orders.Add(new Order { Name = "joined" });
 
         // Act
-        await context.ExecuteInTransactionAsync(cancellationToken => context.SaveChangesAsync(cancellationToken), CancellationToken);
-        var namesInsideTheOuterTransaction = await context.Orders.AsNoTracking().Select(order => order.Name).ToArrayAsync(CancellationToken);
+        await Target.ExecuteInTransactionAsync(cancellationToken => Context.SaveChangesAsync(cancellationToken), CancellationToken);
+        var namesInsideTheOuterTransaction = await Context.Orders.AsNoTracking().Select(order => order.Name).ToArrayAsync(CancellationToken);
         await outer.RollbackAsync(CancellationToken);
 
         // Assert
         namesInsideTheOuterTransaction.ShouldBe(["joined"]);
         (await OrderNamesAsync()).ShouldBeEmpty();
+    }
+
+    private IHost BuildHost()
+    {
+        var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
+        builder.AddDbContext<OrdersDbContext>(database => database.OnConfigured(configurator =>
+            configurator.HostApplicationBuilder.Services.AddDbContext<OrdersDbContext>(options => options.UseSqlite(_connection, sqlite =>
+            {
+                if (_withRetries)
+                {
+                    sqlite.ExecutionStrategy(dependencies => new RetryOnceExecutionStrategy(dependencies));
+                }
+            }))));
+        return builder.Build();
     }
 
     private OrdersDbContext NewContext() => new(new DbContextOptionsBuilder<OrdersDbContext>().UseSqlite(_connection).Options);
@@ -192,11 +215,9 @@ public sealed class BaseDbContextTransactionTests : BaseUnitTestCase
         public required string Name { get; set; }
     }
 
-    public sealed class OrdersDbContext(DbContextOptions<OrdersDbContext> options) : BaseDbContext(options)
+    public sealed class OrdersDbContext(DbContextOptions<OrdersDbContext> options) : DbContext(options)
     {
         public DbSet<Order> Orders => Set<Order>();
-
-        protected override Assembly? ConfigurationAssembly => null;
     }
 
     /// <summary>

@@ -1,13 +1,12 @@
-using System.Reflection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Vulthil.IntegrationTests.Fixtures;
 using Vulthil.SharedKernel.Infrastructure;
-using Vulthil.SharedKernel.Infrastructure.Data;
 using Vulthil.SharedKernel.Infrastructure.Npgsql;
 using Vulthil.SharedKernel.Infrastructure.Npgsql.OutboxProcessing;
 using Vulthil.SharedKernel.Outbox;
+using Vulthil.SharedKernel.Outbox.EntityFrameworkCore;
 using Vulthil.SharedKernel.Outbox.Testing;
 using Vulthil.xUnit;
 using Vulthil.xUnit.Fixtures;
@@ -75,9 +74,9 @@ public sealed class NpgsqlSnakeCaseOutboxIntegrationTests(NpgsqlSnakeCaseOutboxI
         (await verify.OutboxMessages.AsNoTracking().SingleAsync(CancellationToken)).ProcessedOnUtc.ShouldNotBeNull();
     }
 
-    public sealed class SnakeCaseNpgsqlOutboxDbContext(DbContextOptions<SnakeCaseNpgsqlOutboxDbContext> options) : BaseDbContext(options)
+    public sealed class SnakeCaseNpgsqlOutboxDbContext(DbContextOptions<SnakeCaseNpgsqlOutboxDbContext> options) : DbContext(options), ISaveOutboxMessages
     {
-        protected override Assembly? ConfigurationAssembly => null;
+        public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

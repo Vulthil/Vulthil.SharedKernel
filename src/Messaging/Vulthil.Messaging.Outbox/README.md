@@ -33,7 +33,7 @@ builder.AddMessaging(messaging =>
 });
 ```
 
-The application's `DbContext` must implement `ISaveOutboxMessages` (a `BaseDbContext` already does). Capture is
+The application's `DbContext` must implement `ISaveOutboxMessages`. Capture is
 relational-only (it needs a transaction to enlist in).
 
 Ambient `System.Transactions.TransactionScope` transactions are not supported: publishing inside one with no active

@@ -1,4 +1,3 @@
-using System.Reflection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -6,7 +5,6 @@ using Vulthil.SharedKernel.Application.Data;
 using Vulthil.SharedKernel.Infrastructure;
 using Vulthil.SharedKernel.Infrastructure.Cosmos;
 using Vulthil.SharedKernel.Infrastructure.Cosmos.OutboxProcessing;
-using Vulthil.SharedKernel.Infrastructure.Data;
 using Vulthil.SharedKernel.Infrastructure.MySql;
 using Vulthil.SharedKernel.Infrastructure.MySql.OutboxProcessing;
 using Vulthil.SharedKernel.Infrastructure.Npgsql;
@@ -364,9 +362,9 @@ public sealed class ProviderOutboxRegistrationTests : BaseUnitTestCase
         }
     }
 
-    internal sealed class RegistrationProbeDbContext(DbContextOptions<RegistrationProbeDbContext> options) : BaseDbContext(options)
+    internal sealed class RegistrationProbeDbContext(DbContextOptions<RegistrationProbeDbContext> options) : DbContext(options), ISaveOutboxMessages
     {
-        protected override Assembly? ConfigurationAssembly => null;
+        public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
     }
 
     internal sealed class PlainProbeDbContext(DbContextOptions<PlainProbeDbContext> options) : DbContext(options);

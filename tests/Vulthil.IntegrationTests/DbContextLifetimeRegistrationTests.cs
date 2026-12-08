@@ -1,10 +1,8 @@
-using System.Reflection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Vulthil.SharedKernel.Infrastructure;
-using Vulthil.SharedKernel.Infrastructure.Data;
 using Vulthil.SharedKernel.Outbox;
 using Vulthil.SharedKernel.Outbox.EntityFrameworkCore;
 using Vulthil.xUnit;
@@ -63,8 +61,8 @@ public sealed class DbContextLifetimeRegistrationTests : BaseUnitTestCase
     }
 
     internal sealed class LifetimeProbeDbContext(DbContextOptions<LifetimeProbeDbContext> options)
-        : BaseDbContext(options), ILifetimeProbeDbContext
+        : DbContext(options), ILifetimeProbeDbContext, ISaveOutboxMessages
     {
-        protected override Assembly? ConfigurationAssembly => null;
+        public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
     }
 }

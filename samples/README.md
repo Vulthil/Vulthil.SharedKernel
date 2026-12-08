@@ -93,7 +93,7 @@ dotnet test --project samples/Shipments/Shipments.Tests
 | Feature | Where |
 |---|---|
 | A union type stored in one column and filtered in SQL | [FulfillmentConfiguration.cs](Orders/Orders.Infrastructure/Data/EntityConfigurations/FulfillmentConfiguration.cs), [GetInProgressFulfillmentsQuery.cs](Orders/Orders.Application/Fulfillments/GetInProgress/GetInProgressFulfillmentsQuery.cs) |
-| `BaseDbContext`, and the same context without it | [OrdersDbContext.cs](Orders/Orders.Infrastructure/Data/OrdersDbContext.cs) |
+| A plain `DbContext` with `ISaveOutboxMessages` and the unit of work from `AddDbContext` | [OrdersDbContext.cs](Orders/Orders.Infrastructure/Data/OrdersDbContext.cs), [ShipmentsDbContext.cs](Shipments/Shipments/Infrastructure/ShipmentsDbContext.cs), [CatalogDbContext.cs](Catalog/Catalog/Infrastructure/CatalogDbContext.cs) |
 | `UseNpgsql` with settings, `ApplyNpgsqlOutbox` | [Orders.Infrastructure/DependencyInjection.cs](Orders/Orders.Infrastructure/DependencyInjection.cs) |
 | `UseMySql` with settings, `ApplyMySqlOutbox`, EF migrations for MySQL | [Shipments/Infrastructure](Shipments/Shipments/Infrastructure) |
 | `UseCosmos` with settings, `ApplyCosmosOutbox`, `EnsureCreatedAsync` | [Catalog/Infrastructure](Catalog/Catalog/Infrastructure), [Catalog/Program.cs](Catalog/Catalog/Program.cs) |

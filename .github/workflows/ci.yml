@@ -98,7 +98,7 @@ jobs:
       # A failure in one group must not hide the results of the other groups.
       fail-fast: false
       matrix:
-        group: [containers, aspire, other]
+        group: [containers, samples, aspire, other]
     steps:
       - uses: actions/checkout@v7
         with:

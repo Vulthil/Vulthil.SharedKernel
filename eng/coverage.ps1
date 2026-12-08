@@ -2,7 +2,7 @@
 # keep this script and those jobs in sync; ci.yml invokes this script directly
 # instead of duplicating the commands below.
 #
-# The test projects run as three dotnet test invocations at the same time, so
+# The test projects run as four dotnet test invocations at the same time, so
 # the slow suites start right away instead of waiting in one shared queue
 # (dotnet test runs only as many test modules at once as the machine has CPU
 # threads):
@@ -10,7 +10,10 @@
 #   - Container suites: every test project that registers a Vulthil.xUnit
 #     ContainerHost subclass as an assembly fixture, the documented way to
 #     share test containers. They mostly wait on Docker, so xUnit runs their
-#     test classes on twice as many threads as the machine has CPU threads.
+#     test classes on twice as many threads as the machine has CPU threads,
+#     and dotnet test runs twice as many of their modules at once.
+#   - The container suites under samples/. In one invocation with the other
+#     container suites, they make the slowest CI job.
 #   - The Aspire DCP-hosted suite under tests/MessagingIntegrationTests. It
 #     intermittently times out starting its host in CI, so its invocation adds
 #     Microsoft.Testing.Extensions.Retry's --retry-failed-tests. A
@@ -37,7 +40,7 @@ param(
     # that group. The group's coverage files stay in place without a report: a
     # report of one group shows the code that only the other groups test as
     # not covered. eng/coverage-report.ps1 merges the files of all groups.
-    [ValidateSet('Containers', 'Aspire', 'Other')]
+    [ValidateSet('Containers', 'Samples', 'Aspire', 'Other')]
     [string]$Group
 )
 
@@ -148,6 +151,15 @@ function Build-GroupProjects {
     dotnet build $buildSolution -c Release
 }
 
+function Start-ContainerSuites {
+    param([string[]]$ProjectPaths, [string]$Solution)
+
+    New-GeneratedSolution -ProjectPaths $ProjectPaths -OutFile $Solution
+    return Start-DotnetTest -Solution $Solution `
+        -DotnetTestArguments @('--max-parallel-test-modules', $containerModuleLimit) `
+        -TestArguments ($coverageArguments + @('--max-threads', '2.0x'))
+}
+
 $solutionFile = Get-ChildItem -Path $repoRoot -Filter '*.slnx' -File |
     Where-Object { $_.Name -notlike '.coverage-*' } |
     Select-Object -First 1
@@ -163,18 +175,22 @@ $dcpSuitePattern = '^tests[\\/]MessagingIntegrationTests[\\/]'
 $dcpProjects = @($allProjects | Where-Object { $_ -match $dcpSuitePattern })
 $dcpTestProjects = @($dcpProjects | Where-Object { $_ -match '\.Tests\.csproj$' })
 $remainingProjects = @($allProjects | Where-Object { $_ -notmatch $dcpSuitePattern })
-$containerTestProjects = @($remainingProjects | Where-Object { Test-UsesContainerHost -ProjectPath $_ })
-$otherProjects = @($remainingProjects | Where-Object { $_ -notin $containerTestProjects })
+$allContainerTestProjects = @($remainingProjects | Where-Object { Test-UsesContainerHost -ProjectPath $_ })
+$samplesPattern = '^samples[\\/]'
+$sampleContainerTestProjects = @($allContainerTestProjects | Where-Object { $_ -match $samplesPattern })
+$containerTestProjects = @($allContainerTestProjects | Where-Object { $_ -notmatch $samplesPattern })
+$otherProjects = @($remainingProjects | Where-Object { $_ -notin $allContainerTestProjects })
 
 $coverageArguments = if ($NoCoverage) { @() } else { @('--coverage', '--coverage-output-format', 'cobertura') }
 
 $otherSolution = Join-Path $repoRoot '.coverage-other.generated.slnx'
 $containerSolution = Join-Path $repoRoot '.coverage-containers.generated.slnx'
+$sampleContainerSolution = Join-Path $repoRoot '.coverage-samples.generated.slnx'
 $dcpSolution = Join-Path $repoRoot '.coverage-integration.generated.slnx'
 $buildSolution = Join-Path $repoRoot '.coverage-build.generated.slnx'
 
 # dotnet test runs only as many test modules at once as the machine has CPU
-# threads. The container suites mostly wait on Docker, so their invocation runs
+# threads. The container suites mostly wait on Docker, so their invocations run
 # twice as many.
 $containerModuleLimit = [string]([Environment]::ProcessorCount * 2)
 
@@ -192,12 +208,17 @@ try {
     # are unique per module, keeping the parallel writes disjoint.
     if ((Test-RunsGroup 'Containers') -and $containerTestProjects.Count -gt 0) {
         Build-GroupProjects -ProjectPaths $containerTestProjects
-        New-GeneratedSolution -ProjectPaths $containerTestProjects -OutFile $containerSolution
         $invocations.Add([pscustomobject]@{
             Name    = 'container suites'
-            Process = Start-DotnetTest -Solution $containerSolution `
-                -DotnetTestArguments @('--max-parallel-test-modules', $containerModuleLimit) `
-                -TestArguments ($coverageArguments + @('--max-threads', '2.0x'))
+            Process = Start-ContainerSuites -ProjectPaths $containerTestProjects -Solution $containerSolution
+        })
+    }
+
+    if ((Test-RunsGroup 'Samples') -and $sampleContainerTestProjects.Count -gt 0) {
+        Build-GroupProjects -ProjectPaths $sampleContainerTestProjects
+        $invocations.Add([pscustomobject]@{
+            Name    = 'sample container suites'
+            Process = Start-ContainerSuites -ProjectPaths $sampleContainerTestProjects -Solution $sampleContainerSolution
         })
     }
 
@@ -247,6 +268,7 @@ finally {
     # hidden-file gate and is a documented no-op when the file is absent.
     [System.IO.File]::Delete($otherSolution)
     [System.IO.File]::Delete($containerSolution)
+    [System.IO.File]::Delete($sampleContainerSolution)
     [System.IO.File]::Delete($dcpSolution)
     [System.IO.File]::Delete($buildSolution)
 }

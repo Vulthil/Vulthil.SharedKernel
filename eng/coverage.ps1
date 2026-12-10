@@ -148,7 +148,11 @@ function Build-GroupProjects {
     }
 
     New-GeneratedSolution -ProjectPaths $ProjectPaths -OutFile $buildSolution
-    dotnet build $buildSolution -c Release
+    # In a solution build, MSBuild builds a referenced project that is not in
+    # the solution in its default configuration, Debug, and the test projects
+    # then run and cover those Debug builds. With this property, the referenced
+    # projects build in Release too.
+    dotnet build $buildSolution -c Release -p:ShouldUnsetParentConfigurationAndPlatform=false
 }
 
 function Start-ContainerSuites {

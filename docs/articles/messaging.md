@@ -109,10 +109,12 @@ public sealed class PlaceOrderHandler(IPublisher publisher)
 ### Publishing from inside a consumer
 
 `IMessageContext` exposes `PublishAsync` directly, so consumers can emit follow-up
-messages without injecting `IPublisher`. Correlation metadata
-(`CorrelationId`, `ConversationId`, `InitiatorId`) is automatically propagated from
-the incoming message to the outgoing one. The optional `configure` callback runs
-after auto-propagation, so explicit values override the inherited ones.
+messages without injecting `IPublisher`. The outgoing message gets its correlation
+metadata from the incoming one automatically: `CorrelationId` is copied, `ConversationId`
+is copied (when the incoming message has none, its `CorrelationId` is used), and
+`InitiatorId` is set to the incoming message's `MessageId`, so each message names the
+message that caused it. The optional `configure` callback runs after this, so explicit
+values override the inherited ones.
 
 ```csharp
 public sealed class OrderCreatedConsumer : IConsumer<OrderCreatedEvent>
@@ -121,7 +123,7 @@ public sealed class OrderCreatedConsumer : IConsumer<OrderCreatedEvent>
         IMessageContext<OrderCreatedEvent> ctx,
         CancellationToken cancellationToken = default)
     {
-        // Inherits CorrelationId/ConversationId/InitiatorId from ctx
+        // CorrelationId and ConversationId come from ctx; InitiatorId is ctx.MessageId
         await ctx.PublishAsync(new InventoryReserveRequested(ctx.Message.OrderId));
 
         // Or override specific fields explicitly
@@ -140,14 +142,19 @@ handlers that want to observe it alongside the explicit method parameter.
 
 ### Header values on the consume side
 
-Custom headers travel as JSON, and the consume side normalizes them so every path — a Vulthil
-envelope, a bare-AMQP message from a non-Vulthil producer, or an outbox-relayed publish — surfaces
-the same CLR primitives in `IMessageContext.Headers`: strings arrive as `string`, booleans as
-`bool`, and numbers as `int`, `long`, or `double` (the narrowest that represents the value). A
-header published as `AddHeader("tenant", "acme")` is the string `"acme"` again in the consumer.
-Values without a JSON primitive form keep their JSON shape: objects and arrays surface as
-`JsonElement`, and types JSON serializes as strings (e.g. `Guid`, `DateTimeOffset`) surface as
-that string.
+The custom headers of a Vulthil envelope and of an outbox-relayed publish travel as JSON, and the
+consume side turns them into CLR primitives in `IMessageContext.Headers`: strings arrive as
+`string`, booleans as `bool`, and numbers as `int`, `long`, or `double` (the narrowest that
+represents the value). A header published as `AddHeader("tenant", "acme")` is the string `"acme"`
+again in the consumer. Values without a JSON primitive form keep their JSON shape: objects and
+arrays surface as `JsonElement`, and types JSON serializes as strings (e.g. `Guid`,
+`DateTimeOffset`) surface as that string.
+
+A bare-AMQP message from a non-Vulthil producer carries its headers as AMQP field values instead.
+The RabbitMQ client delivers a string header as a UTF-8 byte array, and the consume side turns it
+back into a `string`. Every other value keeps the type the client gives it (for example `int`,
+`long`, `bool`, `short` or `decimal`), and a nested AMQP table or array surfaces as a
+`Dictionary<string, object?>` or a `List<object?>` whose values follow the same rules.
 
 `IMessageContext.Headers` holds custom headers only. The reserved metadata keys of `MessageHeaders`
 (`ConversationId`, `InitiatorId`, `SourceAddress`, `DestinationAddress`, `ResponseAddress` and
@@ -186,8 +193,8 @@ URI is authoritative for the destination.
 
 ### Sending from inside a consumer
 
-`IMessageContext` exposes `SendAsync` directly, with the same auto-propagation of
-`CorrelationId`/`ConversationId`/`InitiatorId` as `PublishAsync`:
+`IMessageContext` exposes `SendAsync` directly, and it sets `CorrelationId`,
+`ConversationId` and `InitiatorId` on the outgoing message the same way as `PublishAsync`:
 
 ```csharp
 public sealed class OrderCreatedConsumer : IConsumer<OrderCreatedEvent>
@@ -299,7 +306,8 @@ dbug: Consumed Acme.Orders.OrderCreatedEvent (messageId=...) in 12ms
 User-registered filters compose INSIDE the defaults, so the logging filter wraps
 every other filter and the consumer itself.
 
-Toggle the built-in filter via `MessagingOptions.ConsumeFilters`:
+Toggle the built-in filter with the `ConsumeFilters` options, from configuration under
+`Messaging:Options:ConsumeFilters`:
 
 ```json
 {
@@ -330,6 +338,40 @@ processed-marker and the consumer's writes commit atomically — exactly-once
 processing — while a store without cross-partition transactions (e.g. Cosmos) is
 effectively-once. Opt a message type in with `AddIdempotentInbox<TMessage>()`. See
 the [Inbox Pattern](inbox-pattern.md) article for the full design.
+
+## Publish Filters
+
+A publish filter wraps every outgoing publish and send, the way a consume filter wraps a
+delivery. Implement `IPublishFilter` and register it with `AddPublishFilter<TFilter>()`:
+
+```csharp
+public sealed class TenantHeaderFilter(ITenantContext tenant) : IPublishFilter
+{
+    public Task PublishAsync(PublishFilterContext context, PublishFilterDelegate next)
+    {
+        context.Context.AddHeader("tenant", tenant.Id);
+        return next(context);
+    }
+}
+
+builder.AddMessaging(messaging =>
+{
+    messaging.UseRabbitMq();
+    messaging.AddPublishFilter<TenantHeaderFilter>();
+});
+```
+
+- Filters run in registration order: the first one registered is the outermost.
+- A filter is resolved from the caller's scope, so it can depend on scoped services such as a
+  `DbContext`.
+- The same filter sees publishes and sends. `context.Kind` (`PublishKind.Publish` or
+  `PublishKind.Send`) tells them apart, and `context.DestinationAddress` holds the destination
+  of a send.
+- A filter can short-circuit the pipeline by not calling `next`. The transactional outbox does
+  this: it captures the message into the database instead of sending it. Register a filter that
+  must see every outgoing message before `AddTransactionalOutbox()` (see
+  [Outbox Pattern](outbox-pattern.md)).
+- A request (request/reply) does not pass through the publish filters.
 
 ## Ordered Processing (per-aggregate)
 
@@ -446,7 +488,8 @@ Notes and trade-offs:
 ## Stopping Consumers
 
 The consumer host stops the consumers when the application stops (for example in a rolling
-deploy) and when a test harness pauses them. All consumers of the bus stop at the same time:
+deploy) and when test infrastructure such as `Vulthil.xUnit` pauses them around a reset. All
+consumers of the bus stop at the same time:
 
 1. A consumer starts no new delivery. A delivery that arrives after this point does not run:
    on a normal queue it is requeued, so another instance takes it at once; on a single active
@@ -963,12 +1006,12 @@ activities on the receiving service without any extra setup.
 `"vulthil_messaging_rabbitmq_bus"` (tagged `ready`, `messaging`, `rabbitmq`). It
 reports:
 
-- `Unhealthy("starting")` until `RabbitMqBus.StartAsync` completes (topology
-  declaration + consumer registration finished). A transient startup failure —
+- `Unhealthy` ("RabbitMQ bus is starting.") until `RabbitMqBus.StartAsync` completes
+  (topology declaration + consumer registration finished). A transient startup failure —
   for example a broker that is still coming up — is retried with backoff until it
-  succeeds or the host stops, so the probe stays `Unhealthy("starting")` (and each
-  failed attempt is logged) instead of faulting the host.
-- `Healthy("started")` after a successful startup.
+  succeeds or the host stops, so the probe stays `Unhealthy` (and each failed attempt
+  is logged) instead of faulting the host.
+- `Healthy` ("RabbitMQ bus started.") after a successful startup.
 
 Registration is gated on the Aspire client's `DisableHealthChecks` setting; set
 that to `true` to suppress the health check alongside Aspire's connection-level
@@ -996,7 +1039,7 @@ with `Messaging.Request.Timeout`, and one whose reply queue cannot be declared f
 
 ### Configuring the request
 
-`RequestAsync` accepts an optional `Func<IRequestContext, Task>` to configure the
+`RequestAsync` accepts an optional `Func<IRequestContext, ValueTask>` to configure the
 outgoing request. `IRequestContext` extends `IPublishContext` — so the routing key,
 correlation id, and headers can be set just like a publish — and adds
 `SetTimeout(TimeSpan)` for overriding the response timeout on a per-request basis:
@@ -1008,7 +1051,7 @@ var result = await requester.RequestAsync<GetOrderRequest, OrderDto>(
     {
         ctx.SetTimeout(TimeSpan.FromSeconds(5));
         ctx.AddHeader("priority", "high");
-        return Task.CompletedTask;
+        return ValueTask.CompletedTask;
     },
     cancellationToken: ct);
 ```
@@ -1058,7 +1101,8 @@ A transport is the glue between the broker and these primitives:
 
 | Concern | Primitive |
 |---|---|
-| Lifetime | `ITransport.StartAsync` — declare topology, then start consuming; `ITransport.StopAsync` — stop consuming |
+| Lifetime | `ITransport.StartAsync` — declare topology, then start consuming; `ITransport.WaitUntilReadyAsync` — complete once the topology exists; `ITransport.StopAsync` — stop consuming |
+| Addresses | `MessageAddress` (parse an address, build or read a `queue:` address, write one into a header) + `MessageHeaders` (reserved header keys) |
 | Execution plans | `MessageExecutionRegistry<DeliveryHandler>` + `DeliveryHandlerFactory` |
 | Delivery rules | `DeliveryDispatcher` + your `IDeliveryPort` |
 | Wire format | `MessageEnvelope` + `MessageEnvelopeFactory.Create` |
@@ -1070,6 +1114,10 @@ stops: at shutdown, or when infrastructure such as `Vulthil.xUnit` pauses it aro
 can call `StartAsync` again. Implement `StopAsync` to stop consuming and wait for the deliveries being handled until
 its token, the stop deadline, fires; then end their handlers. Leave undelivered and unsettled messages with the
 broker. The default `StopAsync` does nothing, which suits a transport without background consumers.
+
+The outbox relay awaits `WaitUntilReadyAsync` before its first publish, so a relayed message never reaches the broker
+before the subscriber queues and bindings exist. The default completes at once: a transport that declares topology in
+`StartAsync` overrides it to complete when that declaration is done, as the RabbitMQ transport does.
 
 ### 1. Build execution plans
 

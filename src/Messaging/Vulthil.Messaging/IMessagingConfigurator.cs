@@ -71,8 +71,8 @@ public interface IMessagingConfigurator
     /// <summary>
     /// Serializes processing of <typeparamref name="TMessage"/> deliveries that share a partition key, so
     /// messages correlated to the same aggregate are handled one at a time and in order, while messages with
-    /// different keys process concurrently. Effective only when the consuming queue allows concurrency
-    /// (<c>ConcurrencyLimit &gt; 1</c>); at a concurrency of one, processing is already serial.
+    /// different keys process concurrently. A partitioned queue does not use <c>ConcurrencyLimit</c>: its deliveries
+    /// are dispatched in order into their lanes, and <c>PrefetchCount</c> bounds how many are in flight.
     /// </summary>
     /// <typeparam name="TMessage">The message type to partition.</typeparam>
     /// <param name="partitionCount">The number of partitions (lanes) to distribute keys across.</param>

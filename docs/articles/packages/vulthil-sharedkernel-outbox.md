@@ -22,7 +22,8 @@ seam. It has **no EF Core dependency**; the EF implementation lives in
   two loaded assemblies define different types with that name.
 - The engine relies on `IOutboxStore` for both capture (`AddOutboxMessage`/`SaveChangesAsync`/`IsInTransaction`) and
   the relay's transactional boundary (`RunRelayUnitAsync`, which hands the engine an `IOutboxRelayUnit` to claim a
-  batch and record its outcomes); the EF implementation and provider stores supply the transaction and row-locking.
+  batch, run each in-scope dispatch as a step, and record its outcomes); the EF implementation and provider stores
+  supply the transaction and row-locking.
   The engine owns the relay cycle itself: batch size, dispatch, retry limit and back-off. `AddOutboxEngine` registers
   the engine's own internals.
 - Relay spans are emitted on the `ActivitySource` `"Vulthil.SharedKernel.Outbox"` (`OutboxTelemetry.ActivitySourceName`),

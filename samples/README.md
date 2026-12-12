@@ -62,7 +62,7 @@ dotnet test --project samples/Shipments/Shipments.Tests
 | `Recover` | [GetOrdersQuery.cs](Orders/Orders.Application/Orders/GetAll/GetOrdersQuery.cs) |
 | `Match` | [ShipOrder.cs](Orders/Orders/Endpoints/ShipOrder.cs), [CreateShipmentConsumer.cs](Shipments/Shipments/Application/Shipments/CreateShipmentConsumer.cs) |
 | `Result` on the client side: problem responses read into `Error`, `Zip`, `Match`, `TapError` | [ApiResponse.cs](Storefront/Storefront/Api/ApiResponse.cs), [OrderDetails.razor](Storefront/Storefront/Components/Pages/OrderDetails.razor), [Orders.razor](Storefront/Storefront/Components/Pages/Orders.razor) |
-| `ToResult`, `ToResultAsync` | [GetShipmentQueryHandler.cs](Shipments/Shipments/Application/Shipments/GetShipmentQueryHandler.cs) |
+| `ToResult`, `ToResultAsync` | [GetInProgressFulfillmentsQuery.cs](Orders/Orders.Application/Fulfillments/GetInProgress/GetInProgressFulfillmentsQuery.cs), [GetShipmentQueryHandler.cs](Shipments/Shipments/Application/Shipments/GetShipmentQueryHandler.cs) |
 
 ### Application
 
@@ -141,7 +141,7 @@ dotnet test --project samples/Shipments/Shipments.Tests
 | HTTP mocks for typed and named clients, called through real endpoints | [ExternalServicesTests.cs](Orders/Orders.Tests/ExternalServicesTests.cs) |
 | A service replaced for one test (`Use<TimeProvider>`) | [FulfillmentIntegrationTests.cs](Orders/Orders.Tests/FulfillmentIntegrationTests.cs) |
 | `IResettableTestState` | [InMemoryCustomerNotifier.cs](Shipments/Shipments.Tests/Fixtures/InMemoryCustomerNotifier.cs) |
-| Messaging test harness: `ReplaceTransportWithTestHarness`, `Published`, `Sent`, `Consumed`, `Requested`, `Respond`, `Handle` | [ShippingTests.cs](Orders/Orders.Tests/ShippingTests.cs), [CreateShipmentTests.cs](Shipments/Shipments.Tests/CreateShipmentTests.cs), [TrackingTests.cs](Shipments/Shipments.Tests/TrackingTests.cs) |
+| Messaging test harness: `ReplaceTransportWithTestHarness`, `Published`, `Sent`, `Requested`, `Respond`, `Handle` | [HarnessWebApplicationFactory.cs](Shipments/Shipments.Tests/Fixtures/HarnessWebApplicationFactory.cs), [ShippingTests.cs](Orders/Orders.Tests/ShippingTests.cs), [CreateShipmentTests.cs](Shipments/Shipments.Tests/CreateShipmentTests.cs), [TrackingTests.cs](Shipments/Shipments.Tests/TrackingTests.cs) |
 | `Polling.WaitAsync` with `Result`, `bool` and `PollingOptions`; `GetResponseAsync` | [TrackingTests.cs](Shipments/Shipments.Tests/TrackingTests.cs), [CatalogTests.cs](Catalog/Catalog.Tests/CatalogTests.cs) |
 
 ## Not in the samples

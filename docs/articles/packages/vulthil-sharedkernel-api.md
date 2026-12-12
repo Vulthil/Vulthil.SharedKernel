@@ -44,14 +44,20 @@ error terms, and OpenAPI documents exactly those problem responses plus a `500` 
 
 ```csharp
 // In Program.cs
+builder.Services.AddProblemDetailsHandling();
 builder.Services.AddEndpoints(typeof(Program).Assembly);
 builder.Services.AddOpenApiServices();
 
 var app = builder.Build();
 
+app.UseProblemDetailsHandling();
 app.MapEndpoints();
 app.MapOpenApiEndpoints();
 ```
+
+`AddProblemDetailsHandling()` registers the problem-details service and the exception handler, and
+`UseProblemDetailsHandling()` adds the middleware that runs them. Call it first, so it wraps the whole pipeline.
+See [Result Pattern — Exceptions that carry an error](../result-pattern.md#exceptions-that-carry-an-error).
 
 `MapEndpoints` maps to any `IEndpointRouteBuilder` and returns it, so a route group maps the endpoints under its
 prefix:

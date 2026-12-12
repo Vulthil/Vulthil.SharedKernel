@@ -25,14 +25,14 @@ builder.AddMessaging(messaging =>
     messaging.ConfigureQueue("order-events", queue =>
     {
         queue.AddConsumer<OrderCreatedConsumer>();
-        queue.ConfigureQueue(q =>
-        {
-            q.PrefetchCount = 32;
-            q.ExchangeType = MessagingExchangeType.Topic;
-        });
+        queue.ConfigureQueue(q => q.PrefetchCount = 32);
     });
 });
 ```
+
+A queue's own exchange must stay `Fanout`: `UseRabbitMq` checks this at startup and stops the host otherwise. To route
+selectively, set the exchange type of the message and subscribe with a binding pattern (see
+[Messaging — Routing Keys](../messaging.md#routing-keys)).
 
 ### Queue settings via configuration
 

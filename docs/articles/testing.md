@@ -79,8 +79,9 @@ as another created instance's dependency), so a dependency registered afterward 
 still picked up. Every disposable instance the auto-mocker holds — an explicit `Use()` instance, a `UseReal`/
 `UseRealFor` instance once resolved, or an auto-generated dependency mock — is disposed automatically after each
 test; only a synchronous `IDisposable` is covered, so an `IAsyncDisposable`-only registration needs an override of
-`DisposeAsyncCore()` to dispose it explicitly. The `BaseUnitTestCase<TTarget>` variant's `Target` is disposed the same way,
-and always before the auto-mocker's own instances.
+`DisposeAsyncCore()` to dispose it explicitly. The `BaseUnitTestCase<TTarget>` variant's `Target`, once created, is
+disposed too, through `IAsyncDisposable` when it implements it and otherwise through `IDisposable`, and always before
+the auto-mocker's own instances.
 
 ## Integration Tests
 
@@ -89,7 +90,8 @@ and always before the auto-mocker's own instances.
 `BaseIntegrationTestCase<TEntryPoint>` boots a real `WebApplicationFactory` backed by test containers. It builds on
 `BaseUnitTestCase`, so the cancellation token, the `InitializeAsyncCore()`/`DisposeAsyncCore()` hooks and the auto-mocker vocabulary
 (`Use`, `GetMock`, `UseReal`) are the same in both kinds of test. The factory is supplied as the xUnit fixture, so its
-containers start once for the scope and are shared across the tests in it:
+scope (its own database and virtual host) is set up once for the class and shared across the tests in it. The
+containers themselves belong to the assembly's `ContainerHost` and start at most once per test run:
 
 ```csharp
 public sealed class UsersEndpointTests(AppWebFactory factory)
@@ -202,13 +204,16 @@ public sealed class AppWebFactory(AppContainerHost containerHost) : BaseWebAppli
 }
 ```
 
-Migrations run from a startup initializer placed at the front of the host's hosted-service list, so the schema exists **before the application's own background services start** (e.g. an outbox processor that polls the database immediately). It applies only migrations that are still pending and tolerates a concurrent migrator, so an application that already migrates itself on startup (for example `app.MigrateAsync()` in `Program.cs`) keeps ownership — the factory sees the schema is up to date and does nothing. Apps that don't self-migrate get migrated by the factory automatically. No test-only environment or production-code changes are required.
+Migrations run from a startup initializer placed at the front of the host's hosted-service list, so the schema exists **before the application's own background services start** (e.g. an outbox processor that polls the database immediately). It applies only migrations that are still pending and tolerates a concurrent migrator, so an application that already migrates itself on startup (for example `app.MigrateAsync<AppDbContext>()` in `Program.cs`) keeps ownership — the factory sees the schema is up to date and does nothing. Apps that don't self-migrate get migrated by the factory automatically. No test-only environment or production-code changes are required.
 
 ### Sharing containers across the assembly (ContainerHost)
 
 Containers are registered **once**, on an assembly-level `ContainerHost` fixture, and every factory consumes them through a per-factory **scope** — so twenty test classes share one PostgreSQL server and one broker instead of starting twenty of each:
 
 ```csharp
+// An assembly attribute comes before every type in its file.
+[assembly: AssemblyFixture<AppContainerHost>]
+
 public sealed class AppContainerHost : ContainerHost
 {
     protected override void ConfigureContainers()
@@ -217,8 +222,6 @@ public sealed class AppContainerHost : ContainerHost
         AddContainer<RabbitMqTestContainer>();
     }
 }
-
-[assembly: AssemblyFixture<AppContainerHost>]
 
 // The factory consumes every container registered on the host.
 public sealed class AppWebFactory(AppContainerHost containerHost) : BaseWebApplicationFactory<Program>(containerHost);
@@ -260,7 +263,7 @@ public sealed class SearchTestContainer : TestContainerFixtureWithConnectionStri
 }
 ```
 
-The view creates the namespace when the factory starts and deletes it when the class finishes. Deleting is best-effort: a failure becomes a diagnostic message instead of a test failure, because the namespace goes away with the container anyway. The base view never resets the shared container; implement `IResettableResource` on the view when its namespace can be reset between tests. The token that `ResetAsync` gets is cancelled when the reset runs longer than 30 seconds.
+The view creates the namespace when the factory starts and deletes it when the class finishes. Deleting is best-effort: a failure becomes a diagnostic message instead of a test failure, because the namespace goes away with the container anyway. The base view never resets the shared container; implement `IResettableResource` on the view when its namespace can be reset between tests. The token that `ResetAsync` gets is cancelled when the reset runs longer than 30 seconds. Implement `IStartupResource` on the view when the namespace needs setup through the application's services (for example creating a store through the registered `DbContext`): its `InitializeAsync` runs during host startup, after the database migrations and before the application's background services start. `CosmosTestContainerFixture` uses both interfaces.
 
 A scope lives as long as its factory: one test class. All tests of the class — and the per-test hosts they build — share its database and virtual host. The database is reset after each test, but the queues are not purged, so a message that one test leaves in a queue is delivered during the next test of the class. Wait for the messages a test publishes before the test ends.
 

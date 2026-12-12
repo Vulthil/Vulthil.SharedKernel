@@ -148,6 +148,38 @@ public sealed record TransferFundsCommand(Guid FromAccount, Guid ToAccount, deci
     : ITransactionalCommand<Result>;
 ```
 
+### Domain event pipeline
+
+Domain events have a pipeline of their own: an `IDomainEventPipelineHandler<TDomainEvent>` wraps all the handlers of
+one event type, as described in [Domain Modeling](domain-modeling.md). Register the built-in logging behavior, which
+logs when each event starts and completes, or an open-generic behavior of your own:
+
+```csharp
+builder.Services.AddApplication(options =>
+{
+    options.RegisterHandlerAssemblies(typeof(Program).Assembly);
+    options.AddDomainEventLoggingPipelineBehavior();
+    options.AddOpenDomainEventPipelineHandler(typeof(DomainEventMetricsBehavior<>));
+});
+
+public sealed class DomainEventMetricsBehavior<TDomainEvent> : IDomainEventPipelineHandler<TDomainEvent>
+    where TDomainEvent : IDomainEvent
+{
+    public async Task HandleAsync(
+        TDomainEvent domainEvent,
+        DomainEventPipelineDelegate next,
+        CancellationToken cancellationToken = default)
+    {
+        // Work before the handlers run
+        await next(cancellationToken);
+        // Work after every handler succeeded
+    }
+}
+```
+
+Like the request behaviors, the first one registered is the outermost. A project that does not own the host
+registers its own with `services.AddOpenDomainEventPipelineHandler(typeof(...))`.
+
 ## Dispatching Requests
 
 Inject `ISender` into your API endpoints or controllers:

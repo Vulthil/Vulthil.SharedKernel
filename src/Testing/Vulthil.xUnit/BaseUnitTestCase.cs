@@ -86,10 +86,9 @@ public abstract class BaseUnitTestCase : IAsyncLifetime
     /// at teardown if disposable.
     /// </summary>
     /// <remarks>
-    /// Unlike the eagerly-created <see cref="BaseUnitTestCase{TTarget}.Target"/>, creation is deferred until first
-    /// resolution — directly via <see cref="Moq.AutoMock.AutoMocker.Get{TService}()"/>, or implicitly as another
-    /// created instance's constructor dependency — so a dependency registered after this call but before that first
-    /// resolution is still picked up.
+    /// Creation is deferred until first resolution — directly via
+    /// <see cref="Moq.AutoMock.AutoMocker.Get{TService}()"/>, or implicitly as another created instance's constructor
+    /// dependency — so a dependency registered after this call but before that first resolution is still picked up.
     /// </remarks>
     /// <typeparam name="TService">The service type.</typeparam>
     protected virtual void UseReal<TService>()
@@ -102,10 +101,9 @@ public abstract class BaseUnitTestCase : IAsyncLifetime
     /// disposed automatically at teardown if disposable.
     /// </summary>
     /// <remarks>
-    /// Unlike the eagerly-created <see cref="BaseUnitTestCase{TTarget}.Target"/>, creation is deferred until first
-    /// resolution — directly via <see cref="Moq.AutoMock.AutoMocker.Get{TService}()"/>, or implicitly as another
-    /// created instance's constructor dependency — so a dependency registered after this call but before that first
-    /// resolution is still picked up.
+    /// Creation is deferred until first resolution — directly via
+    /// <see cref="Moq.AutoMock.AutoMocker.Get{TService}()"/>, or implicitly as another created instance's constructor
+    /// dependency — so a dependency registered after this call but before that first resolution is still picked up.
     /// </remarks>
     /// <typeparam name="TService">The service type.</typeparam>
     /// <typeparam name="TImplementation">The implementation type.</typeparam>

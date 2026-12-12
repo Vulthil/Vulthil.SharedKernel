@@ -59,14 +59,14 @@ Result<OrderDto> result = await requester.RequestAsync<GetOrderRequest, OrderDto
     new GetOrderRequest(orderId), cancellationToken: ct);
 ```
 
-Pass an optional `Func<IRequestContext, Task>` to configure the request. The
+Pass an optional `Func<IRequestContext, ValueTask>` to configure the request. The
 context exposes the `IPublishContext` members (routing key, correlation id,
 headers) plus `SetTimeout` for overriding the default response timeout per request:
 
 ```csharp
 Result<OrderDto> result = await requester.RequestAsync<GetOrderRequest, OrderDto>(
     new GetOrderRequest(orderId),
-    ctx => { ctx.SetTimeout(TimeSpan.FromSeconds(5)); return Task.CompletedTask; },
+    ctx => { ctx.SetTimeout(TimeSpan.FromSeconds(5)); return ValueTask.CompletedTask; },
     cancellationToken: ct);
 ```
 

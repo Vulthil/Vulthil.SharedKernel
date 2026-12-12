@@ -6,8 +6,8 @@ Use `Vulthil.SharedKernel.Infrastructure` for persistence and outbox integration
 
 ## When to use
 
-- EF Core `DbContext` setup and migrations/ensure-created helpers
-- Transaction wrappers and repository implementations
+- EF Core `DbContext` setup and an ensure-created helper
+- A unit of work over one or more contexts
 - Outbox persistence and background processing
 
 ## Pattern
@@ -90,9 +90,10 @@ with a context that implements `IUnitOfWork`:
 ### Database initialization
 
 ```csharp
-// Apply pending migrations on startup
-await app.MigrateAsync<AppDbContext>();
-
-// Or ensure created (for development/testing)
+// Create the database and schema when they do not exist (for development and testing)
 await app.EnsureCreatedAsync<AppDbContext>();
 ```
+
+To apply migrations on startup, use `MigrateAsync<TDbContext>()` from
+[`Vulthil.SharedKernel.Infrastructure.Relational`](vulthil-sharedkernel-infrastructure-relational.md#applying-migrations-on-startup).
+The Npgsql and MySQL packages bring it in.

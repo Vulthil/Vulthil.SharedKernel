@@ -11,7 +11,7 @@ The packages are organised into layers so you can adopt only what you need:
 | Domain | `Vulthil.SharedKernel` | Entity, aggregate root, and domain event primitives |
 | Domain | `Vulthil.Results` | Railway-oriented `Result<T>` for explicit error handling |
 | Application | `Vulthil.SharedKernel.Application` | Commands, queries, handlers, and pipeline behaviors |
-| Infrastructure | `Vulthil.SharedKernel.Infrastructure` | EF Core base context, generic repository, and outbox processing |
+| Infrastructure | `Vulthil.SharedKernel.Infrastructure` | EF Core `DbContext` registration, the unit of work, an optional base context, and outbox processing |
 | Infrastructure | `Vulthil.SharedKernel.Outbox` | EF-free transactional outbox engine (relay, dispatchers, `IOutboxStore`) |
 | Infrastructure | `Vulthil.SharedKernel.Outbox.EntityFrameworkCore` | EF Core implementation of the outbox engine |
 | Infrastructure | `Vulthil.SharedKernel.Infrastructure.Relational` | Shared relational support and the relational outbox store base |
@@ -20,6 +20,7 @@ The packages are organised into layers so you can adopt only what you need:
 | Infrastructure | `Vulthil.SharedKernel.Infrastructure.Cosmos` | Azure Cosmos DB provider integration (`UseCosmos`) |
 | API | `Vulthil.SharedKernel.Api` | Minimal API endpoint conventions and `Result` → HTTP mapping |
 | Hosting | `Vulthil.Extensions.Hosting` | `IRestartableHostedService` marker and `RestartableBackgroundService` base for cleanly pausable hosted services |
+| Hosting | `Vulthil.Extensions.Retention` | One retention sweep for any store that can delete entries older than a cutoff (opt-in outbox and inbox clean-up) |
 | Messaging | `Vulthil.Messaging.Abstractions` | Transport-agnostic consumer and publisher contracts |
 | Messaging | `Vulthil.Messaging` | Queue/consumer registration, hosted orchestration, and the transport SDK |
 | Messaging | `Vulthil.Messaging.RabbitMq` | RabbitMQ transport implementation |
@@ -56,10 +57,12 @@ builder.AddDbContext<AppDbContext>(config => config
     .UseNpgsql("Default")
     .EnableOutboxProcessing());
 
-// API layer – endpoint discovery
+// API layer – problem responses and endpoint discovery
+builder.Services.AddProblemDetailsHandling();
 builder.Services.AddEndpoints(typeof(Program).Assembly);
 
 var app = builder.Build();
+app.UseProblemDetailsHandling();
 app.MapEndpoints();
 app.Run();
 ```

@@ -8,7 +8,7 @@
 |---|---|
 | `Result` | Represents success or failure without a value |
 | `Result<T>` | Represents success with a value of type `T`, or failure |
-| `Error` | Structured error with `Code`, `Description`, and `ErrorType` |
+| `Error` | Structured error with `Code`, `Description`, `Type` (an `ErrorType`), and an optional `Field` |
 | `ValidationError` | An `Error` subtype that carries multiple inner errors |
 
 ## Creating Results
@@ -239,7 +239,8 @@ status from the [table above](#error-classifications) and the error's `Descripti
 `Validation` error the body is the standard ASP.NET Core `HttpValidationProblemDetails`: its `errors` map lists the
 messages of the inner errors by their `Field`, and an `errorCodes` member lists their codes under the same keys, in
 the same order. An inner error without a `Field` is listed under the empty key `""`. For every other error type the
-error's `Code` appears as a key in the problem `extensions` (mapped to the description). A failed result, a bare
+error's `Code` appears as a key in the problem `extensions`, mapped to a one-element array that holds the
+description. A failed result, a bare
 `error.ToIResult()` and a controller's
 `ToActionResult(this)` all send the same response for the same error: one builder creates the body, and the
 problem-details service completes it with `type`, `title`, `instance` and the trace identifiers.
@@ -264,7 +265,19 @@ A validation problem for a missing email and a name that is too short:
 
 ### Exceptions that carry an error
 
-`AddProblemDetailsHandling()` registers an exception handler for exceptions nothing else caught. An exception that
+`AddProblemDetailsHandling()` registers an exception handler for exceptions nothing else caught, and
+`UseProblemDetailsHandling()` adds the middleware that runs it. Call `UseProblemDetailsHandling()` first, so it wraps
+the whole request pipeline:
+
+```csharp
+builder.Services.AddProblemDetailsHandling();
+
+var app = builder.Build();
+app.UseProblemDetailsHandling();
+```
+
+Without the middleware, the handler never runs. `UseProblemDetailsHandling()` also adds the status-code pages, so an
+empty error response (for example a `404` for an unknown route) gets a problem body too. An exception that
 implements `IHasError` is answered with the same problem response as a failed result with its error:
 
 - A `DomainException` carries the `Error` it was created with, so

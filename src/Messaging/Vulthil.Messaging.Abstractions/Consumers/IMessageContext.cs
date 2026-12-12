@@ -95,8 +95,9 @@ public interface IMessageContext
     CancellationToken CancellationToken { get; }
 
     /// <summary>
-    /// Publishes a message via the underlying transport, automatically propagating correlation metadata
-    /// (<c>CorrelationId</c>, <c>ConversationId</c>, <c>InitiatorId</c>) from the incoming context to the outgoing message.
+    /// Publishes a message via the underlying transport, setting the outgoing message's correlation metadata from the
+    /// incoming context: <c>CorrelationId</c> is copied, <c>ConversationId</c> is copied (or, when the incoming message has
+    /// none, takes its <c>CorrelationId</c>), and <c>InitiatorId</c> is set to the incoming <c>MessageId</c>.
     /// The caller-supplied <paramref name="configure"/> callback runs after propagation, so it can override any auto-set value.
     /// </summary>
     /// <typeparam name="TMessage">The type of message to publish.</typeparam>
@@ -109,8 +110,10 @@ public interface IMessageContext
         where TMessage : notnull;
 
     /// <summary>
-    /// Sends a message point-to-point to the specified destination, automatically propagating correlation metadata
-    /// (<c>CorrelationId</c>, <c>ConversationId</c>, <c>InitiatorId</c>) from the incoming context to the outgoing message.
+    /// Sends a message point-to-point to the specified destination, setting the outgoing message's correlation metadata
+    /// from the incoming context the same way as <see cref="PublishAsync{TMessage}"/>: <c>CorrelationId</c> is copied,
+    /// <c>ConversationId</c> is copied (or, when the incoming message has none, takes its <c>CorrelationId</c>), and
+    /// <c>InitiatorId</c> is set to the incoming <c>MessageId</c>.
     /// The caller-supplied <paramref name="configure"/> callback runs after propagation, so it can override any auto-set value.
     /// </summary>
     /// <typeparam name="TMessage">The type of message to send.</typeparam>

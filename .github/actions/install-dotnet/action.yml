@@ -1,0 +1,62 @@
+name: Install .NET
+description: >-
+  Installs the .NET SDK version that global.json names. With target-runtimes, it also installs the .NET and ASP.NET Core
+  runtimes of every other target framework in the repository. Checkout must come first: the action reads global.json
+  and the project files.
+
+inputs:
+  target-runtimes:
+    description: >-
+      Whether to install the runtimes of the target frameworks that the SDK does not carry. The test legs of those
+      target frameworks need them, and so do local tools that target only an older framework (nbgv).
+    default: 'false'
+
+runs:
+  using: composite
+  steps:
+    # CI builds with exactly the SDK that global.json names, so the SDK, and the analyzers that come with it, change
+    # only in a commit that edits global.json, such as a Dependabot update. setup-dotnet can read global.json itself,
+    # but it then installs a version that rollForward allows (the newest LTS SDK for latestMajor), not the named one.
+    - name: Read the SDK version from global.json
+      id: sdk
+      shell: bash
+      run: |
+        version="$(jq -r '.sdk.version // empty' global.json)"
+        test -n "$version"
+        echo "version=$version" >> "$GITHUB_OUTPUT"
+        echo "channel=${version%.*}" >> "$GITHUB_OUTPUT"
+
+    # The LTS pre-pass installs only the newest LTS .NET runtime, which the next step installs when a target framework
+    # needs it.
+    - uses: actions/setup-dotnet@v6
+      with:
+        dotnet-version: ${{ steps.sdk.outputs.version }}
+        skip-lts-prepass: true
+
+    # The runtime channels come from the TargetFramework(s) properties of the project files, so a new target framework
+    # gets its runtimes without a change here.
+    - name: Install the runtimes of the other target frameworks
+      if: inputs.target-runtimes == 'true'
+      shell: bash
+      env:
+        SDK_CHANNEL: ${{ steps.sdk.outputs.channel }}
+      run: |
+        channels="$(git ls-files -z -- '*.csproj' '*.props' '*.targets' \
+          | xargs -0 grep -ohE '<TargetFrameworks?( [^>]*)?>[^<]*' \
+          | grep -oE '\bnet[0-9]+\.[0-9]+\b' | sed 's/^net//' | sort -uV)"
+        test -n "$channels"
+
+        script="$RUNNER_TEMP/dotnet-install.sh"
+        curl --fail --silent --show-error --location https://dot.net/v1/dotnet-install.sh --output "$script"
+
+        for channel in $channels; do
+          if [ "$channel" = "$SDK_CHANNEL" ]; then
+            continue
+          fi
+          for runtime in dotnet aspnetcore; do
+            bash "$script" --runtime "$runtime" --channel "$channel" --install-dir "${DOTNET_ROOT:?}" --skip-non-versioned-files
+          done
+        done
+
+        dotnet --list-sdks
+        dotnet --list-runtimes

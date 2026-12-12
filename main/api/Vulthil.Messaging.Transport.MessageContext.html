@@ -855,8 +855,9 @@ Header values deserialized from the wire are normalized to CLR primitives
   <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/MessageContext.cs/#L55"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>Publishes a message via the underlying transport, automatically propagating correlation metadata
-(<code>CorrelationId</code>, <code>ConversationId</code>, <code>InitiatorId</code>) from the incoming context to the outgoing message.
+  <div class="markdown level1 summary"><p>Publishes a message via the underlying transport, setting the outgoing message's correlation metadata from the
+incoming context: <code>CorrelationId</code> is copied, <code>ConversationId</code> is copied (or, when the incoming message has
+none, takes its <code>CorrelationId</code>), and <code>InitiatorId</code> is set to the incoming <code>MessageId</code>.
 The caller-supplied <code class="paramref">configure</code> callback runs after propagation, so it can override any auto-set value.</p>
 </div>
   <div class="markdown level1 conceptual"></div>
@@ -905,8 +906,10 @@ The caller-supplied <code class="paramref">configure</code> callback runs after 
   <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/MessageContext.cs/#L63"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>Sends a message point-to-point to the specified destination, automatically propagating correlation metadata
-(<code>CorrelationId</code>, <code>ConversationId</code>, <code>InitiatorId</code>) from the incoming context to the outgoing message.
+  <div class="markdown level1 summary"><p>Sends a message point-to-point to the specified destination, setting the outgoing message's correlation metadata
+from the incoming context the same way as <a class="xref" href="Vulthil.Messaging.Abstractions.Consumers.IMessageContext.html#Vulthil_Messaging_Abstractions_Consumers_IMessageContext_PublishAsync__1___0_System_Func_Vulthil_Messaging_Abstractions_Publishers_IPublishContext_System_Threading_Tasks_ValueTask__">PublishAsync&lt;TMessage&gt;(TMessage, Func&lt;IPublishContext, ValueTask&gt;?)</a>: <code>CorrelationId</code> is copied,
+<code>ConversationId</code> is copied (or, when the incoming message has none, takes its <code>CorrelationId</code>), and
+<code>InitiatorId</code> is set to the incoming <code>MessageId</code>.
 The caller-supplied <code class="paramref">configure</code> callback runs after propagation, so it can override any auto-set value.</p>
 </div>
   <div class="markdown level1 conceptual"></div>

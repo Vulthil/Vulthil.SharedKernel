@@ -123,7 +123,7 @@
 <tr>
 <td>Infrastructure</td>
 <td><code>Vulthil.SharedKernel.Infrastructure</code></td>
-<td>EF Core base context, generic repository, and outbox processing</td>
+<td>EF Core <code>DbContext</code> registration, the unit of work, an optional base context, and outbox processing</td>
 </tr>
 <tr>
 <td>Infrastructure</td>
@@ -164,6 +164,11 @@
 <td>Hosting</td>
 <td><code>Vulthil.Extensions.Hosting</code></td>
 <td><code>IRestartableHostedService</code> marker and <code>RestartableBackgroundService</code> base for cleanly pausable hosted services</td>
+</tr>
+<tr>
+<td>Hosting</td>
+<td><code>Vulthil.Extensions.Retention</code></td>
+<td>One retention sweep for any store that can delete entries older than a cutoff (opt-in outbox and inbox clean-up)</td>
 </tr>
 <tr>
 <td>Messaging</td>
@@ -247,10 +252,12 @@ builder.AddDbContext&lt;AppDbContext&gt;(config =&gt; config
     .UseNpgsql(&quot;Default&quot;)
     .EnableOutboxProcessing());
 
-// API layer – endpoint discovery
+// API layer – problem responses and endpoint discovery
+builder.Services.AddProblemDetailsHandling();
 builder.Services.AddEndpoints(typeof(Program).Assembly);
 
 var app = builder.Build();
+app.UseProblemDetailsHandling();
 app.MapEndpoints();
 app.Run();
 </code></pre>

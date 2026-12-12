@@ -138,12 +138,12 @@
 <pre><code class="lang-csharp">Result&lt;OrderDto&gt; result = await requester.RequestAsync&lt;GetOrderRequest, OrderDto&gt;(
     new GetOrderRequest(orderId), cancellationToken: ct);
 </code></pre>
-<p>Pass an optional <code>Func&lt;IRequestContext, Task&gt;</code> to configure the request. The
+<p>Pass an optional <code>Func&lt;IRequestContext, ValueTask&gt;</code> to configure the request. The
 context exposes the <code>IPublishContext</code> members (routing key, correlation id,
 headers) plus <code>SetTimeout</code> for overriding the default response timeout per request:</p>
 <pre><code class="lang-csharp">Result&lt;OrderDto&gt; result = await requester.RequestAsync&lt;GetOrderRequest, OrderDto&gt;(
     new GetOrderRequest(orderId),
-    ctx =&gt; { ctx.SetTimeout(TimeSpan.FromSeconds(5)); return Task.CompletedTask; },
+    ctx =&gt; { ctx.SetTimeout(TimeSpan.FromSeconds(5)); return ValueTask.CompletedTask; },
     cancellationToken: ct);
 </code></pre>
 <p>A failed request carries one of the error codes on <code>RequestErrorCodes</code> (<code>Timeout</code>, <code>Cancelled</code>,

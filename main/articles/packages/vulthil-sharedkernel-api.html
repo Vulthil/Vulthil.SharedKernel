@@ -129,14 +129,19 @@ error terms, and OpenAPI documents exactly those problem responses plus a <code>
 <a href="../result-pattern.html#mapping-to-http-responses">Result Pattern — Mapping to HTTP Responses</a>.</p>
 <h3 id="registration-and-mapping">Registration and mapping</h3>
 <pre><code class="lang-csharp">// In Program.cs
+builder.Services.AddProblemDetailsHandling();
 builder.Services.AddEndpoints(typeof(Program).Assembly);
 builder.Services.AddOpenApiServices();
 
 var app = builder.Build();
 
+app.UseProblemDetailsHandling();
 app.MapEndpoints();
 app.MapOpenApiEndpoints();
 </code></pre>
+<p><code>AddProblemDetailsHandling()</code> registers the problem-details service and the exception handler, and
+<code>UseProblemDetailsHandling()</code> adds the middleware that runs them. Call it first, so it wraps the whole pipeline.
+See <a href="../result-pattern.html#exceptions-that-carry-an-error">Result Pattern — Exceptions that carry an error</a>.</p>
 <p><code>MapEndpoints</code> maps to any <code>IEndpointRouteBuilder</code> and returns it, so a route group maps the endpoints under its
 prefix:</p>
 <pre><code class="lang-csharp">app.MapGroup(&quot;api&quot;).WithTags(&quot;Orders&quot;).MapEndpoints();

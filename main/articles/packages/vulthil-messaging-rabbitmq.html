@@ -114,14 +114,13 @@
     messaging.ConfigureQueue(&quot;order-events&quot;, queue =&gt;
     {
         queue.AddConsumer&lt;OrderCreatedConsumer&gt;();
-        queue.ConfigureQueue(q =&gt;
-        {
-            q.PrefetchCount = 32;
-            q.ExchangeType = MessagingExchangeType.Topic;
-        });
+        queue.ConfigureQueue(q =&gt; q.PrefetchCount = 32);
     });
 });
 </code></pre>
+<p>A queue's own exchange must stay <code>Fanout</code>: <code>UseRabbitMq</code> checks this at startup and stops the host otherwise. To route
+selectively, set the exchange type of the message and subscribe with a binding pattern (see
+<a href="../messaging.html#routing-keys">Messaging — Routing Keys</a>).</p>
 <h3 id="queue-settings-via-configuration">Queue settings via configuration</h3>
 <p>Queue settings can be bound from <code>appsettings.json</code> under <code>Messaging:Queues:{name}</code>:</p>
 <pre><code class="lang-json">{

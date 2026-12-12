@@ -6,7 +6,7 @@
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
       <meta name="title" content="Interface IStartupResource | Vulthil.SharedKernel ">
       
-      <meta name="description" content="A test resource that performs one-time setup during host startup using the application&#39;s services — for example a Cosmos store creating its database and containers through the registered DbContext. Invoked once, after database migrations and before the application&#39;s background services, so the resource is ready before the first test runs.">
+      <meta name="description" content="A test resource that performs setup during host startup using the application&#39;s services — for example a Cosmos store creating its database and containers through the registered DbContext. Invoked each time a test host starts, after database migrations and before the application&#39;s background services, so the resource is ready before the first test that uses the host runs.">
       <link rel="icon" href="../images/favicon.ico">
       <link rel="stylesheet" href="../public/docfx.min.css">
       <link rel="stylesheet" href="../public/main.css">
@@ -104,10 +104,10 @@
   <dl><dt>Assembly</dt><dd>Vulthil.xUnit.dll</dd></dl>
   </div>
 
-  <div class="markdown summary"><p>A test resource that performs one-time setup during host startup using the application's services — for
-example a Cosmos store creating its database and containers through the registered <code>DbContext</code>. Invoked once,
-after database migrations and before the application's background services, so the resource is ready before the
-first test runs.</p>
+  <div class="markdown summary"><p>A test resource that performs setup during host startup using the application's services — for example a
+Cosmos store creating its database and containers through the registered <code>DbContext</code>. Invoked each time a test
+host starts, after database migrations and before the application's background services, so the resource is ready
+before the first test that uses the host runs.</p>
 </div>
   <div class="markdown conceptual"></div>
 
@@ -133,8 +133,8 @@ first test runs.</p>
 
 
   <h2 id="Vulthil_xUnit_IStartupResource_remarks">Remarks</h2>
-  <div class="markdown level0 remarks"><p>Distinct from <a class="xref" href="Vulthil.xUnit.IResettableResource.html">IResettableResource</a>: startup setup runs once before any test, whereas a reset runs after
-each test. A resource may implement both — creating its store at startup and recreating it between tests.</p>
+  <div class="markdown level0 remarks"><p>Distinct from <a class="xref" href="Vulthil.xUnit.IResettableResource.html">IResettableResource</a>: startup setup runs when a test host starts, whereas a reset runs
+after each test. A resource may implement both — creating its store at startup and recreating it between tests.</p>
 </div>
 
 
@@ -149,7 +149,7 @@ each test. A resource may implement both — creating its store at startup and r
   <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/IStartupResource.cs/#L24"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>Performs the resource's one-time startup setup.</p>
+  <div class="markdown level1 summary"><p>Performs the resource's setup for a starting test host.</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 

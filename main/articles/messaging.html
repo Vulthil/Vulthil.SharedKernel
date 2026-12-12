@@ -201,17 +201,19 @@ missing destination queue surfaces as a failure rather than being silently dropp
 </blockquote>
 <h3 id="publishing-from-inside-a-consumer">Publishing from inside a consumer</h3>
 <p><code>IMessageContext</code> exposes <code>PublishAsync</code> directly, so consumers can emit follow-up
-messages without injecting <code>IPublisher</code>. Correlation metadata
-(<code>CorrelationId</code>, <code>ConversationId</code>, <code>InitiatorId</code>) is automatically propagated from
-the incoming message to the outgoing one. The optional <code>configure</code> callback runs
-after auto-propagation, so explicit values override the inherited ones.</p>
+messages without injecting <code>IPublisher</code>. The outgoing message gets its correlation
+metadata from the incoming one automatically: <code>CorrelationId</code> is copied, <code>ConversationId</code>
+is copied (when the incoming message has none, its <code>CorrelationId</code> is used), and
+<code>InitiatorId</code> is set to the incoming message's <code>MessageId</code>, so each message names the
+message that caused it. The optional <code>configure</code> callback runs after this, so explicit
+values override the inherited ones.</p>
 <pre><code class="lang-csharp">public sealed class OrderCreatedConsumer : IConsumer&lt;OrderCreatedEvent&gt;
 {
     public async Task ConsumeAsync(
         IMessageContext&lt;OrderCreatedEvent&gt; ctx,
         CancellationToken cancellationToken = default)
     {
-        // Inherits CorrelationId/ConversationId/InitiatorId from ctx
+        // CorrelationId and ConversationId come from ctx; InitiatorId is ctx.MessageId
         await ctx.PublishAsync(new InventoryReserveRequested(ctx.Message.OrderId));
 
         // Or override specific fields explicitly
@@ -227,14 +229,18 @@ after auto-propagation, so explicit values override the inherited ones.</p>
 <p><code>IMessageContext.CancellationToken</code> exposes the delivery's cancellation token for
 handlers that want to observe it alongside the explicit method parameter.</p>
 <h3 id="header-values-on-the-consume-side">Header values on the consume side</h3>
-<p>Custom headers travel as JSON, and the consume side normalizes them so every path — a Vulthil
-envelope, a bare-AMQP message from a non-Vulthil producer, or an outbox-relayed publish — surfaces
-the same CLR primitives in <code>IMessageContext.Headers</code>: strings arrive as <code>string</code>, booleans as
-<code>bool</code>, and numbers as <code>int</code>, <code>long</code>, or <code>double</code> (the narrowest that represents the value). A
-header published as <code>AddHeader(&quot;tenant&quot;, &quot;acme&quot;)</code> is the string <code>&quot;acme&quot;</code> again in the consumer.
-Values without a JSON primitive form keep their JSON shape: objects and arrays surface as
-<code>JsonElement</code>, and types JSON serializes as strings (e.g. <code>Guid</code>, <code>DateTimeOffset</code>) surface as
-that string.</p>
+<p>The custom headers of a Vulthil envelope and of an outbox-relayed publish travel as JSON, and the
+consume side turns them into CLR primitives in <code>IMessageContext.Headers</code>: strings arrive as
+<code>string</code>, booleans as <code>bool</code>, and numbers as <code>int</code>, <code>long</code>, or <code>double</code> (the narrowest that
+represents the value). A header published as <code>AddHeader(&quot;tenant&quot;, &quot;acme&quot;)</code> is the string <code>&quot;acme&quot;</code>
+again in the consumer. Values without a JSON primitive form keep their JSON shape: objects and
+arrays surface as <code>JsonElement</code>, and types JSON serializes as strings (e.g. <code>Guid</code>,
+<code>DateTimeOffset</code>) surface as that string.</p>
+<p>A bare-AMQP message from a non-Vulthil producer carries its headers as AMQP field values instead.
+The RabbitMQ client delivers a string header as a UTF-8 byte array, and the consume side turns it
+back into a <code>string</code>. Every other value keeps the type the client gives it (for example <code>int</code>,
+<code>long</code>, <code>bool</code>, <code>short</code> or <code>decimal</code>), and a nested AMQP table or array surfaces as a
+<code>Dictionary&lt;string, object?&gt;</code> or a <code>List&lt;object?&gt;</code> whose values follow the same rules.</p>
 <p><code>IMessageContext.Headers</code> holds custom headers only. The reserved metadata keys of <code>MessageHeaders</code>
 (<code>ConversationId</code>, <code>InitiatorId</code>, <code>SourceAddress</code>, <code>DestinationAddress</code>, <code>ResponseAddress</code> and
 <code>FaultAddress</code>) surface as the typed context properties instead, on every path — also when a
@@ -263,8 +269,8 @@ are cached per <code>Uri</code> by the provider for the lifetime of the bus.</p>
 <code>Exchange</code> and <code>RoutingKeyFormatter</code> settings are intentionally ignored because the
 URI is authoritative for the destination.</p>
 <h3 id="sending-from-inside-a-consumer">Sending from inside a consumer</h3>
-<p><code>IMessageContext</code> exposes <code>SendAsync</code> directly, with the same auto-propagation of
-<code>CorrelationId</code>/<code>ConversationId</code>/<code>InitiatorId</code> as <code>PublishAsync</code>:</p>
+<p><code>IMessageContext</code> exposes <code>SendAsync</code> directly, and it sets <code>CorrelationId</code>,
+<code>ConversationId</code> and <code>InitiatorId</code> on the outgoing message the same way as <code>PublishAsync</code>:</p>
 <pre><code class="lang-csharp">public sealed class OrderCreatedConsumer : IConsumer&lt;OrderCreatedEvent&gt;
 {
     public async Task ConsumeAsync(
@@ -355,7 +361,8 @@ dbug: Consumed Acme.Orders.OrderCreatedEvent (messageId=...) in 12ms
 </code></pre>
 <p>User-registered filters compose INSIDE the defaults, so the logging filter wraps
 every other filter and the consumer itself.</p>
-<p>Toggle the built-in filter via <code>MessagingOptions.ConsumeFilters</code>:</p>
+<p>Toggle the built-in filter with the <code>ConsumeFilters</code> options, from configuration under
+<code>Messaging:Options:ConsumeFilters</code>:</p>
 <pre><code class="lang-json">{
   &quot;Messaging&quot;: {
     &quot;Options&quot;: {
@@ -378,6 +385,38 @@ processed-marker and the consumer's writes commit atomically — exactly-once
 processing — while a store without cross-partition transactions (e.g. Cosmos) is
 effectively-once. Opt a message type in with <code>AddIdempotentInbox&lt;TMessage&gt;()</code>. See
 the <a href="inbox-pattern.html">Inbox Pattern</a> article for the full design.</p>
+<h2 id="publish-filters">Publish Filters</h2>
+<p>A publish filter wraps every outgoing publish and send, the way a consume filter wraps a
+delivery. Implement <code>IPublishFilter</code> and register it with <code>AddPublishFilter&lt;TFilter&gt;()</code>:</p>
+<pre><code class="lang-csharp">public sealed class TenantHeaderFilter(ITenantContext tenant) : IPublishFilter
+{
+    public Task PublishAsync(PublishFilterContext context, PublishFilterDelegate next)
+    {
+        context.Context.AddHeader(&quot;tenant&quot;, tenant.Id);
+        return next(context);
+    }
+}
+
+builder.AddMessaging(messaging =&gt;
+{
+    messaging.UseRabbitMq();
+    messaging.AddPublishFilter&lt;TenantHeaderFilter&gt;();
+});
+</code></pre>
+<ul>
+<li>Filters run in registration order: the first one registered is the outermost.</li>
+<li>A filter is resolved from the caller's scope, so it can depend on scoped services such as a
+<code>DbContext</code>.</li>
+<li>The same filter sees publishes and sends. <code>context.Kind</code> (<code>PublishKind.Publish</code> or
+<code>PublishKind.Send</code>) tells them apart, and <code>context.DestinationAddress</code> holds the destination
+of a send.</li>
+<li>A filter can short-circuit the pipeline by not calling <code>next</code>. The transactional outbox does
+this while a database transaction is open: it captures the message into the database instead
+of sending it. With no open transaction, it calls <code>next</code> and the message is sent directly.
+Register a filter that must see every outgoing message before <code>AddTransactionalOutbox()</code> (see
+<a href="outbox-pattern.html">Outbox Pattern</a>).</li>
+<li>A request (request/reply) does not pass through the publish filters.</li>
+</ul>
 <h2 id="ordered-processing-per-aggregate">Ordered Processing (per-aggregate)</h2>
 <p>Without ordering controls a queue processing messages concurrently does not preserve
 order. <code>UsePartitioner&lt;TMessage&gt;</code> restores <strong>per-aggregate ordering</strong>: deliveries that
@@ -474,7 +513,8 @@ after its deliveries in progress are done, so the next instance continues in ord
 </ul>
 <h2 id="stopping-consumers">Stopping Consumers</h2>
 <p>The consumer host stops the consumers when the application stops (for example in a rolling
-deploy) and when a test harness pauses them. All consumers of the bus stop at the same time:</p>
+deploy) and when test infrastructure such as <code>Vulthil.xUnit</code> pauses them around a reset. All
+consumers of the bus stop at the same time:</p>
 <ol>
 <li>A consumer starts no new delivery. A delivery that arrives after this point does not run:
 on a normal queue it is requeued, so another instance takes it at once; on a single active
@@ -892,12 +932,12 @@ activities on the receiving service without any extra setup.</p>
 <code>&quot;vulthil_messaging_rabbitmq_bus&quot;</code> (tagged <code>ready</code>, <code>messaging</code>, <code>rabbitmq</code>). It
 reports:</p>
 <ul>
-<li><code>Unhealthy(&quot;starting&quot;)</code> until <code>RabbitMqBus.StartAsync</code> completes (topology
-declaration + consumer registration finished). A transient startup failure —
+<li><code>Unhealthy</code> (&quot;RabbitMQ bus is starting.&quot;) until <code>RabbitMqBus.StartAsync</code> completes
+(topology declaration + consumer registration finished). A transient startup failure —
 for example a broker that is still coming up — is retried with backoff until it
-succeeds or the host stops, so the probe stays <code>Unhealthy(&quot;starting&quot;)</code> (and each
-failed attempt is logged) instead of faulting the host.</li>
-<li><code>Healthy(&quot;started&quot;)</code> after a successful startup.</li>
+succeeds or the host stops, so the probe stays <code>Unhealthy</code> (and each failed attempt
+is logged) instead of faulting the host.</li>
+<li><code>Healthy</code> (&quot;RabbitMQ bus started.&quot;) after a successful startup.</li>
 </ul>
 <p>Registration is gated on the Aspire client's <code>DisableHealthChecks</code> setting; set
 that to <code>true</code> to suppress the health check alongside Aspire's connection-level
@@ -918,7 +958,7 @@ also bounds the wait for the reply queue: a request whose reply queue is not rea
 with <code>Messaging.Request.Timeout</code>, and one whose reply queue cannot be declared fails with
 <code>Messaging.Request.TransportUnavailable</code>.</p>
 <h3 id="configuring-the-request">Configuring the request</h3>
-<p><code>RequestAsync</code> accepts an optional <code>Func&lt;IRequestContext, Task&gt;</code> to configure the
+<p><code>RequestAsync</code> accepts an optional <code>Func&lt;IRequestContext, ValueTask&gt;</code> to configure the
 outgoing request. <code>IRequestContext</code> extends <code>IPublishContext</code> — so the routing key,
 correlation id, and headers can be set just like a publish — and adds
 <code>SetTimeout(TimeSpan)</code> for overriding the response timeout on a per-request basis:</p>
@@ -928,7 +968,7 @@ correlation id, and headers can be set just like a publish — and adds
     {
         ctx.SetTimeout(TimeSpan.FromSeconds(5));
         ctx.AddHeader(&quot;priority&quot;, &quot;high&quot;);
-        return Task.CompletedTask;
+        return ValueTask.CompletedTask;
     },
     cancellationToken: ct);
 </code></pre>
@@ -977,7 +1017,11 @@ alone — the RabbitMQ transport uses nothing more.</p>
 <tbody>
 <tr>
 <td>Lifetime</td>
-<td><code>ITransport.StartAsync</code> — declare topology, then start consuming; <code>ITransport.StopAsync</code> — stop consuming</td>
+<td><code>ITransport.StartAsync</code> — declare topology, then start consuming; <code>ITransport.WaitUntilReadyAsync</code> — complete once the topology exists; <code>ITransport.StopAsync</code> — stop consuming</td>
+</tr>
+<tr>
+<td>Addresses</td>
+<td><code>MessageAddress</code> (parse an address, build or read a <code>queue:</code> address, write one into a header) + <code>MessageHeaders</code> (reserved header keys)</td>
 </tr>
 <tr>
 <td>Execution plans</td>
@@ -1006,6 +1050,11 @@ stops: at shutdown, or when infrastructure such as <code>Vulthil.xUnit</code> pa
 can call <code>StartAsync</code> again. Implement <code>StopAsync</code> to stop consuming and wait for the deliveries being handled until
 its token, the stop deadline, fires; then end their handlers. Leave undelivered and unsettled messages with the
 broker. The default <code>StopAsync</code> does nothing, which suits a transport without background consumers.</p>
+<p>The outbox relay awaits <code>WaitUntilReadyAsync</code> before its first publish, so a relayed message does not reach the broker
+before the queues and bindings that this host declares exist. Queues that other services declare are not covered, and
+when the wait throws, the relay logs a warning and starts anyway. The default completes at once: a transport that
+declares topology in <code>StartAsync</code> overrides it, as the RabbitMQ transport does (it completes once its topology is
+declared and its consumers have started).</p>
 <h3 id="1-build-execution-plans">1. Build execution plans</h3>
 <p><code>DeliveryHandlerFactory</code> turns each consumer registration into a <code>DeliveryHandler</code>: it resolves the consumer from
 the attempt's scope, runs the consume filter pipeline, and, for a request consumer, builds the reply. Let

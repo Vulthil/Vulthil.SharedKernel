@@ -98,8 +98,8 @@
 (<code>AddDbContext</code>, <code>EnableOutboxProcessing</code>) and an optional <code>DbContext</code> base.</p>
 <h2 id="when-to-use">When to use</h2>
 <ul>
-<li>EF Core <code>DbContext</code> setup and migrations/ensure-created helpers</li>
-<li>Transaction wrappers and repository implementations</li>
+<li>EF Core <code>DbContext</code> setup and an ensure-created helper</li>
+<li>A unit of work over one or more contexts</li>
 <li>Outbox persistence and background processing</li>
 </ul>
 <h2 id="pattern">Pattern</h2>
@@ -166,12 +166,12 @@ not rolled back with the others.</li>
 with a context that implements <code>IUnitOfWork</code>:
 <code>services.AddScoped&lt;IUnitOfWork&gt;(sp =&gt; sp.GetRequiredService&lt;OrdersDbContext&gt;())</code>.</p>
 <h3 id="database-initialization">Database initialization</h3>
-<pre><code class="lang-csharp">// Apply pending migrations on startup
-await app.MigrateAsync&lt;AppDbContext&gt;();
-
-// Or ensure created (for development/testing)
+<pre><code class="lang-csharp">// Create the database and schema when they do not exist (for development and testing)
 await app.EnsureCreatedAsync&lt;AppDbContext&gt;();
 </code></pre>
+<p>To apply migrations on startup, use <code>MigrateAsync&lt;TDbContext&gt;()</code> from
+<a href="vulthil-sharedkernel-infrastructure-relational.html#applying-migrations-on-startup"><code>Vulthil.SharedKernel.Infrastructure.Relational</code></a>.
+The Npgsql and MySQL packages bring it in.</p>
 
 </article>
 

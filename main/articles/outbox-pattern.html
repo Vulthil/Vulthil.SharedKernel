@@ -323,7 +323,12 @@ same method instead of overwriting the application's selection.</p>
 <ol>
 <li>Open the transaction (inside the store's retrying execution strategy, if it uses one).</li>
 <li>Call the unit with an <code>IOutboxRelayUnit</code>. Its <code>ClaimAsync</code> fetches up to the requested number of pending messages
-below the retry limit, and locks them where the provider can. Its <code>RecordAsync</code> marks the relayed messages
+below the retry limit, and locks them where the provider can. Its <code>RunStepAsync</code> runs the dispatch of one claimed
+message that shares the relay's scope (dispatched in sequence): when the step completes, it saves the changes the
+step left pending, so they commit with the batch; when the step or that save throws, it undoes the step's work
+without ending the transaction (a rollback to a savepoint where the provider has one, and the step's tracked
+changes forgotten) and rethrows. A store without a relay transaction (Cosmos DB) saves each step's changes at once
+and, when a step throws, only forgets the tracked changes. Its <code>RecordAsync</code> marks the relayed messages
 processed, records each failure, dead-letters a message that reaches the retry limit, and returns the ids of the
 messages it dead-lettered. The engine counts them on <code>vulthil.outbox.dead_lettered</code> once the unit commits.</li>
 <li>Commit when the unit returns.</li>

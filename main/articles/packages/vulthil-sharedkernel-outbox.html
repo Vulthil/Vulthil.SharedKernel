@@ -114,7 +114,8 @@ depends on the engine alone (no EF Core, no infrastructure package).</li>
 two loaded assemblies define different types with that name.</li>
 <li>The engine relies on <code>IOutboxStore</code> for both capture (<code>AddOutboxMessage</code>/<code>SaveChangesAsync</code>/<code>IsInTransaction</code>) and
 the relay's transactional boundary (<code>RunRelayUnitAsync</code>, which hands the engine an <code>IOutboxRelayUnit</code> to claim a
-batch and record its outcomes); the EF implementation and provider stores supply the transaction and row-locking.
+batch, run each in-scope dispatch as a step, and record its outcomes); the EF implementation and provider stores
+supply the transaction and row-locking.
 The engine owns the relay cycle itself: batch size, dispatch, retry limit and back-off. <code>AddOutboxEngine</code> registers
 the engine's own internals.</li>
 <li>Relay spans are emitted on the <code>ActivitySource</code> <code>&quot;Vulthil.SharedKernel.Outbox&quot;</code> (<code>OutboxTelemetry.ActivitySourceName</code>),

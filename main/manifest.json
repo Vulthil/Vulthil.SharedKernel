@@ -3607,7 +3607,7 @@
       "Uid": null,
       "IsMRef": true,
       "Title": "Vulthil.xUnit.IStartupResource",
-      "Summary": "<p sourcefile=\"api/Vulthil.xUnit.IStartupResource.yml\" sourcestartlinenumber=\"1\">A test resource that performs one-time setup during host startup using the application's services — for\nexample a Cosmos store creating its database and containers through the registered <code>DbContext</code>. Invoked once,\nafter database migrations and before the application's background services, so the resource is ready before the\nfirst test runs.</p>\n"
+      "Summary": "<p sourcefile=\"api/Vulthil.xUnit.IStartupResource.yml\" sourcestartlinenumber=\"1\">A test resource that performs setup during host startup using the application's services — for example a\nCosmos store creating its database and containers through the registered <code>DbContext</code>. Invoked each time a test\nhost starts, after database migrations and before the application's background services, so the resource is ready\nbefore the first test that uses the host runs.</p>\n"
     },
     {
       "type": "ManagedReference",

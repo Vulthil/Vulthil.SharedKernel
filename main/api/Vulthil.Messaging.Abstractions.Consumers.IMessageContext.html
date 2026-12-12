@@ -666,11 +666,12 @@ objects have no CLR type on the wire and surface in their JSON form: as a
 
   <h3 id="Vulthil_Messaging_Abstractions_Consumers_IMessageContext_PublishAsync__1___0_System_Func_Vulthil_Messaging_Abstractions_Publishers_IPublishContext_System_Threading_Tasks_ValueTask__" data-uid="Vulthil.Messaging.Abstractions.Consumers.IMessageContext.PublishAsync``1(``0,System.Func{Vulthil.Messaging.Abstractions.Publishers.IPublishContext,System.Threading.Tasks.ValueTask})">
     <span dir="auto">PublishAsync&lt;TMessage&gt;(TMessage, Func&lt;IPublishContext, ValueTask&gt;?)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.Abstractions/Consumers/IMessageContext.cs/#L106"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.Abstractions/Consumers/IMessageContext.cs/#L107"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>Publishes a message via the underlying transport, automatically propagating correlation metadata
-(<code>CorrelationId</code>, <code>ConversationId</code>, <code>InitiatorId</code>) from the incoming context to the outgoing message.
+  <div class="markdown level1 summary"><p>Publishes a message via the underlying transport, setting the outgoing message's correlation metadata from the
+incoming context: <code>CorrelationId</code> is copied, <code>ConversationId</code> is copied (or, when the incoming message has
+none, takes its <code>CorrelationId</code>), and <code>InitiatorId</code> is set to the incoming <code>MessageId</code>.
 The caller-supplied <code class="paramref">configure</code> callback runs after propagation, so it can override any auto-set value.</p>
 </div>
   <div class="markdown level1 conceptual"></div>
@@ -716,11 +717,13 @@ The caller-supplied <code class="paramref">configure</code> callback runs after 
 
   <h3 id="Vulthil_Messaging_Abstractions_Consumers_IMessageContext_SendAsync__1_System_Uri___0_System_Func_Vulthil_Messaging_Abstractions_Publishers_IPublishContext_System_Threading_Tasks_ValueTask__" data-uid="Vulthil.Messaging.Abstractions.Consumers.IMessageContext.SendAsync``1(System.Uri,``0,System.Func{Vulthil.Messaging.Abstractions.Publishers.IPublishContext,System.Threading.Tasks.ValueTask})">
     <span dir="auto">SendAsync&lt;TMessage&gt;(Uri, TMessage, Func&lt;IPublishContext, ValueTask&gt;?)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.Abstractions/Consumers/IMessageContext.cs/#L121"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.Abstractions/Consumers/IMessageContext.cs/#L124"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>Sends a message point-to-point to the specified destination, automatically propagating correlation metadata
-(<code>CorrelationId</code>, <code>ConversationId</code>, <code>InitiatorId</code>) from the incoming context to the outgoing message.
+  <div class="markdown level1 summary"><p>Sends a message point-to-point to the specified destination, setting the outgoing message's correlation metadata
+from the incoming context the same way as <a class="xref" href="Vulthil.Messaging.Abstractions.Consumers.IMessageContext.html#Vulthil_Messaging_Abstractions_Consumers_IMessageContext_PublishAsync__1___0_System_Func_Vulthil_Messaging_Abstractions_Publishers_IPublishContext_System_Threading_Tasks_ValueTask__">PublishAsync&lt;TMessage&gt;(TMessage, Func&lt;IPublishContext, ValueTask&gt;?)</a>: <code>CorrelationId</code> is copied,
+<code>ConversationId</code> is copied (or, when the incoming message has none, takes its <code>CorrelationId</code>), and
+<code>InitiatorId</code> is set to the incoming <code>MessageId</code>.
 The caller-supplied <code class="paramref">configure</code> callback runs after propagation, so it can override any auto-set value.</p>
 </div>
   <div class="markdown level1 conceptual"></div>

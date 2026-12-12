@@ -138,10 +138,10 @@ reset via Respawn, or an HTTP mock whose configured responses and captured reque
     </dl>
     <dl class="jumplist">
       <dt><a class="xref" href="Vulthil.xUnit.IStartupResource.html">IStartupResource</a></dt>
-      <dd><p>A test resource that performs one-time setup during host startup using the application's services — for
-example a Cosmos store creating its database and containers through the registered <code>DbContext</code>. Invoked once,
-after database migrations and before the application's background services, so the resource is ready before the
-first test runs.</p>
+      <dd><p>A test resource that performs setup during host startup using the application's services — for example a
+Cosmos store creating its database and containers through the registered <code>DbContext</code>. Invoked each time a test
+host starts, after database migrations and before the application's background services, so the resource is ready
+before the first test that uses the host runs.</p>
 </dd>
     </dl>
 

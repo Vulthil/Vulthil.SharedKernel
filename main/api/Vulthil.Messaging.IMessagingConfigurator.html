@@ -495,8 +495,8 @@ selector.</p>
 
   <div class="markdown level1 summary"><p>Serializes processing of <code class="typeparamref">TMessage</code> deliveries that share a partition key, so
 messages correlated to the same aggregate are handled one at a time and in order, while messages with
-different keys process concurrently. Effective only when the consuming queue allows concurrency
-(<code>ConcurrencyLimit &gt; 1</code>); at a concurrency of one, processing is already serial.</p>
+different keys process concurrently. A partitioned queue does not use <code>ConcurrencyLimit</code>: its deliveries
+are dispatched in order into their lanes, and <code>PrefetchCount</code> bounds how many are in flight.</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 

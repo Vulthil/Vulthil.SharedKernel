@@ -253,7 +253,7 @@
 
   <h3 id="Vulthil_xUnit_BaseUnitTestCase_CreateInstance__1" data-uid="Vulthil.xUnit.BaseUnitTestCase.CreateInstance``1">
     <span dir="auto">CreateInstance&lt;TTarget&gt;()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/BaseUnitTestCase.cs/#L122"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/BaseUnitTestCase.cs/#L120"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Creates an instance of <code class="typeparamref">TTarget</code> using the configured automocker.</p>
@@ -516,7 +516,7 @@ perform further cleanup.</p>
 
   <h3 id="Vulthil_xUnit_BaseUnitTestCase_UseReal__1" data-uid="Vulthil.xUnit.BaseUnitTestCase.UseReal``1">
     <span dir="auto">UseReal&lt;TService&gt;()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/BaseUnitTestCase.cs/#L95"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/BaseUnitTestCase.cs/#L94"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Configures the auto-mocker to create a real instance of <code class="typeparamref">TService</code> with all dependencies
@@ -544,10 +544,9 @@ at teardown if disposable.</p>
 
 
   <h4 class="section" id="Vulthil_xUnit_BaseUnitTestCase_UseReal__1_remarks">Remarks</h4>
-  <div class="markdown level1 remarks"><p>Unlike the eagerly-created <a class="xref" href="Vulthil.xUnit.BaseUnitTestCase-1.html#Vulthil_xUnit_BaseUnitTestCase_1_Target">Target</a>, creation is deferred until first
-resolution — directly via <span class="xref">Moq.AutoMock.AutoMocker.Get&lt;TService&gt;()</span>, or implicitly as another
-created instance's constructor dependency — so a dependency registered after this call but before that first
-resolution is still picked up.</p>
+  <div class="markdown level1 remarks"><p>Creation is deferred until first resolution — directly via
+<span class="xref">Moq.AutoMock.AutoMocker.Get&lt;TService&gt;()</span>, or implicitly as another created instance's constructor
+dependency — so a dependency registered after this call but before that first resolution is still picked up.</p>
 </div>
 
 
@@ -557,7 +556,7 @@ resolution is still picked up.</p>
 
   <h3 id="Vulthil_xUnit_BaseUnitTestCase_UseRealFor__2" data-uid="Vulthil.xUnit.BaseUnitTestCase.UseRealFor``2">
     <span dir="auto">UseRealFor&lt;TService, TImplementation&gt;()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/BaseUnitTestCase.cs/#L112"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/BaseUnitTestCase.cs/#L110"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Configures the auto-mocker to create a real instance of <code class="typeparamref">TImplementation</code> registered as
@@ -588,10 +587,9 @@ disposed automatically at teardown if disposable.</p>
 
 
   <h4 class="section" id="Vulthil_xUnit_BaseUnitTestCase_UseRealFor__2_remarks">Remarks</h4>
-  <div class="markdown level1 remarks"><p>Unlike the eagerly-created <a class="xref" href="Vulthil.xUnit.BaseUnitTestCase-1.html#Vulthil_xUnit_BaseUnitTestCase_1_Target">Target</a>, creation is deferred until first
-resolution — directly via <span class="xref">Moq.AutoMock.AutoMocker.Get&lt;TService&gt;()</span>, or implicitly as another
-created instance's constructor dependency — so a dependency registered after this call but before that first
-resolution is still picked up.</p>
+  <div class="markdown level1 remarks"><p>Creation is deferred until first resolution — directly via
+<span class="xref">Moq.AutoMock.AutoMocker.Get&lt;TService&gt;()</span>, or implicitly as another created instance's constructor
+dependency — so a dependency registered after this call but before that first resolution is still picked up.</p>
 </div>
 
 

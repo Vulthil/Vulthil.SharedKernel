@@ -113,7 +113,7 @@
 </tr>
 <tr>
 <td><code>Error</code></td>
-<td>Structured error with <code>Code</code>, <code>Description</code>, and <code>ErrorType</code></td>
+<td>Structured error with <code>Code</code>, <code>Description</code>, <code>Type</code> (an <code>ErrorType</code>), and an optional <code>Field</code></td>
 </tr>
 <tr>
 <td><code>ValidationError</code></td>
@@ -438,7 +438,8 @@ status from the <a href="#error-classifications">table above</a> and the error's
 <code>Validation</code> error the body is the standard ASP.NET Core <code>HttpValidationProblemDetails</code>: its <code>errors</code> map lists the
 messages of the inner errors by their <code>Field</code>, and an <code>errorCodes</code> member lists their codes under the same keys, in
 the same order. An inner error without a <code>Field</code> is listed under the empty key <code>&quot;&quot;</code>. For every other error type the
-error's <code>Code</code> appears as a key in the problem <code>extensions</code> (mapped to the description). A failed result, a bare
+error's <code>Code</code> appears as a key in the problem <code>extensions</code>, mapped to a one-element array that holds the
+description. A failed result, a bare
 <code>error.ToIResult()</code> and a controller's
 <code>ToActionResult(this)</code> all send the same response for the same error: one builder creates the body, and the
 problem-details service completes it with <code>type</code>, <code>title</code>, <code>instance</code> and the trace identifiers.</p>
@@ -458,7 +459,16 @@ problem-details service completes it with <code>type</code>, <code>title</code>,
 }
 </code></pre>
 <h3 id="exceptions-that-carry-an-error">Exceptions that carry an error</h3>
-<p><code>AddProblemDetailsHandling()</code> registers an exception handler for exceptions nothing else caught. An exception that
+<p><code>AddProblemDetailsHandling()</code> registers an exception handler for exceptions nothing else caught, and
+<code>UseProblemDetailsHandling()</code> adds the middleware that runs it. Call <code>UseProblemDetailsHandling()</code> first, so it wraps
+the whole request pipeline:</p>
+<pre><code class="lang-csharp">builder.Services.AddProblemDetailsHandling();
+
+var app = builder.Build();
+app.UseProblemDetailsHandling();
+</code></pre>
+<p>Without the middleware, the handler never runs. <code>UseProblemDetailsHandling()</code> also adds the status-code pages, so an
+empty error response (for example a <code>404</code> for an unknown route) gets a problem body too. An exception that
 implements <code>IHasError</code> is answered with the same problem response as a failed result with its error:</p>
 <ul>
 <li>A <code>DomainException</code> carries the <code>Error</code> it was created with, so

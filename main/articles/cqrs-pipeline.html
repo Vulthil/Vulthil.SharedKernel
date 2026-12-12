@@ -232,6 +232,33 @@ public sealed class GetUserQueryHandler(AppDbContext db)
 public sealed record TransferFundsCommand(Guid FromAccount, Guid ToAccount, decimal Amount)
     : ITransactionalCommand&lt;Result&gt;;
 </code></pre>
+<h3 id="domain-event-pipeline">Domain event pipeline</h3>
+<p>Domain events have a pipeline of their own: an <code>IDomainEventPipelineHandler&lt;TDomainEvent&gt;</code> wraps all the handlers of
+one event type, as described in <a href="domain-modeling.html">Domain Modeling</a>. Register the built-in logging behavior, which
+logs when each event starts and completes, or an open-generic behavior of your own:</p>
+<pre><code class="lang-csharp">builder.Services.AddApplication(options =&gt;
+{
+    options.RegisterHandlerAssemblies(typeof(Program).Assembly);
+    options.AddDomainEventLoggingPipelineBehavior();
+    options.AddOpenDomainEventPipelineHandler(typeof(DomainEventMetricsBehavior&lt;&gt;));
+});
+
+public sealed class DomainEventMetricsBehavior&lt;TDomainEvent&gt; : IDomainEventPipelineHandler&lt;TDomainEvent&gt;
+    where TDomainEvent : IDomainEvent
+{
+    public async Task HandleAsync(
+        TDomainEvent domainEvent,
+        DomainEventPipelineDelegate next,
+        CancellationToken cancellationToken = default)
+    {
+        // Work before the handlers run
+        await next(cancellationToken);
+        // Work after every handler succeeded
+    }
+}
+</code></pre>
+<p>Like the request behaviors, the first one registered is the outermost. A project that does not own the host
+registers its own with <code>services.AddOpenDomainEventPipelineHandler(typeof(...))</code>.</p>
 <h2 id="dispatching-requests">Dispatching Requests</h2>
 <p>Inject <code>ISender</code> into your API endpoints or controllers:</p>
 <pre><code class="lang-csharp">app.MapPost(&quot;/users&quot;, async (CreateUserCommand command, ISender sender) =&gt;

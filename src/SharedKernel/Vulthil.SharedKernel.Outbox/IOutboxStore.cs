@@ -16,8 +16,8 @@ public interface IOutboxStore
 {
     /// <summary>
     /// Runs one relay unit inside the store's transactional boundary: opens the transaction (inside any retrying
-    /// execution strategy the store uses), invokes <paramref name="unit"/> with the claim and record operations of that
-    /// transaction, and commits when the unit returns.
+    /// execution strategy the store uses), invokes <paramref name="unit"/> with the claim, step and record operations
+    /// of that transaction, and commits when the unit returns.
     /// </summary>
     /// <remarks>
     /// A retrying execution strategy re-runs the whole unit after a transient failure, so <paramref name="unit"/> may be

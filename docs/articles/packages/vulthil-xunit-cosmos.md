@@ -5,7 +5,7 @@ Use `Vulthil.xUnit.Cosmos` to test against the Azure Cosmos DB emulator with `Vu
 ## When to use
 
 - Integration tests for Cosmos-mapped EF Core contexts
-- Sharing one emulator container across parallel test classes via a `ContainerHost`, with an emulator database per class
+- Sharing one emulator container across parallel test classes via a `ContainerHost`, with an emulator database per factory (one per test class with `IClassFixture`)
 
 ## Pattern
 

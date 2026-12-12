@@ -190,7 +190,8 @@ The store owns the relay's transactional boundary; the engine owns the relay cyc
    message that shares the relay's scope (dispatched in sequence): when the step completes, it saves the changes the
    step left pending, so they commit with the batch; when the step or that save throws, it undoes the step's work
    without ending the transaction (a rollback to a savepoint where the provider has one, and the step's tracked
-   changes forgotten) and rethrows. Its `RecordAsync` marks the relayed messages
+   changes forgotten) and rethrows. A store without a relay transaction (Cosmos DB) saves each step's changes at once
+   and, when a step throws, only forgets the tracked changes. Its `RecordAsync` marks the relayed messages
    processed, records each failure, dead-letters a message that reaches the retry limit, and returns the ids of the
    messages it dead-lettered. The engine counts them on `vulthil.outbox.dead_lettered` once the unit commits.
 3. Commit when the unit returns.

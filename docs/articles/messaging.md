@@ -368,8 +368,9 @@ builder.AddMessaging(messaging =>
   `PublishKind.Send`) tells them apart, and `context.DestinationAddress` holds the destination
   of a send.
 - A filter can short-circuit the pipeline by not calling `next`. The transactional outbox does
-  this: it captures the message into the database instead of sending it. Register a filter that
-  must see every outgoing message before `AddTransactionalOutbox()` (see
+  this while a database transaction is open: it captures the message into the database instead
+  of sending it. With no open transaction, it calls `next` and the message is sent directly.
+  Register a filter that must see every outgoing message before `AddTransactionalOutbox()` (see
   [Outbox Pattern](outbox-pattern.md)).
 - A request (request/reply) does not pass through the publish filters.
 
@@ -1115,9 +1116,11 @@ can call `StartAsync` again. Implement `StopAsync` to stop consuming and wait fo
 its token, the stop deadline, fires; then end their handlers. Leave undelivered and unsettled messages with the
 broker. The default `StopAsync` does nothing, which suits a transport without background consumers.
 
-The outbox relay awaits `WaitUntilReadyAsync` before its first publish, so a relayed message never reaches the broker
-before the subscriber queues and bindings exist. The default completes at once: a transport that declares topology in
-`StartAsync` overrides it to complete when that declaration is done, as the RabbitMQ transport does.
+The outbox relay awaits `WaitUntilReadyAsync` before its first publish, so a relayed message does not reach the broker
+before the queues and bindings that this host declares exist. Queues that other services declare are not covered, and
+when the wait throws, the relay logs a warning and starts anyway. The default completes at once: a transport that
+declares topology in `StartAsync` overrides it, as the RabbitMQ transport does (it completes once its topology is
+declared and its consumers have started).
 
 ### 1. Build execution plans
 

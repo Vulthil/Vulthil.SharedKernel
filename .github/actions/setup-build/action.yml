@@ -1,6 +1,7 @@
 name: Setup build environment
 description: >-
-  Shared CI/release/docs preamble: installs the pinned .NET SDKs, restores the
+  Shared CI/release/docs preamble: installs the global.json .NET SDK and the
+  runtimes of the other target frameworks, restores the
   NuGet package cache and the Aspire CLI bundle cache, and restores local
   dotnet tools (reportgenerator, docfx). Checkout is intentionally not
   included here -- each workflow checks out with its own options
@@ -26,12 +27,9 @@ outputs:
 runs:
   using: composite
   steps:
-    # global.json pins the .NET 11 SDK, which carries only the .NET 11 runtime; the net10.0 test legs need the
-    # .NET 10 runtime, which the newest .NET 10 SDK brings.
-    - uses: actions/setup-dotnet@v6
+    - uses: ./.github/actions/install-dotnet
       with:
-        global-json-file: global.json
-        dotnet-version: 10.0.x
+        target-runtimes: 'true'
 
     # Restore only: a cache saved from a pull request is scoped to that pull request's ref and evicts the
     # repository-wide caches every run restores from, so only ci.yml's main-branch runs save it, after the build.

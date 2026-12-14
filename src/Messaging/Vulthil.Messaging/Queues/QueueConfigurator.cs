@@ -156,12 +156,14 @@ internal sealed class QueueConfigurator(IServiceCollection services, MessagingOp
     /// </exception>
     internal void Build()
     {
-        // Routing keys are a Subscription-level concern, so auto-subscribed subscriptions get a null routing
-        // key (broker uses an empty pattern). For direct/topic exchanges that require a specific pattern, the
-        // caller must explicitly q.Subscribe<TConcrete>("pattern") first.
+        // An auto subscription has a null routing key, which the broker binds as an empty pattern. An explicit
+        // Subscribe<TConcrete>("pattern") must replace it, not join it: on a direct or topic exchange the extra
+        // empty-pattern binding would deliver messages that the queue did not ask for.
         var concreteConsumerMessageTypes = _queueDefinition.Registrations
             .Select(r => r.MessageType)
-            .Where(m => m.Type is { IsAbstract: false, IsInterface: false });
+            .Where(m => m.Type is { IsAbstract: false, IsInterface: false })
+            .Where(m => !_queueDefinition.Subscriptions.Any(s => s.MessageType == m))
+            .ToList();
         foreach (var messageType in concreteConsumerMessageTypes)
         {
             _messagingOptions.GetMessageConfiguration(messageType.Type);

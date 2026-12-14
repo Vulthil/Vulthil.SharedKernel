@@ -168,7 +168,7 @@ public sealed class QueueDefinition(string name)
     /// <c>exchange→queue</c> binding declared at topology setup time. Populated by
     /// <see cref="IQueueConfigurator.Subscribe{TMessage}"/> and <see cref="IQueueConfigurator.SubscribeAll{TInterface}"/>,
     /// and auto-populated by <c>Build</c> for any consumer whose concrete <c>TMessage</c> isn't explicitly subscribed
-    /// (the consumer's routing-key pattern is carried into the subscription).
+    /// (with a <see langword="null"/> routing key).
     /// </summary>
     public IReadOnlyCollection<Subscription> Subscriptions =>
         _subscriptions.AsReadOnly();

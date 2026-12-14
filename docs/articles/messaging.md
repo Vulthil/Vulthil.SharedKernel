@@ -686,7 +686,9 @@ Routing keys flow through two distinct configuration sites, one on each side of 
 The two sites can use the same value (typical for direct exchanges) or different values (e.g. a topic
 binding `order.*` matching producer keys like `order.created`). When the binding pattern is left null,
 the broker receives an empty pattern: fanout/headers exchanges ignore it; direct/topic exchanges only
-match an empty published key — supply a specific pattern explicitly when needed.
+match an empty published key — supply a specific pattern explicitly when needed. An explicit pattern
+replaces the consumer's auto subscription for that message type (see
+[Subscriptions and Polymorphism](#subscriptions-and-polymorphism)).
 
 Exchange-type choice belongs to the **message** exchange (`MessageConfiguration<TMessage>.ExchangeType`),
 which is where `Subscribe` binding patterns filter. The queue's **own** exchange
@@ -827,12 +829,17 @@ Topology and dispatch are separated:
   an abstract base.
 
 When `TMessage` is **concrete**, the consumer's message type is auto-subscribed
-at build time — preserves the today's ergonomic for the simple case:
+at build time with a null routing key, so the simple case needs no `Subscribe`
+call:
 
 ```csharp
 m.ConfigureQueue("orders", q => q.AddConsumer<OrderCreatedConsumer>());
 // → q is auto-subscribed to OrderCreatedEvent.
 ```
+
+An explicit `q.Subscribe<TConcrete>(routingKey)` replaces the auto subscription
+for that type, so the queue binds only with the patterns it asks for. Call
+`Subscribe` once for each pattern when the queue needs more than one.
 
 When `TMessage` is **polymorphic** (an interface or abstract base), the
 consumer fires for any concrete delivery whose CLR type is assignable to it —

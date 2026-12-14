@@ -37,6 +37,7 @@ public sealed class RabbitMqConsumerWorkerTests : BaseUnitTestCase
         Use<ILogger<RabbitMqConsumerWorker>>(NullLogger<RabbitMqConsumerWorker>.Instance);
         Use<TimeProvider>(new FakeTimeProvider());
         Use(0);
+        Use("consumer-tag");
 
         _channel = GetMock<IChannel>();
         _channel

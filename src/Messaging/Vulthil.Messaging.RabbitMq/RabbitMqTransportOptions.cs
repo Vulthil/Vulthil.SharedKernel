@@ -21,4 +21,44 @@ public sealed class RabbitMqTransportOptions
     /// </summary>
     [Range(1, int.MaxValue)]
     public int PublishChannelPoolSize { get; set; } = DefaultPublishChannelPoolSize;
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the bus removes the bindings into its queues that the code no longer
+    /// declares, such as the binding of a message type that a queue no longer subscribes to. Default is
+    /// <see langword="false"/>.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// RabbitMQ keeps a binding until something removes it, so without this a queue still receives the messages of a
+    /// type that no consumer on it handles any more, and the bus drops them. The bus reads the live bindings through the
+    /// RabbitMQ management HTTP API, so the broker needs the management plugin, and the AMQP user (or the user in
+    /// <see cref="ManagementUri"/>) needs the <c>management</c> user tag.
+    /// </para>
+    /// <para>
+    /// The bus checks each of its queues once per <see cref="StaleBindingCheckInterval"/>. It removes bindings from a
+    /// queue only when every consumer of the queue runs the same bindings as this process, so in a rolling deploy the
+    /// old and the new version never remove each other's bindings; the old ones go at the first check after the last
+    /// old consumer has left. It removes only bindings whose destination is one of its queues or the exchange of the
+    /// same name, never the default exchange's binding, and never a queue or an exchange.
+    /// </para>
+    /// </remarks>
+    public bool RemoveStaleBindings { get; set; }
+
+    /// <summary>
+    /// Gets or sets the address of the RabbitMQ management HTTP API that <see cref="RemoveStaleBindings"/> uses, such
+    /// as <c>https://broker.example.com:15671/</c>. Default is <see langword="null"/>: the AMQP host on port 15672, or on
+    /// port 15671 when the AMQP connection uses TLS.
+    /// </summary>
+    /// <remarks>
+    /// Set it when the management API is on another host or port, such as a management port that Aspire maps to a
+    /// random host port, or a hosted broker that serves the API on port 443. A user name and password in the address
+    /// replace the AMQP login for the API. The API calls always use the virtual host of the AMQP connection.
+    /// </remarks>
+    public Uri? ManagementUri { get; set; }
+
+    /// <summary>
+    /// Gets or sets the time between two stale binding checks of a queue when <see cref="RemoveStaleBindings"/> is on.
+    /// The first check runs one interval after the bus starts. Must be more than zero. Default is one minute.
+    /// </summary>
+    public TimeSpan StaleBindingCheckInterval { get; set; } = TimeSpan.FromMinutes(1);
 }

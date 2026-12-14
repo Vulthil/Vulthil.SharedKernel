@@ -33,6 +33,7 @@ public sealed class RabbitMqConsumerWorkerRpcGateTests : BaseUnitTestCase
         Use(queue);
         Use<TimeProvider>(new FakeTimeProvider());
         Use(0);
+        Use("consumer-tag");
 
         Use(CreateInstance<QueueDispatchPlans>());
 

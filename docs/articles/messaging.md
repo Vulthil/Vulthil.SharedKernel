@@ -938,6 +938,18 @@ HTTP API:
   broker that serves the API on port 443. A user name and password in
   `ManagementUri` replace the AMQP login for the API.
 
+In an Aspire AppHost, `WithManagementPlugin()` maps the management port to a
+random host port, so give the service the management endpoint:
+
+```csharp
+var rabbitMq = builder.AddRabbitMQ("rabbitMq")
+    .WithManagementPlugin();
+
+builder.AddProject<Projects.Orders>("orders")
+    .WithReference(rabbitMq)
+    .WithEnvironment("Messaging__RabbitMq__ManagementUri", rabbitMq.Resource.ManagementEndpoint);
+```
+
 ### What the check removes
 
 For each queue it consumes, the bus declares these bindings:

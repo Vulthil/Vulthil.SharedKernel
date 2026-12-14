@@ -3931,6 +3931,19 @@ references:
   commentId: T:Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions
   fullName: Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions
   nameWithType: RabbitMqTransportOptions
+- uid: Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.ManagementUri
+  name: ManagementUri
+  href: api/Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.html#Vulthil_Messaging_RabbitMq_RabbitMqTransportOptions_ManagementUri
+  commentId: P:Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.ManagementUri
+  fullName: Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.ManagementUri
+  nameWithType: RabbitMqTransportOptions.ManagementUri
+- uid: Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.ManagementUri*
+  name: ManagementUri
+  href: api/Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.html#Vulthil_Messaging_RabbitMq_RabbitMqTransportOptions_ManagementUri_
+  commentId: Overload:Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.ManagementUri
+  isSpec: "True"
+  fullName: Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.ManagementUri
+  nameWithType: RabbitMqTransportOptions.ManagementUri
 - uid: Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.PublishChannelPoolSize
   name: PublishChannelPoolSize
   href: api/Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.html#Vulthil_Messaging_RabbitMq_RabbitMqTransportOptions_PublishChannelPoolSize
@@ -3944,12 +3957,38 @@ references:
   isSpec: "True"
   fullName: Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.PublishChannelPoolSize
   nameWithType: RabbitMqTransportOptions.PublishChannelPoolSize
+- uid: Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.RemoveStaleBindings
+  name: RemoveStaleBindings
+  href: api/Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.html#Vulthil_Messaging_RabbitMq_RabbitMqTransportOptions_RemoveStaleBindings
+  commentId: P:Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.RemoveStaleBindings
+  fullName: Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.RemoveStaleBindings
+  nameWithType: RabbitMqTransportOptions.RemoveStaleBindings
+- uid: Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.RemoveStaleBindings*
+  name: RemoveStaleBindings
+  href: api/Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.html#Vulthil_Messaging_RabbitMq_RabbitMqTransportOptions_RemoveStaleBindings_
+  commentId: Overload:Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.RemoveStaleBindings
+  isSpec: "True"
+  fullName: Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.RemoveStaleBindings
+  nameWithType: RabbitMqTransportOptions.RemoveStaleBindings
 - uid: Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.SectionName
   name: SectionName
   href: api/Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.html#Vulthil_Messaging_RabbitMq_RabbitMqTransportOptions_SectionName
   commentId: F:Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.SectionName
   fullName: Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.SectionName
   nameWithType: RabbitMqTransportOptions.SectionName
+- uid: Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.StaleBindingCheckInterval
+  name: StaleBindingCheckInterval
+  href: api/Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.html#Vulthil_Messaging_RabbitMq_RabbitMqTransportOptions_StaleBindingCheckInterval
+  commentId: P:Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.StaleBindingCheckInterval
+  fullName: Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.StaleBindingCheckInterval
+  nameWithType: RabbitMqTransportOptions.StaleBindingCheckInterval
+- uid: Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.StaleBindingCheckInterval*
+  name: StaleBindingCheckInterval
+  href: api/Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.html#Vulthil_Messaging_RabbitMq_RabbitMqTransportOptions_StaleBindingCheckInterval_
+  commentId: Overload:Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.StaleBindingCheckInterval
+  isSpec: "True"
+  fullName: Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.StaleBindingCheckInterval
+  nameWithType: RabbitMqTransportOptions.StaleBindingCheckInterval
 - uid: Vulthil.Messaging.RabbitMq.TracerProviderBuilderExtensions
   name: TracerProviderBuilderExtensions
   href: api/Vulthil.Messaging.RabbitMq.TracerProviderBuilderExtensions.html

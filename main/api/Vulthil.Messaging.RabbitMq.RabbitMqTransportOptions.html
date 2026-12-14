@@ -201,6 +201,45 @@ optionally overridden in code via the <code>configureTransport</code> callback o
 </h2>
 
 
+  <a id="Vulthil_Messaging_RabbitMq_RabbitMqTransportOptions_ManagementUri_" data-uid="Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.ManagementUri*" data-overload></a>
+
+  <h3 id="Vulthil_Messaging_RabbitMq_RabbitMqTransportOptions_ManagementUri" data-uid="Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.ManagementUri">
+    <span dir="auto">ManagementUri</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.RabbitMq/RabbitMqTransportOptions.cs/#L57"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Gets or sets the address of the RabbitMQ management HTTP API that <a class="xref" href="Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.html#Vulthil_Messaging_RabbitMq_RabbitMqTransportOptions_RemoveStaleBindings">RemoveStaleBindings</a> uses, such
+as <code>https://broker.example.com:15671/</code>. Default is <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a>: the AMQP host on port 15672, or on
+port 15671 when the AMQP connection uses TLS.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public Uri? ManagementUri { get; set; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.uri">Uri</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+  <h4 class="section" id="Vulthil_Messaging_RabbitMq_RabbitMqTransportOptions_ManagementUri_remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>Set it when the management API is on another host or port, such as a management port that Aspire maps to a
+random host port, or a hosted broker that serves the API on port 443. A user name and password in the address
+replace the AMQP login for the API. The API calls always use the virtual host of the AMQP connection.</p>
+</div>
+
+
+
+
   <a id="Vulthil_Messaging_RabbitMq_RabbitMqTransportOptions_PublishChannelPoolSize_" data-uid="Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.PublishChannelPoolSize*" data-overload></a>
 
   <h3 id="Vulthil_Messaging_RabbitMq_RabbitMqTransportOptions_PublishChannelPoolSize" data-uid="Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.PublishChannelPoolSize">
@@ -226,6 +265,88 @@ public int PublishChannelPoolSize { get; set; }</code></pre>
   <h4 class="section">Property Value</h4>
   <dl class="parameters">
     <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="Vulthil_Messaging_RabbitMq_RabbitMqTransportOptions_RemoveStaleBindings_" data-uid="Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.RemoveStaleBindings*" data-overload></a>
+
+  <h3 id="Vulthil_Messaging_RabbitMq_RabbitMqTransportOptions_RemoveStaleBindings" data-uid="Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.RemoveStaleBindings">
+    <span dir="auto">RemoveStaleBindings</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.RabbitMq/RabbitMqTransportOptions.cs/#L45"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Gets or sets a value indicating whether the bus removes the bindings into its queues that the code no longer
+declares, such as the binding of a message type that a queue no longer subscribes to. Default is
+<a href="https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool">false</a>.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public bool RemoveStaleBindings { get; set; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+  <h4 class="section" id="Vulthil_Messaging_RabbitMq_RabbitMqTransportOptions_RemoveStaleBindings_remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>
+RabbitMQ keeps a binding until something removes it, so without this a queue still receives the messages of a
+type that no consumer on it handles any more, and the bus drops them. The bus reads the live bindings through the
+RabbitMQ management HTTP API, so the broker needs the management plugin, and the AMQP user (or the user in
+<a class="xref" href="Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.html#Vulthil_Messaging_RabbitMq_RabbitMqTransportOptions_ManagementUri">ManagementUri</a>) needs the <code>management</code> user tag.
+</p>
+<p>
+The bus checks each of its queues once per <a class="xref" href="Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.html#Vulthil_Messaging_RabbitMq_RabbitMqTransportOptions_StaleBindingCheckInterval">StaleBindingCheckInterval</a>. It removes bindings from a
+queue only when every consumer of the queue runs the same bindings as this process, so in a rolling deploy the
+old and the new version never remove each other's bindings; the old ones go at the first check after the last
+old consumer has left. It removes only bindings whose destination is one of its queues or the exchange of the
+same name, never the default exchange's binding, and never a queue or an exchange.
+</p>
+</div>
+
+
+
+
+  <a id="Vulthil_Messaging_RabbitMq_RabbitMqTransportOptions_StaleBindingCheckInterval_" data-uid="Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.StaleBindingCheckInterval*" data-overload></a>
+
+  <h3 id="Vulthil_Messaging_RabbitMq_RabbitMqTransportOptions_StaleBindingCheckInterval" data-uid="Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.StaleBindingCheckInterval">
+    <span dir="auto">StaleBindingCheckInterval</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.RabbitMq/RabbitMqTransportOptions.cs/#L63"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Gets or sets the time between two stale binding checks of a queue when <a class="xref" href="Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.html#Vulthil_Messaging_RabbitMq_RabbitMqTransportOptions_RemoveStaleBindings">RemoveStaleBindings</a> is on.
+The first check runs one interval after the bus starts. Must be more than zero. Default is one minute.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public TimeSpan StaleBindingCheckInterval { get; set; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.timespan">TimeSpan</a></dt>
     <dd></dd>
   </dl>
 

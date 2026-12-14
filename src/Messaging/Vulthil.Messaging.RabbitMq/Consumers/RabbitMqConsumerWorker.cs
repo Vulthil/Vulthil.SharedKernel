@@ -24,6 +24,7 @@ internal sealed class RabbitMqConsumerWorker : IAsyncDisposable
     private readonly ILogger<RabbitMqConsumerWorker> _logger;
     private readonly TimeProvider _timeProvider;
     private readonly int _channelIndex;
+    private readonly string _requestedConsumerTag;
     private readonly DeliveryDrain _drain = new();
 
     // RabbitMQ channels must not be used concurrently. Concurrent dispatch (and, on a partitioned queue, the
@@ -48,7 +49,8 @@ internal sealed class RabbitMqConsumerWorker : IAsyncDisposable
         IMessageConfigurationProvider messageConfigurationProvider,
         ILogger<RabbitMqConsumerWorker> logger,
         TimeProvider timeProvider,
-        int channelIndex)
+        int channelIndex,
+        string consumerTag)
     {
         _dispatcher = dispatcher;
         _queueDefinition = queue;
@@ -58,6 +60,7 @@ internal sealed class RabbitMqConsumerWorker : IAsyncDisposable
         _logger = logger;
         _timeProvider = timeProvider;
         _channelIndex = channelIndex;
+        _requestedConsumerTag = consumerTag;
     }
 
     /// <summary>
@@ -99,6 +102,7 @@ internal sealed class RabbitMqConsumerWorker : IAsyncDisposable
         _consumerTag = await _channel.BasicConsumeAsync(
             queue: _queueDefinition.Name,
             autoAck: false,
+            consumerTag: _requestedConsumerTag,
             consumer: consumer,
             cancellationToken: cancellationToken).ConfigureAwait(false);
 

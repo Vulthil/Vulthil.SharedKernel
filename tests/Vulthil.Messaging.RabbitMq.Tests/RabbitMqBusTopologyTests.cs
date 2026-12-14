@@ -4,6 +4,7 @@ using RabbitMQ.Client;
 using Vulthil.Messaging.Abstractions.Consumers;
 using Vulthil.Messaging.Queues;
 using Vulthil.Messaging.RabbitMq.HealthChecks;
+using Vulthil.Messaging.RabbitMq.Topology;
 using Vulthil.Messaging.Transport;
 using Vulthil.xUnit;
 
@@ -242,6 +243,50 @@ public sealed class RabbitMqBusTopologyTests : BaseUnitTestCase
         // Assert
         _declaredQueues.ShouldContainKey("quotes");
         _declaredQueues.ShouldNotContainKey("quotes.Retry");
+    }
+
+    [Fact]
+    public async Task EveryConsumerTagCarriesTheFingerprintOfTheQueueBindings()
+    {
+        // Arrange
+        var consumerTags = new List<string>();
+        GetMock<IChannel>()
+            .Setup(c => c.BasicConsumeAsync(
+                It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<bool>(),
+                It.IsAny<IDictionary<string, object?>>(), It.IsAny<IAsyncBasicConsumer>(), It.IsAny<CancellationToken>()))
+            .Callback((string _, bool _, string consumerTag, bool _, bool _, IDictionary<string, object?> _, IAsyncBasicConsumer _, CancellationToken _) =>
+                consumerTags.Add(consumerTag))
+            .ReturnsAsync((string _, bool _, string consumerTag, bool _, bool _, IDictionary<string, object?> _, IAsyncBasicConsumer _, CancellationToken _) => consumerTag);
+        var provider = ProviderConsumingOrderedEvents("plain", configureQueue: queue => queue.ConfigureQueue(definition => definition.ChannelCount = 2));
+        var fingerprint = RabbitMqQueueTopology.Create(provider.QueueDefinitions.Single(), provider).Fingerprint;
+
+        // Act
+        await DeclareTopologyAsync(provider);
+
+        // Assert
+        consumerTags.Count.ShouldBe(2);
+        consumerTags.ShouldAllBe(tag => RabbitMqConsumerTag.GetFingerprint(tag) == fingerprint);
+        consumerTags.Distinct(StringComparer.Ordinal).Count().ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task TheStaleBindingSweeperGetsEveryConsumedQueueWithItsOwnConsumerTags()
+    {
+        // Arrange
+        IReadOnlyList<ConsumedQueue>? consumedQueues = null;
+        GetMock<IStaleBindingSweeperFactory>()
+            .Setup(factory => factory.Start(It.IsAny<IConnection>(), It.IsAny<IReadOnlyList<ConsumedQueue>>()))
+            .Callback((IConnection _, IReadOnlyList<ConsumedQueue> queues) => consumedQueues = queues)
+            .Returns((StaleBindingSweeper?)null);
+        var provider = ProviderConsumingOrderedEvents("plain");
+
+        // Act
+        await DeclareTopologyAsync(provider);
+
+        // Assert
+        var queue = consumedQueues.ShouldNotBeNull().ShouldHaveSingleItem();
+        queue.Topology.QueueName.ShouldBe("plain");
+        queue.OwnConsumerTags.ShouldHaveSingleItem().ShouldStartWith($"vulthil.{queue.Topology.Fingerprint}.");
     }
 
     internal sealed record OrderedMessage(string Key);

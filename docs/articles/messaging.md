@@ -895,6 +895,107 @@ composition; the same consumer registered again on the same queue counts once.
 
 `MessageConfiguration` instances can also come from configuration — see below.
 
+## Removing Stale Bindings
+
+RabbitMQ keeps a binding until something removes it. When you remove a consumer
+or a subscription from a queue, the binding from the message exchange stays, so
+the queue still receives that message type. No consumer on the queue handles it,
+so the bus drops those deliveries.
+
+Turn on `RemoveStaleBindings`, and the RabbitMQ transport removes those bindings
+itself. There is no unbind call to write, or to remember to keep until every
+environment has run it:
+
+```csharp
+builder.AddMessaging(m =>
+{
+    m.UseRabbitMq(configureTransport: options => options.RemoveStaleBindings = true);
+    m.ConfigureQueue("order-events", q => q.AddConsumer<OrderCreatedConsumer>());
+});
+```
+
+```json
+{ "Messaging": { "RabbitMq": { "RemoveStaleBindings": true } } }
+```
+
+| Option | Default | |
+|---|---|---|
+| `RemoveStaleBindings` | `false` | Turns the check on. |
+| `ManagementUri` | `null` | The address of the management HTTP API. |
+| `StaleBindingCheckInterval` | 1 minute | The time between two checks of a queue. The first check runs one interval after the bus starts. |
+
+AMQP cannot list bindings, so the bus reads them through the RabbitMQ management
+HTTP API:
+
+- The broker needs the management plugin (`rabbitmq_management`, which the
+  `rabbitmq:*-management` images turn on). LavinMQ serves the same API.
+- The bus logs in to the API with the AMQP user name and password, in the
+  virtual host of the AMQP connection. The user needs the `management` tag on
+  top of its rights on the virtual host.
+- The API address is the AMQP host on port 15672, or on port 15671 when the AMQP
+  connection uses TLS. Set `ManagementUri` when the API is somewhere else, such as
+  a container whose management port maps to a random host port, or a hosted
+  broker that serves the API on port 443. A user name and password in
+  `ManagementUri` replace the AMQP login for the API.
+
+### What the check removes
+
+For each queue it consumes, the bus declares these bindings:
+
+- the queue's own exchange (the exchange with the queue's name) to the queue;
+- for each subscription, the message exchange to the queue's own exchange, with
+  the subscription's routing key.
+
+The check removes every other binding into the queue or into the queue's own
+exchange. That includes a binding that someone added by hand or with another
+tool, and every binding with arguments, because the bus declares none. It never
+removes the default exchange's binding, never deletes a queue or an exchange, and
+never touches the retry and dead-letter topology or a queue that the bus does not
+consume. Each check also declares the queue's bindings again first, so a binding
+that went missing comes back.
+
+### Rolling deploys
+
+During a rolling deploy, the old and the new version consume the same queue,
+and each one would see the other's bindings as stale. So every consumer tag of
+the bus carries a fingerprint of the queue's bindings
+(`vulthil.{fingerprint}.{id}`), and the bus removes bindings from a queue only
+when:
+
+- every consumer of the queue has the same fingerprint as this process;
+- the management API lists one of this process's own consumers, and at least as
+  many consumers as the broker counts live over AMQP, because the API shows
+  consumers a few seconds late.
+
+The old bindings go at the first check after the last consumer of the old
+version leaves. A consumer from an older version of this library, from another
+library, or with a tag that the broker made, blocks the removal while it
+consumes the queue. A check that fails logs a warning and runs again after the
+next interval; it never stops the bus. When the broker does not collect consumer
+details (management statistics are off), the bus logs a warning once per queue
+and removes nothing.
+
+### Changing a message's exchange type
+
+RabbitMQ cannot change the type of an exchange: a declare with another type fails
+with `PRECONDITION_FAILED`. To move a message to another exchange type, give it a
+new exchange name with the new type:
+
+```csharp
+m.ConfigureMessage<OrderCreatedEvent>(message =>
+{
+    message.Exchange = "orders.created.v2";
+    message.ExchangeType = MessagingExchangeType.Topic;
+});
+```
+
+The queues bind to the new exchange, and the check removes the bindings from the
+old one after the last old consumer leaves. A publisher that still runs the old
+version publishes to the old exchange, so bind the old exchange to the new one
+until every publisher runs the new version. The check does not touch that
+binding, because its destination is not a queue's own exchange, and RabbitMQ
+delivers a message to a queue only once, even when two routes lead to it.
+
 ## Configuration-driven Setup
 
 Queue and message settings can be defined entirely in `appsettings.json`. The

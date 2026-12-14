@@ -38,6 +38,7 @@ public sealed class RabbitMqConsumerWorkerStopTests : BaseUnitTestCase
         Use<TimeProvider>(new FakeTimeProvider());
         Use(_queue);
         Use(0);
+        Use("consumer-tag");
 
         _channel = GetMock<IChannel>();
         _channel

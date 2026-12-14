@@ -10,6 +10,7 @@ using Vulthil.Messaging.RabbitMq.HealthChecks;
 using Vulthil.Messaging.RabbitMq.Publishing;
 using Vulthil.Messaging.RabbitMq.Requests;
 using Vulthil.Messaging.RabbitMq.Sending;
+using Vulthil.Messaging.RabbitMq.Topology;
 using Vulthil.Messaging.Transport;
 
 namespace Vulthil.Messaging.RabbitMq;
@@ -66,11 +67,20 @@ public static class MessagingConfiguratorExtensions
         {
             transportOptionsBuilder.Configure(configureTransport);
         }
-        transportOptionsBuilder.ValidateDataAnnotations().ValidateOnStart();
+        transportOptionsBuilder
+            .Validate(
+                static options => options.StaleBindingCheckInterval > TimeSpan.Zero,
+                $"{nameof(RabbitMqTransportOptions.StaleBindingCheckInterval)} must be more than zero.")
+            .Validate(
+                static options => options.ManagementUri is null || IsHttpUri(options.ManagementUri),
+                $"{nameof(RabbitMqTransportOptions.ManagementUri)} must be an absolute http or https address.")
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
 
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<RabbitMqTransportOptions>, RabbitMqQueueTopologyValidator>());
 
         services.AddSingleton<RabbitMqBusStartupStatus>();
+        services.AddSingleton<IStaleBindingSweeperFactory, StaleBindingSweeperFactory>();
         services.AddSingleton<RabbitMqBus>();
         services.AddSingleton<ITransport>(sp => sp.GetRequiredService<RabbitMqBus>());
 
@@ -109,4 +119,7 @@ public static class MessagingConfiguratorExtensions
 
         return configurator;
     }
+
+    private static bool IsHttpUri(Uri uri) =>
+        uri.IsAbsoluteUri && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
 }

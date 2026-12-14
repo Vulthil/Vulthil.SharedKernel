@@ -10,7 +10,8 @@ public interface IQueueConfigurator
 {
     /// <summary>
     /// Registers a one-way consumer on this queue with optional per-consumer configuration.
-    /// If the consumer's <c>TMessage</c> is concrete, the queue is auto-subscribed to it at build time;
+    /// If the consumer's <c>TMessage</c> is concrete, the queue is auto-subscribed to it at build time with a
+    /// <see langword="null"/> routing key, unless the queue already calls <see cref="Subscribe{TMessage}"/> for that type;
     /// for polymorphic consumers (e.g. <c>IConsumer&lt;IOrderEvent&gt;</c>) the caller must explicitly
     /// <see cref="Subscribe{TMessage}"/> the concrete implementers. Registering the same consumer on this queue
     /// again (for example from a second <c>ConfigureQueue</c> call with the same queue name) has no effect when the

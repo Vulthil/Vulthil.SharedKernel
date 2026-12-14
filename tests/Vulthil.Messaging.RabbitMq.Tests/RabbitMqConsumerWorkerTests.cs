@@ -21,6 +21,7 @@ public sealed class RabbitMqConsumerWorkerTests : BaseUnitTestCase
     private const string UnparsableAddress = "//[";
     private const int ConsumerFailedEventId = 2202;
     private const int UnprocessableDeliveryEventId = 1103;
+    private const int NoExecutionPlanEventId = 1101;
 
     private readonly Mock<IChannel> _channel;
     private readonly List<CapturedPublish> _publishes = [];
@@ -36,6 +37,7 @@ public sealed class RabbitMqConsumerWorkerTests : BaseUnitTestCase
         Use<ILogger<RabbitMqConsumerWorker>>(NullLogger<RabbitMqConsumerWorker>.Instance);
         Use<TimeProvider>(new FakeTimeProvider());
         Use(0);
+        Use("consumer-tag");
 
         _channel = GetMock<IChannel>();
         _channel
@@ -235,6 +237,64 @@ public sealed class RabbitMqConsumerWorkerTests : BaseUnitTestCase
         _channel.Verify(c => c.BasicAckAsync(It.IsAny<ulong>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
+    [Fact]
+    public async Task ADeliveryOfAMessageTypeTheQueueHasNoPlanForIsNackedWithoutRequeueAndLogged()
+    {
+        // Arrange
+        using var logs = new ScopeCapturingLoggerProvider();
+        using var loggerFactory = LoggerFactory.Create(builder => builder.AddProvider(logs));
+        Use(loggerFactory.CreateLogger<RabbitMqConsumerWorker>());
+        var consumer = new RoundRecordingConsumer();
+        Use(consumer);
+        await StartWorkerAsync(QueueConsuming<RoundRecordingConsumer, TestMessage>());
+
+        // Act
+        await DeliverAsync(new UnplannedMessage("payload"), CancellationToken);
+
+        // Assert
+        consumer.Round.ShouldBeNull();
+        VerifyNackedWithoutRequeue();
+        logs.Entries.ShouldContain(entry => entry.EventId == NoExecutionPlanEventId);
+    }
+
+    [Fact]
+    public async Task AnEnvelopeOfAMessageTypeTheQueueHasNoPlanForIsNackedWithoutRequeue()
+    {
+        // Arrange
+        var consumer = new RoundRecordingConsumer();
+        Use(consumer);
+        await StartWorkerAsync(QueueConsuming<RoundRecordingConsumer, TestMessage>());
+        var envelope = new MessageEnvelope
+        {
+            MessageType = new Uri("urn:message:Acme.Orders:OrderCancelled"),
+            Message = JsonSerializer.SerializeToElement(new UnplannedMessage("payload")),
+        };
+
+        // Act
+        await DeliverAsync(envelope, CancellationToken);
+
+        // Assert
+        consumer.Round.ShouldBeNull();
+        VerifyNackedWithoutRequeue();
+    }
+
+    [Fact]
+    public async Task ADeliveryOfAMessageTypeAPartitionedQueueHasNoPlanForIsNackedWithoutRequeue()
+    {
+        // Arrange
+        Use(TestProviders.Build(messaging => messaging.UsePartitioner<TestMessage>(2, context => context.Message.Value)));
+        var consumer = new RoundRecordingConsumer();
+        Use(consumer);
+        await StartWorkerAsync(QueueConsuming<RoundRecordingConsumer, TestMessage>());
+
+        // Act
+        await DeliverAsync(new UnplannedMessage("payload"), CancellationToken);
+
+        // Assert
+        consumer.Round.ShouldBeNull();
+        VerifyNackedWithoutRequeue();
+    }
+
     private static QueueDefinition QueueConsuming<TConsumer, TMessage>()
         where TConsumer : class, IConsumer<TMessage>
         where TMessage : notnull
@@ -299,6 +359,12 @@ public sealed class RabbitMqConsumerWorkerTests : BaseUnitTestCase
     private static Dictionary<string, object?> TextHeader(string key, string value)
         => new() { [key] = Encoding.UTF8.GetBytes(value) };
 
+    private void VerifyNackedWithoutRequeue()
+    {
+        _channel.Verify(c => c.BasicNackAsync(It.IsAny<ulong>(), false, false, It.IsAny<CancellationToken>()), Times.Once);
+        _channel.Verify(c => c.BasicAckAsync(It.IsAny<ulong>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
     private void VerifyUnsettled()
     {
         _channel.Verify(c => c.BasicAckAsync(It.IsAny<ulong>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()), Times.Never);
@@ -308,6 +374,8 @@ public sealed class RabbitMqConsumerWorkerTests : BaseUnitTestCase
     private sealed record CapturedPublish(string Exchange, string RoutingKey, BasicProperties Properties, byte[] Body);
 
     private sealed record TestMessage(string Value);
+
+    private sealed record UnplannedMessage(string Value);
 
     internal sealed record TestRequest(string Query);
 

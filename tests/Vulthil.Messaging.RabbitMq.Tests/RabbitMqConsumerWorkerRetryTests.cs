@@ -42,6 +42,7 @@ public sealed class RabbitMqConsumerWorkerRetryTests : BaseUnitTestCase
         Use(_queue);
         Use<TimeProvider>(_timeProvider);
         Use(0);
+        Use("consumer-tag");
 
         _channel = GetMock<IChannel>();
         _channel

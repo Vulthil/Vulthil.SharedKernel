@@ -846,7 +846,10 @@ m.ConfigureQueue("orders", q => q.AddConsumer<OrderCreatedConsumer>());
 
 An explicit `q.Subscribe<TConcrete>(routingKey)` replaces the auto subscription
 for that type, so the queue binds only with the patterns it asks for. Call
-`Subscribe` once for each pattern when the queue needs more than one.
+`Subscribe` once for each pattern when the queue needs more than one. When the
+queue already exists on the broker with the auto subscription, its empty-key
+binding stays there until [`RemoveStaleBindings`](#removing-stale-bindings)
+removes it.
 
 When `TMessage` is **polymorphic** (an interface or abstract base), the
 consumer fires for any concrete delivery whose CLR type is assignable to it —

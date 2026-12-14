@@ -80,6 +80,47 @@ public sealed class QueueConfiguratorBuildTests : BaseUnitTestCase<HostApplicati
     }
 
     [Fact]
+    public void BuildDropsTheAutoSubscriptionWhenALaterConfigureQueueCallSubscribesTheTypeExplicitly()
+    {
+        // Act
+        Target.AddMessaging(m =>
+        {
+            m.ConfigureQueue("orders", q => q.AddConsumer<OrderPlacedConsumer>());
+            m.ConfigureQueue("orders", q => q.Subscribe<OrderPlaced>("shipped.#"));
+        });
+
+        // Assert
+        var queue = GetQueue(Target, "orders");
+        queue.ShouldNotBeNull();
+        queue.Subscriptions.ShouldBe([new Subscription(new MessageType(typeof(OrderPlaced)), "shipped.#")]);
+    }
+
+    [Fact]
+    public void BuildKeepsAnExplicitNullRoutingKeyWhenALaterConfigureQueueCallAddsAnotherRoutingKey()
+    {
+        // Act
+        Target.AddMessaging(m =>
+        {
+            m.ConfigureQueue("orders", q =>
+            {
+                q.Subscribe<OrderPlaced>();
+                q.AddConsumer<OrderPlacedConsumer>();
+            });
+            m.ConfigureQueue("orders", q => q.Subscribe<OrderPlaced>("shipped.#"));
+        });
+
+        // Assert
+        var queue = GetQueue(Target, "orders");
+        queue.ShouldNotBeNull();
+        queue.Subscriptions.ShouldBe(
+            [
+                new Subscription(new MessageType(typeof(OrderPlaced))),
+                new Subscription(new MessageType(typeof(OrderPlaced)), "shipped.#"),
+            ],
+            ignoreOrder: true);
+    }
+
+    [Fact]
     public void BuildThrowsWhenPolymorphicConsumerHasNoMatchingSubscription()
     {
         // Act & Assert

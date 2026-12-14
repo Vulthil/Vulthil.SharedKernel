@@ -162,13 +162,12 @@ internal sealed class QueueConfigurator(IServiceCollection services, MessagingOp
         var concreteConsumerMessageTypes = _queueDefinition.Registrations
             .Select(r => r.MessageType)
             .Where(m => m.Type is { IsAbstract: false, IsInterface: false })
-            .Where(m => !_queueDefinition.Subscriptions.Any(s => s.MessageType == m))
             .ToList();
         foreach (var messageType in concreteConsumerMessageTypes)
         {
             _messagingOptions.GetMessageConfiguration(messageType.Type);
-            _queueDefinition.AddSubscription(new Subscription(messageType));
         }
+        _queueDefinition.SetAutoSubscriptions(concreteConsumerMessageTypes);
 
         // Request consumers cannot be polymorphic — the response type is fixed and can't be selected
         // by the incoming concrete type.

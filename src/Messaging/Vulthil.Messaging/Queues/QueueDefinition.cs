@@ -86,6 +86,7 @@ public sealed class QueueDefinition(string name)
 {
     private readonly HashSet<Registration> _registrations = [];
     private readonly HashSet<Subscription> _subscriptions = [];
+    private readonly HashSet<Subscription> _autoSubscriptions = [];
     private RetryPolicyDefinition? _codeDefaultRetryPolicy;
 
     /// <summary>
@@ -171,7 +172,7 @@ public sealed class QueueDefinition(string name)
     /// (with a <see langword="null"/> routing key).
     /// </summary>
     public IReadOnlyCollection<Subscription> Subscriptions =>
-        _subscriptions.AsReadOnly();
+        _subscriptions.Concat(_autoSubscriptions).ToList().AsReadOnly();
 
     /// <summary>
     /// Gets a value indicating whether any retry policy is configured, either at the queue or consumer level.
@@ -235,4 +236,16 @@ public sealed class QueueDefinition(string name)
     /// <param name="subscription">The subscription describing the binding to add.</param>
     internal void AddSubscription(Subscription subscription)
         => _subscriptions.Add(subscription);
+
+    internal void SetAutoSubscriptions(IEnumerable<MessageType> consumerMessageTypes)
+    {
+        // The auto subscriptions are recalculated, not added to, because every ConfigureQueue call for this queue
+        // runs Build again: an explicit Subscribe from a later call must remove the auto subscription that an earlier
+        // call added. They are kept apart from the explicit subscriptions, so an explicit Subscribe<T>() with a null
+        // routing key is never removed with them.
+        _autoSubscriptions.Clear();
+        _autoSubscriptions.UnionWith(consumerMessageTypes
+            .Where(messageType => !_subscriptions.Any(s => s.MessageType == messageType))
+            .Select(messageType => new Subscription(messageType)));
+    }
 }

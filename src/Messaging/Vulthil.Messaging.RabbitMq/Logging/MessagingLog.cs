@@ -98,4 +98,24 @@ internal static partial class MessagingLog
     [LoggerMessage(EventId = 1401, Level = LogLevel.Warning,
         Message = "Received response with no matching waiter (correlationId='{CorrelationId}')")]
     public static partial void ResponseWaiterNotFound(ILogger logger, string correlationId);
+
+    [LoggerMessage(EventId = 1500, Level = LogLevel.Information,
+        Message = "Removed stale binding into queue '{Queue}': exchange '{Source}' to {DestinationType} '{Destination}' (routingKey='{RoutingKey}')")]
+    public static partial void StaleBindingRemoved(ILogger logger, string queue, string source, string destinationType, string destination, string routingKey);
+
+    [LoggerMessage(EventId = 1501, Level = LogLevel.Debug,
+        Message = "Stale binding check of queue '{Queue}' removed nothing: the management API does not list every consumer of the queue yet, or not every consumer runs the same topology as this process.")]
+    public static partial void StaleBindingCheckSkipped(ILogger logger, string queue);
+
+    [LoggerMessage(EventId = 1502, Level = LogLevel.Warning,
+        Message = "Stale binding check of queue '{Queue}' failed; it runs again after the next interval.")]
+    public static partial void StaleBindingCheckFailed(ILogger logger, Exception exception, string queue);
+
+    [LoggerMessage(EventId = 1503, Level = LogLevel.Warning,
+        Message = "The RabbitMQ management API shows no consumer details for queue '{Queue}' (the broker may not collect statistics), so no stale binding is removed from it.")]
+    public static partial void ConsumerDetailsUnavailable(ILogger logger, string queue);
+
+    [LoggerMessage(EventId = 1504, Level = LogLevel.Error,
+        Message = "Stale binding removal is off for this start: the RabbitMQ management API address is unknown.")]
+    public static partial void ManagementEndpointUnavailable(ILogger logger, Exception exception);
 }

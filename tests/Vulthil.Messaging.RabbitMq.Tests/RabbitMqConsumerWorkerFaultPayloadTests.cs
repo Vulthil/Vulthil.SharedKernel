@@ -175,6 +175,7 @@ public sealed class RabbitMqConsumerWorkerFaultPayloadTests : BaseUnitTestCase
         Use(queue);
         Use<TimeProvider>(new FakeTimeProvider());
         Use(0);
+        Use("consumer-tag");
 
         Use(CreateInstance<QueueDispatchPlans>());
 

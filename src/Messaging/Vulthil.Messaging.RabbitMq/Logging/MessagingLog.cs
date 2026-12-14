@@ -36,7 +36,7 @@ internal static partial class MessagingLog
     public static partial void WorkerStarted(ILogger logger, string queue, int channelIndex, ushort prefetch, ushort concurrency);
 
     [LoggerMessage(EventId = 1101, Level = LogLevel.Warning,
-        Message = "Received message with no execution plan: queue='{Queue}', type='{MessageType}', routingKey='{RoutingKey}'. Acking and dropping.")]
+        Message = "Received message with no execution plan: queue='{Queue}', type='{MessageType}', routingKey='{RoutingKey}'. Nacking without requeue.")]
     public static partial void NoExecutionPlan(ILogger logger, string queue, string messageType, string routingKey);
 
     [LoggerMessage(EventId = 1102, Level = LogLevel.Error,

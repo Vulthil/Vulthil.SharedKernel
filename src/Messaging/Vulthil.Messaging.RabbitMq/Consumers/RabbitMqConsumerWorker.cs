@@ -421,9 +421,14 @@ internal sealed class RabbitMqConsumerWorker : IAsyncDisposable
 
     /// <summary>
     /// Parses the envelope, resolves the execution plan, and deserializes the message. Settles the delivery
-    /// itself for terminal cases — acks (drops) when no plan matches, nacks on a poison/undeserializable body —
-    /// and returns <see langword="null"/> in those cases. Otherwise returns the prepared delivery for dispatch.
+    /// itself for terminal cases — no plan matches, or a poison/undeserializable body — by nacking it without
+    /// requeue, and returns <see langword="null"/> in those cases. Otherwise returns the prepared delivery for dispatch.
     /// </summary>
+    /// <remarks>
+    /// A delivery with no plan is nacked rather than acked, so the queue's dead-letter queue keeps it when the queue
+    /// has one: in a rolling deploy an instance that does not know the type yet gets a share of the new messages, and
+    /// a requeue would hand them straight back to it. A queue without a dead-letter queue discards the delivery.
+    /// </remarks>
     private async Task<PreparedDelivery?> TryPrepareAsync(BasicDeliverEventArgs ea)
     {
         var bareTypeName = ea.BasicProperties.Type ?? ea.Exchange;
@@ -438,7 +443,7 @@ internal sealed class RabbitMqConsumerWorker : IAsyncDisposable
         if (plan is null)
         {
             MessagingLog.NoExecutionPlan(_logger, _queueDefinition.Name, diagnosticTypeName, ea.RoutingKey);
-            await AckAsync(ea).ConfigureAwait(false);
+            await NackAsync(ea).ConfigureAwait(false);
             return null;
         }
 

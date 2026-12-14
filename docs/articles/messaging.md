@@ -664,7 +664,14 @@ Deliveries that fail **before** a consumer can run bypass the retry and fault ma
 no `Fault<T>` is published for them:
 
 - **Unknown message type** (no consumer/plan matches the delivery's type identity): the delivery is
-  **acked and dropped permanently**, with a warning log — it does not reach the dead-letter queue.
+  **nacked without requeue**, with a warning log. When the queue has a dead-letter queue configured
+  (`q.UseDeadLetterQueue()`), the broker moves it there; otherwise it is discarded. The dead-letter
+  queue then keeps the messages an instance does not know yet: in a rolling deploy that adds a
+  subscription or a command, the old instances still consume the queue and get a share of the new
+  messages, and a message class renamed on the consumer side without `m.Urn` stops matching the URN
+  its producers send. A subscription removed from the code leaves its binding on the broker, so its
+  messages keep arriving, take this path, and collect in the dead-letter queue. Turn on
+  [`RemoveStaleBindings`](#removing-stale-bindings) to remove such bindings.
 - **Undeserializable body** (malformed JSON, or a body that deserializes to `null`): the delivery is
   **nacked without requeue**, with an error log. When the queue has a dead-letter queue configured
   (`q.UseDeadLetterQueue()`), the broker moves it there; otherwise it is discarded.
@@ -900,7 +907,9 @@ composition; the same consumer registered again on the same queue counts once.
 RabbitMQ keeps a binding until something removes it. When you remove a consumer
 or a subscription from a queue, the binding from the message exchange stays, so
 the queue still receives that message type. No consumer on the queue handles it,
-so the bus drops those deliveries.
+so the bus rejects those deliveries (see [Poison deliveries](#poison-deliveries)):
+they collect in the queue's dead-letter queue when it has one, and are discarded
+otherwise.
 
 Turn on `RemoveStaleBindings`, and the RabbitMQ transport removes those bindings
 itself. There is no unbind call to write, or to remember to keep until every

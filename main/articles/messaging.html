@@ -661,7 +661,14 @@ original delivery from being settled (nacked for dead-lettering).</p>
 no <code>Fault&lt;T&gt;</code> is published for them:</p>
 <ul>
 <li><strong>Unknown message type</strong> (no consumer/plan matches the delivery's type identity): the delivery is
-<strong>acked and dropped permanently</strong>, with a warning log — it does not reach the dead-letter queue.</li>
+<strong>nacked without requeue</strong>, with a warning log. When the queue has a dead-letter queue configured
+(<code>q.UseDeadLetterQueue()</code>), the broker moves it there; otherwise it is discarded. The dead-letter
+queue then keeps the messages an instance does not know yet: in a rolling deploy that adds a
+subscription or a command, the old instances still consume the queue and get a share of the new
+messages, and a message class renamed on the consumer side without <code>m.Urn</code> stops matching the URN
+its producers send. A subscription removed from the code leaves its binding on the broker, so its
+messages keep arriving, take this path, and collect in the dead-letter queue. Turn on
+<a href="#removing-stale-bindings"><code>RemoveStaleBindings</code></a> to remove such bindings.</li>
 <li><strong>Undeserializable body</strong> (malformed JSON, or a body that deserializes to <code>null</code>): the delivery is
 <strong>nacked without requeue</strong>, with an error log. When the queue has a dead-letter queue configured
 (<code>q.UseDeadLetterQueue()</code>), the broker moves it there; otherwise it is discarded.</li>
@@ -850,7 +857,9 @@ composition; the same consumer registered again on the same queue counts once.</
 <p>RabbitMQ keeps a binding until something removes it. When you remove a consumer
 or a subscription from a queue, the binding from the message exchange stays, so
 the queue still receives that message type. No consumer on the queue handles it,
-so the bus drops those deliveries.</p>
+so the bus rejects those deliveries (see <a href="#poison-deliveries">Poison deliveries</a>):
+they collect in the queue's dead-letter queue when it has one, and are discarded
+otherwise.</p>
 <p>Turn on <code>RemoveStaleBindings</code>, and the RabbitMQ transport removes those bindings
 itself. There is no unbind call to write, or to remember to keep until every
 environment has run it:</p>

@@ -545,6 +545,14 @@ run when the host closes the connection; the next instance then gets its message
 later ones, while it still runs, so on a single active consumer queue the order no longer holds. A
 crash or a lost connection also delivers unsettled messages again, so make handlers idempotent
 (see <em>Idempotent receivers (inbox)</em>).</p>
+<h3 id="when-the-broker-cancels-a-consumer">When the broker cancels a consumer</h3>
+<p>The broker cancels a consumer on its own when its queue is deleted, for example by hand in the
+management UI. The RabbitMQ bus then declares the queue again, with its exchange, bindings, retry
+queue and dead-letter queue, and consumes it again on the same channel with the same consumer tag.
+A declare that fails is tried again after 1 second, and the wait doubles up to 30 seconds, until
+the declare succeeds or the consumers stop. The deliveries in progress still finish.</p>
+<p>A delete removes the messages in the queue, and a message that is published while the queue does
+not exist reaches no queue. Both are lost.</p>
 <h2 id="retries">Retries</h2>
 <p>Retry policies are resolved <strong>per consumer</strong>. A consumer's effective policy is its own
 <code>AddConsumer&lt;TConsumer&gt;(c =&gt; c.UseRetry(...))</code> when configured, otherwise the queue-level

@@ -244,46 +244,4 @@ public sealed class StaleBindingSweeperTests : BaseUnitTestCase
         public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
             => _entries.Enqueue(eventId);
     }
-
-    /// <summary>
-    /// Counts the timers that the sweeper creates. The sweeper creates the next timer only after a check has ended, so a
-    /// test that waits for timer <c>n + 1</c> knows that check <c>n</c> is done and that the next advance reaches it.
-    /// </summary>
-    private sealed class TimerAwareFakeTimeProvider : FakeTimeProvider
-    {
-        private readonly Lock _gate = new();
-        private readonly List<TaskCompletionSource> _timersCreated = [];
-        private int _createdCount;
-
-        public Task WaitForTimerAsync(int count)
-        {
-            lock (_gate)
-            {
-                return SignalOf(count).Task;
-            }
-        }
-
-        public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
-        {
-            var timer = base.CreateTimer(callback, state, dueTime, period);
-            TaskCompletionSource created;
-            lock (_gate)
-            {
-                created = SignalOf(++_createdCount);
-            }
-
-            created.TrySetResult();
-            return timer;
-        }
-
-        private TaskCompletionSource SignalOf(int count)
-        {
-            while (_timersCreated.Count < count)
-            {
-                _timersCreated.Add(new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously));
-            }
-
-            return _timersCreated[count - 1];
-        }
-    }
 }

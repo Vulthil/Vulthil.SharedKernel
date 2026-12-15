@@ -67,6 +67,18 @@ internal static partial class MessagingLog
         Message = "Consumer worker stopping: closing the channel of queue='{Queue}', channel={ChannelIndex} failed.")]
     public static partial void ChannelCloseFailed(ILogger logger, Exception exception, string queue, int channelIndex);
 
+    [LoggerMessage(EventId = 1111, Level = LogLevel.Warning,
+        Message = "The broker canceled the consumer of queue='{Queue}', channel={ChannelIndex}, for example because the queue was deleted. Declaring the queue again and consuming again; a message published while the queue did not exist is lost.")]
+    public static partial void ConsumerCanceledByBroker(ILogger logger, string queue, int channelIndex);
+
+    [LoggerMessage(EventId = 1112, Level = LogLevel.Information,
+        Message = "Consuming queue='{Queue}', channel={ChannelIndex} again after the broker canceled the consumer.")]
+    public static partial void ConsumerResumed(ILogger logger, string queue, int channelIndex);
+
+    [LoggerMessage(EventId = 1113, Level = LogLevel.Warning,
+        Message = "Declaring and consuming queue='{Queue}' again on channel={ChannelIndex} failed; retrying in {RetryDelaySeconds}s.")]
+    public static partial void ConsumerResumeFailed(ILogger logger, Exception exception, string queue, int channelIndex, double retryDelaySeconds);
+
     [LoggerMessage(EventId = 1200, Level = LogLevel.Debug,
         Message = "Publishing {MessageType} to exchange '{Exchange}' (routingKey='{RoutingKey}', messageId='{MessageId}')")]
     public static partial void Publishing(ILogger logger, string messageType, string exchange, string routingKey, string messageId);

@@ -16,6 +16,9 @@ namespace Vulthil.Messaging.RabbitMq.Consumers;
 
 internal sealed class RabbitMqConsumerWorker : IAsyncDisposable
 {
+    private static readonly TimeSpan InitialResumeDelay = TimeSpan.FromSeconds(1);
+    private static readonly TimeSpan MaxResumeDelay = TimeSpan.FromSeconds(30);
+
     private readonly DeliveryDispatcher _dispatcher;
     private readonly QueueDefinition _queueDefinition;
     private readonly IChannel _channel;
@@ -25,7 +28,10 @@ internal sealed class RabbitMqConsumerWorker : IAsyncDisposable
     private readonly TimeProvider _timeProvider;
     private readonly int _channelIndex;
     private readonly string _requestedConsumerTag;
+    private readonly Func<CancellationToken, Task> _declareQueueAsync;
     private readonly DeliveryDrain _drain = new();
+    private readonly Lock _resumeGate = new();
+    private Task _resuming = Task.CompletedTask;
 
     // RabbitMQ channels must not be used concurrently. Concurrent dispatch (and, on a partitioned queue, the
     // lanes completing in parallel) settles deliveries (ack/nack/retry-republish/fault) and publishes RPC
@@ -50,7 +56,8 @@ internal sealed class RabbitMqConsumerWorker : IAsyncDisposable
         ILogger<RabbitMqConsumerWorker> logger,
         TimeProvider timeProvider,
         int channelIndex,
-        string consumerTag)
+        string consumerTag,
+        Func<CancellationToken, Task> declareQueueAsync)
     {
         _dispatcher = dispatcher;
         _queueDefinition = queue;
@@ -61,6 +68,7 @@ internal sealed class RabbitMqConsumerWorker : IAsyncDisposable
         _timeProvider = timeProvider;
         _channelIndex = channelIndex;
         _requestedConsumerTag = consumerTag;
+        _declareQueueAsync = declareQueueAsync;
     }
 
     /// <summary>
@@ -95,18 +103,130 @@ internal sealed class RabbitMqConsumerWorker : IAsyncDisposable
 
     public async Task StartAsync(CancellationToken cancellationToken)
     {
-        var consumer = new AsyncEventingBasicConsumer(_channel);
+        await ConsumeAsync(cancellationToken).ConfigureAwait(false);
+
+        MessagingLog.WorkerStarted(_logger, _queueDefinition.Name, _channelIndex, _queueDefinition.PrefetchCount, _queueDefinition.ConcurrencyLimit);
+    }
+
+    private async Task ConsumeAsync(CancellationToken cancellationToken)
+    {
+        var consumer = new RabbitMqWorkerConsumer(_channel, OnCanceledByBrokerAsync);
 
         consumer.ReceivedAsync += OnMessageReceivedAsync;
 
-        _consumerTag = await _channel.BasicConsumeAsync(
+        var consumerTag = await _channel.BasicConsumeAsync(
             queue: _queueDefinition.Name,
             autoAck: false,
             consumerTag: _requestedConsumerTag,
             consumer: consumer,
             cancellationToken: cancellationToken).ConfigureAwait(false);
 
-        MessagingLog.WorkerStarted(_logger, _queueDefinition.Name, _channelIndex, _queueDefinition.PrefetchCount, _queueDefinition.ConcurrencyLimit);
+        Volatile.Write(ref _consumerTag, consumerTag);
+    }
+
+    /// <remarks>
+    /// The broker cancels the consumer on its own when the queue is deleted, and sends no more deliveries to it. The
+    /// channel stays open and the deliveries being handled still settle on it, so the worker declares the queue again
+    /// and consumes again on the same channel. It keeps its consumer tag, which the stale binding check counts as this
+    /// process's own. The resume runs on its own task, so a declare that waits for its retry does not hold up the
+    /// client's dispatch.
+    /// </remarks>
+    private Task OnCanceledByBrokerAsync()
+    {
+        Volatile.Write(ref _consumerTag, null);
+        lock (_resumeGate)
+        {
+            if (!_drain.IsStopping)
+            {
+                MessagingLog.ConsumerCanceledByBroker(_logger, _queueDefinition.Name, _channelIndex);
+                _resuming = Task.Run(ResumeConsumingAsync, CancellationToken.None);
+            }
+        }
+
+        return Task.CompletedTask;
+    }
+
+    /// <remarks>
+    /// A failed declare or consume is retried with capped exponential backoff until it succeeds or the worker stops,
+    /// because a broker that refuses it now, for example while it restarts, can accept it later.
+    /// </remarks>
+    private async Task ResumeConsumingAsync()
+    {
+        var retryDelay = InitialResumeDelay;
+        while (true)
+        {
+            try
+            {
+                await _declareQueueAsync(_drain.Stopping).ConfigureAwait(false);
+                if (await TryConsumeAgainAsync().ConfigureAwait(false))
+                {
+                    MessagingLog.ConsumerResumed(_logger, _queueDefinition.Name, _channelIndex);
+                }
+
+                return;
+            }
+            catch (OperationCanceledException) when (_drain.Stopping.IsCancellationRequested)
+            {
+                return;
+            }
+            catch (Exception exception)
+            {
+                MessagingLog.ConsumerResumeFailed(_logger, exception, _queueDefinition.Name, _channelIndex, retryDelay.TotalSeconds);
+            }
+
+            if (!await TryWaitBeforeResumeAsync(retryDelay).ConfigureAwait(false))
+            {
+                return;
+            }
+
+            retryDelay = TimeSpan.FromTicks(Math.Min(retryDelay.Ticks * 2, MaxResumeDelay.Ticks));
+        }
+    }
+
+    /// <remarks>
+    /// The check and the consume run under the channel gate, and the stop cancels the consumer under the same gate after
+    /// the stop began: a consume either runs first, so the stop cancels it, or sees the stop and does not run.
+    /// </remarks>
+    private async Task<bool> TryConsumeAgainAsync()
+    {
+        var consumed = false;
+        await OnChannelAsync(async ValueTask () =>
+        {
+            if (_drain.IsStopping || _channelClosing)
+            {
+                return;
+            }
+
+            await ConsumeAsync(CancellationToken.None).ConfigureAwait(false);
+            consumed = true;
+        }).ConfigureAwait(false);
+
+        return consumed;
+    }
+
+    private async Task<bool> TryWaitBeforeResumeAsync(TimeSpan delay)
+    {
+        try
+        {
+            await Task.Delay(delay, _timeProvider, _drain.Stopping).ConfigureAwait(false);
+            return true;
+        }
+        catch (OperationCanceledException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Waits for a resume that a broker cancel started. Every wait of the resume ends when the stop is signaled, and the
+    /// resume must end before the stop cancels the consumer and closes the channel that it consumes on.
+    /// </summary>
+    private Task WaitForResumeAsync()
+    {
+        lock (_resumeGate)
+        {
+            return _resuming;
+        }
     }
 
     /// <remarks>
@@ -519,6 +639,7 @@ internal sealed class RabbitMqConsumerWorker : IAsyncDisposable
     {
         var drained = _drain.BeginStop();
         await _drain.SignalStoppingAsync().ConfigureAwait(false);
+        await WaitForResumeAsync().ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
         var cancelFailure = _plans.UsesSingleActiveConsumer ? null : await TryCancelConsumerAsync().ConfigureAwait(false);
 
         await drained.WaitAsync(stopDeadline).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
@@ -543,16 +664,16 @@ internal sealed class RabbitMqConsumerWorker : IAsyncDisposable
     /// </summary>
     public ValueTask DisposeAsync() => new(StopAsync(new CancellationToken(canceled: true)));
 
+    /// <remarks>
+    /// A consumer that the broker canceled has no tag left, so the stop does not cancel it again.
+    /// </remarks>
     private async Task<Exception?> TryCancelConsumerAsync()
     {
-        if (_consumerTag is not { Length: > 0 } consumerTag)
-        {
-            return null;
-        }
-
         try
         {
-            await OnChannelAsync(() => new ValueTask(_channel.BasicCancelAsync(consumerTag, noWait: false, CancellationToken.None))).ConfigureAwait(false);
+            await OnChannelAsync(() => Volatile.Read(ref _consumerTag) is { Length: > 0 } consumerTag
+                ? new ValueTask(_channel.BasicCancelAsync(consumerTag, noWait: false, CancellationToken.None))
+                : ValueTask.CompletedTask).ConfigureAwait(false);
             return null;
         }
         catch (ObjectDisposedException)

@@ -136,7 +136,8 @@ internal sealed class RabbitMqBus : ITransport, IAsyncDisposable
                         workerLogger,
                         _timeProvider,
                         i,
-                        consumerTag);
+                        consumerTag,
+                        declareCancellationToken => DeclareQueueAgainAsync(queue, plans, topology, declareCancellationToken));
                 }
                 catch
                 {
@@ -176,9 +177,21 @@ internal sealed class RabbitMqBus : ITransport, IAsyncDisposable
 
         foreach (var (queue, plans, topology) in queuePlans)
         {
+            WarnUnresolvableIgnoredExceptions(queue);
             await SetupQueueTopology(queue, plans, topology, channel, cancellationToken).ConfigureAwait(false);
             MessagingLog.QueueDeclared(_logger, queue.Name, queue.Registrations.Count);
         }
+    }
+
+    /// <summary>
+    /// Declares one queue's topology again, for a consumer that the broker canceled because the queue was deleted. It
+    /// uses its own channel, because a declare that the broker refuses closes the channel, and the consumer's channel
+    /// must stay open for the deliveries that it still settles.
+    /// </summary>
+    private async Task DeclareQueueAgainAsync(QueueDefinition queue, QueueDispatchPlans plans, RabbitMqQueueTopology topology, CancellationToken cancellationToken)
+    {
+        using var channel = await _connection.CreateChannelAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        await SetupQueueTopology(queue, plans, topology, channel, cancellationToken).ConfigureAwait(false);
     }
 
     /// <remarks>
@@ -195,10 +208,8 @@ internal sealed class RabbitMqBus : ITransport, IAsyncDisposable
     /// active (others stand by for failover) so ordering survives across load-balanced consumers. Partitioned queues
     /// opt in automatically; any queue can request it explicitly.
     /// </remarks>
-    private async Task SetupQueueTopology(QueueDefinition queue, QueueDispatchPlans plans, RabbitMqQueueTopology topology, IChannel channel, CancellationToken cancellationToken)
+    private static async Task SetupQueueTopology(QueueDefinition queue, QueueDispatchPlans plans, RabbitMqQueueTopology topology, IChannel channel, CancellationToken cancellationToken)
     {
-        WarnUnresolvableIgnoredExceptions(queue);
-
         await channel.ExchangeDeclareAsync(
             exchange: queue.Name,
             type: queue.ExchangeType.ToRabbitExchangeType(),

@@ -179,7 +179,7 @@ public sealed class RabbitMqStaleBindingIntegrationTests(IntegrationTestContaine
             {
                 options.RemoveStaleBindings = removeStaleBindings;
                 options.ManagementUri = broker.ManagementUri;
-                options.StaleBindingCheckInterval = CheckInterval;
+                options.TopologyCheckInterval = CheckInterval;
             });
         });
 

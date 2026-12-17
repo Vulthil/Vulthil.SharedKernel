@@ -35,7 +35,7 @@ public sealed class RabbitMqTransportOptions
     /// <see cref="ManagementUri"/>) needs the <c>management</c> user tag.
     /// </para>
     /// <para>
-    /// The bus checks each of its queues once per <see cref="StaleBindingCheckInterval"/>. It removes bindings from a
+    /// The bus checks each of its queues once per <see cref="TopologyCheckInterval"/>. It removes bindings from a
     /// queue only when every consumer of the queue runs the same bindings as this process, so in a rolling deploy the
     /// old and the new version never remove each other's bindings; the old ones go at the first check after the last
     /// old consumer has left. It removes only bindings whose destination is one of its queues or the exchange of the
@@ -45,7 +45,33 @@ public sealed class RabbitMqTransportOptions
     public bool RemoveStaleBindings { get; set; }
 
     /// <summary>
-    /// Gets or sets the address of the RabbitMQ management HTTP API that <see cref="RemoveStaleBindings"/> uses, such
+    /// Gets or sets a value indicating whether the bus re-creates a queue, or the exchange of the same name, that exists
+    /// with other settings than the code declares, such as a classic queue that the code now declares as a quorum queue,
+    /// or a queue exchange of another type. Default is <see langword="false"/>.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// RabbitMQ cannot change the settings of a queue or an exchange, and it refuses a declare with other settings.
+    /// Without this, the bus does not start until someone deletes the queue or the exchange by hand. With this, the bus
+    /// consumes the queue as it is and re-creates it later. Like <see cref="RemoveStaleBindings"/>, this uses the
+    /// RabbitMQ management HTTP API, so the same needs apply. Without a management address, the bus refuses the changed
+    /// declare as it does when this is off.
+    /// </para>
+    /// <para>
+    /// The bus checks each of its queues once per <see cref="TopologyCheckInterval"/>. It re-creates a queue only when
+    /// every consumer of the queue runs the same settings as this process, and only at a check where the queue holds no
+    /// message and its consumers handle none. It re-creates the exchange only when the retry queue holds no message. One
+    /// process re-creates a queue at a time. A holding queue named <c>{queue}.Recreate</c> takes the messages that are
+    /// published in the meantime, and the bus moves them into the queue afterwards. A message can arrive twice, and a
+    /// message sent straight to the queue at the moment it is gone is returned to its sender as not routed. The bus never
+    /// re-creates an exclusive queue, a retry queue, or a dead-letter queue.
+    /// </para>
+    /// </remarks>
+    public bool RecreateChangedQueues { get; set; }
+
+    /// <summary>
+    /// Gets or sets the address of the RabbitMQ management HTTP API that <see cref="RemoveStaleBindings"/> and
+    /// <see cref="RecreateChangedQueues"/> use, such
     /// as <c>https://broker.example.com:15671/</c>. Default is <see langword="null"/>: the AMQP host on port 15672, or on
     /// port 15671 when the AMQP connection uses TLS.
     /// </summary>
@@ -57,8 +83,9 @@ public sealed class RabbitMqTransportOptions
     public Uri? ManagementUri { get; set; }
 
     /// <summary>
-    /// Gets or sets the time between two stale binding checks of a queue when <see cref="RemoveStaleBindings"/> is on.
-    /// The first check runs one interval after the bus starts. Must be more than zero. Default is one minute.
+    /// Gets or sets the time between two checks of a queue when <see cref="RemoveStaleBindings"/> or
+    /// <see cref="RecreateChangedQueues"/> is on. The first check runs one interval after the bus starts. Must be more
+    /// than zero. Default is one minute.
     /// </summary>
-    public TimeSpan StaleBindingCheckInterval { get; set; } = TimeSpan.FromMinutes(1);
+    public TimeSpan TopologyCheckInterval { get; set; } = TimeSpan.FromMinutes(1);
 }

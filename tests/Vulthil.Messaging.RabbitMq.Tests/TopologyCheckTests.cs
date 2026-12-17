@@ -4,18 +4,20 @@ using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using RabbitMQ.Client;
 using Vulthil.Messaging.Abstractions.Consumers;
+using Vulthil.Messaging.RabbitMq.Consumers;
 using Vulthil.Messaging.RabbitMq.Management;
 using Vulthil.Messaging.RabbitMq.Topology;
 using Vulthil.xUnit;
 
 namespace Vulthil.Messaging.RabbitMq.Tests;
 
-public sealed class StaleBindingSweeperTests : BaseUnitTestCase
+public sealed class TopologyCheckTests : BaseUnitTestCase
 {
     private const string Queue = "orders";
     private const string QueuePath = "/api/queues/shop/orders";
     private const string StaleDeletePath = "/api/bindings/shop/e/OrderCancelled/e/orders/~";
-    private const int StaleBindingCheckFailedEventId = 1502;
+    private const string HoldingQueuePath = "/api/queues/shop/orders.Recreate";
+    private const int TopologyCheckFailedEventId = 1502;
     private const int ConsumerDetailsUnavailableEventId = 1503;
 
     private static readonly TimeSpan Interval = TimeSpan.FromMinutes(1);
@@ -27,13 +29,15 @@ public sealed class StaleBindingSweeperTests : BaseUnitTestCase
     private readonly RabbitMqManagementClient _managementClient;
     private readonly ConsumedQueue _queue;
     private readonly string _ownTag;
-    private readonly Lazy<StaleBindingSweeper> _lazyTarget;
-    private StaleBindingSweeper Target => _lazyTarget.Value;
+    private readonly Lazy<TopologyCheck> _lazyTarget;
+    private TopologyCheckSettings _settings = new(Interval, RemoveStaleBindings: true, RecreateChangedQueues: false);
+    private TopologyCheck Target => _lazyTarget.Value;
 
-    public StaleBindingSweeperTests()
+    public TopologyCheckTests()
     {
         var provider = TestProviders.Build(messaging => messaging.ConfigureQueue(Queue, queue => queue.AddConsumer<OrderPlacedConsumer>()));
-        var topology = RabbitMqQueueTopology.Create(provider.QueueDefinitions.Single(), provider);
+        var definition = provider.QueueDefinitions.Single();
+        var topology = RabbitMqQueueTopology.Create(definition, provider, new QueueDispatchPlans(provider, definition));
         _ownTag = RabbitMqConsumerTag.Create(topology.Fingerprint);
         _queue = new ConsumedQueue(topology, new HashSet<string> { _ownTag });
 
@@ -45,11 +49,11 @@ public sealed class StaleBindingSweeperTests : BaseUnitTestCase
             .ReturnsAsync(GetMock<IChannel>().Object);
         UseLiveConsumerCount(1);
 
-        _lazyTarget = new(() => new StaleBindingSweeper(
+        _lazyTarget = new(() => new TopologyCheck(
             [_queue],
             GetMock<IConnection>().Object,
             _managementClient,
-            Interval,
+            _settings,
             _timeProvider,
             _logger));
     }
@@ -170,6 +174,70 @@ public sealed class StaleBindingSweeperTests : BaseUnitTestCase
     }
 
     [Fact]
+    public async Task CheckRemovesNoStaleBindingWhenOnlyTheRecreateIsOn()
+    {
+        // Arrange
+        _settings = _settings with { RemoveStaleBindings = false, RecreateChangedQueues = true };
+        _api.Respond(HttpMethod.Get, QueuePath, ConsumersJson(_ownTag));
+        RespondWithBindings();
+
+        // Act
+        await Target.CheckAsync(_queue, CancellationToken);
+
+        // Assert
+        _api.Count(HttpMethod.Get, $"{QueuePath}/bindings").ShouldBe(0);
+        _api.Requests.ShouldNotContain(request => request.Method == HttpMethod.Delete);
+    }
+
+    [Fact]
+    public async Task CheckLooksForNoHoldingQueueWhenTheRecreateIsOff()
+    {
+        // Arrange
+        _api.Respond(HttpMethod.Get, QueuePath, ConsumersJson("amq.ctag-other"));
+
+        // Act
+        await Target.CheckAsync(_queue, CancellationToken);
+
+        // Assert
+        _api.Count(HttpMethod.Get, HoldingQueuePath).ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task CheckDoesNotDeclareTheBindingsAgainWhileAHoldingQueueExists()
+    {
+        // Arrange
+        _settings = _settings with { RecreateChangedQueues = true };
+        _api
+            .Respond(HttpMethod.Get, HoldingQueuePath, """{"name":"orders.Recreate"}""")
+            .Respond(HttpMethod.Get, QueuePath, ConsumersJson("amq.ctag-other"));
+
+        // Act
+        await Target.CheckAsync(_queue, CancellationToken);
+
+        // Assert
+        GetMock<IChannel>().Verify(
+            channel => channel.QueueBindAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<IDictionary<string, object?>>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Fact]
+    public async Task CheckDeclaresTheBindingsAgainWhenNoHoldingQueueExists()
+    {
+        // Arrange
+        _settings = _settings with { RecreateChangedQueues = true };
+        _api.Respond(HttpMethod.Get, QueuePath, ConsumersJson("amq.ctag-other"));
+
+        // Act
+        await Target.CheckAsync(_queue, CancellationToken);
+
+        // Assert
+        _api.Count(HttpMethod.Get, HoldingQueuePath).ShouldBe(1);
+        GetMock<IChannel>().Verify(
+            channel => channel.QueueBindAsync(Queue, Queue, string.Empty, It.IsAny<IDictionary<string, object?>>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
     public async Task TheFirstCheckRunsOneIntervalAfterStart()
     {
         // Arrange
@@ -205,7 +273,7 @@ public sealed class StaleBindingSweeperTests : BaseUnitTestCase
 
         // Assert
         _api.Count(HttpMethod.Get, QueuePath).ShouldBe(2);
-        LoggedCount(StaleBindingCheckFailedEventId).ShouldBe(1);
+        LoggedCount(TopologyCheckFailedEventId).ShouldBe(1);
     }
 
     [Fact]
@@ -231,7 +299,7 @@ public sealed class StaleBindingSweeperTests : BaseUnitTestCase
             => Task.CompletedTask;
     }
 
-    private sealed class CapturingLogger : ILogger<StaleBindingSweeper>
+    private sealed class CapturingLogger : ILogger<TopologyCheck>
     {
         private readonly ConcurrentQueue<EventId> _entries = new();
 

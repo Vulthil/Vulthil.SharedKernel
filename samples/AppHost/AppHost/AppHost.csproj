@@ -20,7 +20,6 @@
 		<PackageReference Include="Aspire.Hosting.MySql" />
 		<PackageReference Include="Aspire.Hosting.PostgreSQL" />
 		<PackageReference Include="Aspire.Hosting.RabbitMQ" />
-		<PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks" />
 		<PackageReference Include="Scalar.Aspire" />
 	</ItemGroup>
 

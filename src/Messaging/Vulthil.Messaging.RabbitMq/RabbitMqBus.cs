@@ -172,12 +172,15 @@ internal sealed class RabbitMqBus : ITransport, IAsyncDisposable
     {
         using (var channel = await _connection.CreateChannelAsync(cancellationToken: cancellationToken).ConfigureAwait(false))
         {
-            await channel.ExchangeDeclareAsync(
-                exchange: _messageConfigurationProvider.FaultExchangeName,
-                type: ExchangeType.Topic,
-                durable: true,
-                autoDelete: false,
-                cancellationToken: cancellationToken).ConfigureAwait(false);
+            var faultExchange = _messageConfigurationProvider.FaultExchangeName;
+            await RabbitMqDeclareRefusal.DeclareOrExplainAsync(
+                () => channel.ExchangeDeclareAsync(
+                    exchange: faultExchange,
+                    type: ExchangeType.Topic,
+                    durable: true,
+                    autoDelete: false,
+                    cancellationToken: cancellationToken),
+                reason => MessagingLog.FaultExchangeSettingsRefused(_logger, faultExchange, reason)).ConfigureAwait(false);
         }
 
         foreach (var (queue, _, topology) in queuePlans)

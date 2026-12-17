@@ -2,14 +2,19 @@
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <CentralPackageTransitivePinningEnabled>false</CentralPackageTransitivePinningEnabled>
+    <!-- Tests and samples apply the versions in these files to their transitive packages too, so Dependabot updates a
+         version here instead of adding a PackageReference to a project that gets the package only through another
+         package. Packed projects keep pinning off: pinning makes every pinned transitive package a dependency of the
+         shipped package. -->
+    <CentralPackageTransitivePinningEnabled Condition="'$(IsPackable)' == 'false'">true</CentralPackageTransitivePinningEnabled>
   </PropertyGroup>
   <PropertyGroup>
     <!-- The .NET servicing train. ASP.NET Core and the in-box Microsoft.Extensions.* packages ship in lockstep with
          their runtime, so each TFM leg takes the train of its own runtime. Microsoft.AspNetCore.Mvc.Testing and
-         Microsoft.AspNetCore.OpenApi floor the in-box packages at their own TFM's train and the Aspire client
-         integrations floor them at a 10.0.x patch, so a lower direct reference is an NU1605 downgrade error. The train
-         is hand-managed (see .github/dependabot.yml). -->
-    <Net10FrameworkVersion>10.0.15</Net10FrameworkVersion>
+         Microsoft.AspNetCore.OpenApi floor the in-box packages at their own TFM's train and the Aspire packages floor
+         them at a 10.0.x patch: a lower direct reference is an NU1605 downgrade error, and a lower pin in a test or
+         sample project an NU1109 one. The train is hand-managed (see .github/dependabot.yml). -->
+    <Net10FrameworkVersion>10.0.16</Net10FrameworkVersion>
     <FrameworkVersion>$(Net10FrameworkVersion)</FrameworkVersion>
     <FrameworkVersion Condition="'$(TargetFramework)' == 'net11.0'">11.0.0</FrameworkVersion>
     <!-- EF Core is on the 10.x line on every TFM; EF Core 10 runs on .NET 11. The Npgsql provider has no EF Core 11
@@ -45,4 +50,13 @@
   <Import Project="$(MSBuildThisFileDirectory)src\SharedKernel\Packages.props" />
   <Import Project="$(MSBuildThisFileDirectory)src\Testing\Packages.props" />
   <Import Project="$(MSBuildThisFileDirectory)eng\Packages.props" />
+  <!-- Meziantou.Extensions.Logging.Xunit.v3, which Vulthil.xUnit uses, needs Microsoft.Extensions.Logging.Abstractions
+       11.0.0 on net10.0, and that package needs Microsoft.Extensions.DependencyInjection.Abstractions 11.0.0, so the
+       test projects (names ending in Tests) pin both at 11.0.0 there; the net10.0 train would be an NU1109 downgrade.
+       The other samples keep the train: a sample web app compiles against the ASP.NET Core 10 shared framework, which
+       cannot take a sample library built against the 11.0.0 assemblies (CS1705). -->
+  <ItemGroup Condition="'$(IsPackable)' == 'false' and $(MSBuildProjectName.EndsWith('Tests')) and '$(TargetFramework)' == 'net10.0'">
+    <PackageVersion Update="Microsoft.Extensions.Logging.Abstractions" Version="11.0.0" />
+    <PackageVersion Update="Microsoft.Extensions.DependencyInjection.Abstractions" Version="11.0.0" />
+  </ItemGroup>
 </Project>

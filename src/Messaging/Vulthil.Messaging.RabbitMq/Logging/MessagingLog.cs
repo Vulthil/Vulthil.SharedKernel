@@ -162,4 +162,28 @@ internal static partial class MessagingLog
     [LoggerMessage(EventId = 1512, Level = LogLevel.Warning,
         Message = "The re-create lock of queue '{Queue}' was not released; the broker releases it when the connection closes.")]
     public static partial void QueueRecreateLockReleaseFailed(ILogger logger, Exception exception, string queue);
+
+    [LoggerMessage(EventId = 1513, Level = LogLevel.Error,
+        Message = "The broker refused the exchange of queue '{Queue}' because it exists with other settings: {Reason}. The broker cannot change an exchange's settings: delete the exchange, or turn on RabbitMqTransportOptions.RecreateChangedQueues (it needs the management API) so the bus re-creates it.")]
+    public static partial void QueueExchangeSettingsRefused(ILogger logger, string queue, string reason);
+
+    [LoggerMessage(EventId = 1514, Level = LogLevel.Error,
+        Message = "The broker refused queue '{Queue}' because it exists with other settings: {Reason}. The broker cannot change a queue's settings: delete the queue (its messages go with it), or turn on RabbitMqTransportOptions.RecreateChangedQueues (it needs the management API) so the bus re-creates it and keeps its messages.")]
+    public static partial void QueueSettingsRefused(ILogger logger, string queue, string reason);
+
+    [LoggerMessage(EventId = 1515, Level = LogLevel.Error,
+        Message = "The broker refused the dead-letter or retry topology of queue '{Queue}' because it exists with other settings: {Reason}. The bus sets these settings itself: delete the exchange or queue that the reason names, or give the dead-letter exchange or queue another name.")]
+    public static partial void DeadLetterOrRetrySettingsRefused(ILogger logger, string queue, string reason);
+
+    [LoggerMessage(EventId = 1516, Level = LogLevel.Error,
+        Message = "The broker refused a message exchange that queue '{Queue}' subscribes to, because it exists with other settings: {Reason}. To change the settings of a message's exchange, give the message a new exchange name; otherwise make the settings match, or delete the exchange.")]
+    public static partial void SubscribedExchangeSettingsRefused(ILogger logger, string queue, string reason);
+
+    [LoggerMessage(EventId = 1517, Level = LogLevel.Error,
+        Message = "The broker refused exchange '{Exchange}' for a publish because it exists with other settings: {Reason}. To change the settings of a message's exchange, give the message a new exchange name; otherwise make the settings match, or delete the exchange.")]
+    public static partial void PublishedExchangeSettingsRefused(ILogger logger, string exchange, string reason);
+
+    [LoggerMessage(EventId = 1518, Level = LogLevel.Error,
+        Message = "The broker refused the fault exchange '{Exchange}' because it exists with other settings: {Reason}. The bus declares it as a durable topic exchange: delete it, or set MessagingOptions.FaultExchangeName to another name.")]
+    public static partial void FaultExchangeSettingsRefused(ILogger logger, string exchange, string reason);
 }

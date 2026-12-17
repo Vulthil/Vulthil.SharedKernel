@@ -205,10 +205,11 @@ optionally overridden in code via the <code>configureTransport</code> callback o
 
   <h3 id="Vulthil_Messaging_RabbitMq_RabbitMqTransportOptions_ManagementUri" data-uid="Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.ManagementUri">
     <span dir="auto">ManagementUri</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.RabbitMq/RabbitMqTransportOptions.cs/#L57"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.RabbitMq/RabbitMqTransportOptions.cs/#L83"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>Gets or sets the address of the RabbitMQ management HTTP API that <a class="xref" href="Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.html#Vulthil_Messaging_RabbitMq_RabbitMqTransportOptions_RemoveStaleBindings">RemoveStaleBindings</a> uses, such
+  <div class="markdown level1 summary"><p>Gets or sets the address of the RabbitMQ management HTTP API that <a class="xref" href="Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.html#Vulthil_Messaging_RabbitMq_RabbitMqTransportOptions_RemoveStaleBindings">RemoveStaleBindings</a> and
+<a class="xref" href="Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.html#Vulthil_Messaging_RabbitMq_RabbitMqTransportOptions_RecreateChangedQueues">RecreateChangedQueues</a> use, such
 as <code>https://broker.example.com:15671/</code>. Default is <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a>: the AMQP host on port 15672, or on
 port 15671 when the AMQP connection uses TLS.</p>
 </div>
@@ -275,6 +276,58 @@ public int PublishChannelPoolSize { get; set; }</code></pre>
 
 
 
+  <a id="Vulthil_Messaging_RabbitMq_RabbitMqTransportOptions_RecreateChangedQueues_" data-uid="Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.RecreateChangedQueues*" data-overload></a>
+
+  <h3 id="Vulthil_Messaging_RabbitMq_RabbitMqTransportOptions_RecreateChangedQueues" data-uid="Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.RecreateChangedQueues">
+    <span dir="auto">RecreateChangedQueues</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.RabbitMq/RabbitMqTransportOptions.cs/#L70"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Gets or sets a value indicating whether the bus re-creates a queue, or the exchange of the same name, that exists
+with other settings than the code declares, such as a classic queue that the code now declares as a quorum queue,
+or a queue exchange of another type. Default is <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool">false</a>.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public bool RecreateChangedQueues { get; set; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+  <h4 class="section" id="Vulthil_Messaging_RabbitMq_RabbitMqTransportOptions_RecreateChangedQueues_remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>
+RabbitMQ cannot change the settings of a queue or an exchange, and it refuses a declare with other settings.
+Without this, the bus does not start until someone deletes the queue or the exchange by hand. With this, the bus
+consumes the queue as it is and re-creates it later. Like <a class="xref" href="Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.html#Vulthil_Messaging_RabbitMq_RabbitMqTransportOptions_RemoveStaleBindings">RemoveStaleBindings</a>, this uses the
+RabbitMQ management HTTP API, so the same needs apply. Without a management address, the bus refuses the changed
+declare as it does when this is off.
+</p>
+<p>
+The bus checks each of its queues once per <a class="xref" href="Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.html#Vulthil_Messaging_RabbitMq_RabbitMqTransportOptions_TopologyCheckInterval">TopologyCheckInterval</a>. It re-creates a queue only when
+every consumer of the queue runs the same settings as this process, and only at a check where the queue holds no
+message and its consumers handle none. It re-creates the exchange only when the retry queue holds no message. One
+process re-creates a queue at a time. A holding queue named <code>{queue}.Recreate</code> takes the messages that are
+published in the meantime, and the bus moves them into the queue afterwards. A message can arrive twice, and a
+message sent straight to the queue at the moment it is gone is returned to its sender as not routed. The bus never
+re-creates an exclusive queue, a retry queue, or a dead-letter queue.
+</p>
+</div>
+
+
+
+
   <a id="Vulthil_Messaging_RabbitMq_RabbitMqTransportOptions_RemoveStaleBindings_" data-uid="Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.RemoveStaleBindings*" data-overload></a>
 
   <h3 id="Vulthil_Messaging_RabbitMq_RabbitMqTransportOptions_RemoveStaleBindings" data-uid="Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.RemoveStaleBindings">
@@ -313,7 +366,7 @@ RabbitMQ management HTTP API, so the broker needs the management plugin, and the
 <a class="xref" href="Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.html#Vulthil_Messaging_RabbitMq_RabbitMqTransportOptions_ManagementUri">ManagementUri</a>) needs the <code>management</code> user tag.
 </p>
 <p>
-The bus checks each of its queues once per <a class="xref" href="Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.html#Vulthil_Messaging_RabbitMq_RabbitMqTransportOptions_StaleBindingCheckInterval">StaleBindingCheckInterval</a>. It removes bindings from a
+The bus checks each of its queues once per <a class="xref" href="Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.html#Vulthil_Messaging_RabbitMq_RabbitMqTransportOptions_TopologyCheckInterval">TopologyCheckInterval</a>. It removes bindings from a
 queue only when every consumer of the queue runs the same bindings as this process, so in a rolling deploy the
 old and the new version never remove each other's bindings; the old ones go at the first check after the last
 old consumer has left. It removes only bindings whose destination is one of its queues or the exchange of the
@@ -324,20 +377,21 @@ same name, never the default exchange's binding, and never a queue or an exchang
 
 
 
-  <a id="Vulthil_Messaging_RabbitMq_RabbitMqTransportOptions_StaleBindingCheckInterval_" data-uid="Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.StaleBindingCheckInterval*" data-overload></a>
+  <a id="Vulthil_Messaging_RabbitMq_RabbitMqTransportOptions_TopologyCheckInterval_" data-uid="Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.TopologyCheckInterval*" data-overload></a>
 
-  <h3 id="Vulthil_Messaging_RabbitMq_RabbitMqTransportOptions_StaleBindingCheckInterval" data-uid="Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.StaleBindingCheckInterval">
-    <span dir="auto">StaleBindingCheckInterval</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.RabbitMq/RabbitMqTransportOptions.cs/#L63"><i class="bi bi-code-slash"></i></a>
+  <h3 id="Vulthil_Messaging_RabbitMq_RabbitMqTransportOptions_TopologyCheckInterval" data-uid="Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.TopologyCheckInterval">
+    <span dir="auto">TopologyCheckInterval</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.RabbitMq/RabbitMqTransportOptions.cs/#L90"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>Gets or sets the time between two stale binding checks of a queue when <a class="xref" href="Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.html#Vulthil_Messaging_RabbitMq_RabbitMqTransportOptions_RemoveStaleBindings">RemoveStaleBindings</a> is on.
-The first check runs one interval after the bus starts. Must be more than zero. Default is one minute.</p>
+  <div class="markdown level1 summary"><p>Gets or sets the time between two checks of a queue when <a class="xref" href="Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.html#Vulthil_Messaging_RabbitMq_RabbitMqTransportOptions_RemoveStaleBindings">RemoveStaleBindings</a> or
+<a class="xref" href="Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.html#Vulthil_Messaging_RabbitMq_RabbitMqTransportOptions_RecreateChangedQueues">RecreateChangedQueues</a> is on. The first check runs one interval after the bus starts. Must be more
+than zero. Default is one minute.</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public TimeSpan StaleBindingCheckInterval { get; set; }</code></pre>
+    <pre><code class="lang-csharp hljs">public TimeSpan TopologyCheckInterval { get; set; }</code></pre>
   </div>
 
 

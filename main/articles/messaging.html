@@ -908,7 +908,7 @@ environment has run it:</p>
 <td>The address of the management HTTP API.</td>
 </tr>
 <tr>
-<td><code>StaleBindingCheckInterval</code></td>
+<td><code>TopologyCheckInterval</code></td>
 <td>1 minute</td>
 <td>The time between two checks of a queue. The first check runs one interval after the bus starts.</td>
 </tr>
@@ -954,9 +954,9 @@ that went missing comes back.</p>
 <h3 id="rolling-deploys">Rolling deploys</h3>
 <p>During a rolling deploy, the old and the new version consume the same queue,
 and each one would see the other's bindings as stale. So every consumer tag of
-the bus carries a fingerprint of the queue's bindings
-(<code>vulthil.{fingerprint}.{id}</code>), and the bus removes bindings from a queue only
-when:</p>
+the bus carries a fingerprint of the queue's bindings and of the settings of the
+queue and its own exchange (<code>vulthil.{fingerprint}.{id}</code>), and the bus removes
+bindings from a queue only when:</p>
 <ul>
 <li>every consumer of the queue has the same fingerprint as this process;</li>
 <li>the management API lists one of this process's own consumers, and at least as
@@ -986,6 +986,65 @@ version publishes to the old exchange, so bind the old exchange to the new one
 until every publisher runs the new version. The check does not touch that
 binding, because its destination is not a queue's own exchange, and RabbitMQ
 delivers a message to a queue only once, even when two routes lead to it.</p>
+<h2 id="re-creating-changed-queues">Re-creating Changed Queues</h2>
+<p>RabbitMQ cannot change the settings of a queue or an exchange. When the code
+declares a queue with other settings than the broker has, the broker refuses the
+declare with <code>PRECONDITION_FAILED</code>, and the bus does not start. Examples are a
+classic queue that the code now declares as a quorum queue, a queue that turns on
+single active consumer or a dead-letter queue, or a queue exchange that another
+library made with another type.</p>
+<p>Turn on <code>RecreateChangedQueues</code>, and the RabbitMQ transport re-creates the queue
+or its exchange itself:</p>
+<pre><code class="lang-csharp">builder.AddMessaging(m =&gt;
+{
+    m.UseRabbitMq(configureTransport: options =&gt; options.RecreateChangedQueues = true);
+    m.ConfigureQueue(&quot;order-events&quot;, q =&gt; q.AddConsumer&lt;OrderCreatedConsumer&gt;());
+});
+</code></pre>
+<pre><code class="lang-json">{ &quot;Messaging&quot;: { &quot;RabbitMq&quot;: { &quot;RecreateChangedQueues&quot;: true } } }
+</code></pre>
+<p>It uses the same management HTTP API, <code>ManagementUri</code> and <code>TopologyCheckInterval</code>
+as <code>RemoveStaleBindings</code> (see <a href="#removing-stale-bindings">Removing Stale Bindings</a>),
+and you can turn on either one or both. Without a management API address, the
+bus refuses the changed declare as it does when the option is off.</p>
+<h3 id="how-the-re-create-works">How the re-create works</h3>
+<ol>
+<li>At start, the bus consumes a changed queue as it is, through an exchange that
+is used as it is, and logs a warning.</li>
+<li>At each check, it re-creates the queue only when every consumer of the queue
+runs the same settings as this process (the same rule as in
+<a href="#rolling-deploys">Rolling deploys</a>), so an old version that still consumes
+the queue holds the re-create back.</li>
+<li>The queue must be idle: it holds no message, and its consumers handle none.
+The exchange is re-created only when the retry queue holds no message.</li>
+<li>An exclusive lock queue, <code>{queue}.Recreate.Lock</code>, lets one process do the
+re-create at a time.</li>
+<li>A holding queue, <code>{queue}.Recreate</code>, receives the messages that are
+published while the queue or its exchange is gone. The bus deletes the queue
+or the exchange and declares it with the new settings. The consumers start
+to consume the new queue again by themselves (see
+<a href="#when-the-broker-cancels-a-consumer">When the broker cancels a consumer</a>).</li>
+<li>The bus moves the held messages into the queue and deletes the holding queue.</li>
+</ol>
+<p>When a process stops during a re-create, the holding queue stays. The next check
+of any process moves its messages into the queue and deletes it. A queue that is
+never idle is never re-created; it is consumed as it is.</p>
+<h3 id="what-to-know">What to know</h3>
+<ul>
+<li>A message can arrive twice, because some messages reach both the queue and the
+holding queue. Make handlers idempotent
+(see <em>Idempotent receivers (inbox)</em>).</li>
+<li>The held messages are moved after the messages that arrived in the new queue
+first, so the order can change.</li>
+<li>A message that is sent straight to the queue (point-to-point) at the moment the
+queue is gone reaches no queue, and the sender gets an error.</li>
+<li>The management API counts the messages in work some seconds late, so the bus
+waits 6 seconds before the delete and checks again. A message that a consumer
+takes in that time and then rejects cannot go to the dead-letter queue. Its
+fault message is still published.</li>
+<li>The bus never re-creates an exclusive queue, a retry queue, or a dead-letter
+queue.</li>
+</ul>
 <h2 id="configuration-driven-setup">Configuration-driven Setup</h2>
 <p>Queue and message settings can be defined entirely in <code>appsettings.json</code>. The
 <code>AddMessaging</code> call loads every section under <code>Messaging:Queues:*</code> and

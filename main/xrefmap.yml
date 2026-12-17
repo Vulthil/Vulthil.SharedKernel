@@ -3957,6 +3957,19 @@ references:
   isSpec: "True"
   fullName: Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.PublishChannelPoolSize
   nameWithType: RabbitMqTransportOptions.PublishChannelPoolSize
+- uid: Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.RecreateChangedQueues
+  name: RecreateChangedQueues
+  href: api/Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.html#Vulthil_Messaging_RabbitMq_RabbitMqTransportOptions_RecreateChangedQueues
+  commentId: P:Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.RecreateChangedQueues
+  fullName: Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.RecreateChangedQueues
+  nameWithType: RabbitMqTransportOptions.RecreateChangedQueues
+- uid: Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.RecreateChangedQueues*
+  name: RecreateChangedQueues
+  href: api/Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.html#Vulthil_Messaging_RabbitMq_RabbitMqTransportOptions_RecreateChangedQueues_
+  commentId: Overload:Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.RecreateChangedQueues
+  isSpec: "True"
+  fullName: Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.RecreateChangedQueues
+  nameWithType: RabbitMqTransportOptions.RecreateChangedQueues
 - uid: Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.RemoveStaleBindings
   name: RemoveStaleBindings
   href: api/Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.html#Vulthil_Messaging_RabbitMq_RabbitMqTransportOptions_RemoveStaleBindings
@@ -3976,19 +3989,19 @@ references:
   commentId: F:Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.SectionName
   fullName: Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.SectionName
   nameWithType: RabbitMqTransportOptions.SectionName
-- uid: Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.StaleBindingCheckInterval
-  name: StaleBindingCheckInterval
-  href: api/Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.html#Vulthil_Messaging_RabbitMq_RabbitMqTransportOptions_StaleBindingCheckInterval
-  commentId: P:Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.StaleBindingCheckInterval
-  fullName: Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.StaleBindingCheckInterval
-  nameWithType: RabbitMqTransportOptions.StaleBindingCheckInterval
-- uid: Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.StaleBindingCheckInterval*
-  name: StaleBindingCheckInterval
-  href: api/Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.html#Vulthil_Messaging_RabbitMq_RabbitMqTransportOptions_StaleBindingCheckInterval_
-  commentId: Overload:Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.StaleBindingCheckInterval
+- uid: Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.TopologyCheckInterval
+  name: TopologyCheckInterval
+  href: api/Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.html#Vulthil_Messaging_RabbitMq_RabbitMqTransportOptions_TopologyCheckInterval
+  commentId: P:Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.TopologyCheckInterval
+  fullName: Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.TopologyCheckInterval
+  nameWithType: RabbitMqTransportOptions.TopologyCheckInterval
+- uid: Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.TopologyCheckInterval*
+  name: TopologyCheckInterval
+  href: api/Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.html#Vulthil_Messaging_RabbitMq_RabbitMqTransportOptions_TopologyCheckInterval_
+  commentId: Overload:Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.TopologyCheckInterval
   isSpec: "True"
-  fullName: Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.StaleBindingCheckInterval
-  nameWithType: RabbitMqTransportOptions.StaleBindingCheckInterval
+  fullName: Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.TopologyCheckInterval
+  nameWithType: RabbitMqTransportOptions.TopologyCheckInterval
 - uid: Vulthil.Messaging.RabbitMq.TracerProviderBuilderExtensions
   name: TracerProviderBuilderExtensions
   href: api/Vulthil.Messaging.RabbitMq.TracerProviderBuilderExtensions.html

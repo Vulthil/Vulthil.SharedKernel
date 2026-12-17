@@ -44,5 +44,6 @@
   <Import Project="$(MSBuildThisFileDirectory)src\Messaging\Packages.props" />
   <Import Project="$(MSBuildThisFileDirectory)src\SharedKernel\Packages.props" />
   <Import Project="$(MSBuildThisFileDirectory)src\Testing\Packages.props" />
+  <Import Project="$(MSBuildThisFileDirectory)src\Varig\Packages.props" />
   <Import Project="$(MSBuildThisFileDirectory)eng\Packages.props" />
 </Project>

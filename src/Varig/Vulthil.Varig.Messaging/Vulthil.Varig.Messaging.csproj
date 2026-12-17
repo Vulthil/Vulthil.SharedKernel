@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<Description>Varig durable workflows on the Vulthil.Messaging bus. The messages a workflow sends leave Varig's outbox through the application's Vulthil.Messaging transport, and a Vulthil.Messaging consumer gives the events it receives to the workflows that wait for them.</Description>
+		<PackageTags>varig;workflow;durable-execution;messaging;message-bus;rabbitmq;outbox</PackageTags>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Varig" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\Messaging\Vulthil.Messaging\Vulthil.Messaging.csproj" />
+	</ItemGroup>
+
+</Project>

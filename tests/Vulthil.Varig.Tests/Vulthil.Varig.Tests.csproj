@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<Import Project="$([MSBuild]::GetPathOfFileAbove('Vulthil.TestRunner.props', '$(MSBuildThisFileDirectory)'))" />
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\src\SharedKernel\Vulthil.SharedKernel.Outbox.EntityFrameworkCore\Vulthil.SharedKernel.Outbox.EntityFrameworkCore.csproj" />
+		<ProjectReference Include="..\..\src\Varig\Vulthil.Varig\Vulthil.Varig.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
+		<PackageReference Include="Varig.Testing" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<Compile Include="..\Shared\OutboxRelayUnitTestExtensions.cs" Link="Shared\OutboxRelayUnitTestExtensions.cs" />
+	</ItemGroup>
+
+</Project>

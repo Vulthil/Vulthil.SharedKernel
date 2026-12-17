@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Vulthil.Varig | Vulthil.SharedKernel </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Vulthil.Varig | Vulthil.SharedKernel ">
+      
+      
+      <link rel="icon" href="../../images/favicon.ico">
+      <link rel="stylesheet" href="../../public/docfx.min.css">
+      <link rel="stylesheet" href="../../public/main.css">
+      <meta name="docfx:navrel" content="../../toc.html">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="../../">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/docs/articles/packages/vulthil-varig.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../../index.html">
+            <img id="logo" class="svg" src="../../images/logo.png" alt="Vulthil.SharedKernel">
+            Vulthil.SharedKernel
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="vulthilvarig">Vulthil.Varig</h1>
+
+<p>Connects <a href="https://github.com/Vulthil/Varig">Varig</a> durable workflows to a <code>Vulthil.SharedKernel</code> application. A
+command handler starts a workflow with the unit of work's save, and a domain event can start a workflow or wake one
+that waits for it. All of them run through the shared outbox, so a workflow sees only data that committed.</p>
+<p>This package is a preview: it follows Varig, which has no stable release yet.</p>
+<h2 id="when-to-use">When to use</h2>
+<ul>
+<li>A command saves data and starts the workflow that carries it on, such as an order and its payment and shipping
+steps, and the workflow must start if, and only if, the data commits.</li>
+<li>A domain event, such as <code>OrderPlaced</code>, should start a workflow, or a workflow waits for a domain event, such as
+<code>PaymentCaptured</code>.</li>
+</ul>
+<h2 id="starting-a-workflow-from-a-command">Starting a workflow from a command</h2>
+<p><code>IWorkflowStarter.Start&lt;TWorkflow&gt;(workflowId, input)</code> adds the run to the shared outbox. The unit of work's next save
+stores it with the command's changes, in the same transaction, and the outbox relay creates the run after the commit.</p>
+<pre><code class="lang-csharp">public sealed class PlaceOrderCommandHandler(IOrdersDbContext dbContext, IWorkflowStarter workflows)
+    : ICommandHandler&lt;PlaceOrderCommand, Result&lt;Guid&gt;&gt;
+{
+    public async Task&lt;Result&lt;Guid&gt;&gt; HandleAsync(PlaceOrderCommand command, CancellationToken cancellationToken = default) =&gt;
+        await Order.Place(command.Description)
+            .Tap(order =&gt; dbContext.Orders.Add(order))
+            .Tap(order =&gt; workflows.Start&lt;OrderWorkflow&gt;(order.Id.Value.ToString(), new OrderInput(order.Id.Value)))
+            .TapAsync(_ =&gt; dbContext.SaveChangesAsync(cancellationToken))
+            .MapAsync(order =&gt; order.Id.Value);
+}
+</code></pre>
+<ul>
+<li><code>Start</code> does not write by itself. A command that never saves, or whose transaction rolls back, starts no run.</li>
+<li>An unregistered workflow or an input of the wrong type throws in <code>Start</code>, inside the command.</li>
+<li>The run is created as of the command: its <code>CreatedAt</code> is the time of <code>Start</code>. An event that the run waits for and that
+arrives between the commit and the relay reaches the run.</li>
+<li>The relay creates the run a moment after the commit. When a run with the same id is stored, the relay keeps it and
+creates no second one, so a relay that dispatches the start again changes nothing.</li>
+<li>A start that fails more often than the outbox allows (<code>OutboxProcessingOptions.MaxRetries</code>) stays in the outbox as
+failed, and no run is created.</li>
+</ul>
+<p><code>IWorkflowClient.StartAsync</code> is still the way to start a run outside a unit of work, such as from an endpoint that saves
+nothing else.</p>
+<h2 id="starting-a-workflow-from-a-domain-event">Starting a workflow from a domain event</h2>
+<p><code>StartOn&lt;TDomainEvent, TWorkflow&gt;</code> adds a domain event handler that starts a run for each event. The shared outbox
+dispatches a domain event after the save that raised it commits, so the run exists only if the save did.</p>
+<pre><code class="lang-csharp">builder.Services.AddVarig(varig =&gt; varig
+    .AddWorkflow&lt;OrderWorkflow&gt;()
+    .AddWorkflow&lt;InvoiceWorkflow&gt;()
+    .UseSharedKernel(kernel =&gt; kernel
+        .StartOn&lt;OrderPlaced, OrderWorkflow&gt;(placed =&gt; placed.OrderId.ToString(), placed =&gt; new OrderInput(placed.OrderId))
+        .StartOn&lt;OrderPlaced, InvoiceWorkflow&gt;(placed =&gt; $&quot;{placed.OrderId}-invoice&quot;, placed =&gt; new InvoiceInput(placed.OrderId))));
+</code></pre>
+<ul>
+<li>The id selector must give the same id for the same event: the outbox can dispatch an event again, and the start
+keeps a stored run with the same id.</li>
+<li>Each <code>StartOn</code> adds one handler, so one event can start several workflows.</li>
+</ul>
+<h2 id="waking-a-workflow-with-a-domain-event">Waking a workflow with a domain event</h2>
+<p><code>WakeOn&lt;TDomainEvent&gt;</code> gives each domain event to the workflows that wait for it, as <code>IWorkflowClient.ReceiveEventAsync</code>
+gives an event from a broker. Varig finds the waiting workflows by the event type and the correlation key, which the
+selector of <code>AddEvent</code> reads.</p>
+<pre><code class="lang-csharp">builder.Services.AddVarig(varig =&gt; varig
+    .AddWorkflow&lt;OrderWorkflow&gt;()
+    .AddEvent&lt;PaymentCaptured&gt;(captured =&gt; captured.OrderId.ToString())
+    .UseSharedKernel(kernel =&gt; kernel
+        .WakeOn&lt;PaymentCaptured&gt;(captured =&gt; captured.PaymentId.ToString())));
+</code></pre>
+<ul>
+<li>The selector gives the event's own id, the same each time the outbox dispatches the event. Varig derives the stored
+event's id from it, so an event that the outbox dispatches again wakes no second wait.</li>
+<li>An event published after a run was created and not yet used by the run reaches the run, so an event that comes before
+the workflow waits for it is kept.</li>
+<li>A malformed event, with a <code>null</code> correlation key, fails the outbox row; the outbox tries it again and then keeps it as
+failed.</li>
+</ul>
+<h2 id="setup">Setup</h2>
+<p><code>UseSharedKernel</code> needs the outbox of a <code>DbContext</code> (<code>EnableOutboxProcessing</code>) and the domain event handlers
+(<code>AddApplication</code>):</p>
+<pre><code class="lang-csharp">builder.AddDbContext&lt;AppDbContext&gt;(config =&gt; config
+    .UseNpgsql(&quot;Default&quot;)
+    .EnableOutboxProcessing());
+
+builder.Services.AddApplication(application =&gt; application.RegisterHandlerAssemblies(typeof(PlaceOrderCommandHandler).Assembly));
+
+builder.Services.AddVarig(varig =&gt; varig
+    .AddWorkflow&lt;OrderWorkflow&gt;()
+    .UseSharedKernel());
+</code></pre>
+<p>Varig keeps its runs in a store of its own, such as <code>Varig.Npgsql</code>. See the Varig documentation for the stores.</p>
+<h2 id="stored-data">Stored data</h2>
+<p>The outbox stores each start as a domain event of the type <code>Vulthil.Varig.WorkflowStartRequested</code>, with the run as JSON.
+A start that is still in the outbox during a deploy is read back by the new version, so the type name and the JSON stay
+readable from one version of this package to the next.</p>
+<p>A domain event that wakes a workflow is stored by Varig under an event id that Varig derives from the event name and
+the id that the <code>WakeOn</code> selector gives. Keep the selector's id the same for an event from one version to the next, so
+an event that the outbox dispatches again after a deploy still wakes no second wait.</p>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/docs/articles/packages/vulthil-varig.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          <span>Made with <a href="https://dotnet.github.io/docfx">docfx</a></span>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

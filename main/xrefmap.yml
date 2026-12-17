@@ -11733,6 +11733,166 @@ references:
   isSpec: "True"
   fullName: Vulthil.SharedKernel.Primitives.IAggregateRoot.DomainEvents
   nameWithType: IAggregateRoot.DomainEvents
+- uid: Vulthil.Varig
+  name: Vulthil.Varig
+  href: api/Vulthil.Varig.html
+  commentId: N:Vulthil.Varig
+  fullName: Vulthil.Varig
+  nameWithType: Vulthil.Varig
+- uid: Vulthil.Varig.IWorkflowStarter
+  name: IWorkflowStarter
+  href: api/Vulthil.Varig.IWorkflowStarter.html
+  commentId: T:Vulthil.Varig.IWorkflowStarter
+  fullName: Vulthil.Varig.IWorkflowStarter
+  nameWithType: IWorkflowStarter
+- uid: Vulthil.Varig.IWorkflowStarter.Start*
+  name: Start
+  href: api/Vulthil.Varig.IWorkflowStarter.html#Vulthil_Varig_IWorkflowStarter_Start_
+  commentId: Overload:Vulthil.Varig.IWorkflowStarter.Start
+  isSpec: "True"
+  fullName: Vulthil.Varig.IWorkflowStarter.Start
+  nameWithType: IWorkflowStarter.Start
+- uid: Vulthil.Varig.IWorkflowStarter.Start``1(System.String,System.Object)
+  name: Start<TWorkflow>(string, object)
+  href: api/Vulthil.Varig.IWorkflowStarter.html#Vulthil_Varig_IWorkflowStarter_Start__1_System_String_System_Object_
+  commentId: M:Vulthil.Varig.IWorkflowStarter.Start``1(System.String,System.Object)
+  name.vb: Start(Of TWorkflow)(String, Object)
+  fullName: Vulthil.Varig.IWorkflowStarter.Start<TWorkflow>(string, object)
+  fullName.vb: Vulthil.Varig.IWorkflowStarter.Start(Of TWorkflow)(String, Object)
+  nameWithType: IWorkflowStarter.Start<TWorkflow>(string, object)
+  nameWithType.vb: IWorkflowStarter.Start(Of TWorkflow)(String, Object)
+- uid: Vulthil.Varig.Messaging
+  name: Vulthil.Varig.Messaging
+  href: api/Vulthil.Varig.Messaging.html
+  commentId: N:Vulthil.Varig.Messaging
+  fullName: Vulthil.Varig.Messaging
+  nameWithType: Vulthil.Varig.Messaging
+- uid: Vulthil.Varig.Messaging.MessagingVarigBuilderExtensions
+  name: MessagingVarigBuilderExtensions
+  href: api/Vulthil.Varig.Messaging.MessagingVarigBuilderExtensions.html
+  commentId: T:Vulthil.Varig.Messaging.MessagingVarigBuilderExtensions
+  fullName: Vulthil.Varig.Messaging.MessagingVarigBuilderExtensions
+  nameWithType: MessagingVarigBuilderExtensions
+- uid: Vulthil.Varig.Messaging.MessagingVarigBuilderExtensions.UseVulthilMessaging(Varig.VarigBuilder,System.Action{Vulthil.Varig.Messaging.VulthilMessagingBuilder})
+  name: UseVulthilMessaging(VarigBuilder, Action<VulthilMessagingBuilder>?)
+  href: api/Vulthil.Varig.Messaging.MessagingVarigBuilderExtensions.html#Vulthil_Varig_Messaging_MessagingVarigBuilderExtensions_UseVulthilMessaging_Varig_VarigBuilder_System_Action_Vulthil_Varig_Messaging_VulthilMessagingBuilder__
+  commentId: M:Vulthil.Varig.Messaging.MessagingVarigBuilderExtensions.UseVulthilMessaging(Varig.VarigBuilder,System.Action{Vulthil.Varig.Messaging.VulthilMessagingBuilder})
+  name.vb: UseVulthilMessaging(VarigBuilder, Action(Of VulthilMessagingBuilder))
+  fullName: Vulthil.Varig.Messaging.MessagingVarigBuilderExtensions.UseVulthilMessaging(Varig.VarigBuilder, System.Action<Vulthil.Varig.Messaging.VulthilMessagingBuilder>?)
+  fullName.vb: Vulthil.Varig.Messaging.MessagingVarigBuilderExtensions.UseVulthilMessaging(Varig.VarigBuilder, System.Action(Of Vulthil.Varig.Messaging.VulthilMessagingBuilder))
+  nameWithType: MessagingVarigBuilderExtensions.UseVulthilMessaging(VarigBuilder, Action<VulthilMessagingBuilder>?)
+  nameWithType.vb: MessagingVarigBuilderExtensions.UseVulthilMessaging(VarigBuilder, Action(Of VulthilMessagingBuilder))
+- uid: Vulthil.Varig.Messaging.MessagingVarigBuilderExtensions.UseVulthilMessaging*
+  name: UseVulthilMessaging
+  href: api/Vulthil.Varig.Messaging.MessagingVarigBuilderExtensions.html#Vulthil_Varig_Messaging_MessagingVarigBuilderExtensions_UseVulthilMessaging_
+  commentId: Overload:Vulthil.Varig.Messaging.MessagingVarigBuilderExtensions.UseVulthilMessaging
+  isSpec: "True"
+  fullName: Vulthil.Varig.Messaging.MessagingVarigBuilderExtensions.UseVulthilMessaging
+  nameWithType: MessagingVarigBuilderExtensions.UseVulthilMessaging
+- uid: Vulthil.Varig.Messaging.VulthilMessagingBuilder
+  name: VulthilMessagingBuilder
+  href: api/Vulthil.Varig.Messaging.VulthilMessagingBuilder.html
+  commentId: T:Vulthil.Varig.Messaging.VulthilMessagingBuilder
+  fullName: Vulthil.Varig.Messaging.VulthilMessagingBuilder
+  nameWithType: VulthilMessagingBuilder
+- uid: Vulthil.Varig.Messaging.VulthilMessagingBuilder.SendTo*
+  name: SendTo
+  href: api/Vulthil.Varig.Messaging.VulthilMessagingBuilder.html#Vulthil_Varig_Messaging_VulthilMessagingBuilder_SendTo_
+  commentId: Overload:Vulthil.Varig.Messaging.VulthilMessagingBuilder.SendTo
+  isSpec: "True"
+  fullName: Vulthil.Varig.Messaging.VulthilMessagingBuilder.SendTo
+  nameWithType: VulthilMessagingBuilder.SendTo
+- uid: Vulthil.Varig.Messaging.VulthilMessagingBuilder.SendTo``1(System.Uri)
+  name: SendTo<TMessage>(Uri)
+  href: api/Vulthil.Varig.Messaging.VulthilMessagingBuilder.html#Vulthil_Varig_Messaging_VulthilMessagingBuilder_SendTo__1_System_Uri_
+  commentId: M:Vulthil.Varig.Messaging.VulthilMessagingBuilder.SendTo``1(System.Uri)
+  name.vb: SendTo(Of TMessage)(Uri)
+  fullName: Vulthil.Varig.Messaging.VulthilMessagingBuilder.SendTo<TMessage>(System.Uri)
+  fullName.vb: Vulthil.Varig.Messaging.VulthilMessagingBuilder.SendTo(Of TMessage)(System.Uri)
+  nameWithType: VulthilMessagingBuilder.SendTo<TMessage>(Uri)
+  nameWithType.vb: VulthilMessagingBuilder.SendTo(Of TMessage)(Uri)
+- uid: Vulthil.Varig.Messaging.WorkflowEventQueueConfiguratorExtensions
+  name: WorkflowEventQueueConfiguratorExtensions
+  href: api/Vulthil.Varig.Messaging.WorkflowEventQueueConfiguratorExtensions.html
+  commentId: T:Vulthil.Varig.Messaging.WorkflowEventQueueConfiguratorExtensions
+  fullName: Vulthil.Varig.Messaging.WorkflowEventQueueConfiguratorExtensions
+  nameWithType: WorkflowEventQueueConfiguratorExtensions
+- uid: Vulthil.Varig.Messaging.WorkflowEventQueueConfiguratorExtensions.AddWorkflowEvent*
+  name: AddWorkflowEvent
+  href: api/Vulthil.Varig.Messaging.WorkflowEventQueueConfiguratorExtensions.html#Vulthil_Varig_Messaging_WorkflowEventQueueConfiguratorExtensions_AddWorkflowEvent_
+  commentId: Overload:Vulthil.Varig.Messaging.WorkflowEventQueueConfiguratorExtensions.AddWorkflowEvent
+  isSpec: "True"
+  fullName: Vulthil.Varig.Messaging.WorkflowEventQueueConfiguratorExtensions.AddWorkflowEvent
+  nameWithType: WorkflowEventQueueConfiguratorExtensions.AddWorkflowEvent
+- uid: Vulthil.Varig.Messaging.WorkflowEventQueueConfiguratorExtensions.AddWorkflowEvent``1(Vulthil.Messaging.Queues.IQueueConfigurator,System.Action{Vulthil.Messaging.Queues.RetryPolicyConfigurator})
+  name: AddWorkflowEvent<TEvent>(IQueueConfigurator, Action<RetryPolicyConfigurator>?)
+  href: api/Vulthil.Varig.Messaging.WorkflowEventQueueConfiguratorExtensions.html#Vulthil_Varig_Messaging_WorkflowEventQueueConfiguratorExtensions_AddWorkflowEvent__1_Vulthil_Messaging_Queues_IQueueConfigurator_System_Action_Vulthil_Messaging_Queues_RetryPolicyConfigurator__
+  commentId: M:Vulthil.Varig.Messaging.WorkflowEventQueueConfiguratorExtensions.AddWorkflowEvent``1(Vulthil.Messaging.Queues.IQueueConfigurator,System.Action{Vulthil.Messaging.Queues.RetryPolicyConfigurator})
+  name.vb: AddWorkflowEvent(Of TEvent)(IQueueConfigurator, Action(Of RetryPolicyConfigurator))
+  fullName: Vulthil.Varig.Messaging.WorkflowEventQueueConfiguratorExtensions.AddWorkflowEvent<TEvent>(Vulthil.Messaging.Queues.IQueueConfigurator, System.Action<Vulthil.Messaging.Queues.RetryPolicyConfigurator>?)
+  fullName.vb: Vulthil.Varig.Messaging.WorkflowEventQueueConfiguratorExtensions.AddWorkflowEvent(Of TEvent)(Vulthil.Messaging.Queues.IQueueConfigurator, System.Action(Of Vulthil.Messaging.Queues.RetryPolicyConfigurator))
+  nameWithType: WorkflowEventQueueConfiguratorExtensions.AddWorkflowEvent<TEvent>(IQueueConfigurator, Action<RetryPolicyConfigurator>?)
+  nameWithType.vb: WorkflowEventQueueConfiguratorExtensions.AddWorkflowEvent(Of TEvent)(IQueueConfigurator, Action(Of RetryPolicyConfigurator))
+- uid: Vulthil.Varig.SharedKernelBuilder
+  name: SharedKernelBuilder
+  href: api/Vulthil.Varig.SharedKernelBuilder.html
+  commentId: T:Vulthil.Varig.SharedKernelBuilder
+  fullName: Vulthil.Varig.SharedKernelBuilder
+  nameWithType: SharedKernelBuilder
+- uid: Vulthil.Varig.SharedKernelBuilder.StartOn*
+  name: StartOn
+  href: api/Vulthil.Varig.SharedKernelBuilder.html#Vulthil_Varig_SharedKernelBuilder_StartOn_
+  commentId: Overload:Vulthil.Varig.SharedKernelBuilder.StartOn
+  isSpec: "True"
+  fullName: Vulthil.Varig.SharedKernelBuilder.StartOn
+  nameWithType: SharedKernelBuilder.StartOn
+- uid: Vulthil.Varig.SharedKernelBuilder.StartOn``2(System.Func{``0,System.String},System.Func{``0,System.Object})
+  name: StartOn<TDomainEvent, TWorkflow>(Func<TDomainEvent, string>, Func<TDomainEvent, object>)
+  href: api/Vulthil.Varig.SharedKernelBuilder.html#Vulthil_Varig_SharedKernelBuilder_StartOn__2_System_Func___0_System_String__System_Func___0_System_Object__
+  commentId: M:Vulthil.Varig.SharedKernelBuilder.StartOn``2(System.Func{``0,System.String},System.Func{``0,System.Object})
+  name.vb: StartOn(Of TDomainEvent, TWorkflow)(Func(Of TDomainEvent, String), Func(Of TDomainEvent, Object))
+  fullName: Vulthil.Varig.SharedKernelBuilder.StartOn<TDomainEvent, TWorkflow>(System.Func<TDomainEvent, string>, System.Func<TDomainEvent, object>)
+  fullName.vb: Vulthil.Varig.SharedKernelBuilder.StartOn(Of TDomainEvent, TWorkflow)(System.Func(Of TDomainEvent, String), System.Func(Of TDomainEvent, Object))
+  nameWithType: SharedKernelBuilder.StartOn<TDomainEvent, TWorkflow>(Func<TDomainEvent, string>, Func<TDomainEvent, object>)
+  nameWithType.vb: SharedKernelBuilder.StartOn(Of TDomainEvent, TWorkflow)(Func(Of TDomainEvent, String), Func(Of TDomainEvent, Object))
+- uid: Vulthil.Varig.SharedKernelBuilder.WakeOn*
+  name: WakeOn
+  href: api/Vulthil.Varig.SharedKernelBuilder.html#Vulthil_Varig_SharedKernelBuilder_WakeOn_
+  commentId: Overload:Vulthil.Varig.SharedKernelBuilder.WakeOn
+  isSpec: "True"
+  fullName: Vulthil.Varig.SharedKernelBuilder.WakeOn
+  nameWithType: SharedKernelBuilder.WakeOn
+- uid: Vulthil.Varig.SharedKernelBuilder.WakeOn``1(System.Func{``0,System.String})
+  name: WakeOn<TDomainEvent>(Func<TDomainEvent, string>)
+  href: api/Vulthil.Varig.SharedKernelBuilder.html#Vulthil_Varig_SharedKernelBuilder_WakeOn__1_System_Func___0_System_String__
+  commentId: M:Vulthil.Varig.SharedKernelBuilder.WakeOn``1(System.Func{``0,System.String})
+  name.vb: WakeOn(Of TDomainEvent)(Func(Of TDomainEvent, String))
+  fullName: Vulthil.Varig.SharedKernelBuilder.WakeOn<TDomainEvent>(System.Func<TDomainEvent, string>)
+  fullName.vb: Vulthil.Varig.SharedKernelBuilder.WakeOn(Of TDomainEvent)(System.Func(Of TDomainEvent, String))
+  nameWithType: SharedKernelBuilder.WakeOn<TDomainEvent>(Func<TDomainEvent, string>)
+  nameWithType.vb: SharedKernelBuilder.WakeOn(Of TDomainEvent)(Func(Of TDomainEvent, String))
+- uid: Vulthil.Varig.SharedKernelVarigBuilderExtensions
+  name: SharedKernelVarigBuilderExtensions
+  href: api/Vulthil.Varig.SharedKernelVarigBuilderExtensions.html
+  commentId: T:Vulthil.Varig.SharedKernelVarigBuilderExtensions
+  fullName: Vulthil.Varig.SharedKernelVarigBuilderExtensions
+  nameWithType: SharedKernelVarigBuilderExtensions
+- uid: Vulthil.Varig.SharedKernelVarigBuilderExtensions.UseSharedKernel(Varig.VarigBuilder,System.Action{Vulthil.Varig.SharedKernelBuilder})
+  name: UseSharedKernel(VarigBuilder, Action<SharedKernelBuilder>?)
+  href: api/Vulthil.Varig.SharedKernelVarigBuilderExtensions.html#Vulthil_Varig_SharedKernelVarigBuilderExtensions_UseSharedKernel_Varig_VarigBuilder_System_Action_Vulthil_Varig_SharedKernelBuilder__
+  commentId: M:Vulthil.Varig.SharedKernelVarigBuilderExtensions.UseSharedKernel(Varig.VarigBuilder,System.Action{Vulthil.Varig.SharedKernelBuilder})
+  name.vb: UseSharedKernel(VarigBuilder, Action(Of SharedKernelBuilder))
+  fullName: Vulthil.Varig.SharedKernelVarigBuilderExtensions.UseSharedKernel(Varig.VarigBuilder, System.Action<Vulthil.Varig.SharedKernelBuilder>?)
+  fullName.vb: Vulthil.Varig.SharedKernelVarigBuilderExtensions.UseSharedKernel(Varig.VarigBuilder, System.Action(Of Vulthil.Varig.SharedKernelBuilder))
+  nameWithType: SharedKernelVarigBuilderExtensions.UseSharedKernel(VarigBuilder, Action<SharedKernelBuilder>?)
+  nameWithType.vb: SharedKernelVarigBuilderExtensions.UseSharedKernel(VarigBuilder, Action(Of SharedKernelBuilder))
+- uid: Vulthil.Varig.SharedKernelVarigBuilderExtensions.UseSharedKernel*
+  name: UseSharedKernel
+  href: api/Vulthil.Varig.SharedKernelVarigBuilderExtensions.html#Vulthil_Varig_SharedKernelVarigBuilderExtensions_UseSharedKernel_
+  commentId: Overload:Vulthil.Varig.SharedKernelVarigBuilderExtensions.UseSharedKernel
+  isSpec: "True"
+  fullName: Vulthil.Varig.SharedKernelVarigBuilderExtensions.UseSharedKernel
+  nameWithType: SharedKernelVarigBuilderExtensions.UseSharedKernel
 - uid: Vulthil.xUnit
   name: Vulthil.xUnit
   href: api/Vulthil.xUnit.html

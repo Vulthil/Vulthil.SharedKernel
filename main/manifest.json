@@ -3275,6 +3275,118 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/Vulthil.Varig.IWorkflowStarter.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Vulthil.Varig.IWorkflowStarter.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Vulthil.Varig.IWorkflowStarter",
+      "Summary": "<p sourcefile=\"api/Vulthil.Varig.IWorkflowStarter.yml\" sourcestartlinenumber=\"1\">Starts a workflow run with the unit of work's next save, so the run exists only if the application's changes commit.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Vulthil.Varig.Messaging.MessagingVarigBuilderExtensions.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Vulthil.Varig.Messaging.MessagingVarigBuilderExtensions.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Vulthil.Varig.Messaging.MessagingVarigBuilderExtensions",
+      "Summary": "<p sourcefile=\"api/Vulthil.Varig.Messaging.MessagingVarigBuilderExtensions.yml\" sourcestartlinenumber=\"1\">Registers the Vulthil.Messaging bus as Varig's message transport.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Vulthil.Varig.Messaging.VulthilMessagingBuilder.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Vulthil.Varig.Messaging.VulthilMessagingBuilder.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Vulthil.Varig.Messaging.VulthilMessagingBuilder",
+      "Summary": "<p sourcefile=\"api/Vulthil.Varig.Messaging.VulthilMessagingBuilder.yml\" sourcestartlinenumber=\"1\">Sets where the messages that workflows send go on the Vulthil.Messaging bus.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Vulthil.Varig.Messaging.WorkflowEventQueueConfiguratorExtensions.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Vulthil.Varig.Messaging.WorkflowEventQueueConfiguratorExtensions.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Vulthil.Varig.Messaging.WorkflowEventQueueConfiguratorExtensions",
+      "Summary": "<p sourcefile=\"api/Vulthil.Varig.Messaging.WorkflowEventQueueConfiguratorExtensions.yml\" sourcestartlinenumber=\"1\">Gives the events that a queue receives to the workflows that wait for them.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Vulthil.Varig.Messaging.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Vulthil.Varig.Messaging.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Vulthil.Varig.Messaging",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Vulthil.Varig.SharedKernelBuilder.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Vulthil.Varig.SharedKernelBuilder.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Vulthil.Varig.SharedKernelBuilder",
+      "Summary": "<p sourcefile=\"api/Vulthil.Varig.SharedKernelBuilder.yml\" sourcestartlinenumber=\"1\">Registers the domain events that start or wake workflows.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Vulthil.Varig.SharedKernelVarigBuilderExtensions.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Vulthil.Varig.SharedKernelVarigBuilderExtensions.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Vulthil.Varig.SharedKernelVarigBuilderExtensions",
+      "Summary": "<p sourcefile=\"api/Vulthil.Varig.SharedKernelVarigBuilderExtensions.yml\" sourcestartlinenumber=\"1\">Connects Varig to a Vulthil.SharedKernel application.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Vulthil.Varig.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Vulthil.Varig.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Vulthil.Varig",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/Vulthil.xUnit.BaseIntegrationTestCase-1.yml",
       "output": {
         ".html": {
@@ -3965,6 +4077,26 @@
       "output": {
         ".html": {
           "relative_path": "articles/packages/vulthil-sharedkernel.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "articles/packages/vulthil-varig-messaging.md",
+      "output": {
+        ".html": {
+          "relative_path": "articles/packages/vulthil-varig-messaging.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "articles/packages/vulthil-varig.md",
+      "output": {
+        ".html": {
+          "relative_path": "articles/packages/vulthil-varig.html"
         }
       },
       "version": ""

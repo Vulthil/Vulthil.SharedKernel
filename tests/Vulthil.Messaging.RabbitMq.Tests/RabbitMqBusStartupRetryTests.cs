@@ -57,7 +57,9 @@ public sealed class RabbitMqBusStartupRetryTests : BaseUnitTestCase
         GetMock<IConnection>()
             .SetupSequence(c => c.CreateChannelAsync(It.IsAny<CreateChannelOptions?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(_channel.Object)
+            .ReturnsAsync(_channel.Object)
             .ThrowsAsync(new InvalidOperationException("connection blip"))
+            .ReturnsAsync(_channel.Object)
             .ReturnsAsync(_channel.Object)
             .ReturnsAsync(_channel.Object);
 
@@ -94,6 +96,7 @@ public sealed class RabbitMqBusStartupRetryTests : BaseUnitTestCase
             .ThrowsAsync(new InvalidOperationException("channel closed"));
         GetMock<IConnection>()
             .SetupSequence(c => c.CreateChannelAsync(It.IsAny<CreateChannelOptions?>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_channel.Object)
             .ReturnsAsync(_channel.Object)
             .ReturnsAsync(consumerChannel.Object);
 

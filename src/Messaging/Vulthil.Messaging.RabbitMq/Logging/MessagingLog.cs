@@ -116,18 +116,50 @@ internal static partial class MessagingLog
     public static partial void StaleBindingRemoved(ILogger logger, string queue, string source, string destinationType, string destination, string routingKey);
 
     [LoggerMessage(EventId = 1501, Level = LogLevel.Debug,
-        Message = "Stale binding check of queue '{Queue}' removed nothing: the management API does not list every consumer of the queue yet, or not every consumer runs the same topology as this process.")]
-    public static partial void StaleBindingCheckSkipped(ILogger logger, string queue);
+        Message = "Topology check of queue '{Queue}' changed nothing: the management API does not list every consumer of the queue yet, or not every consumer runs the same topology as this process.")]
+    public static partial void TopologyCheckSkipped(ILogger logger, string queue);
 
     [LoggerMessage(EventId = 1502, Level = LogLevel.Warning,
-        Message = "Stale binding check of queue '{Queue}' failed; it runs again after the next interval.")]
-    public static partial void StaleBindingCheckFailed(ILogger logger, Exception exception, string queue);
+        Message = "Topology check of queue '{Queue}' failed; it runs again after the next interval.")]
+    public static partial void TopologyCheckFailed(ILogger logger, Exception exception, string queue);
 
     [LoggerMessage(EventId = 1503, Level = LogLevel.Warning,
-        Message = "The RabbitMQ management API shows no consumer details for queue '{Queue}' (the broker may not collect statistics), so no stale binding is removed from it.")]
+        Message = "The RabbitMQ management API shows no consumer details for queue '{Queue}' (the broker may not collect statistics), so the topology check changes nothing for it.")]
     public static partial void ConsumerDetailsUnavailable(ILogger logger, string queue);
 
     [LoggerMessage(EventId = 1504, Level = LogLevel.Error,
-        Message = "Stale binding removal is off for this start: the RabbitMQ management API address is unknown.")]
+        Message = "Stale binding removal and the re-create of changed queues are off for this start: the RabbitMQ management API address is unknown.")]
     public static partial void ManagementEndpointUnavailable(ILogger logger, Exception exception);
+
+    [LoggerMessage(EventId = 1505, Level = LogLevel.Warning,
+        Message = "Exchange '{Queue}' exists with other settings than this process declares; the bus uses it as it is until the topology check re-creates it.")]
+    public static partial void ExchangeUsedAsIs(ILogger logger, string queue);
+
+    [LoggerMessage(EventId = 1506, Level = LogLevel.Warning,
+        Message = "Queue '{Queue}' exists with other settings than this process declares; the bus consumes it as it is until the topology check re-creates it.")]
+    public static partial void QueueConsumedAsIs(ILogger logger, string queue);
+
+    [LoggerMessage(EventId = 1507, Level = LogLevel.Debug,
+        Message = "Queue '{Queue}' is not re-created at this check: another process re-creates it.")]
+    public static partial void QueueRecreateLockHeld(ILogger logger, string queue);
+
+    [LoggerMessage(EventId = 1508, Level = LogLevel.Debug,
+        Message = "Queue '{Queue}' is not re-created at this check: it holds messages, or its consumers handle some.")]
+    public static partial void QueueRecreateWaiting(ILogger logger, string queue);
+
+    [LoggerMessage(EventId = 1509, Level = LogLevel.Information,
+        Message = "Re-created exchange '{Queue}' with the settings that this process declares.")]
+    public static partial void ExchangeRecreated(ILogger logger, string queue);
+
+    [LoggerMessage(EventId = 1510, Level = LogLevel.Information,
+        Message = "Re-created queue '{Queue}' with the settings that this process declares.")]
+    public static partial void QueueRecreated(ILogger logger, string queue);
+
+    [LoggerMessage(EventId = 1511, Level = LogLevel.Information,
+        Message = "Moved {MessageCount} messages from the holding queue into queue '{Queue}'.")]
+    public static partial void HeldMessagesMoved(ILogger logger, string queue, int messageCount);
+
+    [LoggerMessage(EventId = 1512, Level = LogLevel.Warning,
+        Message = "The re-create lock of queue '{Queue}' was not released; the broker releases it when the connection closes.")]
+    public static partial void QueueRecreateLockReleaseFailed(ILogger logger, Exception exception, string queue);
 }

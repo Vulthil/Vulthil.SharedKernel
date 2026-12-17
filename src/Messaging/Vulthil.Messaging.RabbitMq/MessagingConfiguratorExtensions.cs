@@ -69,8 +69,8 @@ public static class MessagingConfiguratorExtensions
         }
         transportOptionsBuilder
             .Validate(
-                static options => options.StaleBindingCheckInterval > TimeSpan.Zero,
-                $"{nameof(RabbitMqTransportOptions.StaleBindingCheckInterval)} must be more than zero.")
+                static options => options.TopologyCheckInterval > TimeSpan.Zero,
+                $"{nameof(RabbitMqTransportOptions.TopologyCheckInterval)} must be more than zero.")
             .Validate(
                 static options => options.ManagementUri is null || IsHttpUri(options.ManagementUri),
                 $"{nameof(RabbitMqTransportOptions.ManagementUri)} must be an absolute http or https address.")
@@ -80,7 +80,7 @@ public static class MessagingConfiguratorExtensions
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<RabbitMqTransportOptions>, RabbitMqQueueTopologyValidator>());
 
         services.AddSingleton<RabbitMqBusStartupStatus>();
-        services.AddSingleton<IStaleBindingSweeperFactory, StaleBindingSweeperFactory>();
+        services.AddSingleton<ITopologyCheckFactory, TopologyCheckFactory>();
         services.AddSingleton<RabbitMqBus>();
         services.AddSingleton<ITransport>(sp => sp.GetRequiredService<RabbitMqBus>());
 

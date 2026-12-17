@@ -6,6 +6,7 @@ using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using RabbitMQ.Client;
 using Vulthil.Extensions.Testing;
 using Vulthil.IntegrationTests.Fixtures;
@@ -29,6 +30,7 @@ public sealed class RabbitMqRecreateChangedQueueIntegrationTests(IntegrationTest
     private const string QueueName = "recreate-queue";
     private const string HoldingQueueName = $"{QueueName}.Recreate";
     private const string BusHealthCheckName = "vulthil_messaging_rabbitmq_bus";
+    private const int QueueSettingsRefusedEventId = 1514;
 
     private static readonly TimeSpan CheckInterval = TimeSpan.FromSeconds(1);
     private static readonly TimeSpan SeveralChecks = TimeSpan.FromSeconds(10);
@@ -59,7 +61,7 @@ public sealed class RabbitMqRecreateChangedQueueIntegrationTests(IntegrationTest
         // Assert
         recreated.ShouldBeTrue("The queue was not re-created as a quorum queue.");
         (await received.WaitForAsync([1, 2, 3, 4, 5], Patience, CancellationToken)).ShouldBeTrue("Not every message arrived.");
-        (await broker.QueueExistsAsync(HoldingQueueName, CancellationToken)).ShouldBeFalse();
+        (await broker.WaitForQueueToGoAsync(HoldingQueueName, Patience, CancellationToken)).ShouldBeTrue("The holding queue was not deleted.");
     }
 
     [Fact]
@@ -142,6 +144,26 @@ public sealed class RabbitMqRecreateChangedQueueIntegrationTests(IntegrationTest
         (await received.WaitForAsync([1], Patience, CancellationToken)).ShouldBeTrue();
     }
 
+    [Fact]
+    public async Task AChangedQueueIsExplainedWithTheBrokersReasonWhenTheBusDoesNotRecreateIt()
+    {
+        // Arrange
+        await using var broker = await StartBrokerAsync();
+        await StartAndStopReplicaAsync(broker, ConsumeFromAClassicQueue);
+        using var logs = new CapturedLogs();
+
+        // Act
+        using var host = await StartHostAsync(broker, ConsumeFromAQuorumQueue, new ReceivedProbes(), recreateChangedQueues: false, logs);
+        var explained = await logs.WaitForAsync(QueueSettingsRefusedEventId, Patience, CancellationToken);
+        await host.StopAsync(CancellationToken);
+
+        // Assert
+        explained.ShouldNotBeNull("The refused queue was not explained.");
+        explained.ShouldContain($"queue '{QueueName}'");
+        explained.ShouldContain("PRECONDITION_FAILED");
+        explained.ShouldContain("RecreateChangedQueues");
+    }
+
     private async Task<BrokerScope> StartBrokerAsync()
     {
         var container = containerHost.Containers.OfType<IMessageBrokerTestContainer>().Single();
@@ -165,9 +187,26 @@ public sealed class RabbitMqRecreateChangedQueueIntegrationTests(IntegrationTest
         ReceivedProbes received,
         bool recreateChangedQueues)
     {
+        var host = await StartHostAsync(broker, configure, received, recreateChangedQueues, logs: null);
+        await WaitForTheBusAsync(host.Services.GetRequiredService<HealthCheckService>());
+        return new Replica(host);
+    }
+
+    private static async Task<IHost> StartHostAsync(
+        BrokerScope broker,
+        Action<IMessagingConfigurator> configure,
+        ReceivedProbes received,
+        bool recreateChangedQueues,
+        CapturedLogs? logs)
+    {
         var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
         builder.Configuration[$"ConnectionStrings:{broker.ConnectionStringKey}"] = broker.ConnectionString;
         builder.Services.AddSingleton(received);
+        if (logs is not null)
+        {
+            builder.Logging.AddProvider(logs);
+        }
+
         builder.AddMessaging(messaging =>
         {
             configure(messaging);
@@ -181,8 +220,7 @@ public sealed class RabbitMqRecreateChangedQueueIntegrationTests(IntegrationTest
 
         var host = builder.Build();
         await host.StartAsync(TestContext.Current.CancellationToken);
-        await WaitForTheBusAsync(host.Services.GetRequiredService<HealthCheckService>());
-        return new Replica(host);
+        return host;
     }
 
     private static async Task WaitForTheBusAsync(HealthCheckService healthChecks)
@@ -363,6 +401,43 @@ public sealed class RabbitMqRecreateChangedQueueIntegrationTests(IntegrationTest
             using var stopTimeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
             await host.StopAsync(stopTimeout.Token);
             host.Dispose();
+        }
+    }
+
+    /// <summary>
+    /// Keeps the text of every log entry of the host by its event id.
+    /// </summary>
+    private sealed class CapturedLogs : ILoggerProvider
+    {
+        private readonly ConcurrentQueue<(int EventId, string Message)> _entries = new();
+
+        public ILogger CreateLogger(string categoryName) => new CapturingLogger(_entries);
+
+        public async Task<string?> WaitForAsync(int eventId, TimeSpan timeout, CancellationToken cancellationToken)
+        {
+            await Polling.WaitAsync(
+                timeout,
+                _ => Task.FromResult(_entries.Any(entry => entry.EventId == eventId)
+                    ? Result.Success()
+                    : Result.Failure(Error.Failure("Logs.Missing", $"No log entry with event id {eventId}."))),
+                TimeSpan.FromMilliseconds(100),
+                cancellationToken);
+
+            return _entries.FirstOrDefault(entry => entry.EventId == eventId).Message;
+        }
+
+        public void Dispose()
+        {
+        }
+
+        private sealed class CapturingLogger(ConcurrentQueue<(int EventId, string Message)> entries) : ILogger
+        {
+            public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+            public bool IsEnabled(LogLevel logLevel) => true;
+
+            public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+                => entries.Enqueue((eventId.Id, formatter(state, exception)));
         }
     }
 

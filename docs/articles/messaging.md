@@ -1020,8 +1020,10 @@ and removes nothing.
 ### Changing a message's exchange type
 
 RabbitMQ cannot change the type of an exchange: a declare with another type fails
-with `PRECONDITION_FAILED`. To move a message to another exchange type, give it a
-new exchange name with the new type:
+with `PRECONDITION_FAILED`, and the bus logs an error (see
+[When the broker refuses a declare](#when-the-broker-refuses-a-declare)). To move
+a message to another exchange type, give it a new exchange name with the new
+type:
 
 ```csharp
 m.ConfigureMessage<OrderCreatedEvent>(message =>
@@ -1045,7 +1047,10 @@ declares a queue with other settings than the broker has, the broker refuses the
 declare with `PRECONDITION_FAILED`, and the bus does not start. Examples are a
 classic queue that the code now declares as a quorum queue, a queue that turns on
 single active consumer or a dead-letter queue, or a queue exchange that another
-library made with another type.
+library made with another type. The bus then logs an error that quotes the
+broker's reason and says how to fix it (see
+[When the broker refuses a declare](#when-the-broker-refuses-a-declare)), and it
+tries to start again after a delay.
 
 Turn on `RecreateChangedQueues`, and the RabbitMQ transport re-creates the queue
 or its exchange itself:
@@ -1105,6 +1110,25 @@ never idle is never re-created; it is consumed as it is.
   fault message is still published.
 - The bus never re-creates an exclusive queue, a retry queue, or a dead-letter
   queue.
+
+### When the broker refuses a declare
+
+The bus logs an error for each declare that the broker refuses because the queue
+or exchange exists with other settings. The error quotes the broker's reason:
+both RabbitMQ and LavinMQ name the queue or exchange, and RabbitMQ also names the
+setting and both values. The error then says how to fix it:
+
+| Event id | What the broker refused | The fix |
+|---|---|---|
+| 1513 | A queue's own exchange | Delete the exchange, or turn on `RecreateChangedQueues`. |
+| 1514 | A queue | Delete the queue (its messages go with it), or turn on `RecreateChangedQueues`. |
+| 1515 | A dead-letter or retry exchange or queue | Delete the one that the reason names, or give the dead-letter exchange or queue another name. |
+| 1516 | A message exchange that a queue subscribes to | Give the message a new exchange name (see [Changing a message's exchange type](#changing-a-messages-exchange-type)), make the settings match, or delete the exchange. |
+| 1517 | A message exchange before a publish | The same as 1516. The publish throws. |
+| 1518 | The fault exchange | Delete it, or set `MessagingOptions.FaultExchangeName` to another name. |
+
+With `RecreateChangedQueues` on, the bus consumes a changed queue or queue
+exchange as it is, so it logs no error for them.
 
 ## Configuration-driven Setup
 

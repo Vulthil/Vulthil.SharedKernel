@@ -245,7 +245,7 @@ internal sealed class QueueRecreator(IConnection connection, RabbitMqManagementC
     {
         var channel = await connection.CreateChannelAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         await using var channelScope = channel.ConfigureAwait(false);
-        return await RabbitMqQueueDeclaration.TryDeclareAsync(channel, declare, tolerateRefusal: true, cancellationToken).ConfigureAwait(false);
+        return await RabbitMqQueueDeclaration.TryDeclareAsync(channel, declare, cancellationToken).ConfigureAwait(false);
     }
 
     /// <remarks>

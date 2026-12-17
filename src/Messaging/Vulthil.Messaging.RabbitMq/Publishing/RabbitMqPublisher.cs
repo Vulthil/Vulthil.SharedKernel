@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using RabbitMQ.Client;
 using Vulthil.Messaging.Abstractions.Publishers;
 using Vulthil.Messaging.RabbitMq.Logging;
+using Vulthil.Messaging.RabbitMq.Topology;
 using Vulthil.Messaging.Transport;
 
 namespace Vulthil.Messaging.RabbitMq.Publishing;
@@ -99,13 +100,15 @@ internal sealed class RabbitMqPublisher : ITransportPublisher, IInternalPublishe
 
         // ExchangeDeclare is idempotent, so a concurrent first-publish burst that declares the same exchange on
         // several pooled channels is harmless; the cache then short-circuits subsequent publishes.
-        await channel.ExchangeDeclareAsync(
-            exchange: exchange,
-            type: messageConfiguration.ExchangeType.ToRabbitExchangeType(),
-            durable: messageConfiguration.Durable,
-            autoDelete: messageConfiguration.AutoDelete,
-            arguments: messageConfiguration.Arguments,
-            cancellationToken: cancellationToken).ConfigureAwait(false);
+        await RabbitMqDeclareRefusal.DeclareOrExplainAsync(
+            () => channel.ExchangeDeclareAsync(
+                exchange: exchange,
+                type: messageConfiguration.ExchangeType.ToRabbitExchangeType(),
+                durable: messageConfiguration.Durable,
+                autoDelete: messageConfiguration.AutoDelete,
+                arguments: messageConfiguration.Arguments,
+                cancellationToken: cancellationToken),
+            reason => MessagingLog.PublishedExchangeSettingsRefused(_logger, exchange, reason)).ConfigureAwait(false);
 
         _knownExchanges.TryAdd(exchange, true);
         MessagingLog.ExchangeDeclared(_logger, exchange, messageConfiguration.ExchangeType);

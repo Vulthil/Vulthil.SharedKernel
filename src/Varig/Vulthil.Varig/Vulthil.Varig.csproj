@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<Description>Varig durable workflows for Vulthil.SharedKernel applications. A command handler starts a workflow with the unit of work's save, through the shared outbox, so the run exists only when the command's data commits; a domain event can start a workflow after the save that raised it commits.</Description>
+		<PackageTags>varig;workflow;durable-execution;outbox;domain-events;cqrs;ddd</PackageTags>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Varig" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\SharedKernel\Vulthil.SharedKernel.Outbox\Vulthil.SharedKernel.Outbox.csproj" />
+	</ItemGroup>
+
+</Project>

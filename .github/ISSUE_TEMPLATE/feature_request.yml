@@ -27,6 +27,8 @@ body:
         - Vulthil.Messaging.TestHarness
         - Vulthil.Extensions.Testing
         - Vulthil.xUnit
+        - Vulthil.Varig
+        - Vulthil.Varig.Messaging
         - New package / cross-cutting
     validations:
       required: true

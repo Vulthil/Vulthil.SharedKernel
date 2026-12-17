@@ -40,6 +40,8 @@
     <PackageVersion Include="Testcontainers.MySql" Version="4.17.0" />
     <PackageVersion Include="Testcontainers.PostgreSql" Version="4.17.0" />
     <PackageVersion Include="Testcontainers.RabbitMq" Version="4.17.0" />
+    <!-- The version comes from src/Varig/Packages.props, so Varig.Testing moves with Varig. -->
+    <PackageVersion Include="Varig.Testing" Version="$(VarigVersion)" />
     <PackageVersion Include="xunit.v3" Version="4.0.4" />
   </ItemGroup>
 </Project>

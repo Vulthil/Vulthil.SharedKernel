@@ -123,6 +123,13 @@
     <Project Path="src/Testing/Vulthil.xUnit/Vulthil.xUnit.csproj" />
     <Project Path="src/Testing/Vulthil.xUnit.Cosmos/Vulthil.xUnit.Cosmos.csproj" />
   </Folder>
+  <Folder Name="/src/Varig/">
+    <File Path="src/Varig/Directory.Build.props" />
+    <File Path="src/Varig/Packages.props" />
+    <File Path="src/Varig/version.json" />
+    <Project Path="src/Varig/Vulthil.Varig/Vulthil.Varig.csproj" />
+    <Project Path="src/Varig/Vulthil.Varig.Messaging/Vulthil.Varig.Messaging.csproj" />
+  </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Vulthil.Extensions.Hosting.Tests/Vulthil.Extensions.Hosting.Tests.csproj" />
     <Project Path="tests/Vulthil.Extensions.Retention.Tests/Vulthil.Extensions.Retention.Tests.csproj" />
@@ -156,6 +163,10 @@
   <Folder Name="/tests/Testing/">
     <Project Path="tests/Vulthil.Extensions.Testing.Tests/Vulthil.Extensions.Testing.Tests.csproj" />
     <Project Path="tests/Vulthil.xUnit.Tests/Vulthil.xUnit.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tests/Varig/">
+    <Project Path="tests/Vulthil.Varig.Messaging.Tests/Vulthil.Varig.Messaging.Tests.csproj" />
+    <Project Path="tests/Vulthil.Varig.Tests/Vulthil.Varig.Tests.csproj" />
   </Folder>
   <Folder Name="/tests/MessagingIntegrationTests/">
     <File Path="tests/MessagingIntegrationTests/aspire.config.json" />

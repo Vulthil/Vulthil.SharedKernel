@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<Import Project="$([MSBuild]::GetPathOfFileAbove('Vulthil.TestRunner.props', '$(MSBuildThisFileDirectory)'))" />
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\src\Messaging\Vulthil.Messaging.TestHarness\Vulthil.Messaging.TestHarness.csproj" />
+		<ProjectReference Include="..\..\src\Varig\Vulthil.Varig.Messaging\Vulthil.Varig.Messaging.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Varig.Testing" />
+	</ItemGroup>
+
+</Project>

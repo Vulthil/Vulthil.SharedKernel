@@ -27,6 +27,8 @@ body:
         - Vulthil.Messaging.TestHarness
         - Vulthil.Extensions.Testing
         - Vulthil.xUnit
+        - Vulthil.Varig
+        - Vulthil.Varig.Messaging
         - Not sure / multiple
     validations:
       required: true

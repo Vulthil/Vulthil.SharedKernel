@@ -44,6 +44,10 @@
   href: vulthil-messaging-outbox.md
 - name: Vulthil.Messaging.TestHarness
   href: vulthil-messaging-testharness.md
+- name: Vulthil.Varig
+  href: vulthil-varig.md
+- name: Vulthil.Varig.Messaging
+  href: vulthil-varig-messaging.md
 - name: Vulthil.Extensions.Testing
   href: vulthil-extensions-testing.md
 - name: Vulthil.xUnit

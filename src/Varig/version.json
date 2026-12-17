@@ -1,0 +1,12 @@
+{
+  "inherit": true,
+  "version": "1.0.0-preview.{height}",
+  "pathFilters": [
+    ".",
+    ":/Directory.Build.props",
+    ":/Directory.Build.targets",
+    ":/Directory.Packages.props",
+    ":/src/Directory.Build.props",
+    ":/Vulthil.SharedKernel.png"
+  ]
+}

@@ -1,6 +1,8 @@
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using RabbitMQ.Client;
+using RabbitMQ.Client.Events;
+using RabbitMQ.Client.Exceptions;
 using Vulthil.Messaging.RabbitMq.Publishing;
 using Vulthil.Messaging.Transport;
 using Vulthil.xUnit;
@@ -55,6 +57,28 @@ public sealed class RabbitMqPublisherTests : BaseUnitTestCase
             It.IsAny<BasicProperties>(),
             It.IsAny<ReadOnlyMemory<byte>>(),
             CancellationToken), Times.Once);
+    }
+
+    [Fact]
+    public async Task APublishToAnExchangeWithOtherSettingsIsExplainedAndThrown()
+    {
+        // Arrange
+        var logger = new Mock<ILogger<RabbitMqPublisher>>();
+        logger.Setup(l => l.IsEnabled(It.IsAny<LogLevel>())).Returns(true);
+        Use(logger.Object);
+        _channelMock
+            .Setup(x => x.ExchangeDeclareAsync(
+                typeof(TestMessage).FullName!, It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<bool>(),
+                It.IsAny<IDictionary<string, object?>>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new OperationInterruptedException(new ShutdownEventArgs(ShutdownInitiator.Peer, 406, "PRECONDITION_FAILED - inequivalent arg 'type'")));
+
+        // Act
+        await Should.ThrowAsync<OperationInterruptedException>(() => Target.PublishAsync(new TestMessage { Content = "test" }, new PublishContext(), CancellationToken));
+
+        // Assert
+        logger.Verify(
+            l => l.Log(LogLevel.Error, It.Is<EventId>(eventId => eventId.Id == 1517), It.IsAny<It.IsAnyType>(), null, It.IsAny<Func<It.IsAnyType, Exception?, string>>()),
+            Times.Once);
     }
 
     [Fact]

@@ -1,6 +1,8 @@
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using RabbitMQ.Client;
+using RabbitMQ.Client.Events;
+using RabbitMQ.Client.Exceptions;
 using Vulthil.Messaging.Abstractions.Consumers;
 using Vulthil.Messaging.Queues;
 using Vulthil.Messaging.RabbitMq.Consumers;
@@ -78,6 +80,29 @@ public sealed class RabbitMqBusTopologyTests : BaseUnitTestCase
             });
             configure?.Invoke(cfg);
         });
+
+    [Fact]
+    public async Task AFaultExchangeWithOtherSettingsIsExplainedAndThrown()
+    {
+        // Arrange
+        var logger = new Mock<ILogger<RabbitMqBus>>();
+        logger.Setup(l => l.IsEnabled(It.IsAny<LogLevel>())).Returns(true);
+        Use(logger.Object);
+        var provider = ProviderConsumingOrderedEvents("plain");
+        GetMock<IChannel>()
+            .Setup(c => c.ExchangeDeclareAsync(
+                provider.FaultExchangeName, It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<bool>(),
+                It.IsAny<IDictionary<string, object?>>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new OperationInterruptedException(new ShutdownEventArgs(ShutdownInitiator.Peer, 406, "PRECONDITION_FAILED - inequivalent arg 'type'")));
+
+        // Act
+        await Should.ThrowAsync<OperationInterruptedException>(() => DeclareTopologyAsync(provider));
+
+        // Assert
+        logger.Verify(
+            l => l.Log(LogLevel.Error, It.Is<EventId>(eventId => eventId.Id == 1518), It.IsAny<It.IsAnyType>(), null, It.IsAny<Func<It.IsAnyType, Exception?, string>>()),
+            Times.Once);
+    }
 
     [Fact]
     public async Task PlainQueueIsDeclaredWithoutSingleActiveConsumerArgument()

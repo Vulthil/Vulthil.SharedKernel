@@ -1,0 +1,112 @@
+# Vulthil.Varig
+
+Connects [Varig](https://github.com/Vulthil/Varig) durable workflows to a `Vulthil.SharedKernel` application. A
+command handler starts a workflow with the unit of work's save, and a domain event can start a workflow or wake one
+that waits for it. All of them run through the shared outbox, so a workflow sees only data that committed.
+
+This package is a preview: it follows Varig, which has no stable release yet.
+
+## When to use
+
+- A command saves data and starts the workflow that carries it on, such as an order and its payment and shipping
+  steps, and the workflow must start if, and only if, the data commits.
+- A domain event, such as `OrderPlaced`, should start a workflow, or a workflow waits for a domain event, such as
+  `PaymentCaptured`.
+
+## Starting a workflow from a command
+
+`IWorkflowStarter.Start<TWorkflow>(workflowId, input)` adds the run to the shared outbox. The unit of work's next save
+stores it with the command's changes, in the same transaction, and the outbox relay creates the run after the commit.
+
+```csharp
+public sealed class PlaceOrderCommandHandler(IOrdersDbContext dbContext, IWorkflowStarter workflows)
+    : ICommandHandler<PlaceOrderCommand, Result<Guid>>
+{
+    public async Task<Result<Guid>> HandleAsync(PlaceOrderCommand command, CancellationToken cancellationToken = default) =>
+        await Order.Place(command.Description)
+            .Tap(order => dbContext.Orders.Add(order))
+            .Tap(order => workflows.Start<OrderWorkflow>(order.Id.Value.ToString(), new OrderInput(order.Id.Value)))
+            .TapAsync(_ => dbContext.SaveChangesAsync(cancellationToken))
+            .MapAsync(order => order.Id.Value);
+}
+```
+
+- `Start` does not write by itself. A command that never saves, or whose transaction rolls back, starts no run.
+- An unregistered workflow or an input of the wrong type throws in `Start`, inside the command.
+- The run is created as of the command: its `CreatedAt` is the time of `Start`. An event that the run waits for and that
+  arrives between the commit and the relay reaches the run.
+- The relay creates the run a moment after the commit. When a run with the same id is stored, the relay keeps it and
+  creates no second one, so a relay that dispatches the start again changes nothing.
+- A start that fails more often than the outbox allows (`OutboxProcessingOptions.MaxRetries`) stays in the outbox as
+  failed, and no run is created.
+
+`IWorkflowClient.StartAsync` is still the way to start a run outside a unit of work, such as from an endpoint that saves
+nothing else.
+
+## Starting a workflow from a domain event
+
+`StartOn<TDomainEvent, TWorkflow>` adds a domain event handler that starts a run for each event. The shared outbox
+dispatches a domain event after the save that raised it commits, so the run exists only if the save did.
+
+```csharp
+builder.Services.AddVarig(varig => varig
+    .AddWorkflow<OrderWorkflow>()
+    .AddWorkflow<InvoiceWorkflow>()
+    .UseSharedKernel(kernel => kernel
+        .StartOn<OrderPlaced, OrderWorkflow>(placed => placed.OrderId.ToString(), placed => new OrderInput(placed.OrderId))
+        .StartOn<OrderPlaced, InvoiceWorkflow>(placed => $"{placed.OrderId}-invoice", placed => new InvoiceInput(placed.OrderId))));
+```
+
+- The id selector must give the same id for the same event: the outbox can dispatch an event again, and the start
+  keeps a stored run with the same id.
+- Each `StartOn` adds one handler, so one event can start several workflows.
+
+## Waking a workflow with a domain event
+
+`WakeOn<TDomainEvent>` gives each domain event to the workflows that wait for it, as `IWorkflowClient.ReceiveEventAsync`
+gives an event from a broker. Varig finds the waiting workflows by the event type and the correlation key, which the
+selector of `AddEvent` reads.
+
+```csharp
+builder.Services.AddVarig(varig => varig
+    .AddWorkflow<OrderWorkflow>()
+    .AddEvent<PaymentCaptured>(captured => captured.OrderId.ToString())
+    .UseSharedKernel(kernel => kernel
+        .WakeOn<PaymentCaptured>(captured => captured.PaymentId.ToString())));
+```
+
+- The selector gives the event's own id, the same each time the outbox dispatches the event. Varig derives the stored
+  event's id from it, so an event that the outbox dispatches again wakes no second wait.
+- An event published after a run was created and not yet used by the run reaches the run, so an event that comes before
+  the workflow waits for it is kept.
+- A malformed event, with a `null` correlation key, fails the outbox row; the outbox tries it again and then keeps it as
+  failed.
+
+## Setup
+
+`UseSharedKernel` needs the outbox of a `DbContext` (`EnableOutboxProcessing`) and the domain event handlers
+(`AddApplication`):
+
+```csharp
+builder.AddDbContext<AppDbContext>(config => config
+    .UseNpgsql("Default")
+    .EnableOutboxProcessing());
+
+builder.Services.AddApplication(application => application.RegisterHandlerAssemblies(typeof(PlaceOrderCommandHandler).Assembly));
+
+builder.Services.AddVarig(varig => varig
+    .AddWorkflow<OrderWorkflow>()
+    .UseSharedKernel());
+```
+
+Varig keeps its runs in a store of its own, such as `Varig.Npgsql`. See the Varig documentation for the stores.
+
+## Stored data
+
+The outbox stores each start as a domain event of the type `Vulthil.Varig.WorkflowStartRequested`, with the run as JSON.
+A start that is still in the outbox during a deploy is read back by the new version, so the type name and the JSON stay
+readable from one version of this package to the next.
+
+A domain event that wakes a workflow is stored by Varig under an event id that Varig derives from the event name and
+the id that the `WakeOn` selector gives. Keep the selector's id the same for an event from one version to the next, so
+an event that the outbox dispatches again after a deploy still wakes no second wait.

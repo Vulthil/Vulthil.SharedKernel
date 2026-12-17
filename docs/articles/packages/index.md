@@ -41,6 +41,11 @@ Focused usage guidance for each package in `src`. Pick the page that matches the
 - [Vulthil.Messaging.Inbox.Relational](vulthil-messaging-inbox-relational.md) – relational idempotency store (transactional exactly-once).
 - [Vulthil.Messaging.Inbox.Cosmos](vulthil-messaging-inbox-cosmos.md) – Cosmos idempotency store (effectively-once).
 
+## Durable workflows
+
+- [Vulthil.Varig](vulthil-varig.md) – starts Varig workflows from commands, with the unit of work's save, and starts or wakes them with domain events, through the shared outbox (preview).
+- [Vulthil.Varig.Messaging](vulthil-varig-messaging.md) – sends the messages of Varig workflows over `Vulthil.Messaging` and gives received events to waiting workflows (preview).
+
 ## Testing
 
 - [Vulthil.xUnit](vulthil-xunit.md) – reusable xUnit base classes, auto-mocking, containers, and HTTP mocks.

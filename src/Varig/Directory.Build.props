@@ -1,0 +1,8 @@
+<Project>
+	<Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+	<!-- No PackageValidationBaselineVersion yet: no stable release of this family has shipped, so there is nothing to
+	     validate against. The release automation bumps the property but never adds it (eng/mark_api_shipped.py), so
+	     add it here, set to the family's first stable version, once that release is out. -->
+
+</Project>

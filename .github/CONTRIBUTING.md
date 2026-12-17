@@ -64,10 +64,12 @@ Recognized types: `feat`, `fix`, `perf`, `refactor`, `revert`, `docs`, `test`, `
 ### Versioning
 
 The packages are released in families, one per folder under `src/`: Results, Extensions,
-SharedKernel, Messaging and Testing. Every package in a family shares the family's version, and
-each family has its own release notes and its own tags (`messaging/v2.1.3`). A new package goes
+SharedKernel, Messaging, Testing and Varig. Every package in a family shares the family's version,
+and each family has its own release notes and its own tags (`messaging/v2.1.3`). A new package goes
 into the family its name starts with; a package that integrates a test framework (such as
-`Vulthil.xUnit`) goes into Testing.
+`Vulthil.xUnit`) goes into Testing. Varig stays on a preview line while the Varig packages it
+depends on are previews, because NuGet refuses a stable package with a prerelease dependency, so
+leave it out of a bump of all families.
 [Nerdbank.GitVersioning](https://github.com/dotnet/Nerdbank.GitVersioning) computes the patch
 number from the commits that touch the family, so a pull request never edits a version. A
 maintainer bumps a family's major or minor version with the **Manual Version Bump** workflow.

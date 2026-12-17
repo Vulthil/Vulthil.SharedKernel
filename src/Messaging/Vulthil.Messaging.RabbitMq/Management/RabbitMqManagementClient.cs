@@ -8,7 +8,7 @@ using Vulthil.Messaging.RabbitMq.Topology;
 namespace Vulthil.Messaging.RabbitMq.Management;
 
 /// <summary>
-/// The calls the stale binding check makes to the RabbitMQ management HTTP API, all in the virtual host of the AMQP
+/// The calls the topology check makes to the RabbitMQ management HTTP API, all in the virtual host of the AMQP
 /// connection. Names go into the URL path escaped, so a queue or an exchange whose name holds a <c>/</c> or a
 /// <c>%</c> addresses the right entity.
 /// </summary>
@@ -63,6 +63,33 @@ internal sealed class RabbitMqManagementClient : IDisposable
                 .Select(static consumer => consumer.TryGetProperty("consumer_tag", out var tag) ? tag.GetString() : null)
                 .OfType<string>(),
         ];
+    }
+
+    /// <summary>
+    /// Returns what the API lists about the queue, or <see langword="null"/> when the queue does not exist.
+    /// </summary>
+    /// <remarks>
+    /// The API updates its message counts some seconds late, and lists none for a queue that it has no statistics for
+    /// yet; <see cref="ManagementQueue.MessagesUnacknowledged"/> is then <see langword="null"/>.
+    /// </remarks>
+    public async Task<ManagementQueue?> GetQueueAsync(string queue, CancellationToken cancellationToken)
+    {
+        using var response = await _httpClient.GetAsync(RelativeUri($"api/queues/{_virtualHost}/{Escape(queue)}"), cancellationToken).ConfigureAwait(false);
+        if (response.StatusCode == HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+
+        response.EnsureSuccessStatusCode();
+
+        using var document = await JsonDocument.ParseAsync(
+            await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false),
+            cancellationToken: cancellationToken).ConfigureAwait(false);
+
+        return new ManagementQueue(
+            document.RootElement.TryGetProperty("messages_unacknowledged", out var unacknowledged) && unacknowledged.ValueKind == JsonValueKind.Number
+                ? unacknowledged.GetInt64()
+                : null);
     }
 
     /// <summary>

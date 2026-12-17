@@ -1,6 +1,7 @@
 using RabbitMQ.Client;
 using Vulthil.Messaging.Abstractions.Consumers;
 using Vulthil.Messaging.Queues;
+using Vulthil.Messaging.RabbitMq.Consumers;
 using Vulthil.Messaging.RabbitMq.Topology;
 using Vulthil.xUnit;
 
@@ -22,8 +23,12 @@ public sealed class RabbitMqQueueTopologyTests : BaseUnitTestCase
             configure?.Invoke(messaging);
         });
 
-        return RabbitMqQueueTopology.Create(provider.QueueDefinitions.Single(), provider);
+        var definition = provider.QueueDefinitions.Single();
+        return RabbitMqQueueTopology.Create(definition, provider, new QueueDispatchPlans(provider, definition));
     }
+
+    private static RabbitMqQueueTopology CreateTopologyWith(Action<QueueDefinition> configureDefinition) =>
+        CreateTopology(queue => queue.ConfigureQueue(configureDefinition));
 
     [Fact]
     public void BindingsHoldTheQueueBindingAndOneExchangeBindingPerSubscription()
@@ -106,6 +111,134 @@ public sealed class RabbitMqQueueTopologyTests : BaseUnitTestCase
 
         // Assert
         second.Fingerprint.ShouldNotBe(first.Fingerprint);
+    }
+
+    public static TheoryData<string> SettingChanges => ["classic queue", "single active consumer", "dead letter", "exchange type", "exchange argument", "exchange durability"];
+
+    private static void ChangeSetting(QueueDefinition definition, string change)
+    {
+        switch (change)
+        {
+            case "classic queue":
+                definition.IsQuorum = false;
+                break;
+            case "single active consumer":
+                definition.SingleActiveConsumer = true;
+                break;
+            case "dead letter":
+                definition.DeadLetter = new DeadLetterDefinition { Enabled = definition.DeadLetter is not { Enabled: true } };
+                break;
+            case "exchange type":
+                definition.ExchangeType = MessagingExchangeType.Topic;
+                break;
+            case "exchange argument":
+                definition.ExchangeArguments["alternate-exchange"] = "orders.unrouted";
+                break;
+            case "exchange durability":
+                definition.ExchangeDurable = !definition.ExchangeDurable;
+                break;
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(SettingChanges))]
+    public void FingerprintChangesWhenASettingOfTheQueueOrItsExchangeChanges(string change)
+    {
+        // Arrange
+        var first = CreateTopologyWith(_ => { });
+
+        // Act
+        var second = CreateTopologyWith(definition => ChangeSetting(definition, change));
+
+        // Assert
+        second.Fingerprint.ShouldNotBe(first.Fingerprint);
+    }
+
+    [Fact]
+    public void FingerprintTellsAnArgumentValueFromTheSameTextOfAnotherType()
+    {
+        // Arrange
+        var first = CreateTopologyWith(definition => definition.ExchangeArguments["x-flag"] = true);
+
+        // Act
+        var second = CreateTopologyWith(definition => definition.ExchangeArguments["x-flag"] = "True");
+
+        // Assert
+        second.Fingerprint.ShouldNotBe(first.Fingerprint);
+    }
+
+    [Fact]
+    public void FingerprintDoesNotDependOnTheExchangeArgumentOrder()
+    {
+        // Arrange
+        var first = CreateTopologyWith(definition =>
+        {
+            definition.ExchangeArguments["a"] = "1";
+            definition.ExchangeArguments["b"] = "2";
+        });
+
+        // Act
+        var second = CreateTopologyWith(definition =>
+        {
+            definition.ExchangeArguments["b"] = "2";
+            definition.ExchangeArguments["a"] = "1";
+        });
+
+        // Assert
+        second.Fingerprint.ShouldBe(first.Fingerprint);
+    }
+
+    [Fact]
+    public async Task DeclareQueueDeclaresTheQueueWithItsSettings()
+    {
+        // Arrange
+        IDictionary<string, object?>? arguments = null;
+        GetMock<IChannel>()
+            .Setup(c => c.QueueDeclareAsync(QueueName, true, false, false, It.IsAny<IDictionary<string, object?>>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
+            .Callback((string _, bool _, bool _, bool _, IDictionary<string, object?> declared, bool _, bool _, CancellationToken _) => arguments = declared)
+            .ReturnsAsync(new QueueDeclareOk(QueueName, 0, 0));
+        var topology = CreateTopologyWith(definition =>
+        {
+            definition.SingleActiveConsumer = true;
+            definition.DeadLetter = new DeadLetterDefinition { Enabled = true };
+        });
+
+        // Act
+        await topology.DeclareQueueAsync(GetMock<IChannel>().Object, CancellationToken);
+
+        // Assert
+        arguments.ShouldNotBeNull().ShouldBe(
+            new Dictionary<string, object?>
+            {
+                ["x-queue-type"] = "quorum",
+                ["x-single-active-consumer"] = true,
+                ["x-dead-letter-exchange"] = $"{QueueName}.Error",
+            },
+            ignoreOrder: true);
+    }
+
+    [Fact]
+    public void AnExclusiveClassicQueueIsExclusive()
+    {
+        // Act
+        var topology = CreateTopologyWith(definition =>
+        {
+            definition.IsQuorum = false;
+            definition.Exclusive = true;
+        });
+
+        // Assert
+        topology.IsExclusive.ShouldBeTrue();
+    }
+
+    [Fact]
+    public void AQuorumQueueIsNeverExclusive()
+    {
+        // Act
+        var topology = CreateTopologyWith(definition => definition.Exclusive = true);
+
+        // Assert
+        topology.IsExclusive.ShouldBeFalse();
     }
 
     [Fact]

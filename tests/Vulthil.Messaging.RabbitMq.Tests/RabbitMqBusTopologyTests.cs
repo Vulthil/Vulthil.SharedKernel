@@ -1,8 +1,11 @@
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using RabbitMQ.Client;
+using RabbitMQ.Client.Events;
+using RabbitMQ.Client.Exceptions;
 using Vulthil.Messaging.Abstractions.Consumers;
 using Vulthil.Messaging.Queues;
+using Vulthil.Messaging.RabbitMq.Consumers;
 using Vulthil.Messaging.RabbitMq.HealthChecks;
 using Vulthil.Messaging.RabbitMq.Topology;
 using Vulthil.Messaging.Transport;
@@ -77,6 +80,29 @@ public sealed class RabbitMqBusTopologyTests : BaseUnitTestCase
             });
             configure?.Invoke(cfg);
         });
+
+    [Fact]
+    public async Task AFaultExchangeWithOtherSettingsIsExplainedAndThrown()
+    {
+        // Arrange
+        var logger = new Mock<ILogger<RabbitMqBus>>();
+        logger.Setup(l => l.IsEnabled(It.IsAny<LogLevel>())).Returns(true);
+        Use(logger.Object);
+        var provider = ProviderConsumingOrderedEvents("plain");
+        GetMock<IChannel>()
+            .Setup(c => c.ExchangeDeclareAsync(
+                provider.FaultExchangeName, It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<bool>(),
+                It.IsAny<IDictionary<string, object?>>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new OperationInterruptedException(new ShutdownEventArgs(ShutdownInitiator.Peer, 406, "PRECONDITION_FAILED - inequivalent arg 'type'")));
+
+        // Act
+        await Should.ThrowAsync<OperationInterruptedException>(() => DeclareTopologyAsync(provider));
+
+        // Assert
+        logger.Verify(
+            l => l.Log(LogLevel.Error, It.Is<EventId>(eventId => eventId.Id == 1518), It.IsAny<It.IsAnyType>(), null, It.IsAny<Func<It.IsAnyType, Exception?, string>>()),
+            Times.Once);
+    }
 
     [Fact]
     public async Task PlainQueueIsDeclaredWithoutSingleActiveConsumerArgument()
@@ -258,7 +284,8 @@ public sealed class RabbitMqBusTopologyTests : BaseUnitTestCase
                 consumerTags.Add(consumerTag))
             .ReturnsAsync((string _, bool _, string consumerTag, bool _, bool _, IDictionary<string, object?> _, IAsyncBasicConsumer _, CancellationToken _) => consumerTag);
         var provider = ProviderConsumingOrderedEvents("plain", configureQueue: queue => queue.ConfigureQueue(definition => definition.ChannelCount = 2));
-        var fingerprint = RabbitMqQueueTopology.Create(provider.QueueDefinitions.Single(), provider).Fingerprint;
+        var definition = provider.QueueDefinitions.Single();
+        var fingerprint = RabbitMqQueueTopology.Create(definition, provider, new QueueDispatchPlans(provider, definition)).Fingerprint;
 
         // Act
         await DeclareTopologyAsync(provider);
@@ -270,14 +297,14 @@ public sealed class RabbitMqBusTopologyTests : BaseUnitTestCase
     }
 
     [Fact]
-    public async Task TheStaleBindingSweeperGetsEveryConsumedQueueWithItsOwnConsumerTags()
+    public async Task TheTopologyCheckGetsEveryConsumedQueueWithItsOwnConsumerTags()
     {
         // Arrange
         IReadOnlyList<ConsumedQueue>? consumedQueues = null;
-        GetMock<IStaleBindingSweeperFactory>()
+        GetMock<ITopologyCheckFactory>()
             .Setup(factory => factory.Start(It.IsAny<IConnection>(), It.IsAny<IReadOnlyList<ConsumedQueue>>()))
             .Callback((IConnection _, IReadOnlyList<ConsumedQueue> queues) => consumedQueues = queues)
-            .Returns((StaleBindingSweeper?)null);
+            .Returns((TopologyCheck?)null);
         var provider = ProviderConsumingOrderedEvents("plain");
 
         // Act

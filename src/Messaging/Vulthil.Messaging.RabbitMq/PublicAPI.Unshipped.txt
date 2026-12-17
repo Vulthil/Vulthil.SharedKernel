@@ -1,7 +1,9 @@
 #nullable enable
 Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.ManagementUri.get -> System.Uri?
 Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.ManagementUri.set -> void
+Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.RecreateChangedQueues.get -> bool
+Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.RecreateChangedQueues.set -> void
 Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.RemoveStaleBindings.get -> bool
 Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.RemoveStaleBindings.set -> void
-Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.StaleBindingCheckInterval.get -> System.TimeSpan
-Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.StaleBindingCheckInterval.set -> void
+Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.TopologyCheckInterval.get -> System.TimeSpan
+Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.TopologyCheckInterval.set -> void

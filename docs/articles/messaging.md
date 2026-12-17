@@ -952,7 +952,7 @@ builder.AddMessaging(m =>
 |---|---|---|
 | `RemoveStaleBindings` | `false` | Turns the check on. |
 | `ManagementUri` | `null` | The address of the management HTTP API. |
-| `StaleBindingCheckInterval` | 1 minute | The time between two checks of a queue. The first check runs one interval after the bus starts. |
+| `TopologyCheckInterval` | 1 minute | The time between two checks of a queue. The first check runs one interval after the bus starts. |
 
 AMQP cannot list bindings, so the bus reads them through the RabbitMQ management
 HTTP API:
@@ -1000,9 +1000,9 @@ that went missing comes back.
 
 During a rolling deploy, the old and the new version consume the same queue,
 and each one would see the other's bindings as stale. So every consumer tag of
-the bus carries a fingerprint of the queue's bindings
-(`vulthil.{fingerprint}.{id}`), and the bus removes bindings from a queue only
-when:
+the bus carries a fingerprint of the queue's bindings and of the settings of the
+queue and its own exchange (`vulthil.{fingerprint}.{id}`), and the bus removes
+bindings from a queue only when:
 
 - every consumer of the queue has the same fingerprint as this process;
 - the management API lists one of this process's own consumers, and at least as
@@ -1020,8 +1020,10 @@ and removes nothing.
 ### Changing a message's exchange type
 
 RabbitMQ cannot change the type of an exchange: a declare with another type fails
-with `PRECONDITION_FAILED`. To move a message to another exchange type, give it a
-new exchange name with the new type:
+with `PRECONDITION_FAILED`, and the bus logs an error (see
+[When the broker refuses a declare](#when-the-broker-refuses-a-declare)). To move
+a message to another exchange type, give it a new exchange name with the new
+type:
 
 ```csharp
 m.ConfigureMessage<OrderCreatedEvent>(message =>
@@ -1037,6 +1039,96 @@ version publishes to the old exchange, so bind the old exchange to the new one
 until every publisher runs the new version. The check does not touch that
 binding, because its destination is not a queue's own exchange, and RabbitMQ
 delivers a message to a queue only once, even when two routes lead to it.
+
+## Re-creating Changed Queues
+
+RabbitMQ cannot change the settings of a queue or an exchange. When the code
+declares a queue with other settings than the broker has, the broker refuses the
+declare with `PRECONDITION_FAILED`, and the bus does not start. Examples are a
+classic queue that the code now declares as a quorum queue, a queue that turns on
+single active consumer or a dead-letter queue, or a queue exchange that another
+library made with another type. The bus then logs an error that quotes the
+broker's reason and says how to fix it (see
+[When the broker refuses a declare](#when-the-broker-refuses-a-declare)), and it
+tries to start again after a delay.
+
+Turn on `RecreateChangedQueues`, and the RabbitMQ transport re-creates the queue
+or its exchange itself:
+
+```csharp
+builder.AddMessaging(m =>
+{
+    m.UseRabbitMq(configureTransport: options => options.RecreateChangedQueues = true);
+    m.ConfigureQueue("order-events", q => q.AddConsumer<OrderCreatedConsumer>());
+});
+```
+
+```json
+{ "Messaging": { "RabbitMq": { "RecreateChangedQueues": true } } }
+```
+
+It uses the same management HTTP API, `ManagementUri` and `TopologyCheckInterval`
+as `RemoveStaleBindings` (see [Removing Stale Bindings](#removing-stale-bindings)),
+and you can turn on either one or both. Without a management API address, the
+bus refuses the changed declare as it does when the option is off.
+
+### How the re-create works
+
+1. At start, the bus consumes a changed queue as it is, through an exchange that
+   is used as it is, and logs a warning.
+2. At each check, it re-creates the queue only when every consumer of the queue
+   runs the same settings as this process (the same rule as in
+   [Rolling deploys](#rolling-deploys)), so an old version that still consumes
+   the queue holds the re-create back.
+3. The queue must be idle: it holds no message, and its consumers handle none.
+   The exchange is re-created only when the retry queue holds no message.
+4. An exclusive lock queue, `{queue}.Recreate.Lock`, lets one process do the
+   re-create at a time.
+5. A holding queue, `{queue}.Recreate`, receives the messages that are
+   published while the queue or its exchange is gone. The bus deletes the queue
+   or the exchange and declares it with the new settings. The consumers start
+   to consume the new queue again by themselves (see
+   [When the broker cancels a consumer](#when-the-broker-cancels-a-consumer)).
+6. The bus moves the held messages into the queue and deletes the holding queue.
+
+When a process stops during a re-create, the holding queue stays. The next check
+of any process moves its messages into the queue and deletes it. A queue that is
+never idle is never re-created; it is consumed as it is.
+
+### What to know
+
+- A message can arrive twice, because some messages reach both the queue and the
+  holding queue. Make handlers idempotent
+  (see *Idempotent receivers (inbox)*).
+- The held messages are moved after the messages that arrived in the new queue
+  first, so the order can change.
+- A message that is sent straight to the queue (point-to-point) at the moment the
+  queue is gone reaches no queue, and the sender gets an error.
+- The management API counts the messages in work some seconds late, so the bus
+  waits 6 seconds before the delete and checks again. A message that a consumer
+  takes in that time and then rejects cannot go to the dead-letter queue. Its
+  fault message is still published.
+- The bus never re-creates an exclusive queue, a retry queue, or a dead-letter
+  queue.
+
+### When the broker refuses a declare
+
+The bus logs an error for each declare that the broker refuses because the queue
+or exchange exists with other settings. The error quotes the broker's reason:
+both RabbitMQ and LavinMQ name the queue or exchange, and RabbitMQ also names the
+setting and both values. The error then says how to fix it:
+
+| Event id | What the broker refused | The fix |
+|---|---|---|
+| 1513 | A queue's own exchange | Delete the exchange, or turn on `RecreateChangedQueues`. |
+| 1514 | A queue | Delete the queue (its messages go with it), or turn on `RecreateChangedQueues`. |
+| 1515 | A dead-letter or retry exchange or queue | Delete the one that the reason names, or give the dead-letter exchange or queue another name. |
+| 1516 | A message exchange that a queue subscribes to | Give the message a new exchange name (see [Changing a message's exchange type](#changing-a-messages-exchange-type)), make the settings match, or delete the exchange. |
+| 1517 | A message exchange before a publish | The same as 1516. The publish throws. |
+| 1518 | The fault exchange | Delete it, or set `MessagingOptions.FaultExchangeName` to another name. |
+
+With `RecreateChangedQueues` on, the bus consumes a changed queue or queue
+exchange as it is, so it logs no error for them.
 
 ## Configuration-driven Setup
 

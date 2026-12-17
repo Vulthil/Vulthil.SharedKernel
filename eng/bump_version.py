@@ -17,7 +17,8 @@ Bump types:
 
 Every bump type drops a prerelease tag, so a preview line is closed with "stable" or moved on with major or minor.
 A family is refused while a family it references is still on a preview line, so families go stable in dependency
-order: Results, then Extensions, then SharedKernel, then Messaging and Testing ("all" bumps them in that order).
+order: Results, then Extensions, then SharedKernel, then Messaging, Testing and Varig ("all" bumps them in that
+order).
 """
 import json
 import os

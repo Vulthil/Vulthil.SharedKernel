@@ -15,19 +15,19 @@ internal sealed class RabbitMqBus : ITransport, IAsyncDisposable
     private readonly IConnection _connection;
     private readonly IMessageConfigurationProvider _messageConfigurationProvider;
     private readonly RabbitMqBusStartupStatus _startupStatus;
-    private readonly IStaleBindingSweeperFactory _staleBindingSweeperFactory;
+    private readonly ITopologyCheckFactory _topologyCheckFactory;
     private readonly ILogger<RabbitMqBus> _logger;
     private readonly ILoggerFactory _loggerFactory;
     private readonly TimeProvider _timeProvider;
     private readonly List<RabbitMqConsumerWorker> _workers = [];
-    private StaleBindingSweeper? _staleBindingSweeper;
+    private TopologyCheck? _topologyCheck;
 
     public RabbitMqBus(
         DeliveryDispatcher dispatcher,
         IConnection connection,
         IMessageConfigurationProvider messageConfigurationProvider,
         RabbitMqBusStartupStatus startupStatus,
-        IStaleBindingSweeperFactory staleBindingSweeperFactory,
+        ITopologyCheckFactory topologyCheckFactory,
         ILogger<RabbitMqBus> logger,
         ILoggerFactory loggerFactory,
         TimeProvider timeProvider)
@@ -36,7 +36,7 @@ internal sealed class RabbitMqBus : ITransport, IAsyncDisposable
         _connection = connection;
         _messageConfigurationProvider = messageConfigurationProvider;
         _startupStatus = startupStatus;
-        _staleBindingSweeperFactory = staleBindingSweeperFactory;
+        _topologyCheckFactory = topologyCheckFactory;
         _logger = logger;
         _loggerFactory = loggerFactory;
         _timeProvider = timeProvider;
@@ -48,8 +48,8 @@ internal sealed class RabbitMqBus : ITransport, IAsyncDisposable
     /// failure (such as a broker that is still coming up) while <see cref="RabbitMqBusStartupStatus.Ready"/> stays
     /// pending until a start attempt succeeds. Fresh per-queue dispatch plans are built for every attempt (rather than
     /// kept as instance state) so a retry after a partial failure starts each queue from an empty registry instead of
-    /// the handlers (or request-consumer bookkeeping) left over from the attempt that failed. The stale binding sweeper
-    /// starts only after every consumer runs, because it removes bindings only when the queue lists this process's own
+    /// the handlers (or request-consumer bookkeeping) left over from the attempt that failed. The topology check starts
+    /// only after every consumer runs, because it changes a queue only when the queue lists this process's own
     /// consumers.
     /// </remarks>
     public async Task StartAsync(CancellationToken cancellationToken = default)
@@ -60,18 +60,22 @@ internal sealed class RabbitMqBus : ITransport, IAsyncDisposable
             MessagingLog.BusStarting(_logger, queues.Count);
 
             var queuePlans = queues
-                .Select(queue => (queue, new QueueDispatchPlans(_messageConfigurationProvider, queue), RabbitMqQueueTopology.Create(queue, _messageConfigurationProvider)))
+                .Select(queue =>
+                {
+                    var plans = new QueueDispatchPlans(_messageConfigurationProvider, queue);
+                    return (queue, plans, RabbitMqQueueTopology.Create(queue, _messageConfigurationProvider, plans));
+                })
                 .ToList();
             await SetupTopology(queuePlans, cancellationToken).ConfigureAwait(false);
             var consumedQueues = await StartConsumersAsync(queuePlans, cancellationToken).ConfigureAwait(false);
-            _staleBindingSweeper = _staleBindingSweeperFactory.Start(_connection, consumedQueues);
+            _topologyCheck = _topologyCheckFactory.Start(_connection, consumedQueues);
 
             MessagingLog.BusStarted(_logger);
             _startupStatus.MarkStarted();
         }
         catch (Exception)
         {
-            await StopStaleBindingSweeperAsync().ConfigureAwait(false);
+            await StopTopologyCheckAsync().ConfigureAwait(false);
             await StopWorkersAsync(ExpiredStopDeadline).ConfigureAwait(false);
             throw;
         }
@@ -84,12 +88,12 @@ internal sealed class RabbitMqBus : ITransport, IAsyncDisposable
     /// Stops every consumer at the same time: each one starts no new delivery, waits for the deliveries being handled
     /// until <paramref name="cancellationToken"/> fires, and closes its channel (see
     /// <see cref="RabbitMqConsumerWorker.StopAsync"/>). The connection and the declared topology stay, so
-    /// <see cref="StartAsync"/> consumes again with new consumers. The stale binding sweeper stops first, so no check
-    /// runs while this process's consumers leave the queue.
+    /// <see cref="StartAsync"/> consumes again with new consumers. The topology check stops first, so no check runs
+    /// while this process's consumers leave the queue.
     /// </remarks>
     public async Task StopAsync(CancellationToken cancellationToken = default)
     {
-        await StopStaleBindingSweeperAsync().ConfigureAwait(false);
+        await StopTopologyCheckAsync().ConfigureAwait(false);
         await StopWorkersAsync(cancellationToken).ConfigureAwait(false);
         MessagingLog.BusStopped(_logger);
     }
@@ -137,7 +141,7 @@ internal sealed class RabbitMqBus : ITransport, IAsyncDisposable
                         _timeProvider,
                         i,
                         consumerTag,
-                        declareCancellationToken => DeclareQueueAgainAsync(queue, plans, topology, declareCancellationToken));
+                        declareCancellationToken => DeclareQueueTopologyAsync(topology, declareCancellationToken));
                 }
                 catch
                 {
@@ -166,107 +170,40 @@ internal sealed class RabbitMqBus : ITransport, IAsyncDisposable
         List<(QueueDefinition Queue, QueueDispatchPlans Plans, RabbitMqQueueTopology Topology)> queuePlans,
         CancellationToken cancellationToken)
     {
-        using var channel = await _connection.CreateChannelAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        using (var channel = await _connection.CreateChannelAsync(cancellationToken: cancellationToken).ConfigureAwait(false))
+        {
+            var faultExchange = _messageConfigurationProvider.FaultExchangeName;
+            await RabbitMqDeclareRefusal.DeclareOrExplainAsync(
+                () => channel.ExchangeDeclareAsync(
+                    exchange: faultExchange,
+                    type: ExchangeType.Topic,
+                    durable: true,
+                    autoDelete: false,
+                    cancellationToken: cancellationToken),
+                reason => MessagingLog.FaultExchangeSettingsRefused(_logger, faultExchange, reason)).ConfigureAwait(false);
+        }
 
-        await channel.ExchangeDeclareAsync(
-            exchange: _messageConfigurationProvider.FaultExchangeName,
-            type: ExchangeType.Topic,
-            durable: true,
-            autoDelete: false,
-            cancellationToken: cancellationToken).ConfigureAwait(false);
-
-        foreach (var (queue, plans, topology) in queuePlans)
+        foreach (var (queue, _, topology) in queuePlans)
         {
             WarnUnresolvableIgnoredExceptions(queue);
-            await SetupQueueTopology(queue, plans, topology, channel, cancellationToken).ConfigureAwait(false);
+            await DeclareQueueTopologyAsync(topology, cancellationToken).ConfigureAwait(false);
             MessagingLog.QueueDeclared(_logger, queue.Name, queue.Registrations.Count);
         }
     }
 
     /// <summary>
-    /// Declares one queue's topology again, for a consumer that the broker canceled because the queue was deleted. It
-    /// uses its own channel, because a declare that the broker refuses closes the channel, and the consumer's channel
-    /// must stay open for the deliveries that it still settles.
+    /// Declares one queue's topology, at start and again for a consumer that the broker canceled because the queue was
+    /// deleted. When the bus re-creates changed queues, a queue or a queue exchange that exists with other settings is
+    /// consumed as it is until the topology check re-creates it (see <see cref="RabbitMqQueueDeclaration"/>). The check
+    /// never re-creates an exclusive queue, so the broker's refusal of a changed exclusive queue is thrown.
     /// </summary>
-    private async Task DeclareQueueAgainAsync(QueueDefinition queue, QueueDispatchPlans plans, RabbitMqQueueTopology topology, CancellationToken cancellationToken)
-    {
-        using var channel = await _connection.CreateChannelAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
-        await SetupQueueTopology(queue, plans, topology, channel, cancellationToken).ConfigureAwait(false);
-    }
-
-    /// <remarks>
-    /// The retry exchange and queue carry delayed re-deliveries only. A partitioned queue and an in-memory policy
-    /// retry in-process, and request consumers never retry, so none of them needs the retry topology.
-    /// </remarks>
-    private static bool NeedsRetryTopology(QueueDefinition queue, QueueDispatchPlans plans) =>
-        !plans.IsPartitioned && queue.Registrations
-            .Where(static registration => registration is not RequestConsumerRegistration)
-            .Any(registration => (registration.RetryPolicy ?? queue.DefaultRetryPolicy) is { InMemory: false });
-
-    /// <remarks>
-    /// A partitioned queue's per-key order only holds within one process; a single active consumer keeps one instance
-    /// active (others stand by for failover) so ordering survives across load-balanced consumers. Partitioned queues
-    /// opt in automatically; any queue can request it explicitly.
-    /// </remarks>
-    private static async Task SetupQueueTopology(QueueDefinition queue, QueueDispatchPlans plans, RabbitMqQueueTopology topology, IChannel channel, CancellationToken cancellationToken)
-    {
-        await channel.ExchangeDeclareAsync(
-            exchange: queue.Name,
-            type: queue.ExchangeType.ToRabbitExchangeType(),
-            durable: queue.ExchangeDurable,
-            autoDelete: queue.ExchangeAutoDelete,
-            arguments: queue.ExchangeArguments,
-            cancellationToken: cancellationToken).ConfigureAwait(false);
-
-        var args = new Dictionary<string, object?>();
-        if (queue.IsQuorum)
-        {
-            args.Add("x-queue-type", "quorum");
-        }
-
-        if (plans.UsesSingleActiveConsumer)
-        {
-            args.Add("x-single-active-consumer", true);
-        }
-
-        if (queue.DeadLetter is { Enabled: true })
-        {
-            var dlx = queue.DeadLetter.ExchangeName ?? $"{queue.Name}.Error";
-            var dlq = queue.DeadLetter.QueueName ?? $"{queue.Name}.Error";
-
-            await channel.ExchangeDeclareAsync(dlx, ExchangeType.Fanout, true, cancellationToken: cancellationToken).ConfigureAwait(false);
-            await channel.QueueDeclareAsync(dlq, true, false, false, arguments: new Dictionary<string, object?> { ["x-queue-type"] = "quorum" }, cancellationToken: cancellationToken).ConfigureAwait(false);
-            await channel.QueueBindAsync(dlq, dlx, "#", cancellationToken: cancellationToken).ConfigureAwait(false);
-
-            args.Add("x-dead-letter-exchange", dlx);
-        }
-
-        if (NeedsRetryTopology(queue, plans))
-        {
-            var retryExchange = $"{queue.Name}.Retry";
-            var retryQueue = $"{queue.Name}.Retry";
-
-            var retryArgs = new Dictionary<string, object?>
-            {
-                ["x-dead-letter-exchange"] = queue.Name,
-                ["x-queue-type"] = "quorum",
-            };
-
-            await channel.ExchangeDeclareAsync(retryExchange, ExchangeType.Topic, true, cancellationToken: cancellationToken).ConfigureAwait(false);
-            await channel.QueueDeclareAsync(retryQueue, true, false, false, retryArgs, cancellationToken: cancellationToken).ConfigureAwait(false);
-            await channel.QueueBindAsync(retryQueue, retryExchange, "#", cancellationToken: cancellationToken).ConfigureAwait(false);
-        }
-
-        await channel.QueueDeclareAsync(
-            queue: queue.Name,
-            durable: queue.IsQuorum || queue.Durable,
-            exclusive: !queue.IsQuorum && queue.Exclusive,
-            autoDelete: queue.AutoDelete,
-            arguments: args,
-            cancellationToken: cancellationToken).ConfigureAwait(false);
-
-        await topology.DeclareBindingsAsync(channel, cancellationToken).ConfigureAwait(false);
-    }
+    private Task DeclareQueueTopologyAsync(RabbitMqQueueTopology topology, CancellationToken cancellationToken) =>
+        RabbitMqQueueDeclaration.DeclareAsync(
+            _connection,
+            topology,
+            consumeChangedAsIs: !topology.IsExclusive && _topologyCheckFactory.RecreatesChangedQueues,
+            _logger,
+            cancellationToken);
 
     /// <summary>
     /// Logs a startup warning for every configured ignored-exception name that does not resolve to a CLR
@@ -301,18 +238,18 @@ internal sealed class RabbitMqBus : ITransport, IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
-        await StopStaleBindingSweeperAsync().ConfigureAwait(false);
+        await StopTopologyCheckAsync().ConfigureAwait(false);
         await StopWorkersAsync(ExpiredStopDeadline).ConfigureAwait(false);
         GC.SuppressFinalize(this);
     }
 
-    private async Task StopStaleBindingSweeperAsync()
+    private async Task StopTopologyCheckAsync()
     {
-        var sweeper = _staleBindingSweeper;
-        _staleBindingSweeper = null;
-        if (sweeper is not null)
+        var topologyCheck = _topologyCheck;
+        _topologyCheck = null;
+        if (topologyCheck is not null)
         {
-            await sweeper.DisposeAsync().ConfigureAwait(false);
+            await topologyCheck.DisposeAsync().ConfigureAwait(false);
         }
     }
 

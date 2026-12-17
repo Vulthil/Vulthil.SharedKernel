@@ -121,8 +121,8 @@ and shows every package in use. Start with the [Getting Started](docs/articles/g
 ## Packages
 
 Adopt only what you need — every package is focused on a single concern. The packages are
-versioned in families (Results, Extensions, SharedKernel, Messaging and Testing), and every
-package in a family shares the family's version.
+versioned in families (Results, Extensions, SharedKernel, Messaging, Testing and Varig), and
+every package in a family shares the family's version.
 
 **Core**
 
@@ -163,6 +163,13 @@ package in a family shares the family's version.
 | **Vulthil.Messaging.Inbox.Relational** | [![NuGet](https://img.shields.io/nuget/v/Vulthil.Messaging.Inbox.Relational)](https://www.nuget.org/packages/Vulthil.Messaging.Inbox.Relational) | Relational EF Core idempotency store (transactional exactly-once). |
 | **Vulthil.Messaging.Inbox.Cosmos** | [![NuGet](https://img.shields.io/nuget/v/Vulthil.Messaging.Inbox.Cosmos)](https://www.nuget.org/packages/Vulthil.Messaging.Inbox.Cosmos) | Azure Cosmos DB idempotency store (effectively-once). |
 | **Vulthil.Messaging.TestHarness** | [![NuGet](https://img.shields.io/nuget/v/Vulthil.Messaging.TestHarness)](https://www.nuget.org/packages/Vulthil.Messaging.TestHarness) | In-memory harness for asserting messaging flows in tests. |
+
+**Durable workflows (preview)**
+
+| Package | NuGet | Description |
+|---|---|---|
+| **Vulthil.Varig** | [![NuGet](https://img.shields.io/nuget/vpre/Vulthil.Varig)](https://www.nuget.org/packages/Vulthil.Varig) | Starts [Varig](https://github.com/Vulthil/Varig) workflows from commands, with the unit of work's save, and starts or wakes them with domain events. |
+| **Vulthil.Varig.Messaging** | [![NuGet](https://img.shields.io/nuget/vpre/Vulthil.Varig.Messaging)](https://www.nuget.org/packages/Vulthil.Varig.Messaging) | Runs Varig workflows on the `Vulthil.Messaging` bus: sends their messages and gives them received events. |
 
 **Hosting & Testing**
 

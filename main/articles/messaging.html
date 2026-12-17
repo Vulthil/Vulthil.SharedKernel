@@ -972,8 +972,10 @@ details (management statistics are off), the bus logs a warning once per queue
 and removes nothing.</p>
 <h3 id="changing-a-messages-exchange-type">Changing a message's exchange type</h3>
 <p>RabbitMQ cannot change the type of an exchange: a declare with another type fails
-with <code>PRECONDITION_FAILED</code>. To move a message to another exchange type, give it a
-new exchange name with the new type:</p>
+with <code>PRECONDITION_FAILED</code>, and the bus logs an error (see
+<a href="#when-the-broker-refuses-a-declare">When the broker refuses a declare</a>). To move
+a message to another exchange type, give it a new exchange name with the new
+type:</p>
 <pre><code class="lang-csharp">m.ConfigureMessage&lt;OrderCreatedEvent&gt;(message =&gt;
 {
     message.Exchange = &quot;orders.created.v2&quot;;
@@ -992,7 +994,10 @@ declares a queue with other settings than the broker has, the broker refuses the
 declare with <code>PRECONDITION_FAILED</code>, and the bus does not start. Examples are a
 classic queue that the code now declares as a quorum queue, a queue that turns on
 single active consumer or a dead-letter queue, or a queue exchange that another
-library made with another type.</p>
+library made with another type. The bus then logs an error that quotes the
+broker's reason and says how to fix it (see
+<a href="#when-the-broker-refuses-a-declare">When the broker refuses a declare</a>), and it
+tries to start again after a delay.</p>
 <p>Turn on <code>RecreateChangedQueues</code>, and the RabbitMQ transport re-creates the queue
 or its exchange itself:</p>
 <pre><code class="lang-csharp">builder.AddMessaging(m =&gt;
@@ -1045,6 +1050,54 @@ fault message is still published.</li>
 <li>The bus never re-creates an exclusive queue, a retry queue, or a dead-letter
 queue.</li>
 </ul>
+<h3 id="when-the-broker-refuses-a-declare">When the broker refuses a declare</h3>
+<p>The bus logs an error for each declare that the broker refuses because the queue
+or exchange exists with other settings. The error quotes the broker's reason:
+both RabbitMQ and LavinMQ name the queue or exchange, and RabbitMQ also names the
+setting and both values. The error then says how to fix it:</p>
+<table>
+<thead>
+<tr>
+<th>Event id</th>
+<th>What the broker refused</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1513</td>
+<td>A queue's own exchange</td>
+<td>Delete the exchange, or turn on <code>RecreateChangedQueues</code>.</td>
+</tr>
+<tr>
+<td>1514</td>
+<td>A queue</td>
+<td>Delete the queue (its messages go with it), or turn on <code>RecreateChangedQueues</code>.</td>
+</tr>
+<tr>
+<td>1515</td>
+<td>A dead-letter or retry exchange or queue</td>
+<td>Delete the one that the reason names, or give the dead-letter exchange or queue another name.</td>
+</tr>
+<tr>
+<td>1516</td>
+<td>A message exchange that a queue subscribes to</td>
+<td>Give the message a new exchange name (see <a href="#changing-a-messages-exchange-type">Changing a message's exchange type</a>), make the settings match, or delete the exchange.</td>
+</tr>
+<tr>
+<td>1517</td>
+<td>A message exchange before a publish</td>
+<td>The same as 1516. The publish throws.</td>
+</tr>
+<tr>
+<td>1518</td>
+<td>The fault exchange</td>
+<td>Delete it, or set <code>MessagingOptions.FaultExchangeName</code> to another name.</td>
+</tr>
+</tbody>
+</table>
+<p>With <code>RecreateChangedQueues</code> on, the bus consumes a changed queue or queue
+exchange as it is, so it logs no error for them.</p>
 <h2 id="configuration-driven-setup">Configuration-driven Setup</h2>
 <p>Queue and message settings can be defined entirely in <code>appsettings.json</code>. The
 <code>AddMessaging</code> call loads every section under <code>Messaging:Queues:*</code> and

@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Class RabbitMqTransportOptions | Vulthil.SharedKernel </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Class RabbitMqTransportOptions | Vulthil.SharedKernel ">
+      
+      <meta name="description" content="RabbitMQ transport tuning options. Bound from the Messaging:RabbitMq configuration section and optionally overridden in code via the configureTransport callback on  (code takes precedence over configuration).">
+      <link rel="icon" href="../images/favicon.ico">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/Vulthil/Vulthil.SharedKernel/new/main/docs/api/new?filename=Vulthil_Messaging_RabbitMq_RabbitMqTransportOptions.md&amp;value=---%0Auid%3A%20Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="ManagedReference">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../images/logo.png" alt="Vulthil.SharedKernel">
+            Vulthil.SharedKernel
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions">
+
+
+
+  <h1 id="Vulthil_Messaging_RabbitMq_RabbitMqTransportOptions" data-uid="Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions" class="text-break">
+    <span dir="auto">Class RabbitMqTransportOptions</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.RabbitMq/RabbitMqTransportOptions.cs/#L10"><i class="bi bi-code-slash"></i></a>
+  </h1>
+
+  <div class="facts text-secondary">
+    <dl><dt>Namespace</dt><dd><span class="xref">Vulthil</span>.<a class="xref" href="Vulthil.Messaging.html">Messaging</a>.<a class="xref" href="Vulthil.Messaging.RabbitMq.html">RabbitMq</a></dd></dl>
+  <dl><dt>Assembly</dt><dd>Vulthil.Messaging.RabbitMq.dll</dd></dl>
+  </div>
+
+  <div class="markdown summary"><p>RabbitMQ transport tuning options. Bound from the <code>Messaging:RabbitMq</code> configuration section and
+optionally overridden in code via the <code>configureTransport</code> callback on
+<a class="xref" href="Vulthil.Messaging.RabbitMq.MessagingConfiguratorExtensions.html#Vulthil_Messaging_RabbitMq_MessagingConfiguratorExtensions_UseRabbitMq_Vulthil_Messaging_IMessagingConfigurator_System_String_System_Action_Aspire_RabbitMQ_Client_RabbitMQClientSettings__System_Action_RabbitMQ_Client_ConnectionFactory__System_Action_Vulthil_Messaging_RabbitMq_RabbitMqTransportOptions__">UseRabbitMq(IMessagingConfigurator, string, Action&lt;RabbitMQClientSettings&gt;?, Action&lt;ConnectionFactory&gt;?, Action&lt;RabbitMqTransportOptions&gt;?)</a> (code takes precedence over configuration).</p>
+</div>
+  <div class="markdown conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public sealed class RabbitMqTransportOptions</code></pre>
+  </div>
+
+
+
+
+  <dl class="typelist inheritance">
+    <dt>Inheritance</dt>
+    <dd>
+      <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a></div>
+      <div><span class="xref">RabbitMqTransportOptions</span></div>
+    </dd>
+  </dl>
+
+
+
+  <dl class="typelist inheritedMembers">
+    <dt>Inherited Members</dt>
+    <dd>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.equals#system-object-equals(system-object)">object.Equals(object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.equals#system-object-equals(system-object-system-object)">object.Equals(object, object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.gethashcode">object.GetHashCode()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.gettype">object.GetType()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.referenceequals">object.ReferenceEquals(object, object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.tostring">object.ToString()</a>
+    </div>
+  </dd></dl>
+
+  <dl class="typelist extensionMethods">
+    <dt>Extension Methods</dt>
+    <dd>
+  <div>
+      <a class="xref" href="Vulthil.Results.ResultExtensions.html#Vulthil_Results_ResultExtensions_ToResult__1___0_Vulthil_Results_Error_">ResultExtensions.ToResult&lt;T&gt;(T?, Error)</a>
+  </div>
+  </dd></dl>
+
+
+
+
+
+  <h2 class="section" id="fields">Fields
+</h2>
+
+
+
+  <h3 id="Vulthil_Messaging_RabbitMq_RabbitMqTransportOptions_SectionName" data-uid="Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.SectionName">
+    <span dir="auto">SectionName</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.RabbitMq/RabbitMqTransportOptions.cs/#L15"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The configuration section these options bind from.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public const string SectionName = &quot;Messaging:RabbitMq&quot;</code></pre>
+  </div>
+
+
+
+
+  <h4 class="section">Field Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+  <h2 class="section" id="properties">Properties
+</h2>
+
+
+  <a id="Vulthil_Messaging_RabbitMq_RabbitMqTransportOptions_ManagementUri_" data-uid="Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.ManagementUri*" data-overload></a>
+
+  <h3 id="Vulthil_Messaging_RabbitMq_RabbitMqTransportOptions_ManagementUri" data-uid="Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.ManagementUri">
+    <span dir="auto">ManagementUri</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.RabbitMq/RabbitMqTransportOptions.cs/#L83"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Gets or sets the address of the RabbitMQ management HTTP API that <a class="xref" href="Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.html#Vulthil_Messaging_RabbitMq_RabbitMqTransportOptions_RemoveStaleBindings">RemoveStaleBindings</a> and
+<a class="xref" href="Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.html#Vulthil_Messaging_RabbitMq_RabbitMqTransportOptions_RecreateChangedQueues">RecreateChangedQueues</a> use, such
+as <code>https://broker.example.com:15671/</code>. Default is <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a>: the AMQP host on port 15672, or on
+port 15671 when the AMQP connection uses TLS.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public Uri? ManagementUri { get; set; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.uri">Uri</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+  <h4 class="section" id="Vulthil_Messaging_RabbitMq_RabbitMqTransportOptions_ManagementUri_remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>Set it when the management API is on another host or port, such as a management port that Aspire maps to a
+random host port, or a hosted broker that serves the API on port 443. A user name and password in the address
+replace the AMQP login for the API. The API calls always use the virtual host of the AMQP connection.</p>
+</div>
+
+
+
+
+  <a id="Vulthil_Messaging_RabbitMq_RabbitMqTransportOptions_PublishChannelPoolSize_" data-uid="Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.PublishChannelPoolSize*" data-overload></a>
+
+  <h3 id="Vulthil_Messaging_RabbitMq_RabbitMqTransportOptions_PublishChannelPoolSize" data-uid="Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.PublishChannelPoolSize">
+    <span dir="auto">PublishChannelPoolSize</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.RabbitMq/RabbitMqTransportOptions.cs/#L22"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Gets or sets the maximum number of channels the publisher pools for concurrent publishing. Each channel
+awaits its own publisher confirm, so a larger pool allows more in-flight publishes at the cost of more
+broker channels. Must be at least 1. Default is 10.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">[Range(1, 2147483647)]
+public int PublishChannelPoolSize { get; set; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="Vulthil_Messaging_RabbitMq_RabbitMqTransportOptions_RecreateChangedQueues_" data-uid="Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.RecreateChangedQueues*" data-overload></a>
+
+  <h3 id="Vulthil_Messaging_RabbitMq_RabbitMqTransportOptions_RecreateChangedQueues" data-uid="Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.RecreateChangedQueues">
+    <span dir="auto">RecreateChangedQueues</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.RabbitMq/RabbitMqTransportOptions.cs/#L70"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Gets or sets a value indicating whether the bus re-creates a queue, or the exchange of the same name, that exists
+with other settings than the code declares, such as a classic queue that the code now declares as a quorum queue,
+or a queue exchange of another type. Default is <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool">false</a>.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public bool RecreateChangedQueues { get; set; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+  <h4 class="section" id="Vulthil_Messaging_RabbitMq_RabbitMqTransportOptions_RecreateChangedQueues_remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>
+RabbitMQ cannot change the settings of a queue or an exchange, and it refuses a declare with other settings.
+Without this, the bus does not start until someone deletes the queue or the exchange by hand. With this, the bus
+consumes the queue as it is and re-creates it later. Like <a class="xref" href="Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.html#Vulthil_Messaging_RabbitMq_RabbitMqTransportOptions_RemoveStaleBindings">RemoveStaleBindings</a>, this uses the
+RabbitMQ management HTTP API, so the same needs apply. Without a management address, the bus refuses the changed
+declare as it does when this is off.
+</p>
+<p>
+The bus checks each of its queues once per <a class="xref" href="Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.html#Vulthil_Messaging_RabbitMq_RabbitMqTransportOptions_TopologyCheckInterval">TopologyCheckInterval</a>. It re-creates a queue only when
+every consumer of the queue runs the same settings as this process, and only at a check where the queue holds no
+message and its consumers handle none. It re-creates the exchange only when the retry queue holds no message. One
+process re-creates a queue at a time. A holding queue named <code>{queue}.Recreate</code> takes the messages that are
+published in the meantime, and the bus moves them into the queue afterwards. A message can arrive twice, and a
+message sent straight to the queue at the moment it is gone is returned to its sender as not routed. The bus never
+re-creates an exclusive queue, a retry queue, or a dead-letter queue.
+</p>
+</div>
+
+
+
+
+  <a id="Vulthil_Messaging_RabbitMq_RabbitMqTransportOptions_RemoveStaleBindings_" data-uid="Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.RemoveStaleBindings*" data-overload></a>
+
+  <h3 id="Vulthil_Messaging_RabbitMq_RabbitMqTransportOptions_RemoveStaleBindings" data-uid="Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.RemoveStaleBindings">
+    <span dir="auto">RemoveStaleBindings</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.RabbitMq/RabbitMqTransportOptions.cs/#L45"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Gets or sets a value indicating whether the bus removes the bindings into its queues that the code no longer
+declares, such as the binding of a message type that a queue no longer subscribes to. Default is
+<a href="https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool">false</a>.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public bool RemoveStaleBindings { get; set; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+  <h4 class="section" id="Vulthil_Messaging_RabbitMq_RabbitMqTransportOptions_RemoveStaleBindings_remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>
+RabbitMQ keeps a binding until something removes it, so without this a queue still receives the messages of a
+type that no consumer on it handles any more, and the bus drops them. The bus reads the live bindings through the
+RabbitMQ management HTTP API, so the broker needs the management plugin, and the AMQP user (or the user in
+<a class="xref" href="Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.html#Vulthil_Messaging_RabbitMq_RabbitMqTransportOptions_ManagementUri">ManagementUri</a>) needs the <code>management</code> user tag.
+</p>
+<p>
+The bus checks each of its queues once per <a class="xref" href="Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.html#Vulthil_Messaging_RabbitMq_RabbitMqTransportOptions_TopologyCheckInterval">TopologyCheckInterval</a>. It removes bindings from a
+queue only when every consumer of the queue runs the same bindings as this process, so in a rolling deploy the
+old and the new version never remove each other's bindings; the old ones go at the first check after the last
+old consumer has left. It removes only bindings whose destination is one of its queues or the exchange of the
+same name, never the default exchange's binding, and never a queue or an exchange.
+</p>
+</div>
+
+
+
+
+  <a id="Vulthil_Messaging_RabbitMq_RabbitMqTransportOptions_TopologyCheckInterval_" data-uid="Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.TopologyCheckInterval*" data-overload></a>
+
+  <h3 id="Vulthil_Messaging_RabbitMq_RabbitMqTransportOptions_TopologyCheckInterval" data-uid="Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.TopologyCheckInterval">
+    <span dir="auto">TopologyCheckInterval</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.RabbitMq/RabbitMqTransportOptions.cs/#L90"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Gets or sets the time between two checks of a queue when <a class="xref" href="Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.html#Vulthil_Messaging_RabbitMq_RabbitMqTransportOptions_RemoveStaleBindings">RemoveStaleBindings</a> or
+<a class="xref" href="Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.html#Vulthil_Messaging_RabbitMq_RabbitMqTransportOptions_RecreateChangedQueues">RecreateChangedQueues</a> is on. The first check runs one interval after the bus starts. Must be more
+than zero. Default is one minute.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public TimeSpan TopologyCheckInterval { get; set; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.timespan">TimeSpan</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.RabbitMq/RabbitMqTransportOptions.cs/#L10" class="edit-link">Edit this page</a>
+        </div>
+
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          <span>Made with <a href="https://dotnet.github.io/docfx">docfx</a></span>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Vulthil.Varig.Messaging | Vulthil.SharedKernel </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Vulthil.Varig.Messaging | Vulthil.SharedKernel ">
+      
+      
+      <link rel="icon" href="../../images/favicon.ico">
+      <link rel="stylesheet" href="../../public/docfx.min.css">
+      <link rel="stylesheet" href="../../public/main.css">
+      <meta name="docfx:navrel" content="../../toc.html">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="../../">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/docs/articles/packages/vulthil-varig-messaging.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../../index.html">
+            <img id="logo" class="svg" src="../../images/logo.png" alt="Vulthil.SharedKernel">
+            Vulthil.SharedKernel
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="vulthilvarigmessaging">Vulthil.Varig.Messaging</h1>
+
+<p>Runs <a href="https://github.com/Vulthil/Varig">Varig</a> durable workflows on the <code>Vulthil.Messaging</code> bus. The messages that a
+workflow sends leave Varig's outbox through the application's <code>Vulthil.Messaging</code> transport, and a <code>Vulthil.Messaging</code>
+consumer gives the events that a queue receives to the workflows that wait for them.</p>
+<p>This package is a preview: it follows Varig, which has no stable release yet.</p>
+<h2 id="when-to-use">When to use</h2>
+<ul>
+<li>An application that uses <code>Vulthil.Messaging</code> runs Varig workflows that send messages or wait for events, and the
+workflows should use the same broker, exchanges and consumers as the rest of the application.</li>
+</ul>
+<h2 id="sending">Sending</h2>
+<p><code>UseVulthilMessaging</code> makes the bus Varig's message transport. Varig keeps every message that a workflow sends
+(<code>context.SendAsync</code>) in its own outbox, and its relay hands each one to the bus after the workflow step that sent it
+was saved.</p>
+<pre><code class="lang-csharp">builder.AddMessaging(messaging =&gt; messaging.UseRabbitMq());
+
+builder.Services.AddVarig(varig =&gt; varig
+    .AddWorkflow&lt;OrderWorkflow&gt;()
+    .AddMessage&lt;ShipOrder&gt;()
+    .AddMessage&lt;OrderPaid&gt;()
+    .UseVulthilMessaging(bus =&gt; bus.SendTo&lt;ShipOrder&gt;(new Uri(&quot;queue:shipping&quot;))));
+</code></pre>
+<ul>
+<li>A message is published, like any <code>IPublisher.PublishAsync</code>, to the exchange of its type. A publish that no queue
+receives is dropped by the broker.</li>
+<li><code>SendTo&lt;TMessage&gt;(address)</code> sends every message of that type to one endpoint instead. A send to a queue that does not
+exist fails on RabbitMQ, so the message stays in Varig's outbox and Varig sends it again later.</li>
+<li>A message keeps Varig's message id, <code>{WorkflowId}:{Name}</code>. Varig sends a message again after a crash, and an inbox
+(<code>AddIdempotentInbox</code>) on the receiving side drops the copy.</li>
+<li>The <code>varig-workflow-id</code> header holds the id of the workflow that sent the message.</li>
+<li>The publish filters of <code>Vulthil.Messaging</code> do not run for these messages. So <code>AddTransactionalOutbox</code> never stores a
+message that Varig's outbox already stores, and a filter that adds headers does not add them here.</li>
+<li><code>UseVulthilMessaging</code> replaces any other Varig transport, such as <code>Varig.RabbitMq</code>.</li>
+</ul>
+<h2 id="receiving-events">Receiving events</h2>
+<p><code>AddWorkflowEvent&lt;TEvent&gt;()</code> adds a consumer to a queue that gives each event to <code>IWorkflowClient.ReceiveEventAsync</code>.
+Varig finds the waiting workflows by the event type and the correlation key, which the selector of <code>AddEvent</code> reads.</p>
+<pre><code class="lang-csharp">builder.AddMessaging(messaging =&gt;
+{
+    messaging.UseRabbitMq();
+    messaging.ConfigureQueue(&quot;orders-workflows&quot;, queue =&gt;
+    {
+        queue.AddWorkflowEvent&lt;PaymentReceived&gt;();
+        queue.UseDeadLetterQueue();
+    });
+});
+
+builder.Services.AddVarig(varig =&gt; varig
+    .AddWorkflow&lt;OrderWorkflow&gt;()
+    .AddEvent&lt;PaymentReceived&gt;(payment =&gt; payment.OrderId.ToString()));
+</code></pre>
+<ul>
+<li>Varig gives the event an id from the event name and the message id, so a redelivered message wakes no second wait.</li>
+<li>A store failure is tried again: 10 times by default, after 1 second, doubling up to 5 minutes. Pass
+<code>AddWorkflowEvent&lt;TEvent&gt;(retry =&gt; ...)</code> to set another policy. The consumer has its own policy, so the queue's
+<code>UseRetry</code> does not apply to it.</li>
+<li>A malformed event, with a <code>null</code> correlation key or a selector that throws, fails at once with an
+<code>ArgumentException</code>, which is never tried again, whatever the policy.</li>
+<li>A delivery that fails for good publishes a <code>Fault&lt;TEvent&gt;</code> and goes to the queue's dead-letter queue. Without
+<code>UseDeadLetterQueue</code>, the broker drops it.</li>
+</ul>
+<h2 id="testing">Testing</h2>
+<p>With <code>UseTestHarness</code>, the messages that workflows send appear in <code>ITestHarness.Published&lt;T&gt;()</code> and <code>Sent&lt;T&gt;()</code>. To run
+the workflows in a test, <code>Varig.Testing</code>'s <code>WorkflowTestHost</code> takes the harness's <code>ITransportPublisher</code> and
+<code>ITransportSendEndpointProvider</code> as services, and its <code>RunUntilIdleAsync</code> hands the sent messages to the harness.</p>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/docs/articles/packages/vulthil-varig-messaging.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          <span>Made with <a href="https://dotnet.github.io/docfx">docfx</a></span>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

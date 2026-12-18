@@ -545,6 +545,14 @@ run when the host closes the connection; the next instance then gets its message
 later ones, while it still runs, so on a single active consumer queue the order no longer holds. A
 crash or a lost connection also delivers unsettled messages again, so make handlers idempotent
 (see <em>Idempotent receivers (inbox)</em>).</p>
+<h3 id="when-the-broker-cancels-a-consumer">When the broker cancels a consumer</h3>
+<p>The broker cancels a consumer on its own when its queue is deleted, for example by hand in the
+management UI. The RabbitMQ bus then declares the queue again, with its exchange, bindings, retry
+queue and dead-letter queue, and consumes it again on the same channel with the same consumer tag.
+A declare that fails is tried again after 1 second, and the wait doubles up to 30 seconds, until
+the declare succeeds or the consumers stop. The deliveries in progress still finish.</p>
+<p>A delete removes the messages in the queue, and a message that is published while the queue does
+not exist reaches no queue. Both are lost.</p>
 <h2 id="retries">Retries</h2>
 <p>Retry policies are resolved <strong>per consumer</strong>. A consumer's effective policy is its own
 <code>AddConsumer&lt;TConsumer&gt;(c =&gt; c.UseRetry(...))</code> when configured, otherwise the queue-level
@@ -661,7 +669,14 @@ original delivery from being settled (nacked for dead-lettering).</p>
 no <code>Fault&lt;T&gt;</code> is published for them:</p>
 <ul>
 <li><strong>Unknown message type</strong> (no consumer/plan matches the delivery's type identity): the delivery is
-<strong>acked and dropped permanently</strong>, with a warning log — it does not reach the dead-letter queue.</li>
+<strong>nacked without requeue</strong>, with a warning log. When the queue has a dead-letter queue configured
+(<code>q.UseDeadLetterQueue()</code>), the broker moves it there; otherwise it is discarded. The dead-letter
+queue then keeps the messages an instance does not know yet: in a rolling deploy that adds a
+subscription or a command, the old instances still consume the queue and get a share of the new
+messages, and a message class renamed on the consumer side without <code>m.Urn</code> stops matching the URN
+its producers send. A subscription removed from the code leaves its binding on the broker, so its
+messages keep arriving, take this path, and collect in the dead-letter queue. Turn on
+<a href="#removing-stale-bindings"><code>RemoveStaleBindings</code></a> to remove such bindings.</li>
 <li><strong>Undeserializable body</strong> (malformed JSON, or a body that deserializes to <code>null</code>): the delivery is
 <strong>nacked without requeue</strong>, with an error log. When the queue has a dead-letter queue configured
 (<code>q.UseDeadLetterQueue()</code>), the broker moves it there; otherwise it is discarded.</li>
@@ -682,7 +697,9 @@ uses to filter deliveries for the queue.</li>
 <p>The two sites can use the same value (typical for direct exchanges) or different values (e.g. a topic
 binding <code>order.*</code> matching producer keys like <code>order.created</code>). When the binding pattern is left null,
 the broker receives an empty pattern: fanout/headers exchanges ignore it; direct/topic exchanges only
-match an empty published key — supply a specific pattern explicitly when needed.</p>
+match an empty published key — supply a specific pattern explicitly when needed. An explicit pattern
+replaces the consumer's auto subscription for that message type (see
+<a href="#subscriptions-and-polymorphism">Subscriptions and Polymorphism</a>).</p>
 <p>Exchange-type choice belongs to the <strong>message</strong> exchange (<code>MessageConfiguration&lt;TMessage&gt;.ExchangeType</code>),
 which is where <code>Subscribe</code> binding patterns filter. The queue's <strong>own</strong> exchange
 (<code>QueueDefinition.ExchangeType</code>) must stay <code>Fanout</code>: the queue is bound to it with an empty routing key,
@@ -794,10 +811,17 @@ queue's binding to <code>TConcrete</code>'s exchange is declared.</li>
 an abstract base.</li>
 </ul>
 <p>When <code>TMessage</code> is <strong>concrete</strong>, the consumer's message type is auto-subscribed
-at build time — preserves the today's ergonomic for the simple case:</p>
+at build time with a null routing key, so the simple case needs no <code>Subscribe</code>
+call:</p>
 <pre><code class="lang-csharp">m.ConfigureQueue(&quot;orders&quot;, q =&gt; q.AddConsumer&lt;OrderCreatedConsumer&gt;());
 // → q is auto-subscribed to OrderCreatedEvent.
 </code></pre>
+<p>An explicit <code>q.Subscribe&lt;TConcrete&gt;(routingKey)</code> replaces the auto subscription
+for that type, so the queue binds only with the patterns it asks for. Call
+<code>Subscribe</code> once for each pattern when the queue needs more than one. When the
+queue already exists on the broker with the auto subscription, its empty-key
+binding stays there until <a href="#removing-stale-bindings"><code>RemoveStaleBindings</code></a>
+removes it.</p>
 <p>When <code>TMessage</code> is <strong>polymorphic</strong> (an interface or abstract base), the
 consumer fires for any concrete delivery whose CLR type is assignable to it —
 but the queue must explicitly subscribe to the concrete types it wants to bind:</p>
@@ -846,6 +870,234 @@ because a request needs exactly one reply. A different consumer of the same
 request type, or the same consumer on a second queue, fails fast at
 composition; the same consumer registered again on the same queue counts once.</p>
 <p><code>MessageConfiguration</code> instances can also come from configuration — see below.</p>
+<h2 id="removing-stale-bindings">Removing Stale Bindings</h2>
+<p>RabbitMQ keeps a binding until something removes it. When you remove a consumer
+or a subscription from a queue, the binding from the message exchange stays, so
+the queue still receives that message type. No consumer on the queue handles it,
+so the bus rejects those deliveries (see <a href="#poison-deliveries">Poison deliveries</a>):
+they collect in the queue's dead-letter queue when it has one, and are discarded
+otherwise.</p>
+<p>Turn on <code>RemoveStaleBindings</code>, and the RabbitMQ transport removes those bindings
+itself. There is no unbind call to write, or to remember to keep until every
+environment has run it:</p>
+<pre><code class="lang-csharp">builder.AddMessaging(m =&gt;
+{
+    m.UseRabbitMq(configureTransport: options =&gt; options.RemoveStaleBindings = true);
+    m.ConfigureQueue(&quot;order-events&quot;, q =&gt; q.AddConsumer&lt;OrderCreatedConsumer&gt;());
+});
+</code></pre>
+<pre><code class="lang-json">{ &quot;Messaging&quot;: { &quot;RabbitMq&quot;: { &quot;RemoveStaleBindings&quot;: true } } }
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Default</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>RemoveStaleBindings</code></td>
+<td><code>false</code></td>
+<td>Turns the check on.</td>
+</tr>
+<tr>
+<td><code>ManagementUri</code></td>
+<td><code>null</code></td>
+<td>The address of the management HTTP API.</td>
+</tr>
+<tr>
+<td><code>TopologyCheckInterval</code></td>
+<td>1 minute</td>
+<td>The time between two checks of a queue. The first check runs one interval after the bus starts.</td>
+</tr>
+</tbody>
+</table>
+<p>AMQP cannot list bindings, so the bus reads them through the RabbitMQ management
+HTTP API:</p>
+<ul>
+<li>The broker needs the management plugin (<code>rabbitmq_management</code>, which the
+<code>rabbitmq:*-management</code> images turn on). LavinMQ serves the same API.</li>
+<li>The bus logs in to the API with the AMQP user name and password, in the
+virtual host of the AMQP connection. The user needs the <code>management</code> tag on
+top of its rights on the virtual host.</li>
+<li>The API address is the AMQP host on port 15672, or on port 15671 when the AMQP
+connection uses TLS. Set <code>ManagementUri</code> when the API is somewhere else, such as
+a container whose management port maps to a random host port, or a hosted
+broker that serves the API on port 443. A user name and password in
+<code>ManagementUri</code> replace the AMQP login for the API.</li>
+</ul>
+<p>In an Aspire AppHost, <code>WithManagementPlugin()</code> maps the management port to a
+random host port, so give the service the management endpoint:</p>
+<pre><code class="lang-csharp">var rabbitMq = builder.AddRabbitMQ(&quot;rabbitMq&quot;)
+    .WithManagementPlugin();
+
+builder.AddProject&lt;Projects.Orders&gt;(&quot;orders&quot;)
+    .WithReference(rabbitMq)
+    .WithEnvironment(&quot;Messaging__RabbitMq__ManagementUri&quot;, rabbitMq.Resource.ManagementEndpoint);
+</code></pre>
+<h3 id="what-the-check-removes">What the check removes</h3>
+<p>For each queue it consumes, the bus declares these bindings:</p>
+<ul>
+<li>the queue's own exchange (the exchange with the queue's name) to the queue;</li>
+<li>for each subscription, the message exchange to the queue's own exchange, with
+the subscription's routing key.</li>
+</ul>
+<p>The check removes every other binding into the queue or into the queue's own
+exchange. That includes a binding that someone added by hand or with another
+tool, and every binding with arguments, because the bus declares none. It never
+removes the default exchange's binding, never deletes a queue or an exchange, and
+never touches the retry and dead-letter topology or a queue that the bus does not
+consume. Each check also declares the queue's bindings again first, so a binding
+that went missing comes back.</p>
+<h3 id="rolling-deploys">Rolling deploys</h3>
+<p>During a rolling deploy, the old and the new version consume the same queue,
+and each one would see the other's bindings as stale. So every consumer tag of
+the bus carries a fingerprint of the queue's bindings and of the settings of the
+queue and its own exchange (<code>vulthil.{fingerprint}.{id}</code>), and the bus removes
+bindings from a queue only when:</p>
+<ul>
+<li>every consumer of the queue has the same fingerprint as this process;</li>
+<li>the management API lists one of this process's own consumers, and at least as
+many consumers as the broker counts live over AMQP, because the API shows
+consumers a few seconds late.</li>
+</ul>
+<p>The old bindings go at the first check after the last consumer of the old
+version leaves. A consumer from an older version of this library, from another
+library, or with a tag that the broker made, blocks the removal while it
+consumes the queue. A check that fails logs a warning and runs again after the
+next interval; it never stops the bus. When the broker does not collect consumer
+details (management statistics are off), the bus logs a warning once per queue
+and removes nothing.</p>
+<h3 id="changing-a-messages-exchange-type">Changing a message's exchange type</h3>
+<p>RabbitMQ cannot change the type of an exchange: a declare with another type fails
+with <code>PRECONDITION_FAILED</code>, and the bus logs an error (see
+<a href="#when-the-broker-refuses-a-declare">When the broker refuses a declare</a>). To move
+a message to another exchange type, give it a new exchange name with the new
+type:</p>
+<pre><code class="lang-csharp">m.ConfigureMessage&lt;OrderCreatedEvent&gt;(message =&gt;
+{
+    message.Exchange = &quot;orders.created.v2&quot;;
+    message.ExchangeType = MessagingExchangeType.Topic;
+});
+</code></pre>
+<p>The queues bind to the new exchange, and the check removes the bindings from the
+old one after the last old consumer leaves. A publisher that still runs the old
+version publishes to the old exchange, so bind the old exchange to the new one
+until every publisher runs the new version. The check does not touch that
+binding, because its destination is not a queue's own exchange, and RabbitMQ
+delivers a message to a queue only once, even when two routes lead to it.</p>
+<h2 id="re-creating-changed-queues">Re-creating Changed Queues</h2>
+<p>RabbitMQ cannot change the settings of a queue or an exchange. When the code
+declares a queue with other settings than the broker has, the broker refuses the
+declare with <code>PRECONDITION_FAILED</code>, and the bus does not start. Examples are a
+classic queue that the code now declares as a quorum queue, a queue that turns on
+single active consumer or a dead-letter queue, or a queue exchange that another
+library made with another type. The bus then logs an error that quotes the
+broker's reason and says how to fix it (see
+<a href="#when-the-broker-refuses-a-declare">When the broker refuses a declare</a>), and it
+tries to start again after a delay.</p>
+<p>Turn on <code>RecreateChangedQueues</code>, and the RabbitMQ transport re-creates the queue
+or its exchange itself:</p>
+<pre><code class="lang-csharp">builder.AddMessaging(m =&gt;
+{
+    m.UseRabbitMq(configureTransport: options =&gt; options.RecreateChangedQueues = true);
+    m.ConfigureQueue(&quot;order-events&quot;, q =&gt; q.AddConsumer&lt;OrderCreatedConsumer&gt;());
+});
+</code></pre>
+<pre><code class="lang-json">{ &quot;Messaging&quot;: { &quot;RabbitMq&quot;: { &quot;RecreateChangedQueues&quot;: true } } }
+</code></pre>
+<p>It uses the same management HTTP API, <code>ManagementUri</code> and <code>TopologyCheckInterval</code>
+as <code>RemoveStaleBindings</code> (see <a href="#removing-stale-bindings">Removing Stale Bindings</a>),
+and you can turn on either one or both. Without a management API address, the
+bus refuses the changed declare as it does when the option is off.</p>
+<h3 id="how-the-re-create-works">How the re-create works</h3>
+<ol>
+<li>At start, the bus consumes a changed queue as it is, through an exchange that
+is used as it is, and logs a warning.</li>
+<li>At each check, it re-creates the queue only when every consumer of the queue
+runs the same settings as this process (the same rule as in
+<a href="#rolling-deploys">Rolling deploys</a>), so an old version that still consumes
+the queue holds the re-create back.</li>
+<li>The queue must be idle: it holds no message, and its consumers handle none.
+The exchange is re-created only when the retry queue holds no message.</li>
+<li>An exclusive lock queue, <code>{queue}.Recreate.Lock</code>, lets one process do the
+re-create at a time.</li>
+<li>A holding queue, <code>{queue}.Recreate</code>, receives the messages that are
+published while the queue or its exchange is gone. The bus deletes the queue
+or the exchange and declares it with the new settings. The consumers start
+to consume the new queue again by themselves (see
+<a href="#when-the-broker-cancels-a-consumer">When the broker cancels a consumer</a>).</li>
+<li>The bus moves the held messages into the queue and deletes the holding queue.</li>
+</ol>
+<p>When a process stops during a re-create, the holding queue stays. The next check
+of any process moves its messages into the queue and deletes it. A queue that is
+never idle is never re-created; it is consumed as it is.</p>
+<h3 id="what-to-know">What to know</h3>
+<ul>
+<li>A message can arrive twice, because some messages reach both the queue and the
+holding queue. Make handlers idempotent
+(see <em>Idempotent receivers (inbox)</em>).</li>
+<li>The held messages are moved after the messages that arrived in the new queue
+first, so the order can change.</li>
+<li>A message that is sent straight to the queue (point-to-point) at the moment the
+queue is gone reaches no queue, and the sender gets an error.</li>
+<li>The management API counts the messages in work some seconds late, so the bus
+waits 6 seconds before the delete and checks again. A message that a consumer
+takes in that time and then rejects cannot go to the dead-letter queue. Its
+fault message is still published.</li>
+<li>The bus never re-creates an exclusive queue, a retry queue, or a dead-letter
+queue.</li>
+</ul>
+<h3 id="when-the-broker-refuses-a-declare">When the broker refuses a declare</h3>
+<p>The bus logs an error for each declare that the broker refuses because the queue
+or exchange exists with other settings. The error quotes the broker's reason:
+both RabbitMQ and LavinMQ name the queue or exchange, and RabbitMQ also names the
+setting and both values. The error then says how to fix it:</p>
+<table>
+<thead>
+<tr>
+<th>Event id</th>
+<th>What the broker refused</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1513</td>
+<td>A queue's own exchange</td>
+<td>Delete the exchange, or turn on <code>RecreateChangedQueues</code>.</td>
+</tr>
+<tr>
+<td>1514</td>
+<td>A queue</td>
+<td>Delete the queue (its messages go with it), or turn on <code>RecreateChangedQueues</code>.</td>
+</tr>
+<tr>
+<td>1515</td>
+<td>A dead-letter or retry exchange or queue</td>
+<td>Delete the one that the reason names, or give the dead-letter exchange or queue another name.</td>
+</tr>
+<tr>
+<td>1516</td>
+<td>A message exchange that a queue subscribes to</td>
+<td>Give the message a new exchange name (see <a href="#changing-a-messages-exchange-type">Changing a message's exchange type</a>), make the settings match, or delete the exchange.</td>
+</tr>
+<tr>
+<td>1517</td>
+<td>A message exchange before a publish</td>
+<td>The same as 1516. The publish throws.</td>
+</tr>
+<tr>
+<td>1518</td>
+<td>The fault exchange</td>
+<td>Delete it, or set <code>MessagingOptions.FaultExchangeName</code> to another name.</td>
+</tr>
+</tbody>
+</table>
+<p>With <code>RecreateChangedQueues</code> on, the bus consumes a changed queue or queue
+exchange as it is, so it logs no error for them.</p>
 <h2 id="configuration-driven-setup">Configuration-driven Setup</h2>
 <p>Queue and message settings can be defined entirely in <code>appsettings.json</code>. The
 <code>AddMessaging</code> call loads every section under <code>Messaging:Queues:*</code> and

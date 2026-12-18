@@ -120,6 +120,18 @@ public sealed class ProblemResponseTests : BaseUnitTestCase
     }
 
     [Fact]
+    public async Task AControllerAnswersANonValidationErrorWithItsMessageAndCodeInBothErrorMaps()
+    {
+        // Act
+        var problem = await GetProblemAsync("/mvc/not-found");
+
+        // Assert
+        Assert.Equal(WidgetNotFound.Description, (string?)problem.Body["errors"]?[""]?[0]);
+        Assert.Equal(WidgetNotFound.Code, (string?)problem.Body["errorCodes"]?[""]?[0]);
+        Assert.Equal(WidgetNotFound.Description, (string?)problem.Body[WidgetNotFound.Code]?[0]);
+    }
+
+    [Fact]
     public async Task ADomainExceptionIsAnsweredLikeAFailedResultWithItsError()
     {
         // Act

@@ -147,21 +147,23 @@ public static class ResultHttpExtensions
 /// </summary>
 public static class CustomResults
 {
+    internal const string ErrorsMember = "errors";
+
     /// <summary>
-    /// The name of the problem member that lists the codes of a validation problem's errors, keyed like its
-    /// <c>errors</c> map.
+    /// The name of the problem member that lists the codes of a problem's errors, keyed like its <c>errors</c> map.
     /// </summary>
     internal const string ErrorCodesMember = "errorCodes";
 
     /// <summary>
     /// Creates the RFC 7807 problem response for an <see cref="Error"/>, with the status code mapped from its
-    /// <see cref="ErrorType"/> and the description as <c>detail</c>. A <see cref="ErrorType.Validation"/> error produces
-    /// the standard <see cref="HttpValidationProblemDetails"/> body: its <c>errors</c> map lists the messages of the
-    /// inner errors by <see cref="Error.Field"/>, and an <c>errorCodes</c> member lists their codes under the same keys,
-    /// in the same order; an error without a field is listed under the empty key. Every other error type produces a
-    /// <see cref="ProblemDetails"/> body carrying the error code as an extension. Every
-    /// failure path of the typed-result and action-result extensions goes through this method, so a failed result and a
-    /// bare error yield the same response on the minimal-API and the MVC path.
+    /// <see cref="ErrorType"/> and the description as <c>detail</c>. Every problem body has an <c>errors</c> map that
+    /// lists the error messages by <see cref="Error.Field"/>, and an <c>errorCodes</c> member that lists their codes
+    /// under the same keys, in the same order; an error without a field is listed under the empty key. A
+    /// <see cref="ErrorType.Validation"/> error produces the standard <see cref="HttpValidationProblemDetails"/> body,
+    /// with one entry per inner error. Every other error type produces a <see cref="ProblemDetails"/> body with the one
+    /// error in both maps, and also carries the error code as a member that holds the description. Every failure path
+    /// of the typed-result and action-result extensions goes through this method, so a failed result and a bare error
+    /// yield the same response on the minimal-API and the MVC path.
     /// </summary>
     /// <param name="error">The error to convert.</param>
     /// <returns>A <see cref="ProblemHttpResult"/> representing the problem response.</returns>
@@ -182,17 +184,18 @@ public static class CustomResults
     internal static ProblemDetails CreateProblemDetails(Error error)
     {
         var statusCode = GetStatusCode(error.Type);
+        IReadOnlyList<Error> fieldErrors = error is ValidationError validationError ? validationError.Errors : [error];
+        var messages = GroupByField(fieldErrors, static fieldError => fieldError.Description);
+        var codes = GroupByField(fieldErrors, static fieldError => fieldError.Code);
 
         if (error.Type == ErrorType.Validation)
         {
-            IReadOnlyList<Error> fieldErrors = error is ValidationError validationError ? validationError.Errors : [error];
-            var messages = GroupByField(fieldErrors, static fieldError => fieldError.Description);
             var validationProblem = new HttpValidationProblemDetails(messages)
             {
                 Detail = error.Description,
                 Status = statusCode,
             };
-            validationProblem.Extensions[ErrorCodesMember] = GroupByField(fieldErrors, static fieldError => fieldError.Code);
+            validationProblem.Extensions[ErrorCodesMember] = codes;
 
             return validationProblem;
         }
@@ -202,17 +205,22 @@ public static class CustomResults
             Detail = error.Description,
             Status = statusCode,
         };
-        problemDetails.Extensions[error.Code] = new[] { error.Description };
+        problemDetails.Extensions[ErrorsMember] = messages;
+        problemDetails.Extensions[ErrorCodesMember] = codes;
+
+        // Clients can read the code from this member instead of errorCodes, so it stays in the 2.x contract. TryAdd keeps
+        // a code that is named like the errors or errorCodes member from replacing that member.
+        problemDetails.Extensions.TryAdd(error.Code, new[] { error.Description });
 
         return problemDetails;
     }
 
     /// <summary>
     /// Groups the selected text of the errors by <see cref="Error.Field"/>, with the empty key for an error without a
-    /// field. Both maps of a validation problem come from this grouping, so they have the same keys, and each key lists
-    /// its values in the order of the errors.
+    /// field. Both maps of a problem come from this grouping, so they have the same keys, and each key lists its values
+    /// in the order of the errors.
     /// </summary>
-    /// <param name="errors">The inner errors of a validation problem.</param>
+    /// <param name="errors">The errors of a problem: the inner errors of a validation problem, or the one error.</param>
     /// <param name="select">The text to list for each error: its description or its code.</param>
     /// <returns>A map from each field to the selected texts of its errors.</returns>
     private static Dictionary<string, string[]> GroupByField(IEnumerable<Error> errors, Func<Error, string> select) =>

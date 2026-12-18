@@ -235,15 +235,19 @@ public async Task<IActionResult> Get(Guid id)
 
 Success maps to `200 Ok<T>` (`Result<T>`), `204 NoContent` (non-generic `Result`), or `201 CreatedAtRoute<T>`
 via `ToCreatedAtRouteHttpResult`. Every failure returns one `ProblemHttpResult`: an RFC 7807 problem body with the
-status from the [table above](#error-classifications) and the error's `Description` as `detail`. For a
-`Validation` error the body is the standard ASP.NET Core `HttpValidationProblemDetails`: its `errors` map lists the
-messages of the inner errors by their `Field`, and an `errorCodes` member lists their codes under the same keys, in
-the same order. An inner error without a `Field` is listed under the empty key `""`. For every other error type the
-error's `Code` appears as a key in the problem `extensions`, mapped to a one-element array that holds the
-description. A failed result, a bare
-`error.ToIResult()` and a controller's
-`ToActionResult(this)` all send the same response for the same error: one builder creates the body, and the
-problem-details service completes it with `type`, `title`, `instance` and the trace identifiers.
+status from the [table above](#error-classifications) and the error's `Description` as `detail`. Every problem body
+for an error has the same two maps: `errors` lists the error messages by their `Field`, and `errorCodes` lists their
+codes under the same keys, in the same order. An error without a `Field` is listed under the empty key `""`, so a
+client can always read the codes from `errorCodes`.
+
+- For a `Validation` error the body is the standard ASP.NET Core `HttpValidationProblemDetails`, with one entry for
+  each inner error.
+- For every other error type the body is a `ProblemDetails` with the one error in both maps. It also has a member
+  named after the error's `Code` that holds the description in a one-element array.
+
+A failed result, a bare `error.ToIResult()` and a controller's `ToActionResult(this)` all send the same response for
+the same error: one builder creates the body, and the problem-details service completes it with `type`, `title`,
+`instance` and the trace identifiers.
 
 A validation problem for a missing email and a name that is too short:
 
@@ -260,6 +264,23 @@ A validation problem for a missing email and a name that is too short:
     "Email": ["Email.Required"],
     "Name": ["Name.Required", "Name.TooShort"]
   }
+}
+```
+
+A not-found problem for an unknown user:
+
+```json
+{
+  "title": "Not Found",
+  "status": 404,
+  "detail": "User was not found",
+  "errors": {
+    "": ["User was not found"]
+  },
+  "errorCodes": {
+    "": ["User.NotFound"]
+  },
+  "User.NotFound": ["User was not found"]
 }
 ```
 

@@ -507,6 +507,56 @@ public sealed class ResultHttpExtensionsTests : BaseUnitTestCase
         Assert.Equal(["Email.Taken"], codes["Email"]);
     }
 
+    [Theory]
+    [MemberData(nameof(NonValidationErrors))]
+    public void AnyOtherErrorTypeListsItsMessageAndCodeUnderTheEmptyKeyAndKeepsItsCodeMember(Error error, int expectedStatusCode)
+    {
+        // Act
+        var problemResult = error.ToIResult();
+
+        // Assert
+        Assert.Equal(expectedStatusCode, problemResult.StatusCode);
+        var body = problemResult.ProblemDetails;
+        Assert.IsNotType<HttpValidationProblemDetails>(body);
+        var messages = Assert.IsType<Dictionary<string, string[]>>(body.Extensions["errors"]);
+        Assert.Equal([error.Description], messages[string.Empty]);
+        var codes = Assert.IsType<Dictionary<string, string[]>>(body.Extensions["errorCodes"]);
+        Assert.Equal([error.Code], codes[string.Empty]);
+        Assert.Equal([error.Description], Assert.IsType<string[]>(body.Extensions[error.Code]));
+    }
+
+    [Fact]
+    public void AnyOtherErrorTypeWithAFieldIsListedUnderItsField()
+    {
+        // Arrange
+        var error = Error.Conflict("Email.Taken", "Email is already in use") with { Field = "Email" };
+
+        // Act
+        var problemResult = error.ToIResult();
+
+        // Assert
+        var messages = Assert.IsType<Dictionary<string, string[]>>(problemResult.ProblemDetails.Extensions["errors"]);
+        Assert.Equal(["Email is already in use"], messages["Email"]);
+        var codes = Assert.IsType<Dictionary<string, string[]>>(problemResult.ProblemDetails.Extensions["errorCodes"]);
+        Assert.Equal(["Email.Taken"], codes["Email"]);
+    }
+
+    [Theory]
+    [InlineData("errors")]
+    [InlineData("errorCodes")]
+    public void ACodeNamedLikeAnErrorMapDoesNotReplaceThatMap(string code)
+    {
+        // Arrange
+        var error = Error.NotFound(code, "The order was not found");
+
+        // Act
+        var problemResult = error.ToIResult();
+
+        // Assert
+        Assert.IsType<Dictionary<string, string[]>>(problemResult.ProblemDetails.Extensions["errors"]);
+        Assert.IsType<Dictionary<string, string[]>>(problemResult.ProblemDetails.Extensions["errorCodes"]);
+    }
+
     public static TheoryData<ErrorType, int, Type> DeclaredErrorMetadata => new()
     {
         { ErrorType.Validation, StatusCodes.Status400BadRequest, typeof(HttpValidationProblemDetails) },

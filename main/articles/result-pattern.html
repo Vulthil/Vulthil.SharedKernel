@@ -434,15 +434,19 @@ public async Task&lt;IActionResult&gt; Get(Guid id)
 </code></pre>
 <p>Success maps to <code>200 Ok&lt;T&gt;</code> (<code>Result&lt;T&gt;</code>), <code>204 NoContent</code> (non-generic <code>Result</code>), or <code>201 CreatedAtRoute&lt;T&gt;</code>
 via <code>ToCreatedAtRouteHttpResult</code>. Every failure returns one <code>ProblemHttpResult</code>: an RFC 7807 problem body with the
-status from the <a href="#error-classifications">table above</a> and the error's <code>Description</code> as <code>detail</code>. For a
-<code>Validation</code> error the body is the standard ASP.NET Core <code>HttpValidationProblemDetails</code>: its <code>errors</code> map lists the
-messages of the inner errors by their <code>Field</code>, and an <code>errorCodes</code> member lists their codes under the same keys, in
-the same order. An inner error without a <code>Field</code> is listed under the empty key <code>&quot;&quot;</code>. For every other error type the
-error's <code>Code</code> appears as a key in the problem <code>extensions</code>, mapped to a one-element array that holds the
-description. A failed result, a bare
-<code>error.ToIResult()</code> and a controller's
-<code>ToActionResult(this)</code> all send the same response for the same error: one builder creates the body, and the
-problem-details service completes it with <code>type</code>, <code>title</code>, <code>instance</code> and the trace identifiers.</p>
+status from the <a href="#error-classifications">table above</a> and the error's <code>Description</code> as <code>detail</code>. Every problem body
+for an error has the same two maps: <code>errors</code> lists the error messages by their <code>Field</code>, and <code>errorCodes</code> lists their
+codes under the same keys, in the same order. An error without a <code>Field</code> is listed under the empty key <code>&quot;&quot;</code>, so a
+client can always read the codes from <code>errorCodes</code>.</p>
+<ul>
+<li>For a <code>Validation</code> error the body is the standard ASP.NET Core <code>HttpValidationProblemDetails</code>, with one entry for
+each inner error.</li>
+<li>For every other error type the body is a <code>ProblemDetails</code> with the one error in both maps. It also has a member
+named after the error's <code>Code</code> that holds the description in a one-element array.</li>
+</ul>
+<p>A failed result, a bare <code>error.ToIResult()</code> and a controller's <code>ToActionResult(this)</code> all send the same response for
+the same error: one builder creates the body, and the problem-details service completes it with <code>type</code>, <code>title</code>,
+<code>instance</code> and the trace identifiers.</p>
 <p>A validation problem for a missing email and a name that is too short:</p>
 <pre><code class="lang-json">{
   &quot;title&quot;: &quot;One or more validation errors occurred.&quot;,
@@ -456,6 +460,20 @@ problem-details service completes it with <code>type</code>, <code>title</code>,
     &quot;Email&quot;: [&quot;Email.Required&quot;],
     &quot;Name&quot;: [&quot;Name.Required&quot;, &quot;Name.TooShort&quot;]
   }
+}
+</code></pre>
+<p>A not-found problem for an unknown user:</p>
+<pre><code class="lang-json">{
+  &quot;title&quot;: &quot;Not Found&quot;,
+  &quot;status&quot;: 404,
+  &quot;detail&quot;: &quot;User was not found&quot;,
+  &quot;errors&quot;: {
+    &quot;&quot;: [&quot;User was not found&quot;]
+  },
+  &quot;errorCodes&quot;: {
+    &quot;&quot;: [&quot;User.NotFound&quot;]
+  },
+  &quot;User.NotFound&quot;: [&quot;User was not found&quot;]
 }
 </code></pre>
 <h3 id="exceptions-that-carry-an-error">Exceptions that carry an error</h3>

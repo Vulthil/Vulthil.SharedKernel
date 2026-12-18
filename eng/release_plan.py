@@ -24,6 +24,12 @@ collect (after the pack):
     Checks that every planned family's packages are in --artifacts at the planned version, and moves the packages
     of the families that are not released into <artifacts>/skipped, so the publish steps push only released
     packages.
+
+wait (after the publish):
+    Waits until nuget.org lists every package of the families in --plan at its planned version. A pull request that
+    raises a package validation baseline restores the baseline packages from nuget.org, and the restore fails with
+    NU1102 until nuget.org lists them. nuget.org lists the packages of one family minutes apart, so every package is
+    checked. Fails when a package is still not listed after --timeout-minutes.
 """
 import argparse
 import glob
@@ -33,12 +39,16 @@ import re
 import shutil
 import subprocess
 import sys
+import time
+import urllib.error
+import urllib.request
 import zipfile
 
 import families
 
 # nuget.org rejects a package whose release notes are longer than 35,000 characters.
 PACKAGE_NOTES_LIMIT = 30000
+NUGET_FLAT_CONTAINER = "https://api.nuget.org/v3-flatcontainer"
 DEFAULT_REPOSITORY = "Vulthil/Vulthil.SharedKernel"
 STABLE_VERSION = re.compile(r"^[0-9]+\.[0-9]+\.[0-9]+$")
 
@@ -176,7 +186,6 @@ def plan(args):
                 "prerelease": "-" in version,
                 "notes": full_notes_file.replace(os.sep, "/"),
                 "packages": list(family.projects),
-                "probe_package": family.probe_package().lower(),
             }
         )
         print(f"{family.name}: releasing {version} as {tag}.")
@@ -235,6 +244,50 @@ def collect(args):
     return 1 if errors else 0
 
 
+def is_listed(package_id, version):
+    url = f"{NUGET_FLAT_CONTAINER}/{package_id.lower()}/index.json"
+    try:
+        with urllib.request.urlopen(url, timeout=30) as response:
+            return version.lower() in json.load(response)["versions"]
+    except urllib.error.HTTPError as error:
+        # The index of a package that nuget.org does not list yet is a 404.
+        if error.code == 404:
+            return False
+        print(f"::warning::nuget.org answered {error.code} for {url}; trying again.")
+        return False
+    except (urllib.error.URLError, TimeoutError, ValueError) as error:
+        print(f"::warning::Could not read {url} ({error}); trying again.")
+        return False
+
+
+def wait(args):
+    with open(args.plan, encoding="utf-8") as handle:
+        planned = json.load(handle)
+    pending = [(package, entry["version"]) for entry in planned for package in entry["packages"]]
+    deadline = time.monotonic() + args.timeout_minutes * 60
+    while True:
+        still_pending = []
+        for package, version in pending:
+            if is_listed(package, version):
+                print(f"nuget.org lists {package} {version}.")
+            else:
+                still_pending.append((package, version))
+        pending = still_pending
+        if not pending:
+            print("nuget.org lists every released package.")
+            return 0
+        if time.monotonic() >= deadline:
+            for package, version in pending:
+                print(
+                    f"::error::nuget.org does not list {package} {version} after {args.timeout_minutes:g} minutes. "
+                    "A pull request that raises its baseline fails with NU1102 until it does; re-run the failed "
+                    "check then."
+                )
+            return 1
+        print(f"Waiting {args.interval_seconds:g}s for nuget.org to list {len(pending)} more package(s).")
+        time.sleep(args.interval_seconds)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -253,8 +306,14 @@ def main():
     collect_parser.add_argument("--plan", default="artifacts/release-plan.json", help="Plan file to read (default: artifacts/release-plan.json)")
     collect_parser.add_argument("--artifacts", default="artifacts", help="Folder with the packed packages (default: artifacts)")
 
+    wait_parser = commands.add_parser("wait", help="Wait until nuget.org lists every package of the planned families")
+    wait_parser.add_argument("--plan", default="artifacts/release-plan.json", help="Plan file to read (default: artifacts/release-plan.json)")
+    wait_parser.add_argument("--timeout-minutes", type=float, default=30, help="Longest time to wait in total (default: 30)")
+    wait_parser.add_argument("--interval-seconds", type=float, default=30, help="Time between two checks (default: 30)")
+
     args = parser.parse_args()
-    return plan(args) if args.command == "plan" else collect(args)
+    commands_by_name = {"plan": plan, "collect": collect, "wait": wait}
+    return commands_by_name[args.command](args)
 
 
 if __name__ == "__main__":

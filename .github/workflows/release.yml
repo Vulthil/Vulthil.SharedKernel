@@ -167,12 +167,11 @@ jobs:
     needs: release
     if: needs.release.outputs.has_stable == 'true'
     runs-on: ubuntu-latest
-    # Budgeted for the deliberate nuget.org indexing wait below (up to ~20
-    # minutes of polling per family, usually far less after the first, plus a
-    # 60s grace sleep) on top of the PR open/approve/merge steps, plus ~10 min
+    # Budgeted for the deliberate nuget.org listing wait below (up to 30
+    # minutes in total) on top of the PR open/approve/merge steps, plus ~10 min
     # headroom for the suppression refresh step's own `dotnet pack` per
     # suppression-owning project.
-    timeout-minutes: 45
+    timeout-minutes: 50
     permissions:
       contents: write      # create the promotion branch
       pull-requests: write # open the PR
@@ -221,31 +220,11 @@ jobs:
       # This PR's baseline bumps make its own CI restore packages at the
       # versions that were just published above -- the SDK downloads the
       # baseline version at restore time -- which fails with NU1102 until
-      # nuget.org finishes indexing them (observed lag: 5-30 min). Polling one
-      # representative package id per family is a proportionate proxy: a
-      # family's packages publish together in the same job, so their indexing
-      # lag tracks closely; the grace sleep after the last hit covers the
-      # remaining stragglers.
-      - name: Wait for nuget.org to index the release
-        run: |
-          wait_for() {
-            local index_url="https://api.nuget.org/v3-flatcontainer/$1/index.json"
-            for i in $(seq 1 40); do
-              if curl -fsS "$index_url" | jq -e --arg v "$2" '.versions | index($v) != null' >/dev/null; then
-                echo "nuget.org has indexed $1 $2."
-                return 0
-              fi
-              echo "Attempt $i/40: $1 $2 not yet indexed on nuget.org; retrying in 30s."
-              sleep 30
-            done
-            echo "::error::nuget.org did not index $1 $2 within ~20 minutes. This PR's build will fail with NU1102 until indexing completes -- re-run the failed check once nuget.org catches up."
-            return 1
-          }
-          while read -r family; do
-            wait_for "$(jq -r '.probe_package' <<<"$family")" "$(jq -r '.version' <<<"$family")"
-          done < <(jq -c '.[]' "$RUNNER_TEMP/stable.json")
-          echo "Grace sleep for the rest of the packages..."
-          sleep 60
+      # nuget.org lists them (observed lag: 5-30 min). nuget.org can list the
+      # packages of one family minutes apart, so the wait checks every
+      # released package, not one per family.
+      - name: Wait for nuget.org to list the release
+        run: python3 eng/release_plan.py wait --plan "$RUNNER_TEMP/stable.json"
 
       # Runs after the baseline bumps above and after nuget.org has indexed the
       # new baseline versions (regeneration below restores those baseline
@@ -347,11 +326,11 @@ jobs:
     needs: release
     if: ${{ github.ref_name != github.event.repository.default_branch && needs.release.outputs.has_stable == 'true' }}
     runs-on: ubuntu-latest
-    # Same deliberate nuget.org indexing wait as mark-api-shipped's gate when
+    # Same deliberate nuget.org listing wait as mark-api-shipped's gate when
     # a bump is actually needed; skipped output is fast, but this must budget
     # for the slow path (see that job's comment for the exact math), plus the
     # same suppression-refresh `dotnet pack` headroom when a bump does happen.
-    timeout-minutes: 45
+    timeout-minutes: 50
     permissions:
       contents: write      # create the propagation branch
       pull-requests: write # open the PR
@@ -410,31 +389,13 @@ jobs:
             exit 1
           fi
 
-      # Same NU1102 race as mark-api-shipped's gate, repeated here rather than
-      # extracted: this PR also bumps baselines that restore the
-      # just-published packages. Skipped when nothing was bumped above, since
-      # there is no PR -- and therefore no restore -- to protect.
-      - name: Wait for nuget.org to index the release
+      # Same NU1102 race as mark-api-shipped's gate: this PR also bumps
+      # baselines that restore the just-published packages. Skipped when
+      # nothing was bumped above, since there is no PR -- and therefore no
+      # restore -- to protect.
+      - name: Wait for nuget.org to list the release
         if: steps.propagate.outputs.bumped == 'true'
-        run: |
-          wait_for() {
-            local index_url="https://api.nuget.org/v3-flatcontainer/$1/index.json"
-            for i in $(seq 1 40); do
-              if curl -fsS "$index_url" | jq -e --arg v "$2" '.versions | index($v) != null' >/dev/null; then
-                echo "nuget.org has indexed $1 $2."
-                return 0
-              fi
-              echo "Attempt $i/40: $1 $2 not yet indexed on nuget.org; retrying in 30s."
-              sleep 30
-            done
-            echo "::error::nuget.org did not index $1 $2 within ~20 minutes. This PR's build will fail with NU1102 until indexing completes -- re-run the failed check once nuget.org catches up."
-            return 1
-          }
-          while read -r family; do
-            wait_for "$(jq -r '.probe_package' <<<"$family")" "$(jq -r '.version' <<<"$family")"
-          done < <(jq -c '.[]' "$RUNNER_TEMP/families.json")
-          echo "Grace sleep for the rest of the packages..."
-          sleep 60
+        run: python3 eng/release_plan.py wait --plan "$RUNNER_TEMP/families.json"
 
       # Only set up the .NET SDK / NuGet cache when there's actually a bump to
       # refresh suppressions against -- skipped along with everything below

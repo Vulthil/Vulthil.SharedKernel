@@ -80,6 +80,41 @@ public sealed class DeclaredErrorsOpenApiDocumentTests : BaseUnitTestCase
         properties.GetProperty("errorCodes").GetRawText().ShouldBe(properties.GetProperty("errors").GetRawText());
     }
 
+    [Fact]
+    public async Task TheProblemSchemaDocumentsBothErrorMapsLikeTheValidationProblem()
+    {
+        // Arrange
+        await using var app = await StartHostAsync(host =>
+            host.MapGet("/declared", () => Result.Success(1).ToIResult()).ProducesErrors(ErrorType.Validation, ErrorType.NotFound));
+
+        // Act
+        using var document = await ReadDocumentAsync(app);
+
+        // Assert
+        var schemas = document.RootElement.GetProperty("components").GetProperty("schemas");
+        var validationErrors = schemas.GetProperty("HttpValidationProblemDetails").GetProperty("properties").GetProperty("errors").GetRawText();
+        var properties = schemas.GetProperty("ProblemDetails").GetProperty("properties");
+        properties.GetProperty("errors").GetRawText().ShouldBe(validationErrors);
+        properties.GetProperty("errorCodes").GetRawText().ShouldBe(validationErrors);
+    }
+
+    [Fact]
+    public async Task TheServerErrorSchemaDocumentsBothErrorMaps()
+    {
+        // Arrange
+        await using var app = await StartHostAsync(host => host.MapGet("/bare", () => Result.Success(1).ToIResult()));
+
+        // Act
+        using var document = await ReadDocumentAsync(app);
+
+        // Assert
+        var properties = document.RootElement
+            .GetProperty("paths").GetProperty("/bare").GetProperty("get").GetProperty("responses").GetProperty("500")
+            .GetProperty("content").GetProperty("application/problem+json").GetProperty("schema").GetProperty("properties");
+        properties.TryGetProperty("errors", out _).ShouldBeTrue();
+        properties.TryGetProperty("errorCodes", out _).ShouldBeTrue();
+    }
+
     private static async Task<WebApplication> StartHostAsync(Action<WebApplication> mapEndpoints)
     {
         var builder = WebApplication.CreateBuilder();

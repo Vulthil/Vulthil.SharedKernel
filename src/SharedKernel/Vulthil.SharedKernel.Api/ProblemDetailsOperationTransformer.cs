@@ -93,17 +93,25 @@ internal sealed class ProblemDetailsOperationTransformer : IOpenApiOperationTran
         content[ProblemJsonMediaType] = new OpenApiMediaType { Schema = schema };
     }
 
-    private static OpenApiSchema CreateProblemDetailsSchema() => new()
+    private static OpenApiSchema CreateProblemDetailsSchema()
     {
-        Type = JsonSchemaType.Object,
-        Properties = new Dictionary<string, IOpenApiSchema>(StringComparer.Ordinal)
+        var properties = new Dictionary<string, IOpenApiSchema>(StringComparer.Ordinal)
         {
             ["type"] = new OpenApiSchema { Type = JsonSchemaType.String },
             ["title"] = new OpenApiSchema { Type = JsonSchemaType.String },
             ["status"] = new OpenApiSchema { Type = JsonSchemaType.Integer, Format = "int32" },
             ["detail"] = new OpenApiSchema { Type = JsonSchemaType.String },
             ["instance"] = new OpenApiSchema { Type = JsonSchemaType.String },
-        },
-        AdditionalPropertiesAllowed = true,
-    };
+        };
+
+        // A Failure error is answered with a 500 that carries both error maps; an unexpected exception has neither.
+        ProblemDetailsSchemaTransformer.AddErrorMaps(properties);
+
+        return new OpenApiSchema
+        {
+            Type = JsonSchemaType.Object,
+            Properties = properties,
+            AdditionalPropertiesAllowed = true,
+        };
+    }
 }

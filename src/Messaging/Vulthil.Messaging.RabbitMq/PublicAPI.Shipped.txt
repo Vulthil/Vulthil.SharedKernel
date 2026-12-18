@@ -10,3 +10,11 @@ Vulthil.Messaging.RabbitMq.RabbitMqTelemetry
 Vulthil.Messaging.RabbitMq.TracerProviderBuilderExtensions
 const Vulthil.Messaging.RabbitMq.RabbitMqTelemetry.ActivitySourceName = "Vulthil.Messaging.RabbitMq" -> string!
 static Vulthil.Messaging.RabbitMq.TracerProviderBuilderExtensions.AddVulthilRabbitMqInstrumentation(this OpenTelemetry.Trace.TracerProviderBuilder! builder) -> OpenTelemetry.Trace.TracerProviderBuilder!
+Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.ManagementUri.get -> System.Uri?
+Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.ManagementUri.set -> void
+Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.RecreateChangedQueues.get -> bool
+Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.RecreateChangedQueues.set -> void
+Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.RemoveStaleBindings.get -> bool
+Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.RemoveStaleBindings.set -> void
+Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.TopologyCheckInterval.get -> System.TimeSpan
+Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.TopologyCheckInterval.set -> void

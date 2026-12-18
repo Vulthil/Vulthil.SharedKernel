@@ -457,8 +457,9 @@ The partitioner serializes same-key deliveries inside a single process. When the
 consumed by several load-balanced instances, the broker round-robins deliveries between them and
 same-key messages can again be processed concurrently. RabbitMQ's **single active consumer**
 closes that gap: the broker keeps exactly one consumer active and promotes a standby consumer only
-if the active one disconnects, so ordering is preserved and the queue fails over without manual
-intervention.
+if the active one disconnects, so the queue's deliveries go to one consumer in order and the queue
+fails over without manual intervention. Processing stays in order only while that consumer handles
+one delivery at a time (see the first note below).
 
 Partitioned queues turn this on automatically. Any queue can opt in explicitly:
 
@@ -472,8 +473,14 @@ m.ConfigureQueue("orders", q =>
 
 Notes and trade-offs:
 
+- **Order needs one delivery at a time.** A partitioned queue handles one delivery at a time per
+  key. On any other queue, keep `ConcurrencyLimit` at 1 (the default): with a higher limit the
+  active consumer runs several handlers at the same time, and a later message can finish before an
+  earlier one. A failed message also keeps its place only with in-memory retry, because a delayed
+  retry reorders (see *Retries* below).
 - **No scale-out for that queue.** Only one consumer works at a time, so adding instances buys
-  failover, not throughput. To scale a partitioned workload across instances, shard into multiple
+  failover, not throughput. `ChannelCount` adds none either: the broker keeps one consumer of the
+  queue active across every channel and every instance, and the others stand by. To scale a partitioned workload across instances, shard into multiple
   queues (one per partition) and bind each instance to its own — a larger change that is out of
   scope here. This mirrors MassTransit, whose in-process partitioner is likewise single-instance.
 - **Existing queues.** The single-active-consumer flag is a queue argument fixed at declaration.

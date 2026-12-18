@@ -82,12 +82,6 @@ class Family:
                 return True
         return False
 
-    def probe_package(self):
-        """Returns the package id that stands for the family when polling a feed for a published version."""
-        if self.display_name in self.projects:
-            return self.display_name
-        return self.projects[0]
-
     def is_preview(self):
         with open(self.version_file, encoding="utf-8-sig") as handle:
             return "-" in str(json.load(handle)["version"])

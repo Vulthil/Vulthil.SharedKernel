@@ -52,12 +52,12 @@
   <Import Project="$(MSBuildThisFileDirectory)src\Varig\Packages.props" />
   <Import Project="$(MSBuildThisFileDirectory)eng\Packages.props" />
   <!-- Meziantou.Extensions.Logging.Xunit.v3, which Vulthil.xUnit uses, needs Microsoft.Extensions.Logging.Abstractions
-       11.0.0 on net10.0, and that package needs Microsoft.Extensions.DependencyInjection.Abstractions 11.0.0, so the
-       test projects (names ending in Tests) pin both at 11.0.0 there; the net10.0 train would be an NU1109 downgrade.
-       The other samples keep the train: a sample web app compiles against the ASP.NET Core 10 shared framework, which
-       cannot take a sample library built against the 11.0.0 assemblies (CS1705). -->
-  <ItemGroup Condition="'$(IsPackable)' == 'false' and $(MSBuildProjectName.EndsWith('Tests')) and '$(TargetFramework)' == 'net10.0'">
-    <PackageVersion Update="Microsoft.Extensions.Logging.Abstractions" Version="11.0.0" />
-    <PackageVersion Update="Microsoft.Extensions.DependencyInjection.Abstractions" Version="11.0.0" />
+       11.0.1, and on net10.0 that package needs Microsoft.Extensions.DependencyInjection.Abstractions 11.0.1, so the
+       test projects (names ending in Tests) pin both at 11.0.1 on every TFM; the train of either TFM would be an
+       NU1109 downgrade. The other samples keep the train: a sample web app compiles against the ASP.NET Core 10 shared
+       framework, which cannot take a sample library built against the 11.0 assemblies (CS1705). -->
+  <ItemGroup Condition="'$(IsPackable)' == 'false' and $(MSBuildProjectName.EndsWith('Tests'))">
+    <PackageVersion Update="Microsoft.Extensions.Logging.Abstractions" Version="11.0.1" />
+    <PackageVersion Update="Microsoft.Extensions.DependencyInjection.Abstractions" Version="11.0.1" />
   </ItemGroup>
 </Project>

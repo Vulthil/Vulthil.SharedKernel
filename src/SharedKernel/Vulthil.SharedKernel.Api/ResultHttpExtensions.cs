@@ -147,9 +147,6 @@ public static class ResultHttpExtensions
 /// </summary>
 public static class CustomResults
 {
-    /// <summary>
-    /// The name of the problem member that lists the messages of a problem's errors by <see cref="Error.Field"/>.
-    /// </summary>
     internal const string ErrorsMember = "errors";
 
     /// <summary>

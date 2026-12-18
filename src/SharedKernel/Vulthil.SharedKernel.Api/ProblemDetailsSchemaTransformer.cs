@@ -34,10 +34,6 @@ internal sealed class ProblemDetailsSchemaTransformer : IOpenApiSchemaTransforme
         return Task.CompletedTask;
     }
 
-    /// <summary>
-    /// Adds the <c>errors</c> and <c>errorCodes</c> members to the properties of a problem schema.
-    /// </summary>
-    /// <param name="properties">The properties of the problem schema.</param>
     internal static void AddErrorMaps(IDictionary<string, IOpenApiSchema> properties)
     {
         properties[CustomResults.ErrorsMember] = CreateErrorMapSchema();

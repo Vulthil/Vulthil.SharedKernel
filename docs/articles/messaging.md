@@ -477,8 +477,10 @@ Notes and trade-offs:
   queues (one per partition) and bind each instance to its own — a larger change that is out of
   scope here. This mirrors MassTransit, whose in-process partitioner is likewise single-instance.
 - **Existing queues.** The single-active-consumer flag is a queue argument fixed at declaration.
-  Enabling it on a queue that already exists fails declaration with `406 PRECONDITION_FAILED`;
-  delete and recreate the queue to change it.
+  When it is enabled on a queue that already exists, the broker refuses the declare with
+  `406 PRECONDITION_FAILED`, and the bus does not start. Delete the queue (its messages go with
+  it), or turn on `RecreateChangedQueues` so the bus re-creates the queue and keeps its messages
+  (see [Re-creating Changed Queues](#re-creating-changed-queues)).
 - **At-least-once on failover.** When the active consumer dies mid-delivery, unacknowledged
   messages are redelivered to the promoted consumer, so a handler may observe a message more than
   once. Make handlers idempotent; broker-level exactly-once delivery is not provided.

@@ -103,8 +103,12 @@ public sealed class QueueDefinition(string name)
     /// </summary>
     public string Name { get; set; } = name;
     /// <summary>
-    /// Gets or sets the prefetch count (number of unacknowledged messages). Default is 16.
+    /// Gets or sets the prefetch count (number of unacknowledged messages per channel). Default is 16.
     /// </summary>
+    /// <remarks>
+    /// A handler keeps its delivery unacknowledged until it finishes, so a channel never runs more handlers than
+    /// this count: keep it at or above <see cref="ConcurrencyLimit"/>. A value of 0 sets no limit.
+    /// </remarks>
     public ushort PrefetchCount { get; set; } = 16;
     /// <summary>
     /// Gets or sets the number of channels to open for this queue. Default is 1.
@@ -138,6 +142,10 @@ public sealed class QueueDefinition(string name)
     /// cost of throughput scale-out for the queue. Partitioned queues enable this automatically.
     /// Default is <see langword="false"/>.
     /// </summary>
+    /// <remarks>
+    /// The order holds only while the active consumer handles one delivery at a time: a partitioned queue does
+    /// that per key, and any other queue needs <see cref="ConcurrencyLimit"/> = 1 (the default).
+    /// </remarks>
     public bool SingleActiveConsumer { get; set; }
 
     /// <summary>

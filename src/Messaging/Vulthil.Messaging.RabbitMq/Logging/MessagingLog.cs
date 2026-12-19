@@ -31,6 +31,10 @@ internal static partial class MessagingLog
         Message = "RabbitMQ bus stopped consuming")]
     public static partial void BusStopped(ILogger logger);
 
+    [LoggerMessage(EventId = 1004, Level = LogLevel.Warning,
+        Message = "Queue '{Queue}' has a PrefetchCount ({PrefetchCount}) lower than its ConcurrencyLimit ({ConcurrencyLimit}). A channel runs no more handlers at the same time than it has unacknowledged deliveries, so some handler slots stay empty: set PrefetchCount to at least ConcurrencyLimit.")]
+    public static partial void PrefetchBelowConcurrencyLimit(ILogger logger, string queue, ushort prefetchCount, ushort concurrencyLimit);
+
     [LoggerMessage(EventId = 1100, Level = LogLevel.Debug,
         Message = "Consumer worker started: queue='{Queue}', channel={ChannelIndex}, prefetch={Prefetch}, concurrency={Concurrency}")]
     public static partial void WorkerStarted(ILogger logger, string queue, int channelIndex, ushort prefetch, ushort concurrency);

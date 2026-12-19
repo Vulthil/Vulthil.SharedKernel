@@ -112,6 +112,7 @@ internal sealed class RabbitMqBus : ITransport, IAsyncDisposable
 
         foreach (var (queue, plans, topology) in queuePlans)
         {
+            WarnWhenPrefetchLimitsConcurrency(queue, plans);
             var channelCount = plans.IsPartitioned ? 1 : queue.ChannelCount;
             var dispatchConcurrency = plans.IsPartitioned ? (ushort)1 : queue.ConcurrencyLimit;
             var consumerTags = new HashSet<string>(StringComparer.Ordinal);
@@ -159,6 +160,17 @@ internal sealed class RabbitMqBus : ITransport, IAsyncDisposable
         }
         await Task.WhenAll(_workers.Select(worker => worker.StartAsync(cancellationToken))).ConfigureAwait(false);
         return consumedQueues;
+    }
+
+    private void WarnWhenPrefetchLimitsConcurrency(QueueDefinition queue, QueueDispatchPlans plans)
+    {
+        // A handler keeps its delivery unacknowledged until it finishes, so a channel never runs more handlers than
+        // its prefetch count. A prefetch count of 0 sets no limit, and a partitioned queue does not use the
+        // concurrency limit.
+        if (!plans.IsPartitioned && queue.PrefetchCount != 0 && queue.PrefetchCount < queue.ConcurrencyLimit)
+        {
+            MessagingLog.PrefetchBelowConcurrencyLimit(_logger, queue.Name, queue.PrefetchCount, queue.ConcurrencyLimit);
+        }
     }
 
     /// <remarks>

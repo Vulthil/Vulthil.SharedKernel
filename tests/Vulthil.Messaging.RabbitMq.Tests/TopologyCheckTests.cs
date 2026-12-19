@@ -25,9 +25,12 @@ public sealed class TopologyCheckTests : BaseUnitTestCase
     private const ushort PreconditionFailed = 406;
     private const int TopologyCheckFailedEventId = 1502;
     private const int ConsumerDetailsUnavailableEventId = 1503;
+    private const int QueueDrainStartedEventId = 1520;
+    private const int QueueDrainTimedOutEventId = 1521;
 
     private static readonly TimeSpan Interval = TimeSpan.FromMinutes(1);
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan StatisticsLag = TimeSpan.FromSeconds(6);
 
     private readonly FakeManagementApi _api = new();
     private readonly TimerAwareFakeTimeProvider _timeProvider = new();
@@ -101,8 +104,34 @@ public sealed class TopologyCheckTests : BaseUnitTestCase
 
     private int LoggedCount(int eventId) => _logger.Entries.Count(entry => entry.Id == eventId);
 
-    private static string IdleQueueJson(params string[] tags) =>
-        JsonSerializer.Serialize(new { consumer_details = tags.Select(tag => new { consumer_tag = tag }), messages_unacknowledged = 0 });
+    private static string QueueJson(int messagesUnacknowledged, params string[] tags) =>
+        JsonSerializer.Serialize(new { consumer_details = tags.Select(tag => new { consumer_tag = tag }), messages_unacknowledged = messagesUnacknowledged });
+
+    private void UseAChangedQueue()
+    {
+        _settings = _settings with { RemoveStaleBindings = false, RecreateChangedQueues = true };
+        _queue.Topology.Drift.MarkQueue();
+        var deleted = false;
+        GetMock<IChannel>()
+            .Setup(channel => channel.QueueDeclareAsync(Queue, It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<IDictionary<string, object?>>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
+            .Returns(() => deleted ? Task.FromResult(new QueueDeclareOk(Queue, 0, 0)) : Task.FromException<QueueDeclareOk>(Refusal(PreconditionFailed)));
+        GetMock<IChannel>()
+            .Setup(channel => channel.QueueDeleteAsync(Queue, It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
+            .Callback(() => deleted = true)
+            .ReturnsAsync(0u);
+    }
+
+    private async Task<int> CompleteWithStatisticsWaitsAsync(Task check, int nextTimer = 1)
+    {
+        while (await Task.WhenAny(_timeProvider.WaitForTimerAsync(nextTimer), check).WaitAsync(Patience, CancellationToken) != check)
+        {
+            _timeProvider.Advance(StatisticsLag);
+            nextTimer++;
+        }
+
+        await check;
+        return nextTimer;
+    }
 
     private static OperationInterruptedException Refusal(ushort replyCode) =>
         new(new ShutdownEventArgs(ShutdownInitiator.Peer, replyCode, "refused"));
@@ -316,7 +345,7 @@ public sealed class TopologyCheckTests : BaseUnitTestCase
         // Arrange
         _settings = _settings with { RemoveStaleBindings = false, RecreateChangedQueues = true };
         _queue.Topology.Drift.MarkQueue();
-        _api.Respond(HttpMethod.Get, QueuePath, IdleQueueJson(_ownTag));
+        _api.Respond(HttpMethod.Get, QueuePath, QueueJson(0, _ownTag));
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(CancellationToken);
         var deleted = false;
         var declaredAgain = false;
@@ -358,6 +387,72 @@ public sealed class TopologyCheckTests : BaseUnitTestCase
         GetMock<IChannel>().Verify(
             channel => channel.QueueBindAsync(Queue, Queue, string.Empty, It.IsAny<IDictionary<string, object?>>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()),
             Times.Once);
+    }
+
+    [Fact]
+    public async Task ABusyChangedQueueIsDrainedAndRecreatedOnceItIsIdle()
+    {
+        // Arrange
+        UseAChangedQueue();
+        _api
+            .Respond(HttpMethod.Get, QueuePath, QueueJson(2, _ownTag))
+            .Respond(HttpMethod.Get, QueuePath, QueueJson(2, _ownTag))
+            .Respond(HttpMethod.Get, QueuePath, QueueJson(0, _ownTag));
+
+        // Act
+        await CompleteWithStatisticsWaitsAsync(Target.CheckAsync(_queue, CancellationToken));
+
+        // Assert
+        VerifyQueueDeleted(Queue, Times.Once());
+        VerifyQueueDeleted(HoldingQueue, Times.Once());
+        LoggedCount(QueueDrainStartedEventId).ShouldBe(1);
+        _queue.Topology.Drift.QueueDiffers.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task ADrainThatDoesNotEndInTimeKeepsTheQueueAndDrainsAgainOnlyAfterTheBackoff()
+    {
+        // Arrange
+        UseAChangedQueue();
+        _api.Respond(HttpMethod.Get, QueuePath, QueueJson(2, _ownTag));
+        var nextTimer = await CompleteWithStatisticsWaitsAsync(Target.CheckAsync(_queue, CancellationToken));
+
+        // Act
+        await Target.CheckAsync(_queue, CancellationToken).WaitAsync(Patience, CancellationToken);
+        var drainsDuringTheBackoff = LoggedCount(QueueDrainStartedEventId);
+        _timeProvider.Advance(TimeSpan.FromMinutes(5));
+        await CompleteWithStatisticsWaitsAsync(Target.CheckAsync(_queue, CancellationToken), nextTimer);
+
+        // Assert
+        VerifyQueueDeleted(Queue, Times.Never());
+        drainsDuringTheBackoff.ShouldBe(1);
+        LoggedCount(QueueDrainStartedEventId).ShouldBe(2);
+        LoggedCount(QueueDrainTimedOutEventId).ShouldBe(2);
+        _queue.Topology.Drift.QueueDiffers.ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task AStopDuringTheDrainRoutesNewMessagesToTheQueueAgain()
+    {
+        // Arrange
+        UseAChangedQueue();
+        _api.Respond(HttpMethod.Get, QueuePath, QueueJson(2, _ownTag));
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(CancellationToken);
+        var check = Target.CheckAsync(_queue, stop.Token);
+        await _timeProvider.WaitForTimerAsync(1).WaitAsync(Patience, CancellationToken);
+
+        // Act
+        await stop.CancelAsync();
+
+        // Assert
+        await Should.ThrowAsync<OperationCanceledException>(() => check.WaitAsync(Patience, CancellationToken));
+        GetMock<IChannel>().Verify(
+            channel => channel.QueueBindAsync(Queue, Queue, string.Empty, It.IsAny<IDictionary<string, object?>>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()),
+            Times.Exactly(2));
+        GetMock<IChannel>().Verify(
+            channel => channel.QueueUnbindAsync(HoldingQueue, Queue, string.Empty, It.IsAny<IDictionary<string, object?>>(), It.IsAny<CancellationToken>()),
+            Times.Once);
+        VerifyQueueDeleted(Queue, Times.Never());
     }
 
     [Fact]

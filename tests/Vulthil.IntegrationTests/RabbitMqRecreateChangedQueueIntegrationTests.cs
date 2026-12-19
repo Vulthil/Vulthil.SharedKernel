@@ -145,6 +145,28 @@ public sealed class RabbitMqRecreateChangedQueueIntegrationTests(IntegrationTest
     }
 
     [Fact]
+    public async Task ABusyQueueIsDrainedAndRecreatedAndKeepsTheMessagesPublishedDuringTheDrain()
+    {
+        // Arrange
+        await using var broker = await StartBrokerAsync();
+        await StartAndStopReplicaAsync(broker, ConsumeFromAClassicQueue);
+        var received = new ReceivedProbes { Gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously) };
+        await using var replica = await StartReplicaAsync(broker, ConsumeFromAQuorumQueue, received, recreateChangedQueues: true);
+        await replica.PublishAsync([1], CancellationToken);
+        await received.Handling.Task.WaitAsync(Patience, CancellationToken);
+        (await broker.WaitForQueueAsync(HoldingQueueName, Patience, CancellationToken)).ShouldBeTrue("The drain did not start.");
+
+        // Act
+        await replica.PublishAsync([2, 3], CancellationToken);
+        received.Gate.SetResult();
+
+        // Assert
+        (await broker.WaitForQueueTypeAsync("quorum", Patience, CancellationToken)).ShouldBeTrue("The busy queue was not re-created.");
+        (await received.WaitForAsync([1, 2, 3], Patience, CancellationToken)).ShouldBeTrue("Not every message arrived.");
+        (await broker.WaitForQueueToGoAsync(HoldingQueueName, Patience, CancellationToken)).ShouldBeTrue("The holding queue was not deleted.");
+    }
+
+    [Fact]
     public async Task AChangedQueueIsExplainedWithTheBrokersReasonWhenTheBusDoesNotRecreateIt()
     {
         // Arrange
@@ -288,6 +310,19 @@ public sealed class RabbitMqRecreateChangedQueueIntegrationTests(IntegrationTest
                 cancellationToken);
 
             return reached.IsSuccess;
+        }
+
+        public async Task<bool> WaitForQueueAsync(string queue, TimeSpan timeout, CancellationToken cancellationToken)
+        {
+            var exists = await Polling.WaitAsync(
+                timeout,
+                async token => await QueueExistsAsync(queue, token)
+                    ? Result.Success()
+                    : Result.Failure(Error.Failure("RabbitMq.Queue.Missing", $"Queue '{queue}' does not exist.")),
+                TimeSpan.FromMilliseconds(100),
+                cancellationToken);
+
+            return exists.IsSuccess;
         }
 
         public async Task<bool> WaitForQueueToGoAsync(string queue, TimeSpan timeout, CancellationToken cancellationToken)

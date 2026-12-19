@@ -196,6 +196,14 @@ internal static partial class MessagingLog
     public static partial void FaultExchangeSettingsRefused(ILogger logger, string exchange, string reason);
 
     [LoggerMessage(EventId = 1519, Level = LogLevel.Error,
-        Message = "Queue '{Queue}' needs a single active consumer, but the queue on the broker has none. The bus consumes it as it is, so every instance gets deliveries and the order across instances does not hold until the topology check re-creates the queue, which waits until the queue is idle. To keep the order now, run one instance until the re-create, or delete the queue at a quiet time (its messages go with it).")]
+        Message = "Queue '{Queue}' needs a single active consumer, but the queue on the broker has none. The bus consumes it as it is, so every instance gets deliveries and the order across instances does not hold until the topology check re-creates the queue. To keep the order until then, run one instance.")]
     public static partial void SingleActiveConsumerMissing(ILogger logger, string queue);
+
+    [LoggerMessage(EventId = 1520, Level = LogLevel.Information,
+        Message = "Draining queue '{Queue}' before its re-create: new messages wait in the holding queue until the consumers have handled the messages in the queue, for at most {DrainSeconds}s.")]
+    public static partial void QueueDrainStarted(ILogger logger, string queue, double drainSeconds);
+
+    [LoggerMessage(EventId = 1521, Level = LogLevel.Warning,
+        Message = "Queue '{Queue}' did not become idle within {DrainSeconds}s, so it is not re-created yet. The messages that waited in the holding queue go into the queue. This process drains the queue again in {RetryMinutes} minutes, and until then re-creates it only at a check that finds it idle.")]
+    public static partial void QueueDrainTimedOut(ILogger logger, string queue, double drainSeconds, double retryMinutes);
 }

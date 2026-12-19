@@ -221,7 +221,7 @@ internal sealed class RabbitMqBus : ITransport, IAsyncDisposable
     /// <summary>
     /// Logs an error when a queue that this process declares with a single active consumer, such as a partitioned queue,
     /// is consumed as it is without one: every instance then gets deliveries, so the order across instances does not
-    /// hold until the topology check re-creates the queue, and the re-create waits until the queue is idle.
+    /// hold until the topology check re-creates the queue.
     /// </summary>
     private async Task LogWhenSingleActiveConsumerIsMissingAsync(RabbitMqQueueTopology topology, CancellationToken cancellationToken)
     {

@@ -7,6 +7,7 @@ using RabbitMQ.Client.Events;
 using Vulthil.Messaging.Abstractions.Consumers;
 using Vulthil.Messaging.Queues;
 using Vulthil.Messaging.RabbitMq.Consumers;
+using Vulthil.Messaging.RabbitMq.HealthChecks;
 using Vulthil.Messaging.Transport;
 using Vulthil.xUnit;
 
@@ -41,6 +42,7 @@ public sealed class RabbitMqConsumerWorkerRetryTests : BaseUnitTestCase
         Use<ILogger<RabbitMqConsumerWorker>>(NullLogger<RabbitMqConsumerWorker>.Instance);
         Use(_queue);
         Use<TimeProvider>(_timeProvider);
+        Use(new RabbitMqConsumerChannelStatus());
         Use(0);
         Use("consumer-tag");
 

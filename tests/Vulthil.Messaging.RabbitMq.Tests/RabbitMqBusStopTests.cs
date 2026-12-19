@@ -27,6 +27,7 @@ public sealed class RabbitMqBusStopTests : BaseUnitTestCase
             .ReturnsAsync(CreateChannel);
 
         Use(new RabbitMqBusStartupStatus());
+        Use(new RabbitMqConsumerChannelStatus());
         Use<TimeProvider>(new FakeTimeProvider());
         Use<ILoggerFactory>(NullLoggerFactory.Instance);
         Use<ILogger<RabbitMqBus>>(NullLogger<RabbitMqBus>.Instance);

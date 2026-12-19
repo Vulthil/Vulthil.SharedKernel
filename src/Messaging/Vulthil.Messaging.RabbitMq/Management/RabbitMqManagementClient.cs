@@ -74,17 +74,11 @@ internal sealed class RabbitMqManagementClient : IDisposable
     /// </remarks>
     public async Task<ManagementQueue?> GetQueueAsync(string queue, CancellationToken cancellationToken)
     {
-        using var response = await _httpClient.GetAsync(RelativeUri($"api/queues/{_virtualHost}/{Escape(queue)}"), cancellationToken).ConfigureAwait(false);
-        if (response.StatusCode == HttpStatusCode.NotFound)
+        using var document = await GetQueueDocumentAsync(queue, cancellationToken).ConfigureAwait(false);
+        if (document is null)
         {
             return null;
         }
-
-        response.EnsureSuccessStatusCode();
-
-        using var document = await JsonDocument.ParseAsync(
-            await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false),
-            cancellationToken: cancellationToken).ConfigureAwait(false);
 
         var root = document.RootElement;
         return new ManagementQueue(
@@ -95,6 +89,25 @@ internal sealed class RabbitMqManagementClient : IDisposable
                 && arguments.ValueKind == JsonValueKind.Object
                 && arguments.TryGetProperty(RabbitMqQueueTopology.SingleActiveConsumerArgument, out var singleActiveConsumer)
                 && singleActiveConsumer.ValueKind == JsonValueKind.True);
+    }
+
+    /// <summary>
+    /// Returns the arguments that the queue was declared with, or <see langword="null"/> when the queue does not exist.
+    /// </summary>
+    /// <remarks>
+    /// A read through the API does not count as a use of the queue, so it does not renew an <c>x-expires</c> lease.
+    /// </remarks>
+    public async Task<IReadOnlyDictionary<string, JsonElement>?> GetQueueArgumentsAsync(string queue, CancellationToken cancellationToken)
+    {
+        using var document = await GetQueueDocumentAsync(queue, cancellationToken).ConfigureAwait(false);
+        if (document is null)
+        {
+            return null;
+        }
+
+        return document.RootElement.TryGetProperty("arguments", out var arguments) && arguments.ValueKind == JsonValueKind.Object
+            ? arguments.EnumerateObject().ToDictionary(static argument => argument.Name, static argument => argument.Value.Clone(), StringComparer.Ordinal)
+            : new Dictionary<string, JsonElement>(StringComparer.Ordinal);
     }
 
     /// <summary>
@@ -141,6 +154,20 @@ internal sealed class RabbitMqManagementClient : IDisposable
 
     private async Task<IReadOnlyList<ManagementBinding>> GetBindingsAsync(string path, CancellationToken cancellationToken) =>
         await _httpClient.GetFromJsonAsync<List<ManagementBinding>>(RelativeUri(path), cancellationToken).ConfigureAwait(false) ?? [];
+
+    private async Task<JsonDocument?> GetQueueDocumentAsync(string queue, CancellationToken cancellationToken)
+    {
+        using var response = await _httpClient.GetAsync(RelativeUri($"api/queues/{_virtualHost}/{Escape(queue)}"), cancellationToken).ConfigureAwait(false);
+        if (response.StatusCode == HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+
+        response.EnsureSuccessStatusCode();
+        return await JsonDocument.ParseAsync(
+            await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false),
+            cancellationToken: cancellationToken).ConfigureAwait(false);
+    }
 
     private static string Escape(string name) => Uri.EscapeDataString(name);
 

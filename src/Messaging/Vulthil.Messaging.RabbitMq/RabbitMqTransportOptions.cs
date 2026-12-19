@@ -64,10 +64,11 @@ public sealed class RabbitMqTransportOptions
     /// holding queue named <c>{queue}.Recreate</c> takes the messages that are published in the meantime, and the bus
     /// moves them into the queue afterwards. Before it deletes the queue, the bus drains it: new messages wait in the
     /// holding queue for up to one minute, until the consumers have handled the messages in the queue. A queue that does
-    /// not become idle in that time keeps its settings, and the bus drains it again after a back-off of 5 minutes that
-    /// doubles up to one hour. It re-creates the exchange only when the retry queue holds no message. A message can
-    /// arrive twice, and a
-    /// message sent straight to the queue at the moment it is gone is returned to its sender as not routed. The bus never
+    /// not become idle in that time keeps its settings, and no process drains it again until a back-off ends: 5 minutes,
+    /// doubled after each further drain that does not end in time, up to one hour. A queue named
+    /// <c>{queue}.Recreate.Backoff</c> holds the back-off, and the broker deletes it one hour after the back-off ends.
+    /// It re-creates the exchange only when the retry queue holds no message. A message can arrive twice, and a message
+    /// sent straight to the queue at the moment it is gone is returned to its sender as not routed. The bus never
     /// re-creates an exclusive queue, a retry queue, or a dead-letter queue.
     /// </para>
     /// <para>

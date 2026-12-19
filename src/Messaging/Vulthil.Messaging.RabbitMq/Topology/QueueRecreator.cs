@@ -20,9 +20,9 @@ namespace Vulthil.Messaging.RabbitMq.Topology;
 /// <para>
 /// A queue that differs is drained before the delete: new messages go to the holding queue, and the run waits up to
 /// <see cref="DrainTimeout"/> until the consumers have handled the messages in the queue. So a busy queue is re-created
-/// too, not only one that a check happens to find idle. A drain that does not end in time makes this process wait
-/// before its next drain of the queue (see <see cref="RecordDrain"/>); until then it re-creates the queue only at a check
-/// that finds it idle.
+/// too, not only one that a check happens to find idle. A drain that does not end in time leaves a back-off on the broker
+/// (see <see cref="DrainBackoff"/>), so no process drains the queue again until it ends; until then a process re-creates
+/// the queue only at a check that finds it idle.
 /// </para>
 /// <para>
 /// Every step can run again: a holding queue that a stopped run leaves is found by the next check, which moves its
@@ -40,11 +40,6 @@ internal sealed class QueueRecreator(IConnection connection, RabbitMqManagementC
     // New messages wait in the holding queue for the whole drain, so the drain is short, and a queue that does not
     // become idle in that time is drained again only after a back-off.
     private static readonly TimeSpan DrainTimeout = TimeSpan.FromMinutes(1);
-    private static readonly TimeSpan FirstDrainRetryDelay = TimeSpan.FromMinutes(5);
-    private static readonly TimeSpan MaxDrainRetryDelay = TimeSpan.FromHours(1);
-
-    // The topology check runs one queue at a time, so the back-offs need no lock.
-    private readonly Dictionary<string, DrainBackoff> _drainBackoffs = new(StringComparer.Ordinal);
 
     /// <summary>
     /// Re-creates what differs, or finishes a run that a holding queue shows is under way.
@@ -103,6 +98,10 @@ internal sealed class QueueRecreator(IConnection connection, RabbitMqManagementC
     /// Without <paramref name="recreateChanged"/> a refused declare re-creates nothing, and the queue's recorded drift
     /// stays for a later re-create.
     /// </para>
+    /// <para>
+    /// The drain back-off is read and written only under the lock, so two processes never drain the queue on the same
+    /// stale back-off.
+    /// </para>
     /// </remarks>
     private async Task<bool> RecreateAsync(RabbitMqQueueTopology topology, bool recreateChanged, bool holdingQueueExists, CancellationToken cancellationToken)
     {
@@ -116,7 +115,11 @@ internal sealed class QueueRecreator(IConnection connection, RabbitMqManagementC
             return true;
         }
 
-        var drain = queueDiffers && MayDrain(topology.QueueName);
+        var backoffArguments = queueDiffers
+            ? await managementClient.GetQueueArgumentsAsync(topology.DrainBackoffQueueName, cancellationToken).ConfigureAwait(false)
+            : null;
+        var backoff = backoffArguments is null ? null : DrainBackoff.FromArguments(backoffArguments);
+        var drain = queueDiffers && (backoff is null || timeProvider.GetUtcNow() >= backoff.RetryAt);
         var channel = await connection.CreateChannelAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         await using var channelScope = channel.ConfigureAwait(false);
         if (!await CanRecreateAsync(channel, topology, exchangeDiffers, queueMustBeIdle: queueDiffers && !drain, cancellationToken).ConfigureAwait(false))
@@ -148,8 +151,18 @@ internal sealed class QueueRecreator(IConnection connection, RabbitMqManagementC
 
         if (!queueRecreated)
         {
+            if (drain)
+            {
+                await RecordFailedDrainAsync(channel, topology, backoff, backoffQueueExists: backoffArguments is not null, cancellationToken).ConfigureAwait(false);
+            }
+
             MessagingLog.QueueRecreateWaiting(logger, topology.QueueName);
             return false;
+        }
+
+        if (backoffArguments is not null)
+        {
+            await channel.QueueDeleteAsync(topology.DrainBackoffQueueName, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
         if (recreateChanged)
@@ -181,32 +194,28 @@ internal sealed class QueueRecreator(IConnection connection, RabbitMqManagementC
     /// </para>
     /// <para>
     /// The delete and the declare run to the end even when the bus stops, so a stop never leaves the queue deleted. A
-    /// stop during the wait routes new messages to the queue again before it ends the run, so they do not wait in the
-    /// holding queue until the next check of another process.
+    /// stop or an error from the unbind to the end of the wait, such as a management API that fails or times out, routes
+    /// new messages to the queue again before it ends the run, so they do not wait in the holding queue until the next
+    /// check, which can be a whole <see cref="RabbitMqTransportOptions.TopologyCheckInterval"/> away.
     /// </para>
     /// </remarks>
     private async Task<bool> TryRecreateQueueAsync(IChannel channel, RabbitMqQueueTopology topology, bool drain, CancellationToken cancellationToken)
     {
-        await channel.QueueUnbindAsync(topology.QueueName, topology.QueueName, string.Empty, arguments: null, cancellationToken: cancellationToken).ConfigureAwait(false);
-        if (drain)
-        {
-            MessagingLog.QueueDrainStarted(logger, topology.QueueName, DrainTimeout.TotalSeconds);
-        }
-
         bool idle;
         try
         {
+            await channel.QueueUnbindAsync(topology.QueueName, topology.QueueName, string.Empty, arguments: null, cancellationToken: cancellationToken).ConfigureAwait(false);
+            if (drain)
+            {
+                MessagingLog.QueueDrainStarted(logger, topology.QueueName, DrainTimeout.TotalSeconds);
+            }
+
             idle = await WaitUntilQueueIdleAsync(channel, topology, drain ? DrainTimeout : EmptyQueueWait, cancellationToken).ConfigureAwait(false);
         }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        catch (Exception)
         {
             await RouteToQueueAgainAsync(topology).ConfigureAwait(false);
             throw;
-        }
-
-        if (drain)
-        {
-            RecordDrain(topology.QueueName, idle);
         }
 
         if (!idle)
@@ -273,27 +282,19 @@ internal sealed class QueueRecreator(IConnection connection, RabbitMqManagementC
         await channel.QueueUnbindAsync(topology.HoldingQueueName, topology.QueueName, string.Empty, arguments: null).ConfigureAwait(false);
     }
 
-    private bool MayDrain(string queue) =>
-        !_drainBackoffs.TryGetValue(queue, out var backoff) || timeProvider.GetTimestamp() >= backoff.RetryAt;
-
-    /// <summary>
-    /// Forgets the back-off of a drain that ended in time. After a drain that did not, this process waits
-    /// <see cref="FirstDrainRetryDelay"/> before its next drain of the queue, and twice as long after each further one,
-    /// up to <see cref="MaxDrainRetryDelay"/>, so a queue that never becomes idle does not keep its new messages in the
-    /// holding queue for most of the time.
-    /// </summary>
-    private void RecordDrain(string queue, bool idle)
+    /// <remarks>
+    /// The broker cannot change the arguments of a queue, so a back-off that exists is deleted and declared again.
+    /// </remarks>
+    private async Task RecordFailedDrainAsync(IChannel channel, RabbitMqQueueTopology topology, DrainBackoff? previous, bool backoffQueueExists, CancellationToken cancellationToken)
     {
-        if (idle)
+        var backoff = DrainBackoff.After(previous, timeProvider.GetUtcNow());
+        if (backoffQueueExists)
         {
-            _drainBackoffs.Remove(queue);
-            return;
+            await channel.QueueDeleteAsync(topology.DrainBackoffQueueName, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
-        var failedDrains = _drainBackoffs.TryGetValue(queue, out var backoff) ? backoff.FailedDrains + 1 : 1;
-        var retryDelay = TimeSpan.FromTicks(Math.Min(FirstDrainRetryDelay.Ticks << Math.Min(failedDrains - 1, 10), MaxDrainRetryDelay.Ticks));
-        _drainBackoffs[queue] = new DrainBackoff(failedDrains, TimestampAfter(retryDelay));
-        MessagingLog.QueueDrainTimedOut(logger, queue, DrainTimeout.TotalSeconds, retryDelay.TotalMinutes);
+        await channel.QueueDeclareAsync(topology.DrainBackoffQueueName, durable: true, exclusive: false, autoDelete: false, backoff.ToArguments(), cancellationToken: cancellationToken).ConfigureAwait(false);
+        MessagingLog.QueueDrainTimedOut(logger, topology.QueueName, DrainTimeout.TotalSeconds, backoff.RetryDelay.TotalMinutes, topology.DrainBackoffQueueName);
     }
 
     private long TimestampAfter(TimeSpan delay) =>
@@ -405,6 +406,4 @@ internal sealed class QueueRecreator(IConnection connection, RabbitMqManagementC
     }
 
     private static Dictionary<string, object?> QuorumArguments() => new() { ["x-queue-type"] = "quorum" };
-
-    private readonly record struct DrainBackoff(int FailedDrains, long RetryAt);
 }

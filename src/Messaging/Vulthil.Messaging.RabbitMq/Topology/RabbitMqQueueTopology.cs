@@ -60,6 +60,12 @@ internal sealed class RabbitMqQueueTopology
     public string LockQueueName => $"{QueueName}.Recreate.Lock";
 
     /// <summary>
+    /// Gets the name of the queue whose arguments hold the back-off after a drain that did not end in time (see
+    /// <see cref="DrainBackoff"/>).
+    /// </summary>
+    public string DrainBackoffQueueName => $"{QueueName}.Recreate.Backoff";
+
+    /// <summary>
     /// Gets the name of the queue's retry queue, or <see langword="null"/> when the queue has no retry topology.
     /// </summary>
     public string? RetryQueueName { get; }

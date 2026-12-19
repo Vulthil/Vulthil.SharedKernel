@@ -1114,17 +1114,22 @@ The drain lets the bus re-create a busy queue too. New messages wait in the
 holding queue during the drain, so they arrive later: the bus waits at most one
 minute (event 1520 tells that a drain starts). When the queue does not become
 idle in that time, the bus moves the held messages into the old queue, logs
-warning 1521, and keeps the old settings. That process then drains the queue
-again after 5 minutes, and after twice as long each further time, up to one
-hour. Until then it re-creates the queue only at a check that finds it idle.
+warning 1521, and keeps the old settings. Then no process drains the queue
+until a back-off ends: 5 minutes, and twice as long after each further drain
+that does not end in time, up to one hour. Until then a process re-creates the
+queue only at a check that finds it idle. A queue named
+`{queue}.Recreate.Backoff` holds the back-off on the broker, so every instance
+sees it, also after a restart. The broker deletes it one hour after the back-off
+ends, and the bus deletes it after the re-create. Delete it by hand to let the
+next check drain again at once.
 A message that is sent straight to the queue (point-to-point) keeps arriving
 in it during the drain, so a queue with a steady stream of such messages can
 stay busy.
 
 When a process stops during a re-create, the holding queue stays. A stop never
 leaves the queue or its exchange deleted: the bus finishes the delete and the
-declare first. A stop during the drain routes new messages to the queue again
-before the process ends.
+declare first. A stop or an error during the drain, such as a management API
+that fails, routes new messages to the queue again before the run ends.
 The next check of any process that runs a check (with `RemoveStaleBindings` or
 `RecreateChangedQueues` on) moves the held messages into the queue and deletes the
 holding queue, also when that process does not re-create. When every process

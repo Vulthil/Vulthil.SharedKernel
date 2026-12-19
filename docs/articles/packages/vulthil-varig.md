@@ -82,6 +82,33 @@ builder.Services.AddVarig(varig => varig
 - A malformed event, with a `null` correlation key, fails the outbox row; the outbox tries it again and then keeps it as
   failed.
 
+## Canceling and deleting runs
+
+`IWorkflowClient.CancelAsync` cancels a run. Varig deletes a finished run after `FinishedRunRetention` (30 days by
+default), or at once with `IWorkflowClient.DeleteRunAsync`. The outbox can dispatch a start or a domain event again
+after that:
+
+- A start from `Start` or `StartOn` keeps a canceled or finished run with the same id, and creates no second run.
+- A start for a run that Varig deleted creates a new run. The relay dispatches a start again only when it could not
+  mark the row as relayed after the dispatch, such as after a crash. So this can only happen to a run that finishes
+  and is deleted a moment after the relay creates it.
+- A domain event from `WakeOn` for a canceled or finished run wakes nothing, and its outbox row succeeds.
+
+## Tracing
+
+Varig reports its spans on the activity source `VarigTelemetry.ActivitySourceName`. Add it to the application's tracing:
+
+```csharp
+builder.Services.AddOpenTelemetry()
+    .WithTracing(tracing => tracing.AddSource(VarigTelemetry.ActivitySourceName));
+```
+
+- A run that a command starts keeps the trace of the command. The outbox stores the run with its trace, so the run's
+  executions show in the command's trace after the relay.
+- A run that `StartOn` starts is in the trace that dispatched the domain event. With the outbox's `EnableTracing` on
+  (the default), that is the trace of the save that raised the event.
+- The execution that takes a domain event from `WakeOn` links to the trace that dispatched the event.
+
 ## Setup
 
 `UseSharedKernel` needs the outbox of a `DbContext` (`EnableOutboxProcessing`) and the domain event handlers

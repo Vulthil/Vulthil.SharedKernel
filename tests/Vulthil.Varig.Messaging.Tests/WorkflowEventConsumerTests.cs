@@ -59,6 +59,24 @@ public sealed class WorkflowEventConsumerTests : BaseUnitTestCase
     }
 
     [Fact]
+    public async Task AnEventForACanceledRunIsConsumedAndWakesNothing()
+    {
+        // Arrange
+        await using var application = BusApplication.Create();
+        await application.Workflows.StartAsync<PaymentWorkflow>("order-1", new OrderInput("order-1"), CancellationToken);
+        await application.Workflows.CancelAsync("order-1", cancellationToken: CancellationToken);
+
+        // Act
+        await application.PublishAsync(new PaymentReceived("order-1", 12m), "payment-1", CancellationToken);
+        await application.Workflows.RunUntilIdleAsync(CancellationToken);
+
+        // Assert
+        application.Client.ReceiveCalls.ShouldBe(1);
+        application.Harness.Published<Fault<PaymentReceived>>().ShouldBeEmpty();
+        (await application.Workflows.GetRunAsync("order-1", CancellationToken)).Status.ShouldBe(WorkflowStatus.Canceled);
+    }
+
+    [Fact]
     public async Task AMalformedEventFailsAtOnceAndPublishesAFault()
     {
         // Arrange

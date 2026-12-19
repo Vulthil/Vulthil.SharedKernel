@@ -61,6 +61,47 @@ public sealed class WorkflowStarterTests : BaseUnitTestCase
     }
 
     [Fact]
+    public async Task AStartThatTheRelayDispatchesAgainKeepsTheCanceledRun()
+    {
+        // Arrange
+        await using var application = await KernelApplication.StartAsync(configure: null, CancellationToken);
+        await SaveStartAsync<OrderWorkflow>(application, "order-1");
+        await application.RelayAsync(CancellationToken);
+        await application.Workflows.CancelAsync("order-1", cancellationToken: CancellationToken);
+        await application.ResetRelayedRowsAsync(CancellationToken);
+
+        // Act
+        var relayed = await application.RelayAsync(CancellationToken);
+
+        // Assert
+        relayed.ShouldBe(1);
+        (await application.FindRunAsync("order-1", CancellationToken)).ShouldNotBeNull().Status.ShouldBe(WorkflowStatus.Canceled);
+    }
+
+    [Fact]
+    public async Task AStartThatTheRelayDispatchesAgainAfterRetentionDeletedTheRunCreatesANewRun()
+    {
+        // Arrange
+        await using var application = await KernelApplication.StartAsync(configure: null, CancellationToken);
+        await SaveStartAsync<InvoiceWorkflow>(application, "order-1");
+        await application.RelayAsync(CancellationToken);
+        await application.Workflows.RunUntilIdleAsync(CancellationToken);
+        application.Workflows.TimeProvider.Advance(TimeSpan.FromDays(31));
+        var deleted = await application.Workflows.Store.DeleteFinishedRunsAsync(
+            application.Workflows.TimeProvider.GetUtcNow() - TimeSpan.FromDays(30),
+            maxCount: 100,
+            CancellationToken);
+        await application.ResetRelayedRowsAsync(CancellationToken);
+
+        // Act
+        await application.RelayAsync(CancellationToken);
+
+        // Assert
+        deleted.ShouldBe(1);
+        (await application.FindRunAsync("order-1", CancellationToken)).ShouldNotBeNull().Status.ShouldBe(WorkflowStatus.Pending);
+    }
+
+    [Fact]
     public async Task AStartThatTheCommandNeverSavesCreatesNoRun()
     {
         // Arrange
@@ -116,5 +157,13 @@ public sealed class WorkflowStarterTests : BaseUnitTestCase
         start.ShouldThrow<InvalidOperationException>();
         await context.SaveChangesAsync(CancellationToken);
         (await context.OutboxMessages.CountAsync(CancellationToken)).ShouldBe(0);
+    }
+
+    private static async Task SaveStartAsync<TWorkflow>(KernelApplication application, string workflowId)
+        where TWorkflow : class
+    {
+        await using var scope = application.Workflows.Services.CreateAsyncScope();
+        scope.ServiceProvider.GetRequiredService<IWorkflowStarter>().Start<TWorkflow>(workflowId, new OrderInput(workflowId));
+        await scope.ServiceProvider.GetRequiredService<OrdersDbContext>().SaveChangesAsync(CancellationToken);
     }
 }

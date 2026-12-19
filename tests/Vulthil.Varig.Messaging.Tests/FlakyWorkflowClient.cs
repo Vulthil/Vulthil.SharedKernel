@@ -36,6 +36,12 @@ internal sealed class FlakyWorkflowClient(Func<IWorkflowClient> inner) : IWorkfl
         where TEvent : class =>
         inner().PublishEventAsync(correlationKey, workflowEvent, cancellationToken);
 
+    public Task<bool> CancelAsync(string workflowId, string? reason = null, CancellationToken cancellationToken = default) =>
+        inner().CancelAsync(workflowId, reason, cancellationToken);
+
+    public Task<bool> DeleteRunAsync(string workflowId, CancellationToken cancellationToken = default) =>
+        inner().DeleteRunAsync(workflowId, cancellationToken);
+
     public Task<WorkflowRun?> GetRunAsync(string workflowId, CancellationToken cancellationToken = default) =>
         inner().GetRunAsync(workflowId, cancellationToken);
 }

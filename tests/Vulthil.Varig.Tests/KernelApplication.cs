@@ -73,6 +73,18 @@ internal sealed class KernelApplication : IAsyncDisposable
             cancellationToken);
     }
 
+    /// <summary>
+    /// Marks every relayed outbox row as not relayed, as a relay that stops between the dispatch and the mark leaves it,
+    /// so the next <see cref="RelayAsync"/> dispatches the rows again.
+    /// </summary>
+    public async Task ResetRelayedRowsAsync(CancellationToken cancellationToken)
+    {
+        await using var scope = Workflows.Services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<OrdersDbContext>().OutboxMessages.ExecuteUpdateAsync(
+            setters => setters.SetProperty(message => message.ProcessedOnUtc, (DateTimeOffset?)null),
+            cancellationToken);
+    }
+
     public async ValueTask DisposeAsync()
     {
         await Workflows.DisposeAsync();

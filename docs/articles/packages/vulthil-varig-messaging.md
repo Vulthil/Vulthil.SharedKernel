@@ -34,6 +34,8 @@ builder.Services.AddVarig(varig => varig
 - A message keeps Varig's message id, `{WorkflowId}:{Name}`. Varig sends a message again after a crash, and an inbox
   (`AddIdempotentInbox`) on the receiving side drops the copy.
 - The `varig-workflow-id` header holds the id of the workflow that sent the message.
+- Varig sends a message inside its `send` span, in the trace of the run. So the publish span of `Vulthil.Messaging` is
+  in that trace too. To see Varig's spans, add `VarigTelemetry.ActivitySourceName` to the application's tracing.
 - The publish filters of `Vulthil.Messaging` do not run for these messages. So `AddTransactionalOutbox` never stores a
   message that Varig's outbox already stores, and a filter that adds headers does not add them here.
 - `UseVulthilMessaging` replaces any other Varig transport, such as `Varig.RabbitMq`.
@@ -60,6 +62,10 @@ builder.Services.AddVarig(varig => varig
 ```
 
 - Varig gives the event an id from the event name and the message id, so a redelivered message wakes no second wait.
+  Varig keeps the stored event while an unfinished run can still match it, also when `FinishedRunRetention` deletes
+  old runs.
+- An event for a canceled or finished run wakes nothing, and the delivery succeeds.
+- The execution that takes the event links to the trace in which the consumer received it.
 - A store failure is tried again: 10 times by default, after 1 second, doubling up to 5 minutes. Pass
   `AddWorkflowEvent<TEvent>(retry => ...)` to set another policy. The consumer has its own policy, so the queue's
   `UseRetry` does not apply to it.

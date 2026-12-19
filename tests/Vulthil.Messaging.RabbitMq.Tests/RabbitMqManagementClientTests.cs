@@ -59,6 +59,42 @@ public sealed class RabbitMqManagementClientTests : BaseUnitTestCase
     }
 
     [Fact]
+    public async Task AQueueWithTheSingleActiveConsumerArgumentIsListedWithItsCountAndASingleActiveConsumer()
+    {
+        // Arrange
+        _api.Respond(HttpMethod.Get, QueuePath, """{"name":"orders/eu","messages_unacknowledged":3,"arguments":{"x-queue-type":"quorum","x-single-active-consumer":true}}""");
+
+        // Act
+        var queue = await Target.GetQueueAsync("orders/eu", CancellationToken);
+
+        // Assert
+        queue.ShouldBe(new ManagementQueue(3, SingleActiveConsumer: true));
+    }
+
+    [Fact]
+    public async Task AQueueWithoutTheSingleActiveConsumerArgumentIsListedWithoutOne()
+    {
+        // Arrange
+        _api.Respond(HttpMethod.Get, QueuePath, """{"name":"orders/eu","arguments":{"x-queue-type":"classic"}}""");
+
+        // Act
+        var queue = await Target.GetQueueAsync("orders/eu", CancellationToken);
+
+        // Assert
+        queue.ShouldBe(new ManagementQueue(null, SingleActiveConsumer: false));
+    }
+
+    [Fact]
+    public async Task AQueueThatDoesNotExistIsNull()
+    {
+        // Act
+        var queue = await Target.GetQueueAsync("orders/eu", CancellationToken);
+
+        // Assert
+        queue.ShouldBeNull();
+    }
+
+    [Fact]
     public async Task RequestsUseBasicAuthenticationWithTheAmqpLogin()
     {
         // Arrange

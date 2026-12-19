@@ -15,4 +15,12 @@ internal interface ITopologyCheckFactory
     /// binding removal and the re-create of changed queues are off.
     /// </summary>
     TopologyCheck? Start(IConnection connection, IReadOnlyList<ConsumedQueue> queues);
+
+    /// <summary>
+    /// Reads through the management API whether the queue exists with a single active consumer.
+    /// </summary>
+    /// <returns>
+    /// <see langword="null"/> when the management API is unknown, the queue does not exist, or the read fails.
+    /// </returns>
+    Task<bool?> HasSingleActiveConsumerAsync(string queue, CancellationToken cancellationToken);
 }

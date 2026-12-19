@@ -13,13 +13,13 @@ namespace Vulthil.Messaging.RabbitMq.Topology;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The topology check calls this only when every consumer of the queue runs this process's topology, so no consumer
+/// The topology check re-creates only when every consumer of the queue runs this process's topology, so no consumer
 /// declares the old settings again. An exclusive lock queue lets only one process re-create the queue at a time, and
 /// the broker deletes it when that process's connection closes.
 /// </para>
 /// <para>
 /// Every step can run again: a holding queue that a stopped run leaves is found by the next check, which moves its
-/// messages into the queue and deletes it.
+/// messages into the queue and deletes it (see <see cref="TryFinishAsync"/>).
 /// </para>
 /// </remarks>
 internal sealed class QueueRecreator(IConnection connection, RabbitMqManagementClient managementClient, TimeProvider timeProvider, ILogger logger)
@@ -38,7 +38,21 @@ internal sealed class QueueRecreator(IConnection connection, RabbitMqManagementC
     /// <see langword="false"/> when another process holds the lock or the queue is not idle yet, so a later check tries
     /// again.
     /// </returns>
-    public async Task<bool> TryRecreateAsync(RabbitMqQueueTopology topology, bool holdingQueueExists, CancellationToken cancellationToken)
+    public Task<bool> TryRecreateAsync(RabbitMqQueueTopology topology, bool holdingQueueExists, CancellationToken cancellationToken) =>
+        RunUnderLockAsync(topology, recreateChanged: true, holdingQueueExists, cancellationToken);
+
+    /// <summary>
+    /// Finishes a run that a stopped process left: restores the routes into the queue, moves the messages of the
+    /// holding queue into the queue, and deletes the holding queue. It re-creates nothing, so it needs no agreement of
+    /// the queue's consumers, only the lock, which shows that no run is under way.
+    /// </summary>
+    /// <returns>
+    /// <see langword="true"/> when no holding queue is left; <see langword="false"/> when another process holds the lock.
+    /// </returns>
+    public Task<bool> TryFinishAsync(RabbitMqQueueTopology topology, CancellationToken cancellationToken) =>
+        RunUnderLockAsync(topology, recreateChanged: false, holdingQueueExists: true, cancellationToken);
+
+    private async Task<bool> RunUnderLockAsync(RabbitMqQueueTopology topology, bool recreateChanged, bool holdingQueueExists, CancellationToken cancellationToken)
     {
         if (!await TryTakeLockAsync(topology, cancellationToken).ConfigureAwait(false))
         {
@@ -48,7 +62,7 @@ internal sealed class QueueRecreator(IConnection connection, RabbitMqManagementC
 
         try
         {
-            return await RecreateAsync(topology, holdingQueueExists, cancellationToken).ConfigureAwait(false);
+            return await RecreateAsync(topology, recreateChanged, holdingQueueExists, cancellationToken).ConfigureAwait(false);
         }
         finally
         {
@@ -68,11 +82,18 @@ internal sealed class QueueRecreator(IConnection connection, RabbitMqManagementC
     /// never lost, but it can arrive twice. The holding queue is emptied into the queue only after the last route into it
     /// is gone, so no message arrives in it after the move.
     /// </para>
+    /// <para>
+    /// The queue and its exchange are declared first in both modes, so a finish creates either one when it is missing.
+    /// Without <paramref name="recreateChanged"/> a refused declare re-creates nothing, and the queue's recorded drift
+    /// stays for a later re-create.
+    /// </para>
     /// </remarks>
-    private async Task<bool> RecreateAsync(RabbitMqQueueTopology topology, bool holdingQueueExists, CancellationToken cancellationToken)
+    private async Task<bool> RecreateAsync(RabbitMqQueueTopology topology, bool recreateChanged, bool holdingQueueExists, CancellationToken cancellationToken)
     {
-        var exchangeDiffers = !await DeclaresAsync(topology.DeclareExchangeAsync, cancellationToken).ConfigureAwait(false);
-        var queueDiffers = !await DeclaresAsync(topology.DeclareQueueAsync, cancellationToken).ConfigureAwait(false);
+        var exchangeDeclared = await DeclaresAsync(topology.DeclareExchangeAsync, cancellationToken).ConfigureAwait(false);
+        var queueDeclared = await DeclaresAsync(topology.DeclareQueueAsync, cancellationToken).ConfigureAwait(false);
+        var exchangeDiffers = recreateChanged && !exchangeDeclared;
+        var queueDiffers = recreateChanged && !queueDeclared;
         if (!exchangeDiffers && !queueDiffers && !holdingQueueExists)
         {
             topology.Drift.Clear();
@@ -114,18 +135,24 @@ internal sealed class QueueRecreator(IConnection connection, RabbitMqManagementC
             return false;
         }
 
-        topology.Drift.Clear();
+        if (recreateChanged)
+        {
+            topology.Drift.Clear();
+        }
+
         return true;
     }
 
     /// <remarks>
-    /// While the exchange is gone, every subscribed message exchange routes straight into the holding queue.
+    /// While the exchange is gone, every subscribed message exchange routes straight into the holding queue. The delete
+    /// and the declare run to the end even when the bus stops: while the exchange does not exist, the retry queue
+    /// dead-letters into nothing, and the broker drops each message that it dead-letters to a missing exchange.
     /// </remarks>
     private async Task RecreateExchangeAsync(IChannel channel, RabbitMqQueueTopology topology, CancellationToken cancellationToken)
     {
         await topology.BindSubscriptionsToQueueAsync(channel, topology.HoldingQueueName, cancellationToken).ConfigureAwait(false);
-        await channel.ExchangeDeleteAsync(topology.QueueName, cancellationToken: cancellationToken).ConfigureAwait(false);
-        await topology.DeclareExchangeAsync(channel, cancellationToken).ConfigureAwait(false);
+        await channel.ExchangeDeleteAsync(topology.QueueName, cancellationToken: CancellationToken.None).ConfigureAwait(false);
+        await topology.DeclareExchangeAsync(channel, CancellationToken.None).ConfigureAwait(false);
         MessagingLog.ExchangeRecreated(logger, topology.QueueName);
     }
 
@@ -142,6 +169,9 @@ internal sealed class QueueRecreator(IConnection connection, RabbitMqManagementC
     /// is in work when the queue is deleted is still acknowledged, but a consumer that rejects it can no longer
     /// dead-letter it.
     /// </para>
+    /// <para>
+    /// The delete and the declare run to the end even when the bus stops, so a stop never leaves the queue deleted.
+    /// </para>
     /// </remarks>
     private async Task<bool> TryRecreateQueueAsync(IChannel channel, RabbitMqQueueTopology topology, CancellationToken cancellationToken)
     {
@@ -157,8 +187,8 @@ internal sealed class QueueRecreator(IConnection connection, RabbitMqManagementC
             return false;
         }
 
-        await channel.QueueDeleteAsync(topology.QueueName, cancellationToken: cancellationToken).ConfigureAwait(false);
-        await topology.DeclareQueueAsync(channel, cancellationToken).ConfigureAwait(false);
+        await channel.QueueDeleteAsync(topology.QueueName, cancellationToken: CancellationToken.None).ConfigureAwait(false);
+        await topology.DeclareQueueAsync(channel, CancellationToken.None).ConfigureAwait(false);
         MessagingLog.QueueRecreated(logger, topology.QueueName);
         return true;
     }

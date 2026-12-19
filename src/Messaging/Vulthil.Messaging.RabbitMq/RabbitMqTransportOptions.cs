@@ -30,7 +30,8 @@ public sealed class RabbitMqTransportOptions
     /// <remarks>
     /// <para>
     /// RabbitMQ keeps a binding until something removes it, so without this a queue still receives the messages of a
-    /// type that no consumer on it handles any more, and the bus drops them. The bus reads the live bindings through the
+    /// type that no consumer on it handles any more. The bus rejects those deliveries: they go to the queue's dead-letter
+    /// queue when it has one, and are discarded otherwise. The bus reads the live bindings through the
     /// RabbitMQ management HTTP API, so the broker needs the management plugin, and the AMQP user (or the user in
     /// <see cref="ManagementUri"/>) needs the <c>management</c> user tag.
     /// </para>
@@ -66,6 +67,11 @@ public sealed class RabbitMqTransportOptions
     /// message sent straight to the queue at the moment it is gone is returned to its sender as not routed. The bus never
     /// re-creates an exclusive queue, a retry queue, or a dead-letter queue.
     /// </para>
+    /// <para>
+    /// Until the re-create, the queue keeps its old settings. A queue that the code now declares with a single active
+    /// consumer, as every partitioned queue is, has none on the broker until then, so several instances consume it and
+    /// the order across instances does not hold. The bus logs an error for such a queue at start.
+    /// </para>
     /// </remarks>
     public bool RecreateChangedQueues { get; set; }
 
@@ -85,7 +91,10 @@ public sealed class RabbitMqTransportOptions
     /// <summary>
     /// Gets or sets the time between two checks of a queue when <see cref="RemoveStaleBindings"/> or
     /// <see cref="RecreateChangedQueues"/> is on. The first check runs one interval after the bus starts. Must be more
-    /// than zero. Default is one minute.
+    /// than zero and at most 49 days. Default is one minute.
     /// </summary>
     public TimeSpan TopologyCheckInterval { get; set; } = TimeSpan.FromMinutes(1);
+
+    // The check waits for the interval with a timer, and a timer cannot wait longer than about 49.7 days.
+    internal static TimeSpan MaxTopologyCheckInterval { get; } = TimeSpan.FromDays(49);
 }

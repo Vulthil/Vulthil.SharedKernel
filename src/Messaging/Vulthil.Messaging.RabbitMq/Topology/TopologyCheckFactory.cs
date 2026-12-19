@@ -48,6 +48,26 @@ internal sealed class TopologyCheckFactory(
         return check;
     }
 
+    /// <remarks>
+    /// The answer only decides whether the bus logs an error, so a failed read never fails the start.
+    /// </remarks>
+    public async Task<bool?> HasSingleActiveConsumerAsync(string queue, CancellationToken cancellationToken)
+    {
+        if (TryGetManagementClient() is not { } managementClient)
+        {
+            return null;
+        }
+
+        try
+        {
+            return (await managementClient.GetQueueAsync(queue, cancellationToken).ConfigureAwait(false))?.SingleActiveConsumer;
+        }
+        catch (Exception) when (!cancellationToken.IsCancellationRequested)
+        {
+            return null;
+        }
+    }
+
     public void Dispose() => _managementClient?.Dispose();
 
     /// <remarks>

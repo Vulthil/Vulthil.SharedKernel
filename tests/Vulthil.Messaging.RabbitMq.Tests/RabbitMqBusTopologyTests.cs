@@ -377,6 +377,60 @@ public sealed class RabbitMqBusTopologyTests : BaseUnitTestCase
         VerifyPrefetchWarning(logger, Times.Never());
     }
 
+    [Theory]
+    [InlineData(false, 1)]
+    [InlineData(true, 0)]
+    [InlineData(null, 0)]
+    public async Task APartitionedQueueConsumedAsItIsLogsAnErrorOnlyWhenTheBrokerQueueHasNoSingleActiveConsumer(bool? brokerQueueHasIt, int expectedErrors)
+    {
+        // Arrange
+        var logger = UseRecordingLogger();
+        ConsumeChangedQueuesAsTheyAre("ordered");
+        GetMock<ITopologyCheckFactory>()
+            .Setup(factory => factory.HasSingleActiveConsumerAsync("ordered", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(brokerQueueHasIt);
+        var provider = ProviderConsumingOrderedEvents(
+            "ordered",
+            configure: cfg => cfg.UsePartitioner<OrderedMessage>(new Partitioner(4), context => context.CorrelationId));
+
+        // Act
+        await DeclareTopologyAsync(provider);
+
+        // Assert
+        VerifySingleActiveConsumerMissingError(logger, Times.Exactly(expectedErrors));
+    }
+
+    [Fact]
+    public async Task APlainQueueConsumedAsItIsDoesNotReadTheSingleActiveConsumerOfTheBrokerQueue()
+    {
+        // Arrange
+        ConsumeChangedQueuesAsTheyAre("plain");
+        var provider = ProviderConsumingOrderedEvents("plain");
+
+        // Act
+        await DeclareTopologyAsync(provider);
+
+        // Assert
+        GetMock<ITopologyCheckFactory>().Verify(
+            factory => factory.HasSingleActiveConsumerAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    private void ConsumeChangedQueuesAsTheyAre(string refusedQueue)
+    {
+        GetMock<ITopologyCheckFactory>().SetupGet(factory => factory.RecreatesChangedQueues).Returns(true);
+        GetMock<IChannel>()
+            .Setup(c => c.QueueDeclareAsync(
+                refusedQueue, It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<bool>(),
+                It.IsAny<IDictionary<string, object?>>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new OperationInterruptedException(new ShutdownEventArgs(ShutdownInitiator.Peer, 406, "PRECONDITION_FAILED - inequivalent arg 'x-queue-type'")));
+    }
+
+    private static void VerifySingleActiveConsumerMissingError(Mock<ILogger<RabbitMqBus>> logger, Times times) =>
+        logger.Verify(
+            l => l.Log(LogLevel.Error, It.Is<EventId>(eventId => eventId.Id == 1519), It.IsAny<It.IsAnyType>(), null, It.IsAny<Func<It.IsAnyType, Exception?, string>>()),
+            times);
+
     private Mock<ILogger<RabbitMqBus>> UseRecordingLogger()
     {
         var logger = new Mock<ILogger<RabbitMqBus>>();

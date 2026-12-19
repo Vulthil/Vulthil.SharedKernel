@@ -199,6 +199,7 @@ internal sealed class RabbitMqBus : ITransport, IAsyncDisposable
         {
             WarnUnresolvableIgnoredExceptions(queue);
             await DeclareQueueTopologyAsync(topology, cancellationToken).ConfigureAwait(false);
+            await LogWhenSingleActiveConsumerIsMissingAsync(topology, cancellationToken).ConfigureAwait(false);
             MessagingLog.QueueDeclared(_logger, queue.Name, queue.Registrations.Count);
         }
     }
@@ -216,6 +217,21 @@ internal sealed class RabbitMqBus : ITransport, IAsyncDisposable
             consumeChangedAsIs: !topology.IsExclusive && _topologyCheckFactory.RecreatesChangedQueues,
             _logger,
             cancellationToken);
+
+    /// <summary>
+    /// Logs an error when a queue that this process declares with a single active consumer, such as a partitioned queue,
+    /// is consumed as it is without one: every instance then gets deliveries, so the order across instances does not
+    /// hold until the topology check re-creates the queue, and the re-create waits until the queue is idle.
+    /// </summary>
+    private async Task LogWhenSingleActiveConsumerIsMissingAsync(RabbitMqQueueTopology topology, CancellationToken cancellationToken)
+    {
+        if (topology.Drift.QueueDiffers
+            && topology.UsesSingleActiveConsumer
+            && await _topologyCheckFactory.HasSingleActiveConsumerAsync(topology.QueueName, cancellationToken).ConfigureAwait(false) == false)
+        {
+            MessagingLog.SingleActiveConsumerMissing(_logger, topology.QueueName);
+        }
+    }
 
     /// <summary>
     /// Logs a startup warning for every configured ignored-exception name that does not resolve to a CLR

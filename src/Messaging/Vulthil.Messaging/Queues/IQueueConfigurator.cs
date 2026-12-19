@@ -83,5 +83,11 @@ public interface IQueueConfigurator
     /// to multiple instances — at the cost of throughput scale-out for the queue. Partitioned queues enable
     /// this automatically.
     /// </summary>
+    /// <remarks>
+    /// The order holds only while the active consumer handles one delivery at a time: a partitioned queue does
+    /// that per key, and any other queue needs <see cref="QueueDefinition.ConcurrencyLimit"/> = 1 (the default).
+    /// <see cref="QueueDefinition.ChannelCount"/> adds no parallel work, because the broker keeps one consumer of
+    /// the queue active across every channel.
+    /// </remarks>
     IQueueConfigurator UseSingleActiveConsumer();
 }

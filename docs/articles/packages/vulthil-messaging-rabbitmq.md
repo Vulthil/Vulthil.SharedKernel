@@ -54,11 +54,21 @@ Queue settings can be bound from `appsettings.json` under `Messaging:Queues:{nam
 
 ### Effective concurrency
 
-The three queue knobs combine: the broker keeps up to **`ChannelCount × PrefetchCount`** messages in flight for
-the queue, and up to **`ChannelCount × ConcurrencyLimit`** consumer handlers run in parallel (each channel
-dispatches `ConcurrencyLimit` callbacks concurrently; `PrefetchCount` is the unacked-message window per channel).
-A partitioned queue is forced to a single channel with ordered dispatch — parallelism then comes from the
-partition lanes (one sequential lane per key), bounded by `PrefetchCount`.
+The three queue knobs combine. Each channel has its own consumer: `PrefetchCount` is its window of
+unacknowledged deliveries, and `ConcurrencyLimit` is how many handlers it runs at the same time. A handler keeps
+its delivery unacknowledged until it finishes, so a channel runs at most the lower of the two. For the queue that
+gives up to **`ChannelCount × PrefetchCount`** messages in flight and up to
+**`ChannelCount × min(PrefetchCount, ConcurrencyLimit)`** handlers in parallel. A `PrefetchCount` of 0 sets no
+window. Keep `PrefetchCount` at or above `ConcurrencyLimit`: the bus logs a warning at start for a queue where it
+is lower.
+
+- **Single active consumer:** the broker keeps one consumer of the queue active, across every channel and every
+  instance, and the others stand by. Then at most `PrefetchCount` messages are in flight and at most
+  `min(PrefetchCount, ConcurrencyLimit)` handlers run, whatever `ChannelCount` is. The order holds only with
+  `ConcurrencyLimit = 1` (see
+  [Ordering across instances](../messaging.md#ordering-across-instances-single-active-consumer)).
+- **Partitioned queue:** forced to a single channel with ordered dispatch, so `ConcurrencyLimit` does not apply.
+  Parallelism comes from the partition lanes (one sequential lane per key), bounded by `PrefetchCount`.
 
 ### Transport options
 

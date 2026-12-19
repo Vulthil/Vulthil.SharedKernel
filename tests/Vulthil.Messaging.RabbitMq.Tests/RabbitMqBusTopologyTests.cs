@@ -316,6 +316,80 @@ public sealed class RabbitMqBusTopologyTests : BaseUnitTestCase
         queue.OwnConsumerTags.ShouldHaveSingleItem().ShouldStartWith($"vulthil.{queue.Topology.Fingerprint}.");
     }
 
+    [Fact]
+    public async Task AQueueWithAPrefetchCountBelowItsConcurrencyLimitLogsOneWarningForAllItsChannels()
+    {
+        // Arrange
+        var logger = UseRecordingLogger();
+        var provider = ProviderConsumingOrderedEvents("plain", configureQueue: queue => queue.ConfigureQueue(definition =>
+        {
+            definition.ChannelCount = 2;
+            definition.PrefetchCount = 2;
+            definition.ConcurrencyLimit = 4;
+        }));
+
+        // Act
+        await DeclareTopologyAsync(provider);
+
+        // Assert
+        VerifyPrefetchWarning(logger, Times.Once());
+    }
+
+    [Theory]
+    [InlineData(4, 4)]
+    [InlineData(8, 4)]
+    [InlineData(0, 4)]
+    public async Task AQueueWhosePrefetchCountDoesNotLimitItsConcurrencyLogsNoPrefetchWarning(int prefetchCount, int concurrencyLimit)
+    {
+        // Arrange
+        var logger = UseRecordingLogger();
+        var provider = ProviderConsumingOrderedEvents("plain", configureQueue: queue => queue.ConfigureQueue(definition =>
+        {
+            definition.PrefetchCount = (ushort)prefetchCount;
+            definition.ConcurrencyLimit = (ushort)concurrencyLimit;
+        }));
+
+        // Act
+        await DeclareTopologyAsync(provider);
+
+        // Assert
+        VerifyPrefetchWarning(logger, Times.Never());
+    }
+
+    [Fact]
+    public async Task APartitionedQueueLogsNoPrefetchWarningBecauseItDoesNotUseTheConcurrencyLimit()
+    {
+        // Arrange
+        var logger = UseRecordingLogger();
+        var provider = ProviderConsumingOrderedEvents(
+            "ordered",
+            configureQueue: queue => queue.ConfigureQueue(definition =>
+            {
+                definition.PrefetchCount = 2;
+                definition.ConcurrencyLimit = 4;
+            }),
+            configure: cfg => cfg.UsePartitioner<OrderedMessage>(new Partitioner(4), context => context.CorrelationId));
+
+        // Act
+        await DeclareTopologyAsync(provider);
+
+        // Assert
+        VerifyPrefetchWarning(logger, Times.Never());
+    }
+
+    private Mock<ILogger<RabbitMqBus>> UseRecordingLogger()
+    {
+        var logger = new Mock<ILogger<RabbitMqBus>>();
+        logger.Setup(l => l.IsEnabled(It.IsAny<LogLevel>())).Returns(true);
+        Use(logger.Object);
+        return logger;
+    }
+
+    private static void VerifyPrefetchWarning(Mock<ILogger<RabbitMqBus>> logger, Times times) =>
+        logger.Verify(
+            l => l.Log(LogLevel.Warning, It.Is<EventId>(eventId => eventId.Id == 1004), It.IsAny<It.IsAnyType>(), null, It.IsAny<Func<It.IsAnyType, Exception?, string>>()),
+            times);
+
     internal sealed record OrderedMessage(string Key);
 
     internal sealed record QuoteRequest(string Sku);

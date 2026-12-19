@@ -59,6 +59,9 @@ public sealed class TopologyCheckTests : BaseUnitTestCase
             .Setup(connection => connection.CreateChannelAsync(It.IsAny<CreateChannelOptions?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(GetMock<IChannel>().Object);
         UseLiveConsumerCount(1);
+        GetMock<IChannel>()
+            .Setup(channel => channel.QueueDeclarePassiveAsync(HoldingQueue, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new QueueDeclareOk(HoldingQueue, 0, 0));
 
         _lazyTarget = new(CreateTopologyCheck);
     }
@@ -168,6 +171,33 @@ public sealed class TopologyCheckTests : BaseUnitTestCase
 
     private void RespondWithBackoff(DrainBackoff backoff) =>
         _api.Respond(HttpMethod.Get, BackoffQueuePath, JsonSerializer.Serialize(new { name = BackoffQueue, arguments = backoff.ToArguments() }));
+
+    private List<string> HoldMessages(int count)
+    {
+        var steps = new List<string>();
+        var held = (uint)count;
+        GetMock<IChannel>()
+            .Setup(channel => channel.QueueDeclarePassiveAsync(HoldingQueue, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() => new QueueDeclareOk(HoldingQueue, held, 0));
+        GetMock<IChannel>()
+            .Setup(channel => channel.BasicGetAsync(HoldingQueue, false, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() =>
+            {
+                if (held == 0)
+                {
+                    return null;
+                }
+
+                held--;
+                steps.Add("moved");
+                return new BasicGetResult(held + 1, false, Queue, string.Empty, held, new BasicProperties(), ReadOnlyMemory<byte>.Empty);
+            });
+        GetMock<IChannel>()
+            .Setup(channel => channel.QueueBindAsync(Queue, Queue, string.Empty, It.IsAny<IDictionary<string, object?>>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
+            .Callback(() => steps.Add("routed"))
+            .Returns(Task.CompletedTask);
+        return steps;
+    }
 
     private List<IDictionary<string, object?>> ListDeclaredBackoffs()
     {
@@ -292,6 +322,51 @@ public sealed class TopologyCheckTests : BaseUnitTestCase
         // Assert
         VerifyQueueDeleted(HoldingQueue, Times.Once());
         VerifyQueueDeleted(Queue, Times.Never());
+    }
+
+    [Fact]
+    public async Task TheHeldMessagesMoveIntoTheQueueBeforeNewMessagesAreRoutedToItAgain()
+    {
+        // Arrange
+        _settings = _settings with { RemoveStaleBindings = false };
+        _api
+            .Respond(HttpMethod.Get, HoldingQueuePath, """{"name":"orders.Recreate"}""")
+            .Respond(HttpMethod.Get, QueuePath, ConsumersJson(_ownTag));
+        var steps = HoldMessages(2);
+
+        // Act
+        await Target.CheckAsync(_queue, CancellationToken);
+
+        // Assert
+        steps.ShouldBe(["moved", "moved", "routed"]);
+        VerifyQueueDeleted(HoldingQueue, Times.Once());
+    }
+
+    [Fact]
+    public async Task AStopWhileTheHeldMessagesMoveRoutesNewMessagesToTheQueueAgain()
+    {
+        // Arrange
+        _settings = _settings with { RemoveStaleBindings = false };
+        _api
+            .Respond(HttpMethod.Get, HoldingQueuePath, """{"name":"orders.Recreate"}""")
+            .Respond(HttpMethod.Get, QueuePath, ConsumersJson(_ownTag));
+        var steps = HoldMessages(2);
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(CancellationToken);
+        GetMock<IChannel>()
+            .Setup(channel => channel.BasicGetAsync(HoldingQueue, false, It.IsAny<CancellationToken>()))
+            .Callback(() => stop.Cancel())
+            .ThrowsAsync(new OperationCanceledException());
+
+        // Act
+        var check = Target.CheckAsync(_queue, stop.Token);
+
+        // Assert
+        await Should.ThrowAsync<OperationCanceledException>(() => check.WaitAsync(Patience, CancellationToken));
+        steps.ShouldBe(["routed"]);
+        GetMock<IChannel>().Verify(
+            channel => channel.QueueUnbindAsync(HoldingQueue, Queue, string.Empty, It.IsAny<IDictionary<string, object?>>(), It.IsAny<CancellationToken>()),
+            Times.Once);
+        VerifyQueueDeleted(HoldingQueue, Times.Never());
     }
 
     [Fact]

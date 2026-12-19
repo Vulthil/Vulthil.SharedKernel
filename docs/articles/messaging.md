@@ -1141,8 +1141,15 @@ by hand and delete it, or turn one of the options on again.
 - A message can arrive twice, because some messages reach both the queue and the
   holding queue. Make handlers idempotent
   (see *Idempotent receivers (inbox)*).
-- The held messages are moved after the messages that arrived in the new queue
-  first, so the order can change.
+- The bus moves the held messages into the queue while the holding queue still
+  takes the new ones, and only then routes new messages to the queue again, so
+  the held messages stay ahead of them. Only the messages that arrive during the
+  last part of the move are moved after the route swap, behind the newer
+  messages that reach the queue straight, so their order can change. When
+  messages arrive faster than the bus moves them, that part is bigger.
+- A message that is sent straight to the queue (point-to-point) during the
+  re-create arrives in the queue ahead of the held messages that were published
+  before it.
 - A message that is sent straight to the queue (point-to-point) at the moment the
   queue is gone reaches no queue, and the sender gets an error.
 - The management API counts the messages in work some seconds late, so the bus

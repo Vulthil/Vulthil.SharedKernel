@@ -86,10 +86,15 @@ internal sealed class RabbitMqManagementClient : IDisposable
             await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false),
             cancellationToken: cancellationToken).ConfigureAwait(false);
 
+        var root = document.RootElement;
         return new ManagementQueue(
-            document.RootElement.TryGetProperty("messages_unacknowledged", out var unacknowledged) && unacknowledged.ValueKind == JsonValueKind.Number
+            root.TryGetProperty("messages_unacknowledged", out var unacknowledged) && unacknowledged.ValueKind == JsonValueKind.Number
                 ? unacknowledged.GetInt64()
-                : null);
+                : null,
+            root.TryGetProperty("arguments", out var arguments)
+                && arguments.ValueKind == JsonValueKind.Object
+                && arguments.TryGetProperty(RabbitMqQueueTopology.SingleActiveConsumerArgument, out var singleActiveConsumer)
+                && singleActiveConsumer.ValueKind == JsonValueKind.True);
     }
 
     /// <summary>

@@ -15,6 +15,8 @@ namespace Vulthil.Messaging.RabbitMq.Topology;
 /// </summary>
 internal sealed class RabbitMqQueueTopology
 {
+    public const string SingleActiveConsumerArgument = "x-single-active-consumer";
+
     private const int FingerprintBytes = 8;
 
     private readonly IReadOnlyList<(MessageConfiguration Source, RabbitMqBinding Binding)> _subscriptionBindings;
@@ -67,6 +69,12 @@ internal sealed class RabbitMqQueueTopology
     /// consumes such a queue, so the bus never re-creates it.
     /// </summary>
     public bool IsExclusive => _queue.Exclusive;
+
+    /// <summary>
+    /// Gets a value indicating whether the queue is declared with a single active consumer, so that the broker sends
+    /// its deliveries to one consumer at a time and the order holds across instances.
+    /// </summary>
+    public bool UsesSingleActiveConsumer => _queue.Arguments.ContainsKey(SingleActiveConsumerArgument);
 
     public IReadOnlyList<RabbitMqBinding> Bindings { get; }
 
@@ -245,7 +253,7 @@ internal sealed class RabbitMqQueueTopology
 
         if (plans.UsesSingleActiveConsumer)
         {
-            arguments.Add("x-single-active-consumer", true);
+            arguments.Add(SingleActiveConsumerArgument, true);
         }
 
         if (deadLetterExchange is not null)

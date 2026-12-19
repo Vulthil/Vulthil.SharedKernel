@@ -47,6 +47,8 @@ internal sealed class RabbitMqConsumerWorker : IAsyncDisposable
 
     private string? _consumerTag;
 
+    private RabbitMqWorkerConsumer? _consumer;
+
     public RabbitMqConsumerWorker(
         DeliveryDispatcher dispatcher,
         QueueDefinition queue,
@@ -121,6 +123,7 @@ internal sealed class RabbitMqConsumerWorker : IAsyncDisposable
             consumer: consumer,
             cancellationToken: cancellationToken).ConfigureAwait(false);
 
+        Volatile.Write(ref _consumer, consumer);
         Volatile.Write(ref _consumerTag, consumerTag);
     }
 
@@ -147,31 +150,55 @@ internal sealed class RabbitMqConsumerWorker : IAsyncDisposable
     }
 
     /// <remarks>
+    /// <para>
     /// A failed declare or consume is retried with capped exponential backoff until it succeeds or the worker stops,
     /// because a broker that refuses it now, for example while it restarts, can accept it later.
+    /// </para>
+    /// <para>
+    /// A closed channel cannot consume, and only the client opens it again, after a connection recovery. The broker
+    /// closes it, for example, when the queue is deleted again between the declare and the consume. While it is closed,
+    /// the worker logs one error and only waits; a declare or consume on it would fail at every try.
+    /// </para>
     /// </remarks>
     private async Task ResumeConsumingAsync()
     {
         var retryDelay = InitialResumeDelay;
+        var waitForChannelLogged = false;
         while (true)
         {
-            try
+            if (!_channel.IsOpen)
             {
-                await _declareQueueAsync(_drain.Stopping).ConfigureAwait(false);
-                if (await TryConsumeAgainAsync().ConfigureAwait(false))
+                if (!waitForChannelLogged)
                 {
-                    MessagingLog.ConsumerResumed(_logger, _queueDefinition.Name, _channelIndex);
+                    waitForChannelLogged = true;
+                    MessagingLog.ConsumerResumeWaitsForChannel(_logger, _queueDefinition.Name, _channelIndex, _channel.CloseReason?.ReplyText);
                 }
+            }
+            else
+            {
+                waitForChannelLogged = false;
+                try
+                {
+                    await _declareQueueAsync(_drain.Stopping).ConfigureAwait(false);
+                    if (await TryConsumeAgainAsync().ConfigureAwait(false))
+                    {
+                        MessagingLog.ConsumerResumed(_logger, _queueDefinition.Name, _channelIndex);
+                    }
 
-                return;
-            }
-            catch (OperationCanceledException) when (_drain.Stopping.IsCancellationRequested)
-            {
-                return;
-            }
-            catch (Exception exception)
-            {
-                MessagingLog.ConsumerResumeFailed(_logger, exception, _queueDefinition.Name, _channelIndex, retryDelay.TotalSeconds);
+                    return;
+                }
+                catch (OperationCanceledException) when (_drain.Stopping.IsCancellationRequested)
+                {
+                    return;
+                }
+                catch (Exception) when (!_channel.IsOpen)
+                {
+                    // The next round logs the wait for the channel, with the broker's reason for the close.
+                }
+                catch (Exception exception)
+                {
+                    MessagingLog.ConsumerResumeFailed(_logger, exception, _queueDefinition.Name, _channelIndex, retryDelay.TotalSeconds);
+                }
             }
 
             if (!await TryWaitBeforeResumeAsync(retryDelay).ConfigureAwait(false))
@@ -184,8 +211,15 @@ internal sealed class RabbitMqConsumerWorker : IAsyncDisposable
     }
 
     /// <remarks>
+    /// <para>
     /// The check and the consume run under the channel gate, and the stop cancels the consumer under the same gate after
     /// the stop began: a consume either runs first, so the stop cancels it, or sees the stop and does not run.
+    /// </para>
+    /// <para>
+    /// The client keeps a consumer that the broker canceled, and consumes it again on its own after a connection
+    /// recovery. The worker then takes that consumer back instead of a new consume, which the client refuses because
+    /// the consumer tag is in use.
+    /// </para>
     /// </remarks>
     private async Task<bool> TryConsumeAgainAsync()
     {
@@ -197,7 +231,15 @@ internal sealed class RabbitMqConsumerWorker : IAsyncDisposable
                 return;
             }
 
-            await ConsumeAsync(CancellationToken.None).ConfigureAwait(false);
+            if (Volatile.Read(ref _consumer) is { IsRunning: true })
+            {
+                Volatile.Write(ref _consumerTag, _requestedConsumerTag);
+            }
+            else
+            {
+                await ConsumeAsync(CancellationToken.None).ConfigureAwait(false);
+            }
+
             consumed = true;
         }).ConfigureAwait(false);
 

@@ -3,6 +3,8 @@ using System.Net;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using RabbitMQ.Client;
+using RabbitMQ.Client.Events;
+using RabbitMQ.Client.Exceptions;
 using Vulthil.Messaging.Abstractions.Consumers;
 using Vulthil.Messaging.RabbitMq.Consumers;
 using Vulthil.Messaging.RabbitMq.Management;
@@ -17,6 +19,10 @@ public sealed class TopologyCheckTests : BaseUnitTestCase
     private const string QueuePath = "/api/queues/shop/orders";
     private const string StaleDeletePath = "/api/bindings/shop/e/OrderCancelled/e/orders/~";
     private const string HoldingQueuePath = "/api/queues/shop/orders.Recreate";
+    private const string HoldingQueue = "orders.Recreate";
+    private const string LockQueue = "orders.Recreate.Lock";
+    private const ushort ResourceLocked = 405;
+    private const ushort PreconditionFailed = 406;
     private const int TopologyCheckFailedEventId = 1502;
     private const int ConsumerDetailsUnavailableEventId = 1503;
 
@@ -94,6 +100,33 @@ public sealed class TopologyCheckTests : BaseUnitTestCase
     }
 
     private int LoggedCount(int eventId) => _logger.Entries.Count(entry => entry.Id == eventId);
+
+    private static string IdleQueueJson(params string[] tags) =>
+        JsonSerializer.Serialize(new { consumer_details = tags.Select(tag => new { consumer_tag = tag }), messages_unacknowledged = 0 });
+
+    private static OperationInterruptedException Refusal(ushort replyCode) =>
+        new(new ShutdownEventArgs(ShutdownInitiator.Peer, replyCode, "refused"));
+
+    private static Task<T> RefuseUntilDeletedThenDeclareUnlessStopped<T>(bool deleted, Action declaredAgain, T result, CancellationToken token)
+    {
+        if (!deleted)
+        {
+            return Task.FromException<T>(Refusal(PreconditionFailed));
+        }
+
+        if (token.IsCancellationRequested)
+        {
+            return Task.FromCanceled<T>(token);
+        }
+
+        declaredAgain();
+        return Task.FromResult(result);
+    }
+
+    private void VerifyQueueDeleted(string queue, Times times) =>
+        GetMock<IChannel>().Verify(
+            channel => channel.QueueDeleteAsync(queue, It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()),
+            times);
 
     [Fact]
     public async Task CheckRemovesOnlyTheUndeclaredBindingWhenEveryConsumerAgrees()
@@ -190,23 +223,28 @@ public sealed class TopologyCheckTests : BaseUnitTestCase
     }
 
     [Fact]
-    public async Task CheckLooksForNoHoldingQueueWhenTheRecreateIsOff()
+    public async Task CheckFinishesALeftHoldingQueueWhenTheRecreateIsOff()
     {
         // Arrange
-        _api.Respond(HttpMethod.Get, QueuePath, ConsumersJson("amq.ctag-other"));
+        _api
+            .Respond(HttpMethod.Get, HoldingQueuePath, """{"name":"orders.Recreate"}""")
+            .Respond(HttpMethod.Get, QueuePath, ConsumersJson(_ownTag));
+        RespondWithBindings();
 
         // Act
         await Target.CheckAsync(_queue, CancellationToken);
 
         // Assert
-        _api.Count(HttpMethod.Get, HoldingQueuePath).ShouldBe(0);
+        VerifyQueueDeleted(HoldingQueue, Times.Once());
+        VerifyQueueDeleted(Queue, Times.Never());
     }
 
     [Fact]
-    public async Task CheckDoesNotDeclareTheBindingsAgainWhileAHoldingQueueExists()
+    public async Task CheckFinishesALeftHoldingQueueButRecreatesNothingWhileConsumersDoNotAgree()
     {
         // Arrange
         _settings = _settings with { RecreateChangedQueues = true };
+        _queue.Topology.Drift.MarkQueue();
         _api
             .Respond(HttpMethod.Get, HoldingQueuePath, """{"name":"orders.Recreate"}""")
             .Respond(HttpMethod.Get, QueuePath, ConsumersJson("amq.ctag-other"));
@@ -215,9 +253,94 @@ public sealed class TopologyCheckTests : BaseUnitTestCase
         await Target.CheckAsync(_queue, CancellationToken);
 
         // Assert
+        VerifyQueueDeleted(HoldingQueue, Times.Once());
+        VerifyQueueDeleted(Queue, Times.Never());
+        _queue.Topology.Drift.QueueDiffers.ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task CheckDoesNotDeclareTheBindingsAgainWhileAnotherProcessRecreatesTheQueue()
+    {
+        // Arrange
+        _settings = _settings with { RecreateChangedQueues = true };
+        _api
+            .Respond(HttpMethod.Get, HoldingQueuePath, """{"name":"orders.Recreate"}""")
+            .Respond(HttpMethod.Get, QueuePath, ConsumersJson("amq.ctag-other"));
+        GetMock<IChannel>()
+            .Setup(channel => channel.QueueDeclareAsync(LockQueue, It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<IDictionary<string, object?>>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(Refusal(ResourceLocked));
+
+        // Act
+        await Target.CheckAsync(_queue, CancellationToken);
+
+        // Assert
         GetMock<IChannel>().Verify(
             channel => channel.QueueBindAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<IDictionary<string, object?>>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()),
             Times.Never);
+        VerifyQueueDeleted(HoldingQueue, Times.Never());
+    }
+
+    [Fact]
+    public async Task AStopAfterTheExchangeIsDeletedStillDeclaresTheExchangeAgain()
+    {
+        // Arrange
+        _settings = _settings with { RemoveStaleBindings = false, RecreateChangedQueues = true };
+        _queue.Topology.Drift.MarkExchange();
+        _api.Respond(HttpMethod.Get, QueuePath, ConsumersJson(_ownTag));
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(CancellationToken);
+        var deleted = false;
+        var declaredAgain = false;
+        GetMock<IChannel>()
+            .Setup(channel => channel.ExchangeDeclareAsync(Queue, It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<IDictionary<string, object?>>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
+            .Returns((string _, string _, bool _, bool _, IDictionary<string, object?> _, bool _, bool _, CancellationToken token) =>
+                RefuseUntilDeletedThenDeclareUnlessStopped(deleted, () => declaredAgain = true, true, token));
+        GetMock<IChannel>()
+            .Setup(channel => channel.ExchangeDeleteAsync(Queue, It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
+            .Callback(() =>
+            {
+                deleted = true;
+                stop.Cancel();
+            })
+            .Returns(Task.CompletedTask);
+
+        // Act
+        await Target.CheckAsync(_queue, stop.Token);
+
+        // Assert
+        declaredAgain.ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task AStopAfterTheQueueIsDeletedStillDeclaresTheQueueAgain()
+    {
+        // Arrange
+        _settings = _settings with { RemoveStaleBindings = false, RecreateChangedQueues = true };
+        _queue.Topology.Drift.MarkQueue();
+        _api.Respond(HttpMethod.Get, QueuePath, IdleQueueJson(_ownTag));
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(CancellationToken);
+        var deleted = false;
+        var declaredAgain = false;
+        GetMock<IChannel>()
+            .Setup(channel => channel.QueueDeclareAsync(Queue, It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<IDictionary<string, object?>>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
+            .Returns((string _, bool _, bool _, bool _, IDictionary<string, object?> _, bool _, bool _, CancellationToken token) =>
+                RefuseUntilDeletedThenDeclareUnlessStopped(deleted, () => declaredAgain = true, new QueueDeclareOk(Queue, 0, 0), token));
+        GetMock<IChannel>()
+            .Setup(channel => channel.QueueDeleteAsync(Queue, It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
+            .Callback(() =>
+            {
+                deleted = true;
+                stop.Cancel();
+            })
+            .ReturnsAsync(0u);
+
+        // Act
+        var check = Target.CheckAsync(_queue, stop.Token);
+        await _timeProvider.WaitForTimerAsync(1).WaitAsync(Patience, CancellationToken);
+        _timeProvider.Advance(TimeSpan.FromSeconds(6));
+        await check.WaitAsync(Patience, CancellationToken);
+
+        // Assert
+        declaredAgain.ShouldBeTrue();
     }
 
     [Fact]

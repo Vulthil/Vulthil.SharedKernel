@@ -69,8 +69,9 @@ public static class MessagingConfiguratorExtensions
         }
         transportOptionsBuilder
             .Validate(
-                static options => options.TopologyCheckInterval > TimeSpan.Zero,
-                $"{nameof(RabbitMqTransportOptions.TopologyCheckInterval)} must be more than zero.")
+                static options => options.TopologyCheckInterval > TimeSpan.Zero
+                    && options.TopologyCheckInterval <= RabbitMqTransportOptions.MaxTopologyCheckInterval,
+                $"{nameof(RabbitMqTransportOptions.TopologyCheckInterval)} must be more than zero and at most 49 days.")
             .Validate(
                 static options => options.ManagementUri is null || IsHttpUri(options.ManagementUri),
                 $"{nameof(RabbitMqTransportOptions.ManagementUri)} must be an absolute http or https address.")

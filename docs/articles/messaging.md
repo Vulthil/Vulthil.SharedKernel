@@ -487,7 +487,9 @@ Notes and trade-offs:
   When it is enabled on a queue that already exists, the broker refuses the declare with
   `406 PRECONDITION_FAILED`, and the bus does not start. Delete the queue (its messages go with
   it), or turn on `RecreateChangedQueues` so the bus re-creates the queue and keeps its messages
-  (see [Re-creating Changed Queues](#re-creating-changed-queues)).
+  (see [Re-creating Changed Queues](#re-creating-changed-queues)). Until the re-create, the bus
+  consumes the queue as it is and logs error 1519: every instance gets deliveries, so the order
+  across instances does not hold.
 - **At-least-once on failover.** When the active consumer dies mid-delivery, unacknowledged
   messages are redelivered to the promoted consumer, so a handler may observe a message more than
   once. Make handlers idempotent; broker-level exactly-once delivery is not provided.
@@ -542,6 +544,12 @@ management UI. The RabbitMQ bus then declares the queue again, with its exchange
 queue and dead-letter queue, and consumes it again on the same channel with the same consumer tag.
 A declare that fails is tried again after 1 second, and the wait doubles up to 30 seconds, until
 the declare succeeds or the consumers stop. The deliveries in progress still finish.
+
+The broker closes the channel when the queue is deleted again before the consume. Only the
+RabbitMQ client opens a closed channel again, after a connection recovery, so the bus logs error
+1114 once and waits for the channel. Restart the process when the channel does not consume again.
+After a connection recovery, the client consumes the queue again on its own; the bus then keeps
+that consumer.
 
 A delete removes the messages in the queue, and a message that is published while the queue does
 not exist reaches no queue. Both are lost.
@@ -961,7 +969,7 @@ builder.AddMessaging(m =>
 |---|---|---|
 | `RemoveStaleBindings` | `false` | Turns the check on. |
 | `ManagementUri` | `null` | The address of the management HTTP API. |
-| `TopologyCheckInterval` | 1 minute | The time between two checks of a queue. The first check runs one interval after the bus starts. |
+| `TopologyCheckInterval` | 1 minute | The time between two checks of a queue. The first check runs one interval after the bus starts. It must be more than zero and at most 49 days. |
 
 AMQP cannot list bindings, so the bus reads them through the RabbitMQ management
 HTTP API:
@@ -1100,9 +1108,16 @@ bus refuses the changed declare as it does when the option is off.
    [When the broker cancels a consumer](#when-the-broker-cancels-a-consumer)).
 6. The bus moves the held messages into the queue and deletes the holding queue.
 
-When a process stops during a re-create, the holding queue stays. The next check
-of any process moves its messages into the queue and deletes it. A queue that is
-never idle is never re-created; it is consumed as it is.
+When a process stops during a re-create, the holding queue stays, and it gets a
+copy of every message that is published to the queue. A stop never leaves the
+queue or its exchange deleted: the bus finishes the delete and the declare first.
+The next check of any process that runs a check (with `RemoveStaleBindings` or
+`RecreateChangedQueues` on) moves the held messages into the queue and deletes the
+holding queue, also when that process does not re-create. When every process
+turns both options off, the holding queue stays: move its messages into the queue
+by hand and delete it, or turn one of the options on again.
+
+A queue that is never idle is never re-created; it is consumed as it is.
 
 ### What to know
 
@@ -1119,6 +1134,12 @@ never idle is never re-created; it is consumed as it is.
   fault message is still published.
 - The bus never re-creates an exclusive queue, a retry queue, or a dead-letter
   queue.
+- Until the re-create, the queue keeps its old settings. A queue that the code
+  now declares with a single active consumer (every partitioned queue is one)
+  has none on the broker, so every instance gets deliveries and the order across
+  instances does not hold. The bus logs error 1519 for such a queue at start. To
+  keep the order, run one instance until the re-create, or delete the queue at a
+  quiet time (its messages go with it).
 
 ### When the broker refuses a declare
 
@@ -1137,7 +1158,9 @@ setting and both values. The error then says how to fix it:
 | 1518 | The fault exchange | Delete it, or set `MessagingOptions.FaultExchangeName` to another name. |
 
 With `RecreateChangedQueues` on, the bus consumes a changed queue or queue
-exchange as it is, so it logs no error for them.
+exchange as it is, so it logs no error for them. The one error it logs then is
+1519, for a queue that needs a single active consumer and has none on the broker
+(see [What to know](#what-to-know)).
 
 ## Configuration-driven Setup
 

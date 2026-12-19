@@ -9,7 +9,8 @@ namespace Vulthil.Messaging.RabbitMq.Topology;
 /// Checks the queues of one bus start once per interval. When every consumer of a queue runs this process's topology, it
 /// re-creates a queue or a queue exchange that exists with other settings (see <see cref="QueueRecreator"/>) and
 /// removes the bindings into the queue that the bus no longer declares (see <see cref="StaleBindings"/>), as the
-/// options ask. A failed check is logged and runs again after the next interval: the check must never stop the bus or
+/// options ask. It always finishes a re-create that a stopped process left. A failed check is logged and runs again
+/// after the next interval: the check must never stop the bus or
 /// make it unhealthy, because the bus consumes correctly without it.
 /// </summary>
 internal sealed class TopologyCheck : IAsyncDisposable
@@ -80,16 +81,22 @@ internal sealed class TopologyCheck : IAsyncDisposable
     }
 
     /// <remarks>
+    /// <para>
     /// The check declares the queue's bindings again first, because a process with another topology can have removed
     /// one of them before this process started; without that, the binding would stay missing after the deploy ends. It
     /// does not while a holding queue shows that a re-create is under way, because the re-create declares them itself
     /// once the queue and its exchange exist again.
+    /// </para>
+    /// <para>
+    /// A holding queue that no run is under way for still receives every message published to the queue's exchange, so
+    /// the check finishes it also when it may not re-create: when the re-create is off, or when the queue's consumers
+    /// do not agree. Otherwise it grows without limit while only such processes consume the queue.
+    /// </para>
     /// </remarks>
     internal async Task CheckAsync(ConsumedQueue queue, CancellationToken cancellationToken)
     {
         var topology = queue.Topology;
-        var recreate = _settings.RecreateChangedQueues && !topology.IsExclusive;
-        var holdingQueueExists = recreate
+        var holdingQueueExists = !topology.IsExclusive
             && await _managementClient.GetQueueAsync(topology.HoldingQueueName, cancellationToken).ConfigureAwait(false) is not null;
 
         using var channel = await _connection.CreateChannelAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -98,6 +105,32 @@ internal sealed class TopologyCheck : IAsyncDisposable
             await topology.DeclareBindingsAsync(channel, cancellationToken).ConfigureAwait(false);
         }
 
+        var consumersAgree = await ConsumersAgreeAsync(queue, channel, cancellationToken).ConfigureAwait(false);
+        var recreate = consumersAgree
+            && _settings.RecreateChangedQueues
+            && !topology.IsExclusive
+            && (holdingQueueExists || topology.Drift.ExchangeDiffers || topology.Drift.QueueDiffers);
+        if (recreate)
+        {
+            if (!await _recreator.TryRecreateAsync(topology, holdingQueueExists, cancellationToken).ConfigureAwait(false))
+            {
+                return;
+            }
+        }
+        else if (holdingQueueExists && !await _recreator.TryFinishAsync(topology, cancellationToken).ConfigureAwait(false))
+        {
+            return;
+        }
+
+        if (consumersAgree && _settings.RemoveStaleBindings)
+        {
+            await RemoveStaleBindingsAsync(topology, cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    private async Task<bool> ConsumersAgreeAsync(ConsumedQueue queue, IChannel channel, CancellationToken cancellationToken)
+    {
+        var topology = queue.Topology;
         var consumerTags = await _managementClient.GetConsumerTagsAsync(topology.QueueName, cancellationToken).ConfigureAwait(false);
         if (consumerTags is null)
         {
@@ -106,7 +139,7 @@ internal sealed class TopologyCheck : IAsyncDisposable
                 MessagingLog.ConsumerDetailsUnavailable(_logger, topology.QueueName);
             }
 
-            return;
+            return false;
         }
 
         // The live count is read after the list, so a consumer that starts between the two reads raises the count above
@@ -115,20 +148,10 @@ internal sealed class TopologyCheck : IAsyncDisposable
         if (!StaleBindings.ConsumersAgree(consumerTags, queueState.ConsumerCount, queue.OwnConsumerTags, topology.Fingerprint))
         {
             MessagingLog.TopologyCheckSkipped(_logger, topology.QueueName);
-            return;
+            return false;
         }
 
-        if (recreate
-            && (holdingQueueExists || topology.Drift.ExchangeDiffers || topology.Drift.QueueDiffers)
-            && !await _recreator.TryRecreateAsync(topology, holdingQueueExists, cancellationToken).ConfigureAwait(false))
-        {
-            return;
-        }
-
-        if (_settings.RemoveStaleBindings)
-        {
-            await RemoveStaleBindingsAsync(topology, cancellationToken).ConfigureAwait(false);
-        }
+        return true;
     }
 
     private async Task RemoveStaleBindingsAsync(RabbitMqQueueTopology topology, CancellationToken cancellationToken)

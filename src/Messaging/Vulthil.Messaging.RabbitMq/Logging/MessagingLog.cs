@@ -83,6 +83,10 @@ internal static partial class MessagingLog
         Message = "Declaring and consuming queue='{Queue}' again on channel={ChannelIndex} failed; retrying in {RetryDelaySeconds}s.")]
     public static partial void ConsumerResumeFailed(ILogger logger, Exception exception, string queue, int channelIndex, double retryDelaySeconds);
 
+    [LoggerMessage(EventId = 1114, Level = LogLevel.Error,
+        Message = "Consuming queue='{Queue}' again on channel={ChannelIndex} waits: the channel is closed ({Reason}). The client opens the channel again only after a connection recovery, and the channel consumes nothing until then. Restart the process if this channel does not consume again.")]
+    public static partial void ConsumerResumeWaitsForChannel(ILogger logger, string queue, int channelIndex, string? reason);
+
     [LoggerMessage(EventId = 1200, Level = LogLevel.Debug,
         Message = "Publishing {MessageType} to exchange '{Exchange}' (routingKey='{RoutingKey}', messageId='{MessageId}')")]
     public static partial void Publishing(ILogger logger, string messageType, string exchange, string routingKey, string messageId);
@@ -190,4 +194,8 @@ internal static partial class MessagingLog
     [LoggerMessage(EventId = 1518, Level = LogLevel.Error,
         Message = "The broker refused the fault exchange '{Exchange}' because it exists with other settings: {Reason}. The bus declares it as a durable topic exchange: delete it, or set MessagingOptions.FaultExchangeName to another name.")]
     public static partial void FaultExchangeSettingsRefused(ILogger logger, string exchange, string reason);
+
+    [LoggerMessage(EventId = 1519, Level = LogLevel.Error,
+        Message = "Queue '{Queue}' needs a single active consumer, but the queue on the broker has none. The bus consumes it as it is, so every instance gets deliveries and the order across instances does not hold until the topology check re-creates the queue, which waits until the queue is idle. To keep the order now, run one instance until the re-create, or delete the queue at a quiet time (its messages go with it).")]
+    public static partial void SingleActiveConsumerMissing(ILogger logger, string queue);
 }

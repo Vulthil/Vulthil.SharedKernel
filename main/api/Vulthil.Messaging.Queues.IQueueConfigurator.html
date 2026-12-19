@@ -453,7 +453,7 @@ replaced.</p>
 
   <h3 id="Vulthil_Messaging_Queues_IQueueConfigurator_UseSingleActiveConsumer" data-uid="Vulthil.Messaging.Queues.IQueueConfigurator.UseSingleActiveConsumer">
     <span dir="auto">UseSingleActiveConsumer()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Queues/IQueueConfigurator.cs/#L86"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Queues/IQueueConfigurator.cs/#L92"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Declares the queue with RabbitMQ's single active consumer feature: only one consumer is active at a
@@ -481,6 +481,12 @@ this automatically.</p>
 
 
 
+  <h4 class="section" id="Vulthil_Messaging_Queues_IQueueConfigurator_UseSingleActiveConsumer_remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>The order holds only while the active consumer handles one delivery at a time: a partitioned queue does
+that per key, and any other queue needs <a class="xref" href="Vulthil.Messaging.Queues.QueueDefinition.html#Vulthil_Messaging_Queues_QueueDefinition_ConcurrencyLimit">ConcurrencyLimit</a> = 1 (the default).
+<a class="xref" href="Vulthil.Messaging.Queues.QueueDefinition.html#Vulthil_Messaging_Queues_QueueDefinition_ChannelCount">ChannelCount</a> adds no parallel work, because the broker keeps one consumer of
+the queue active across every channel.</p>
+</div>
 
 
 

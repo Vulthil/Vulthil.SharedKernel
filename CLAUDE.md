@@ -13,7 +13,7 @@
 - Change a family's major or minor version only through the **Manual Version Bump** workflow (`eng/bump_version.py`): minor for new backward-compatible API, major for a breaking change.
 - Never create release tags by hand. The **Release** workflow tags each released family as `<family>/vX.Y.Z` (e.g. `messaging/v2.1.3`).
 - Each family's package validation baseline is in `src/<Family>/Directory.Build.props`; the release automation bumps it. The automation never adds one, so a family with no stable release yet (Varig) has none until a maintainer adds it after the first stable release.
-- Varig stays on a preview line while the Varig packages it references are previews: NuGet refuses a stable package with a prerelease dependency (NU5104), and `eng/bump_version.py` checks only the families of this repo. Leave Varig out of a bump of all families.
+- A family stays on a preview line while a package from outside this repo that its src projects reference is a preview: NuGet refuses a stable package with a prerelease dependency (NU5104), and `eng/bump_version.py` checks only the families of this repo.
 
 ## Code
 - Comments inside method bodies must explain *why*, not *what*: a why-comment states a constraint, invariant, or rationale the code cannot express on its own (e.g. concurrency/ordering requirements, the reason for a workaround, a justification for otherwise-surprising deliberate behavior). Narration/what-comments — restating what the next line does, section-header comments, play-by-play commentary — are not allowed. For complex logic, prefer extracting it into a separate method with a descriptive name over adding a comment.

@@ -120,11 +120,13 @@ stores it with the command's changes, in the same transaction, and the outbox re
 </code></pre>
 <ul>
 <li><code>Start</code> does not write by itself. A command that never saves, or whose transaction rolls back, starts no run.</li>
-<li>An unregistered workflow or an input of the wrong type throws in <code>Start</code>, inside the command.</li>
+<li>An unregistered workflow, an input of the wrong type or an id that contains <code>':'</code> throws in <code>Start</code>, inside the
+command. Varig keeps <code>':'</code> for the ids of child workflows.</li>
 <li>The run is created as of the command: its <code>CreatedAt</code> is the time of <code>Start</code>. An event that the run waits for and that
 arrives between the commit and the relay reaches the run.</li>
 <li>The relay creates the run a moment after the commit. When a run with the same id is stored, the relay keeps it and
-creates no second one, so a relay that dispatches the start again changes nothing.</li>
+creates no second one, so a relay that dispatches the start again changes nothing. When the stored run is a run of
+another workflow, the start fails.</li>
 <li>A start that fails more often than the outbox allows (<code>OutboxProcessingOptions.MaxRetries</code>) stays in the outbox as
 failed, and no run is created.</li>
 </ul>
@@ -142,7 +144,7 @@ dispatches a domain event after the save that raised it commits, so the run exis
 </code></pre>
 <ul>
 <li>The id selector must give the same id for the same event: the outbox can dispatch an event again, and the start
-keeps a stored run with the same id.</li>
+keeps a stored run with the same id. When the stored run is a run of another workflow, the event's outbox row fails.</li>
 <li>Each <code>StartOn</code> adds one handler, so one event can start several workflows.</li>
 </ul>
 <h2 id="waking-a-workflow-with-a-domain-event">Waking a workflow with a domain event</h2>
@@ -163,6 +165,29 @@ the workflow waits for it is kept.</li>
 <li>A malformed event, with a <code>null</code> correlation key, fails the outbox row; the outbox tries it again and then keeps it as
 failed.</li>
 </ul>
+<h2 id="canceling-and-deleting-runs">Canceling and deleting runs</h2>
+<p><code>IWorkflowClient.CancelAsync</code> cancels a run. Varig deletes a finished run after <code>FinishedRunRetention</code> (30 days by
+default), or at once with <code>IWorkflowClient.DeleteRunAsync</code>. The outbox can dispatch a start or a domain event again
+after that:</p>
+<ul>
+<li>A start from <code>Start</code> or <code>StartOn</code> keeps a canceled or finished run with the same id, and creates no second run.</li>
+<li>A start for a run that Varig deleted creates a new run. The relay dispatches a start again only when it could not
+mark the row as relayed after the dispatch, such as after a crash. So this can only happen to a run that finishes
+and is deleted a moment after the relay creates it.</li>
+<li>A domain event from <code>WakeOn</code> for a canceled or finished run wakes nothing, and its outbox row succeeds.</li>
+</ul>
+<h2 id="tracing">Tracing</h2>
+<p>Varig reports its spans on the activity source <code>VarigTelemetry.ActivitySourceName</code>. Add it to the application's tracing:</p>
+<pre><code class="lang-csharp">builder.Services.AddOpenTelemetry()
+    .WithTracing(tracing =&gt; tracing.AddSource(VarigTelemetry.ActivitySourceName));
+</code></pre>
+<ul>
+<li>A run that a command starts keeps the trace of the command. The outbox stores the run with its trace, so the run's
+executions show in the command's trace after the relay.</li>
+<li>A run that <code>StartOn</code> starts is in the trace that dispatched the domain event. With the outbox's <code>EnableTracing</code> on
+(the default), that is the trace of the save that raised the event.</li>
+<li>The execution that takes a domain event from <code>WakeOn</code> links to the trace that dispatched the event.</li>
+</ul>
 <h2 id="setup">Setup</h2>
 <p><code>UseSharedKernel</code> needs the outbox of a <code>DbContext</code> (<code>EnableOutboxProcessing</code>) and the domain event handlers
 (<code>AddApplication</code>):</p>
@@ -180,7 +205,8 @@ builder.Services.AddVarig(varig =&gt; varig
 <h2 id="stored-data">Stored data</h2>
 <p>The outbox stores each start as a domain event of the type <code>Vulthil.Varig.WorkflowStartRequested</code>, with the run as JSON.
 A start that is still in the outbox during a deploy is read back by the new version, so the type name and the JSON stay
-readable from one version of this package to the next.</p>
+readable from one version of this package to the next. Varig keeps the JSON of a run readable from one version of
+Varig to the next.</p>
 <p>A domain event that wakes a workflow is stored by Varig under an event id that Varig derives from the event name and
 the id that the <code>WakeOn</code> selector gives. Keep the selector's id the same for an event from one version to the next, so
 an event that the outbox dispatches again after a deploy still wakes no second wait.</p>

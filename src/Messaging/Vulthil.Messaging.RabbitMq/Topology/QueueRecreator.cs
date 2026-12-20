@@ -41,6 +41,10 @@ internal sealed class QueueRecreator(IConnection connection, RabbitMqManagementC
     // become idle in that time is drained again only after a back-off.
     private static readonly TimeSpan DrainTimeout = TimeSpan.FromMinutes(1);
 
+    // While the held messages move before the route swap, the queue gets new messages only as fast as the bus moves
+    // them, so that move stops after this budget and the rest moves after the swap.
+    private static readonly TimeSpan MoveBeforeRouteSwapBudget = TimeSpan.FromSeconds(10);
+
     /// <summary>
     /// Re-creates what differs, or finishes a run that a holding queue shows is under way.
     /// </summary>
@@ -90,9 +94,10 @@ internal sealed class QueueRecreator(IConnection connection, RabbitMqManagementC
     /// <para>
     /// Each route into the holding queue is added before the route it stands in for goes away, and removed only after
     /// that route exists again, so a message published in between reaches the holding queue, the queue, or both; it is
-    /// never lost, but it can arrive twice. Most held messages move into the queue before its route is back, so they stay
-    /// ahead of the new ones (see <see cref="MoveHeldMessagesBeforeTheRouteSwapAsync"/>); the holding queue is emptied
-    /// into the queue only after the last route into it is gone, so no message arrives in it after the move.
+    /// never lost, but it can arrive twice. When the run cut the queue's route, most held messages move into the queue
+    /// before the route is back, so they stay ahead of the new ones (see
+    /// <see cref="MoveHeldMessagesBeforeTheRouteSwapAsync"/>); the holding queue is emptied into the queue only after the
+    /// last route into it is gone, so no message arrives in it after the move.
     /// </para>
     /// <para>
     /// The queue and its exchange are declared first in both modes, so a finish creates either one when it is missing.
@@ -143,11 +148,15 @@ internal sealed class QueueRecreator(IConnection connection, RabbitMqManagementC
         var queueRecreated = !queueDiffers || await TryRecreateQueueAsync(channel, topology, drain, cancellationToken).ConfigureAwait(false);
 
         await topology.DeclareDeadLetterAndRetryAsync(channel, cancellationToken).ConfigureAwait(false);
-        var moved = await MoveHeldMessagesBeforeTheRouteSwapAsync(channel, topology, cancellationToken).ConfigureAwait(false);
+        // Only a re-create cuts the queue's own route. While the queue keeps it, every new message reaches the queue and
+        // the holding queue both, so a move before the route swap would only add copies.
+        var moved = queueDiffers || exchangeDiffers
+            ? await MoveHeldMessagesBeforeTheRouteSwapAsync(channel, topology, cancellationToken).ConfigureAwait(false)
+            : 0;
         await topology.DeclareBindingsAsync(channel, cancellationToken).ConfigureAwait(false);
         await channel.QueueUnbindAsync(holdingQueue, topology.QueueName, string.Empty, arguments: null, cancellationToken: cancellationToken).ConfigureAwait(false);
 
-        moved += await MoveHeldMessagesAsync(topology, uint.MaxValue, cancellationToken).ConfigureAwait(false);
+        moved += await MoveHeldMessagesAsync(topology, uint.MaxValue, deadline: null, cancellationToken).ConfigureAwait(false);
         await channel.QueueDeleteAsync(holdingQueue, cancellationToken: cancellationToken).ConfigureAwait(false);
         MessagingLog.HeldMessagesMoved(logger, topology.QueueName, moved);
 
@@ -335,13 +344,14 @@ internal sealed class QueueRecreator(IConnection connection, RabbitMqManagementC
     /// <remarks>
     /// <para>
     /// The held messages are older than every message that reaches the queue once its route is back, so most of them
-    /// move while the holding queue still takes the new messages, which keeps their order. Only the messages that
-    /// arrive during the last pass are moved after the route swap, behind the messages that reach the queue straight.
+    /// move while the holding queue still takes the new messages, which keeps their order. Only the messages that are
+    /// still held when the move stops are moved after the route swap, behind the messages that reach the queue straight.
     /// </para>
     /// <para>
     /// The holding queue keeps taking messages during the move, so each pass moves only as many as it held when the
     /// pass began, and a next pass runs only while the passes shrink: when messages arrive faster than the bus moves
-    /// them, more passes would not end.
+    /// them, more passes would not end. The move also stops after <see cref="MoveBeforeRouteSwapBudget"/>, because the
+    /// queue gets new messages only as fast as the bus moves them until the route is back.
     /// </para>
     /// <para>
     /// The queue gets no new message while its route is cut, so a stop or an error during the move routes new messages
@@ -352,9 +362,10 @@ internal sealed class QueueRecreator(IConnection connection, RabbitMqManagementC
     {
         var moved = 0;
         var lastPass = uint.MaxValue;
+        var deadline = TimestampAfter(MoveBeforeRouteSwapBudget);
         try
         {
-            while (true)
+            while (timeProvider.GetTimestamp() < deadline)
             {
                 var held = (await channel.QueueDeclarePassiveAsync(topology.HoldingQueueName, cancellationToken).ConfigureAwait(false)).MessageCount;
                 if (held == 0 || held >= lastPass)
@@ -362,9 +373,11 @@ internal sealed class QueueRecreator(IConnection connection, RabbitMqManagementC
                     return moved;
                 }
 
-                moved += await MoveHeldMessagesAsync(topology, held, cancellationToken).ConfigureAwait(false);
+                moved += await MoveHeldMessagesAsync(topology, held, deadline, cancellationToken).ConfigureAwait(false);
                 lastPass = held;
             }
+
+            return moved;
         }
         catch (Exception)
         {
@@ -378,7 +391,7 @@ internal sealed class QueueRecreator(IConnection connection, RabbitMqManagementC
     /// mandatory, so it fails instead of dropping the message when the queue does not exist; the message then stays in
     /// the holding queue for the next check.
     /// </remarks>
-    private async Task<int> MoveHeldMessagesAsync(RabbitMqQueueTopology topology, uint limit, CancellationToken cancellationToken)
+    private async Task<int> MoveHeldMessagesAsync(RabbitMqQueueTopology topology, uint limit, long? deadline, CancellationToken cancellationToken)
     {
         var options = new CreateChannelOptions(publisherConfirmationsEnabled: true, publisherConfirmationTrackingEnabled: true);
         var channel = await connection.CreateChannelAsync(options, cancellationToken).ConfigureAwait(false);
@@ -386,6 +399,7 @@ internal sealed class QueueRecreator(IConnection connection, RabbitMqManagementC
 
         var moved = 0;
         while (moved < limit
+            && (deadline is not { } end || timeProvider.GetTimestamp() < end)
             && await channel.BasicGetAsync(topology.HoldingQueueName, autoAck: false, cancellationToken).ConfigureAwait(false) is { } message)
         {
             await channel.BasicPublishAsync(

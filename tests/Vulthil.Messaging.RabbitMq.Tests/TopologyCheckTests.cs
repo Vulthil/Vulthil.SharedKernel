@@ -172,7 +172,7 @@ public sealed class TopologyCheckTests : BaseUnitTestCase
     private void RespondWithBackoff(DrainBackoff backoff) =>
         _api.Respond(HttpMethod.Get, BackoffQueuePath, JsonSerializer.Serialize(new { name = BackoffQueue, arguments = backoff.ToArguments() }));
 
-    private List<string> HoldMessages(int count)
+    private List<string> HoldMessages(int count, TimeSpan timePerMove = default)
     {
         var steps = new List<string>();
         var held = (uint)count;
@@ -190,6 +190,7 @@ public sealed class TopologyCheckTests : BaseUnitTestCase
 
                 held--;
                 steps.Add("moved");
+                _timeProvider.Advance(timePerMove);
                 return new BasicGetResult(held + 1, false, Queue, string.Empty, held, new BasicProperties(), ReadOnlyMemory<byte>.Empty);
             });
         GetMock<IChannel>()
@@ -325,7 +326,24 @@ public sealed class TopologyCheckTests : BaseUnitTestCase
     }
 
     [Fact]
-    public async Task TheHeldMessagesMoveIntoTheQueueBeforeNewMessagesAreRoutedToItAgain()
+    public async Task AfterARecreateTheHeldMessagesMoveIntoTheQueueBeforeNewMessagesAreRoutedToItAgain()
+    {
+        // Arrange
+        UseAChangedQueue();
+        _api.Respond(HttpMethod.Get, QueuePath, QueueJson(0, _ownTag));
+        var steps = HoldMessages(2);
+
+        // Act
+        await CompleteWithStatisticsWaitsAsync(Target.CheckAsync(_queue, CancellationToken));
+
+        // Assert
+        steps.ShouldBe(["routed", "moved", "moved", "routed"]);
+        VerifyQueueDeleted(Queue, Times.Once());
+        VerifyQueueDeleted(HoldingQueue, Times.Once());
+    }
+
+    [Fact]
+    public async Task AFinishRoutesNewMessagesToTheQueueBeforeItMovesTheHeldMessagesBecauseTheQueueKeptItsRoute()
     {
         // Arrange
         _settings = _settings with { RemoveStaleBindings = false };
@@ -338,18 +356,32 @@ public sealed class TopologyCheckTests : BaseUnitTestCase
         await Target.CheckAsync(_queue, CancellationToken);
 
         // Assert
-        steps.ShouldBe(["moved", "moved", "routed"]);
+        steps.ShouldBe(["routed", "moved", "moved"]);
         VerifyQueueDeleted(HoldingQueue, Times.Once());
     }
 
     [Fact]
-    public async Task AStopWhileTheHeldMessagesMoveRoutesNewMessagesToTheQueueAgain()
+    public async Task TheMoveBeforeTheRouteSwapStopsAfterTenSecondsAndTheRestMovesAfterTheSwap()
     {
         // Arrange
-        _settings = _settings with { RemoveStaleBindings = false };
-        _api
-            .Respond(HttpMethod.Get, HoldingQueuePath, """{"name":"orders.Recreate"}""")
-            .Respond(HttpMethod.Get, QueuePath, ConsumersJson(_ownTag));
+        UseAChangedQueue();
+        _api.Respond(HttpMethod.Get, QueuePath, QueueJson(0, _ownTag));
+        var steps = HoldMessages(15, timePerMove: TimeSpan.FromSeconds(1));
+
+        // Act
+        await CompleteWithStatisticsWaitsAsync(Target.CheckAsync(_queue, CancellationToken));
+
+        // Assert
+        steps.ShouldBe(["routed", .. Enumerable.Repeat("moved", 10), "routed", .. Enumerable.Repeat("moved", 5)]);
+        VerifyQueueDeleted(HoldingQueue, Times.Once());
+    }
+
+    [Fact]
+    public async Task AStopWhileTheHeldMessagesMoveBeforeTheRouteSwapRoutesNewMessagesToTheQueueAgain()
+    {
+        // Arrange
+        UseAChangedQueue();
+        _api.Respond(HttpMethod.Get, QueuePath, QueueJson(0, _ownTag));
         var steps = HoldMessages(2);
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(CancellationToken);
         GetMock<IChannel>()
@@ -358,11 +390,11 @@ public sealed class TopologyCheckTests : BaseUnitTestCase
             .ThrowsAsync(new OperationCanceledException());
 
         // Act
-        var check = Target.CheckAsync(_queue, stop.Token);
+        var check = CompleteWithStatisticsWaitsAsync(Target.CheckAsync(_queue, stop.Token));
 
         // Assert
-        await Should.ThrowAsync<OperationCanceledException>(() => check.WaitAsync(Patience, CancellationToken));
-        steps.ShouldBe(["routed"]);
+        await Should.ThrowAsync<OperationCanceledException>(() => check);
+        steps.ShouldBe(["routed", "routed"]);
         GetMock<IChannel>().Verify(
             channel => channel.QueueUnbindAsync(HoldingQueue, Queue, string.Empty, It.IsAny<IDictionary<string, object?>>(), It.IsAny<CancellationToken>()),
             Times.Once);

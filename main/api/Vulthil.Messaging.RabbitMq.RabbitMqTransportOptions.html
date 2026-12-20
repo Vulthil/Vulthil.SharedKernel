@@ -205,7 +205,7 @@ optionally overridden in code via the <code>configureTransport</code> callback o
 
   <h3 id="Vulthil_Messaging_RabbitMq_RabbitMqTransportOptions_ManagementUri" data-uid="Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.ManagementUri">
     <span dir="auto">ManagementUri</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.RabbitMq/RabbitMqTransportOptions.cs/#L89"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.RabbitMq/RabbitMqTransportOptions.cs/#L93"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets or sets the address of the RabbitMQ management HTTP API that <a class="xref" href="Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.html#Vulthil_Messaging_RabbitMq_RabbitMqTransportOptions_RemoveStaleBindings">RemoveStaleBindings</a> and
@@ -280,7 +280,7 @@ public int PublishChannelPoolSize { get; set; }</code></pre>
 
   <h3 id="Vulthil_Messaging_RabbitMq_RabbitMqTransportOptions_RecreateChangedQueues" data-uid="Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.RecreateChangedQueues">
     <span dir="auto">RecreateChangedQueues</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.RabbitMq/RabbitMqTransportOptions.cs/#L76"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.RabbitMq/RabbitMqTransportOptions.cs/#L80"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets or sets a value indicating whether the bus re-creates a queue, or the exchange of the same name, that exists
@@ -316,11 +316,15 @@ declare as it does when this is off.
 </p>
 <p>
 The bus checks each of its queues once per <a class="xref" href="Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.html#Vulthil_Messaging_RabbitMq_RabbitMqTransportOptions_TopologyCheckInterval">TopologyCheckInterval</a>. It re-creates a queue only when
-every consumer of the queue runs the same settings as this process, and only at a check where the queue holds no
-message and its consumers handle none. It re-creates the exchange only when the retry queue holds no message. One
-process re-creates a queue at a time. A holding queue named <code>{queue}.Recreate</code> takes the messages that are
-published in the meantime, and the bus moves them into the queue afterwards. A message can arrive twice, and a
-message sent straight to the queue at the moment it is gone is returned to its sender as not routed. The bus never
+every consumer of the queue runs the same settings as this process. One process re-creates a queue at a time. A
+holding queue named <code>{queue}.Recreate</code> takes the messages that are published in the meantime, and the bus
+moves them into the queue afterwards. Before it deletes the queue, the bus drains it: new messages wait in the
+holding queue for up to one minute, until the consumers have handled the messages in the queue. A queue that does
+not become idle in that time keeps its settings, and no process drains it again until a back-off ends: 5 minutes,
+doubled after each further drain that does not end in time, up to one hour. A queue named
+<code>{queue}.Recreate.Backoff</code> holds the back-off, and the broker deletes it one hour after the back-off ends.
+It re-creates the exchange only when the retry queue holds no message. A message can arrive twice, and a message
+sent straight to the queue at the moment it is gone is returned to its sender as not routed. The bus never
 re-creates an exclusive queue, a retry queue, or a dead-letter queue.
 </p>
 <p>
@@ -387,7 +391,7 @@ same name, never the default exchange's binding, and never a queue or an exchang
 
   <h3 id="Vulthil_Messaging_RabbitMq_RabbitMqTransportOptions_TopologyCheckInterval" data-uid="Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.TopologyCheckInterval">
     <span dir="auto">TopologyCheckInterval</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.RabbitMq/RabbitMqTransportOptions.cs/#L96"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.RabbitMq/RabbitMqTransportOptions.cs/#L100"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets or sets the time between two checks of a queue when <a class="xref" href="Vulthil.Messaging.RabbitMq.RabbitMqTransportOptions.html#Vulthil_Messaging_RabbitMq_RabbitMqTransportOptions_RemoveStaleBindings">RemoveStaleBindings</a> or

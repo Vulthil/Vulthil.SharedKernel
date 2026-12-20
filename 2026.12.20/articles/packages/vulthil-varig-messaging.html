@@ -96,7 +96,6 @@
 <p>Runs <a href="https://github.com/Vulthil/Varig">Varig</a> durable workflows on the <code>Vulthil.Messaging</code> bus. The messages that a
 workflow sends leave Varig's outbox through the application's <code>Vulthil.Messaging</code> transport, and a <code>Vulthil.Messaging</code>
 consumer gives the events that a queue receives to the workflows that wait for them.</p>
-<p>This package is a preview: it follows Varig, which has no stable release yet.</p>
 <h2 id="when-to-use">When to use</h2>
 <ul>
 <li>An application that uses <code>Vulthil.Messaging</code> runs Varig workflows that send messages or wait for events, and the
@@ -122,6 +121,8 @@ exist fails on RabbitMQ, so the message stays in Varig's outbox and Varig sends 
 <li>A message keeps Varig's message id, <code>{WorkflowId}:{Name}</code>. Varig sends a message again after a crash, and an inbox
 (<code>AddIdempotentInbox</code>) on the receiving side drops the copy.</li>
 <li>The <code>varig-workflow-id</code> header holds the id of the workflow that sent the message.</li>
+<li>Varig sends a message inside its <code>send</code> span, in the trace of the run. So the publish span of <code>Vulthil.Messaging</code> is
+in that trace too. To see Varig's spans, add <code>VarigTelemetry.ActivitySourceName</code> to the application's tracing.</li>
 <li>The publish filters of <code>Vulthil.Messaging</code> do not run for these messages. So <code>AddTransactionalOutbox</code> never stores a
 message that Varig's outbox already stores, and a filter that adds headers does not add them here.</li>
 <li><code>UseVulthilMessaging</code> replaces any other Varig transport, such as <code>Varig.RabbitMq</code>.</li>
@@ -144,7 +145,11 @@ builder.Services.AddVarig(varig =&gt; varig
     .AddEvent&lt;PaymentReceived&gt;(payment =&gt; payment.OrderId.ToString()));
 </code></pre>
 <ul>
-<li>Varig gives the event an id from the event name and the message id, so a redelivered message wakes no second wait.</li>
+<li>Varig gives the event an id from the event name and the message id, so a redelivered message wakes no second wait.
+Varig keeps the stored event while an unfinished run can still match it, also when <code>FinishedRunRetention</code> deletes
+old runs.</li>
+<li>An event for a canceled or finished run wakes nothing, and the delivery succeeds.</li>
+<li>The execution that takes the event links to the trace in which the consumer received it.</li>
 <li>A store failure is tried again: 10 times by default, after 1 second, doubling up to 5 minutes. Pass
 <code>AddWorkflowEvent&lt;TEvent&gt;(retry =&gt; ...)</code> to set another policy. The consumer has its own policy, so the queue's
 <code>UseRetry</code> does not apply to it.</li>

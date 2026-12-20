@@ -486,8 +486,9 @@ deliveries of its key; the next instance gets them in order. See <em>Stopping Co
 consumed by several load-balanced instances, the broker round-robins deliveries between them and
 same-key messages can again be processed concurrently. RabbitMQ's <strong>single active consumer</strong>
 closes that gap: the broker keeps exactly one consumer active and promotes a standby consumer only
-if the active one disconnects, so ordering is preserved and the queue fails over without manual
-intervention.</p>
+if the active one disconnects, so the queue's deliveries go to one consumer in order and the queue
+fails over without manual intervention. Processing stays in order only while that consumer handles
+one delivery at a time (see the first note below).</p>
 <p>Partitioned queues turn this on automatically. Any queue can opt in explicitly:</p>
 <pre><code class="lang-csharp">m.ConfigureQueue(&quot;orders&quot;, q =&gt;
 {
@@ -497,13 +498,23 @@ intervention.</p>
 </code></pre>
 <p>Notes and trade-offs:</p>
 <ul>
+<li><strong>Order needs one delivery at a time.</strong> A partitioned queue handles one delivery at a time per
+key. On any other queue, keep <code>ConcurrencyLimit</code> at 1 (the default): with a higher limit the
+active consumer runs several handlers at the same time, and a later message can finish before an
+earlier one. A failed message also keeps its place only with in-memory retry, because a delayed
+retry reorders (see <em>Retries</em> below).</li>
 <li><strong>No scale-out for that queue.</strong> Only one consumer works at a time, so adding instances buys
-failover, not throughput. To scale a partitioned workload across instances, shard into multiple
+failover, not throughput. <code>ChannelCount</code> adds none either: the broker keeps one consumer of the
+queue active across every channel and every instance, and the others stand by. To scale a partitioned workload across instances, shard into multiple
 queues (one per partition) and bind each instance to its own — a larger change that is out of
 scope here. This mirrors MassTransit, whose in-process partitioner is likewise single-instance.</li>
 <li><strong>Existing queues.</strong> The single-active-consumer flag is a queue argument fixed at declaration.
-Enabling it on a queue that already exists fails declaration with <code>406 PRECONDITION_FAILED</code>;
-delete and recreate the queue to change it.</li>
+When it is enabled on a queue that already exists, the broker refuses the declare with
+<code>406 PRECONDITION_FAILED</code>, and the bus does not start. Delete the queue (its messages go with
+it), or turn on <code>RecreateChangedQueues</code> so the bus re-creates the queue and keeps its messages
+(see <a href="#re-creating-changed-queues">Re-creating Changed Queues</a>). Until the re-create, the bus
+consumes the queue as it is and logs error 1519: every instance gets deliveries, so the order
+across instances does not hold.</li>
 <li><strong>At-least-once on failover.</strong> When the active consumer dies mid-delivery, unacknowledged
 messages are redelivered to the promoted consumer, so a handler may observe a message more than
 once. Make handlers idempotent; broker-level exactly-once delivery is not provided.</li>
@@ -551,6 +562,13 @@ management UI. The RabbitMQ bus then declares the queue again, with its exchange
 queue and dead-letter queue, and consumes it again on the same channel with the same consumer tag.
 A declare that fails is tried again after 1 second, and the wait doubles up to 30 seconds, until
 the declare succeeds or the consumers stop. The deliveries in progress still finish.</p>
+<p>The broker closes the channel when the queue is deleted again before the consume. Only the
+RabbitMQ client opens a closed channel again, after a connection recovery, so the bus logs error
+1114 once and waits for the channel. While the connection stays up, no recovery comes, so the
+bus health check reports <code>Unhealthy</code> until the channel is open again (see
+<a href="#health-checks">Health Checks</a>). Restart the process when the channel does not consume again.
+After a connection recovery, the client consumes the queue again on its own; the bus then keeps
+that consumer.</p>
 <p>A delete removes the messages in the queue, and a message that is published while the queue does
 not exist reaches no queue. Both are lost.</p>
 <h2 id="retries">Retries</h2>
@@ -910,7 +928,7 @@ environment has run it:</p>
 <tr>
 <td><code>TopologyCheckInterval</code></td>
 <td>1 minute</td>
-<td>The time between two checks of a queue. The first check runs one interval after the bus starts.</td>
+<td>The time between two checks of a queue. The first check runs one interval after the bus starts. It must be more than zero and at most 49 days.</td>
 </tr>
 </tbody>
 </table>
@@ -1020,27 +1038,63 @@ is used as it is, and logs a warning.</li>
 runs the same settings as this process (the same rule as in
 <a href="#rolling-deploys">Rolling deploys</a>), so an old version that still consumes
 the queue holds the re-create back.</li>
-<li>The queue must be idle: it holds no message, and its consumers handle none.
-The exchange is re-created only when the retry queue holds no message.</li>
 <li>An exclusive lock queue, <code>{queue}.Recreate.Lock</code>, lets one process do the
 re-create at a time.</li>
 <li>A holding queue, <code>{queue}.Recreate</code>, receives the messages that are
-published while the queue or its exchange is gone. The bus deletes the queue
-or the exchange and declares it with the new settings. The consumers start
-to consume the new queue again by themselves (see
-<a href="#when-the-broker-cancels-a-consumer">When the broker cancels a consumer</a>).</li>
+published while the queue or its exchange is gone.</li>
+<li>When the queue differs, the bus drains it: new messages go to the holding
+queue, and the bus waits until the queue is idle: it holds no message, and its
+consumers handle none. The exchange is re-created only when the retry queue
+holds no message.</li>
+<li>The bus deletes the queue or the exchange and declares it with the new
+settings. The consumers start to consume the new queue again by themselves
+(see <a href="#when-the-broker-cancels-a-consumer">When the broker cancels a consumer</a>).</li>
 <li>The bus moves the held messages into the queue and deletes the holding queue.</li>
 </ol>
-<p>When a process stops during a re-create, the holding queue stays. The next check
-of any process moves its messages into the queue and deletes it. A queue that is
-never idle is never re-created; it is consumed as it is.</p>
+<p>The drain lets the bus re-create a busy queue too. New messages wait in the
+holding queue during the drain, so they arrive later: the bus waits at most one
+minute (event 1520 tells that a drain starts). When the queue does not become
+idle in that time, the bus moves the held messages into the old queue, logs
+warning 1521, and keeps the old settings. Then no process drains the queue
+until a back-off ends: 5 minutes, and twice as long after each further drain
+that does not end in time, up to one hour. Until then a process re-creates the
+queue only at a check that finds it idle. A queue named
+<code>{queue}.Recreate.Backoff</code> holds the back-off on the broker, so every instance
+sees it, also after a restart. The broker deletes it one hour after the back-off
+ends, and the bus deletes it after the re-create. Delete it by hand to let the
+next check drain again at once.
+A message that is sent straight to the queue (point-to-point) keeps arriving
+in it during the drain, so a queue with a steady stream of such messages can
+stay busy.</p>
+<p>When a process stops during a re-create, the holding queue stays. A stop never
+leaves the queue or its exchange deleted: the bus finishes the delete and the
+declare first. A stop or an error during the drain, such as a management API
+that fails, routes new messages to the queue again before the run ends.
+The next check of any process that runs a check (with <code>RemoveStaleBindings</code> or
+<code>RecreateChangedQueues</code> on) moves the held messages into the queue and deletes the
+holding queue, also when that process does not re-create. When every process
+turns both options off, the holding queue stays: move its messages into the queue
+by hand and delete it, or turn one of the options on again.</p>
 <h3 id="what-to-know">What to know</h3>
 <ul>
 <li>A message can arrive twice, because some messages reach both the queue and the
 holding queue. Make handlers idempotent
 (see <em>Idempotent receivers (inbox)</em>).</li>
-<li>The held messages are moved after the messages that arrived in the new queue
-first, so the order can change.</li>
+<li>When the run re-creates the queue or its exchange, the bus moves the held
+messages into the queue while the holding queue still takes the new ones, and
+only then routes new messages to the queue again, so the held messages stay
+ahead of them. Until then the queue gets new messages only as fast as the bus
+moves them, so this part of the move stops after 10 seconds. The messages that
+are still held then are moved after the route swap, behind the newer messages
+that reach the queue straight, so their order can change. When messages arrive
+faster than the bus moves them, or the move takes longer than 10 seconds, that
+part is bigger.</li>
+<li>When the run only finishes a holding queue that an earlier run left, the queue
+kept its route, so the bus routes new messages to the queue again first and
+then moves the held messages behind them.</li>
+<li>A message that is sent straight to the queue (point-to-point) during the
+re-create arrives in the queue ahead of the held messages that were published
+before it.</li>
 <li>A message that is sent straight to the queue (point-to-point) at the moment the
 queue is gone reaches no queue, and the sender gets an error.</li>
 <li>The management API counts the messages in work some seconds late, so the bus
@@ -1049,6 +1103,12 @@ takes in that time and then rejects cannot go to the dead-letter queue. Its
 fault message is still published.</li>
 <li>The bus never re-creates an exclusive queue, a retry queue, or a dead-letter
 queue.</li>
+<li>Until the re-create, the queue keeps its old settings. A queue that the code
+now declares with a single active consumer (every partitioned queue is one)
+has none on the broker, so every instance gets deliveries and the order across
+instances does not hold. The bus logs error 1519 for such a queue at start. The
+drain lets a check re-create it soon, also while it is busy. To keep the
+order until then, run one instance.</li>
 </ul>
 <h3 id="when-the-broker-refuses-a-declare">When the broker refuses a declare</h3>
 <p>The bus logs an error for each declare that the broker refuses because the queue
@@ -1097,7 +1157,9 @@ setting and both values. The error then says how to fix it:</p>
 </tbody>
 </table>
 <p>With <code>RecreateChangedQueues</code> on, the bus consumes a changed queue or queue
-exchange as it is, so it logs no error for them.</p>
+exchange as it is, so it logs no error for them. The one error it logs then is
+1519, for a queue that needs a single active consumer and has none on the broker
+(see <a href="#what-to-know">What to know</a>).</p>
 <h2 id="configuration-driven-setup">Configuration-driven Setup</h2>
 <p>Queue and message settings can be defined entirely in <code>appsettings.json</code>. The
 <code>AddMessaging</code> call loads every section under <code>Messaging:Queues:*</code> and
@@ -1190,6 +1252,12 @@ for example a broker that is still coming up — is retried with backoff until i
 succeeds or the host stops, so the probe stays <code>Unhealthy</code> (and each failed attempt
 is logged) instead of faulting the host.</li>
 <li><code>Healthy</code> (&quot;RabbitMQ bus started.&quot;) after a successful startup.</li>
+<li><code>Unhealthy</code> after startup while a consumer channel is closed and waits to consume
+again (error 1114). The description names each such channel by its queue and
+channel index. Only a connection recovery opens such a channel again, so when the
+state stays, restart the process. The check is tagged <code>ready</code>: a readiness probe
+then takes the instance out of service, and an orchestrator restarts it only when
+a probe that restarts (such as a liveness probe) uses this check.</li>
 </ul>
 <p>Registration is gated on the Aspire client's <code>DisableHealthChecks</code> setting; set
 that to <code>true</code> to suppress the health check alongside Aspire's connection-level

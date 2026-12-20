@@ -136,11 +136,22 @@ selectively, set the exchange type of the message and subscribe with a binding p
 }
 </code></pre>
 <h3 id="effective-concurrency">Effective concurrency</h3>
-<p>The three queue knobs combine: the broker keeps up to <strong><code>ChannelCount × PrefetchCount</code></strong> messages in flight for
-the queue, and up to <strong><code>ChannelCount × ConcurrencyLimit</code></strong> consumer handlers run in parallel (each channel
-dispatches <code>ConcurrencyLimit</code> callbacks concurrently; <code>PrefetchCount</code> is the unacked-message window per channel).
-A partitioned queue is forced to a single channel with ordered dispatch — parallelism then comes from the
-partition lanes (one sequential lane per key), bounded by <code>PrefetchCount</code>.</p>
+<p>The three queue knobs combine. Each channel has its own consumer: <code>PrefetchCount</code> is its window of
+unacknowledged deliveries, and <code>ConcurrencyLimit</code> is how many handlers it runs at the same time. A handler keeps
+its delivery unacknowledged until it finishes, so a channel runs at most the lower of the two. For the queue that
+gives up to <strong><code>ChannelCount × PrefetchCount</code></strong> messages in flight and up to
+<strong><code>ChannelCount × min(PrefetchCount, ConcurrencyLimit)</code></strong> handlers in parallel. A <code>PrefetchCount</code> of 0 sets no
+window. Keep <code>PrefetchCount</code> at or above <code>ConcurrencyLimit</code>: the bus logs a warning at start for a queue where it
+is lower.</p>
+<ul>
+<li><strong>Single active consumer:</strong> the broker keeps one consumer of the queue active, across every channel and every
+instance, and the others stand by. Then at most <code>PrefetchCount</code> messages are in flight and at most
+<code>min(PrefetchCount, ConcurrencyLimit)</code> handlers run, whatever <code>ChannelCount</code> is. The order holds only with
+<code>ConcurrencyLimit = 1</code> (see
+<a href="../messaging.html#ordering-across-instances-single-active-consumer">Ordering across instances</a>).</li>
+<li><strong>Partitioned queue:</strong> forced to a single channel with ordered dispatch, so <code>ConcurrencyLimit</code> does not apply.
+Parallelism comes from the partition lanes (one sequential lane per key), bounded by <code>PrefetchCount</code>.</li>
+</ul>
 <h3 id="transport-options">Transport options</h3>
 <p>Transport tuning binds from the <code>Messaging:RabbitMq</code> section and can be overridden in
 code (code takes precedence). The publisher pools channels for concurrent publishing —

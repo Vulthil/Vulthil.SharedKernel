@@ -177,7 +177,7 @@ raised the event commits.</p>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public SharedKernelBuilder StartOn&lt;TDomainEvent, TWorkflow&gt;(Func&lt;TDomainEvent, string&gt; workflowId, Func&lt;TDomainEvent, object&gt; input) where TDomainEvent : IDomainEvent where TWorkflow : class</code></pre>
+    <pre><code class="lang-csharp hljs">public SharedKernelBuilder StartOn&lt;TDomainEvent, TWorkflow&gt;(Func&lt;TDomainEvent, string&gt; workflowId, Func&lt;TDomainEvent, object&gt; input) where TDomainEvent : IDomainEvent where TWorkflow : Workflow</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>

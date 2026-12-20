@@ -1,9 +1,8 @@
 using System.Diagnostics;
 using System.Text.Json;
 using Microsoft.Extensions.Options;
-using Varig.Storage;
+using Varig;
 using Vulthil.SharedKernel.Outbox;
-using OutboxMessage = Vulthil.SharedKernel.Outbox.OutboxMessage;
 
 namespace Vulthil.Varig;
 
@@ -14,7 +13,7 @@ internal sealed class OutboxWorkflowStarter(
     TimeProvider timeProvider) : IWorkflowStarter
 {
     public void Start<TWorkflow>(string workflowId, object input)
-        where TWorkflow : class
+        where TWorkflow : Workflow
     {
         var run = runFactory.CreateRun<TWorkflow>(workflowId, input);
         var activity = outboxProcessingOptions.Value.EnableTracing ? Activity.Current : null;

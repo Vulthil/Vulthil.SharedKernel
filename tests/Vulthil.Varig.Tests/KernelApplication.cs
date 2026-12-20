@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
-using Varig.Storage;
+using Varig;
 using Varig.Testing;
 using Vulthil.SharedKernel.Application;
 using Vulthil.SharedKernel.Outbox;
@@ -56,7 +56,7 @@ internal sealed class KernelApplication : IAsyncDisposable
     }
 
     public Task<WorkflowRun?> FindRunAsync(string workflowId, CancellationToken cancellationToken) =>
-        Workflows.Store.GetRunAsync(workflowId, cancellationToken);
+        Workflows.Client.GetRunAsync(workflowId, cancellationToken);
 
     /// <summary>Relays one batch of the outbox the way the outbox relay does, through the registered dispatchers.</summary>
     /// <returns>The number of rows relayed.</returns>
@@ -70,6 +70,18 @@ internal sealed class KernelApplication : IAsyncDisposable
                 await dispatchers.First(dispatcher => dispatcher.Handles(message.Destination)).DispatchAsync(message, token);
                 return null;
             },
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// Marks every relayed outbox row as not relayed, as a relay that stops between the dispatch and the mark leaves it,
+    /// so the next <see cref="RelayAsync"/> dispatches the rows again.
+    /// </summary>
+    public async Task ResetRelayedRowsAsync(CancellationToken cancellationToken)
+    {
+        await using var scope = Workflows.Services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<OrdersDbContext>().OutboxMessages.ExecuteUpdateAsync(
+            setters => setters.SetProperty(message => message.ProcessedOnUtc, (DateTimeOffset?)null),
             cancellationToken);
     }
 

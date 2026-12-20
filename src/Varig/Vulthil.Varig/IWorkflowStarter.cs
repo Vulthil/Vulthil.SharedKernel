@@ -17,8 +17,9 @@ namespace Vulthil.Varig;
 /// <para>
 /// The run is created a moment after the commit, when the outbox relay dispatches it as a domain event. Like
 /// <see cref="IWorkflowClient.StartAsync{TWorkflow}"/>, the relay keeps a stored run with the same id and creates no
-/// second one, so a relay that dispatches the row again changes nothing. A row that fails more often than the outbox
-/// allows (<see cref="OutboxProcessingOptions.MaxRetries"/>) stays in the outbox as failed, and no run is created.
+/// second one, so a relay that dispatches the row again changes nothing. When the stored run is a run of another
+/// workflow, the row fails. A row that fails more often than the outbox allows
+/// (<see cref="OutboxProcessingOptions.MaxRetries"/>) stays in the outbox as failed, and no run is created.
 /// </para>
 /// <para>
 /// It needs the outbox of a <c>DbContext</c> (<c>EnableOutboxProcessing</c>) and the domain event handlers
@@ -35,9 +36,10 @@ public interface IWorkflowStarter
     /// <param name="workflowId">The run's id, chosen by the caller, such as an order id.</param>
     /// <param name="input">The run's input. Its type must be the workflow's <c>TInput</c>.</param>
     /// <exception cref="ArgumentException">
-    /// <paramref name="workflowId"/> is empty, or <paramref name="input"/> is not the workflow's input type.
+    /// <paramref name="workflowId"/> is empty or contains <c>':'</c>, which Varig keeps for the ids of child workflows, or
+    /// <paramref name="input"/> is not the workflow's input type.
     /// </exception>
     /// <exception cref="InvalidOperationException"><typeparamref name="TWorkflow"/> is not registered.</exception>
     void Start<TWorkflow>(string workflowId, object input)
-        where TWorkflow : class;
+        where TWorkflow : Workflow;
 }

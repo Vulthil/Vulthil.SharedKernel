@@ -1,5 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
-using Varig.Storage;
+using Varig;
 using Vulthil.SharedKernel.Application.Messaging.DomainEvents;
 using Vulthil.xUnit;
 
@@ -56,6 +56,22 @@ public sealed class DomainEventWorkflowWakeTests : BaseUnitTestCase
 
         // Assert
         (await application.Workflows.GetResultAsync<string>("order-1", CancellationToken)).ShouldBe("paid 12 and 30");
+    }
+
+    [Fact]
+    public async Task ADomainEventForACanceledRunWakesNothing()
+    {
+        // Arrange
+        await using var application = await StartAsync();
+        await application.Workflows.StartAsync<OrderWorkflow>("order-1", new OrderInput("order-1"), CancellationToken);
+        await application.Workflows.CancelAsync("order-1", cancellationToken: CancellationToken);
+
+        // Act
+        await PublishAsync(application, new PaymentReceived("payment-1", "order-1", 12m));
+        await application.Workflows.RunUntilIdleAsync(CancellationToken);
+
+        // Assert
+        (await application.Workflows.GetRunAsync("order-1", CancellationToken)).Status.ShouldBe(WorkflowStatus.Canceled);
     }
 
     private static Task<KernelApplication> StartAsync() =>

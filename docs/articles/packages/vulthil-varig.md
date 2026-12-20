@@ -32,11 +32,13 @@ public sealed class PlaceOrderCommandHandler(IOrdersDbContext dbContext, IWorkfl
 ```
 
 - `Start` does not write by itself. A command that never saves, or whose transaction rolls back, starts no run.
-- An unregistered workflow or an input of the wrong type throws in `Start`, inside the command.
+- An unregistered workflow, an input of the wrong type or an id that contains `':'` throws in `Start`, inside the
+  command. Varig keeps `':'` for the ids of child workflows.
 - The run is created as of the command: its `CreatedAt` is the time of `Start`. An event that the run waits for and that
   arrives between the commit and the relay reaches the run.
 - The relay creates the run a moment after the commit. When a run with the same id is stored, the relay keeps it and
-  creates no second one, so a relay that dispatches the start again changes nothing.
+  creates no second one, so a relay that dispatches the start again changes nothing. When the stored run is a run of
+  another workflow, the start fails.
 - A start that fails more often than the outbox allows (`OutboxProcessingOptions.MaxRetries`) stays in the outbox as
   failed, and no run is created.
 
@@ -58,7 +60,7 @@ builder.Services.AddVarig(varig => varig
 ```
 
 - The id selector must give the same id for the same event: the outbox can dispatch an event again, and the start
-  keeps a stored run with the same id.
+  keeps a stored run with the same id. When the stored run is a run of another workflow, the event's outbox row fails.
 - Each `StartOn` adds one handler, so one event can start several workflows.
 
 ## Waking a workflow with a domain event
@@ -81,6 +83,33 @@ builder.Services.AddVarig(varig => varig
   the workflow waits for it is kept.
 - A malformed event, with a `null` correlation key, fails the outbox row; the outbox tries it again and then keeps it as
   failed.
+
+## Canceling and deleting runs
+
+`IWorkflowClient.CancelAsync` cancels a run. Varig deletes a finished run after `FinishedRunRetention` (30 days by
+default), or at once with `IWorkflowClient.DeleteRunAsync`. The outbox can dispatch a start or a domain event again
+after that:
+
+- A start from `Start` or `StartOn` keeps a canceled or finished run with the same id, and creates no second run.
+- A start for a run that Varig deleted creates a new run. The relay dispatches a start again only when it could not
+  mark the row as relayed after the dispatch, such as after a crash. So this can only happen to a run that finishes
+  and is deleted a moment after the relay creates it.
+- A domain event from `WakeOn` for a canceled or finished run wakes nothing, and its outbox row succeeds.
+
+## Tracing
+
+Varig reports its spans on the activity source `VarigTelemetry.ActivitySourceName`. Add it to the application's tracing:
+
+```csharp
+builder.Services.AddOpenTelemetry()
+    .WithTracing(tracing => tracing.AddSource(VarigTelemetry.ActivitySourceName));
+```
+
+- A run that a command starts keeps the trace of the command. The outbox stores the run with its trace, so the run's
+  executions show in the command's trace after the relay.
+- A run that `StartOn` starts is in the trace that dispatched the domain event. With the outbox's `EnableTracing` on
+  (the default), that is the trace of the save that raised the event.
+- The execution that takes a domain event from `WakeOn` links to the trace that dispatched the event.
 
 ## Setup
 
@@ -105,7 +134,8 @@ Varig keeps its runs in a store of its own, such as `Varig.Npgsql`. See the Vari
 
 The outbox stores each start as a domain event of the type `Vulthil.Varig.WorkflowStartRequested`, with the run as JSON.
 A start that is still in the outbox during a deploy is read back by the new version, so the type name and the JSON stay
-readable from one version of this package to the next.
+readable from one version of this package to the next. Varig keeps the JSON of a run readable from one version of
+Varig to the next.
 
 A domain event that wakes a workflow is stored by Varig under an event id that Varig derives from the event name and
 the id that the `WakeOn` selector gives. Keep the selector's id the same for an event from one version to the next, so

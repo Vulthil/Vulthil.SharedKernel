@@ -1,5 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
-using Varig.Storage;
+using Varig;
 using Vulthil.SharedKernel.Application.Messaging.DomainEvents;
 using Vulthil.xUnit;
 
@@ -44,6 +44,25 @@ public sealed class DomainEventWorkflowStartTests : BaseUnitTestCase
         // Assert
         finished.ShouldNotBeNull().Status.ShouldBe(WorkflowStatus.Completed);
         (await application.FindRunAsync("order-7", CancellationToken)).ShouldBe(finished);
+    }
+
+    [Fact]
+    public async Task ADomainEventThatIsDispatchedAgainKeepsTheCanceledRun()
+    {
+        // Arrange
+        await using var application = await KernelApplication.StartAsync(
+            kernel => kernel.StartOn<OrderPlaced, OrderWorkflow>(placed => placed.OrderId, placed => new OrderInput(placed.OrderId)),
+            CancellationToken);
+        await PublishAsync(application, new OrderPlaced("order-7"));
+        await application.Workflows.RunUntilIdleAsync(CancellationToken);
+        await application.Workflows.CancelAsync("order-7", cancellationToken: CancellationToken);
+
+        // Act
+        await PublishAsync(application, new OrderPlaced("order-7"));
+        await application.Workflows.RunUntilIdleAsync(CancellationToken);
+
+        // Assert
+        (await application.FindRunAsync("order-7", CancellationToken)).ShouldNotBeNull().Status.ShouldBe(WorkflowStatus.Canceled);
     }
 
     [Fact]

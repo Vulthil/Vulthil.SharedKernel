@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
@@ -29,8 +30,10 @@ public sealed class RabbitMqRecreateChangedQueueIntegrationTests(IntegrationTest
 {
     private const string QueueName = "recreate-queue";
     private const string HoldingQueueName = $"{QueueName}.Recreate";
+    private const string BackoffQueueName = $"{QueueName}.Recreate.Backoff";
     private const string BusHealthCheckName = "vulthil_messaging_rabbitmq_bus";
     private const int QueueSettingsRefusedEventId = 1514;
+    private const int QueueDrainStartedEventId = 1520;
 
     private static readonly TimeSpan CheckInterval = TimeSpan.FromSeconds(1);
     private static readonly TimeSpan SeveralChecks = TimeSpan.FromSeconds(10);
@@ -145,6 +148,55 @@ public sealed class RabbitMqRecreateChangedQueueIntegrationTests(IntegrationTest
     }
 
     [Fact]
+    public async Task ABusyQueueIsDrainedAndRecreatedAndKeepsTheMessagesPublishedDuringTheDrain()
+    {
+        // Arrange
+        await using var broker = await StartBrokerAsync();
+        await StartAndStopReplicaAsync(broker, ConsumeFromAClassicQueue);
+        var received = new ReceivedProbes { Gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously) };
+        await using var replica = await StartReplicaAsync(broker, ConsumeFromAQuorumQueue, received, recreateChangedQueues: true);
+        await replica.PublishAsync([1], CancellationToken);
+        await received.Handling.Task.WaitAsync(Patience, CancellationToken);
+        (await broker.WaitForQueueAsync(HoldingQueueName, Patience, CancellationToken)).ShouldBeTrue("The drain did not start.");
+
+        // Act
+        await replica.PublishAsync([2, 3], CancellationToken);
+        received.Gate.SetResult();
+
+        // Assert
+        (await broker.WaitForQueueTypeAsync("quorum", Patience, CancellationToken)).ShouldBeTrue("The busy queue was not re-created.");
+        (await received.WaitForAsync([1, 2, 3], Patience, CancellationToken)).ShouldBeTrue("Not every message arrived.");
+        (await broker.WaitForQueueToGoAsync(HoldingQueueName, Patience, CancellationToken)).ShouldBeTrue("The holding queue was not deleted.");
+    }
+
+    [Fact]
+    public async Task ABusyQueueIsNotDrainedWhileABackoffOnTheBrokerRunsButIsRecreatedOnceIdle()
+    {
+        // Arrange
+        await using var broker = await StartBrokerAsync();
+        await StartAndStopReplicaAsync(broker, ConsumeFromAClassicQueue);
+        await broker.DeclareDrainBackoffAsync(DateTimeOffset.UtcNow.AddHours(1), CancellationToken);
+        var received = new ReceivedProbes { Gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously) };
+        using var logs = new CapturedLogs();
+        await using var replica = await StartReplicaAsync(broker, ConsumeFromAQuorumQueue, received, recreateChangedQueues: true, logs);
+        await replica.PublishAsync([1], CancellationToken);
+        await received.Handling.Task.WaitAsync(Patience, CancellationToken);
+
+        // Act
+        await Task.Delay(SeveralChecks, CancellationToken);
+        var drainedDuringTheBackoff = logs.Contains(QueueDrainStartedEventId);
+        var typeDuringTheBackoff = await broker.GetQueueTypeAsync(CancellationToken);
+        received.Gate.SetResult();
+
+        // Assert
+        drainedDuringTheBackoff.ShouldBeFalse("The bus drained the queue during the back-off.");
+        typeDuringTheBackoff.ShouldNotBe("quorum");
+        (await broker.WaitForQueueTypeAsync("quorum", Patience, CancellationToken)).ShouldBeTrue("The queue was not re-created once it was idle.");
+        (await broker.WaitForQueueToGoAsync(BackoffQueueName, Patience, CancellationToken)).ShouldBeTrue("The back-off was not deleted after the re-create.");
+        (await received.WaitForAsync([1], Patience, CancellationToken)).ShouldBeTrue();
+    }
+
+    [Fact]
     public async Task AChangedQueueIsExplainedWithTheBrokersReasonWhenTheBusDoesNotRecreateIt()
     {
         // Arrange
@@ -185,9 +237,10 @@ public sealed class RabbitMqRecreateChangedQueueIntegrationTests(IntegrationTest
         BrokerScope broker,
         Action<IMessagingConfigurator> configure,
         ReceivedProbes received,
-        bool recreateChangedQueues)
+        bool recreateChangedQueues,
+        CapturedLogs? logs = null)
     {
-        var host = await StartHostAsync(broker, configure, received, recreateChangedQueues, logs: null);
+        var host = await StartHostAsync(broker, configure, received, recreateChangedQueues, logs);
         await WaitForTheBusAsync(host.Services.GetRequiredService<HealthCheckService>());
         return new Replica(host);
     }
@@ -290,6 +343,19 @@ public sealed class RabbitMqRecreateChangedQueueIntegrationTests(IntegrationTest
             return reached.IsSuccess;
         }
 
+        public async Task<bool> WaitForQueueAsync(string queue, TimeSpan timeout, CancellationToken cancellationToken)
+        {
+            var exists = await Polling.WaitAsync(
+                timeout,
+                async token => await QueueExistsAsync(queue, token)
+                    ? Result.Success()
+                    : Result.Failure(Error.Failure("RabbitMq.Queue.Missing", $"Queue '{queue}' does not exist.")),
+                TimeSpan.FromMilliseconds(100),
+                cancellationToken);
+
+            return exists.IsSuccess;
+        }
+
         public async Task<bool> WaitForQueueToGoAsync(string queue, TimeSpan timeout, CancellationToken cancellationToken)
         {
             var gone = await Polling.WaitAsync(
@@ -326,6 +392,27 @@ public sealed class RabbitMqRecreateChangedQueueIntegrationTests(IntegrationTest
                 exclusive: false,
                 autoDelete: false,
                 arguments: new Dictionary<string, object?> { ["x-queue-type"] = "quorum" },
+                cancellationToken: cancellationToken);
+        }
+
+        /// <summary>
+        /// Declares the back-off that the bus leaves after a drain that did not end in time, as another process would.
+        /// </summary>
+        public async Task DeclareDrainBackoffAsync(DateTimeOffset retryAt, CancellationToken cancellationToken)
+        {
+            await using var connection = await CreateConnectionAsync(cancellationToken);
+            await using var channel = await connection.CreateChannelAsync(cancellationToken: cancellationToken);
+            await channel.QueueDeclareAsync(
+                BackoffQueueName,
+                durable: true,
+                exclusive: false,
+                autoDelete: false,
+                arguments: new Dictionary<string, object?>
+                {
+                    ["x-expires"] = (long)TimeSpan.FromHours(2).TotalMilliseconds,
+                    ["failed-drains"] = 1,
+                    ["drain-retry-at"] = retryAt.ToString("O", CultureInfo.InvariantCulture),
+                },
                 cancellationToken: cancellationToken);
         }
 
@@ -412,6 +499,8 @@ public sealed class RabbitMqRecreateChangedQueueIntegrationTests(IntegrationTest
         private readonly ConcurrentQueue<(int EventId, string Message)> _entries = new();
 
         public ILogger CreateLogger(string categoryName) => new CapturingLogger(_entries);
+
+        public bool Contains(int eventId) => _entries.Any(entry => entry.EventId == eventId);
 
         public async Task<string?> WaitForAsync(int eventId, TimeSpan timeout, CancellationToken cancellationToken)
         {

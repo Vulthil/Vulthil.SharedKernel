@@ -60,11 +60,15 @@ public sealed class RabbitMqTransportOptions
     /// </para>
     /// <para>
     /// The bus checks each of its queues once per <see cref="TopologyCheckInterval"/>. It re-creates a queue only when
-    /// every consumer of the queue runs the same settings as this process, and only at a check where the queue holds no
-    /// message and its consumers handle none. It re-creates the exchange only when the retry queue holds no message. One
-    /// process re-creates a queue at a time. A holding queue named <c>{queue}.Recreate</c> takes the messages that are
-    /// published in the meantime, and the bus moves them into the queue afterwards. A message can arrive twice, and a
-    /// message sent straight to the queue at the moment it is gone is returned to its sender as not routed. The bus never
+    /// every consumer of the queue runs the same settings as this process. One process re-creates a queue at a time. A
+    /// holding queue named <c>{queue}.Recreate</c> takes the messages that are published in the meantime, and the bus
+    /// moves them into the queue afterwards. Before it deletes the queue, the bus drains it: new messages wait in the
+    /// holding queue for up to one minute, until the consumers have handled the messages in the queue. A queue that does
+    /// not become idle in that time keeps its settings, and no process drains it again until a back-off ends: 5 minutes,
+    /// doubled after each further drain that does not end in time, up to one hour. A queue named
+    /// <c>{queue}.Recreate.Backoff</c> holds the back-off, and the broker deletes it one hour after the back-off ends.
+    /// It re-creates the exchange only when the retry queue holds no message. A message can arrive twice, and a message
+    /// sent straight to the queue at the moment it is gone is returned to its sender as not routed. The bus never
     /// re-creates an exclusive queue, a retry queue, or a dead-letter queue.
     /// </para>
     /// <para>

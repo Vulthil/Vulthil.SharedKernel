@@ -1099,35 +1099,65 @@ bus refuses the changed declare as it does when the option is off.
    runs the same settings as this process (the same rule as in
    [Rolling deploys](#rolling-deploys)), so an old version that still consumes
    the queue holds the re-create back.
-3. The queue must be idle: it holds no message, and its consumers handle none.
-   The exchange is re-created only when the retry queue holds no message.
-4. An exclusive lock queue, `{queue}.Recreate.Lock`, lets one process do the
+3. An exclusive lock queue, `{queue}.Recreate.Lock`, lets one process do the
    re-create at a time.
-5. A holding queue, `{queue}.Recreate`, receives the messages that are
-   published while the queue or its exchange is gone. The bus deletes the queue
-   or the exchange and declares it with the new settings. The consumers start
-   to consume the new queue again by themselves (see
-   [When the broker cancels a consumer](#when-the-broker-cancels-a-consumer)).
-6. The bus moves the held messages into the queue and deletes the holding queue.
+4. A holding queue, `{queue}.Recreate`, receives the messages that are
+   published while the queue or its exchange is gone.
+5. When the queue differs, the bus drains it: new messages go to the holding
+   queue, and the bus waits until the queue is idle: it holds no message, and its
+   consumers handle none. The exchange is re-created only when the retry queue
+   holds no message.
+6. The bus deletes the queue or the exchange and declares it with the new
+   settings. The consumers start to consume the new queue again by themselves
+   (see [When the broker cancels a consumer](#when-the-broker-cancels-a-consumer)).
+7. The bus moves the held messages into the queue and deletes the holding queue.
 
-When a process stops during a re-create, the holding queue stays, and it gets a
-copy of every message that is published to the queue. A stop never leaves the
-queue or its exchange deleted: the bus finishes the delete and the declare first.
+The drain lets the bus re-create a busy queue too. New messages wait in the
+holding queue during the drain, so they arrive later: the bus waits at most one
+minute (event 1520 tells that a drain starts). When the queue does not become
+idle in that time, the bus moves the held messages into the old queue, logs
+warning 1521, and keeps the old settings. Then no process drains the queue
+until a back-off ends: 5 minutes, and twice as long after each further drain
+that does not end in time, up to one hour. Until then a process re-creates the
+queue only at a check that finds it idle. A queue named
+`{queue}.Recreate.Backoff` holds the back-off on the broker, so every instance
+sees it, also after a restart. The broker deletes it one hour after the back-off
+ends, and the bus deletes it after the re-create. Delete it by hand to let the
+next check drain again at once.
+A message that is sent straight to the queue (point-to-point) keeps arriving
+in it during the drain, so a queue with a steady stream of such messages can
+stay busy.
+
+When a process stops during a re-create, the holding queue stays. A stop never
+leaves the queue or its exchange deleted: the bus finishes the delete and the
+declare first. A stop or an error during the drain, such as a management API
+that fails, routes new messages to the queue again before the run ends.
 The next check of any process that runs a check (with `RemoveStaleBindings` or
 `RecreateChangedQueues` on) moves the held messages into the queue and deletes the
 holding queue, also when that process does not re-create. When every process
 turns both options off, the holding queue stays: move its messages into the queue
 by hand and delete it, or turn one of the options on again.
 
-A queue that is never idle is never re-created; it is consumed as it is.
-
 ### What to know
 
 - A message can arrive twice, because some messages reach both the queue and the
   holding queue. Make handlers idempotent
   (see *Idempotent receivers (inbox)*).
-- The held messages are moved after the messages that arrived in the new queue
-  first, so the order can change.
+- When the run re-creates the queue or its exchange, the bus moves the held
+  messages into the queue while the holding queue still takes the new ones, and
+  only then routes new messages to the queue again, so the held messages stay
+  ahead of them. Until then the queue gets new messages only as fast as the bus
+  moves them, so this part of the move stops after 10 seconds. The messages that
+  are still held then are moved after the route swap, behind the newer messages
+  that reach the queue straight, so their order can change. When messages arrive
+  faster than the bus moves them, or the move takes longer than 10 seconds, that
+  part is bigger.
+- When the run only finishes a holding queue that an earlier run left, the queue
+  kept its route, so the bus routes new messages to the queue again first and
+  then moves the held messages behind them.
+- A message that is sent straight to the queue (point-to-point) during the
+  re-create arrives in the queue ahead of the held messages that were published
+  before it.
 - A message that is sent straight to the queue (point-to-point) at the moment the
   queue is gone reaches no queue, and the sender gets an error.
 - The management API counts the messages in work some seconds late, so the bus
@@ -1139,9 +1169,9 @@ A queue that is never idle is never re-created; it is consumed as it is.
 - Until the re-create, the queue keeps its old settings. A queue that the code
   now declares with a single active consumer (every partitioned queue is one)
   has none on the broker, so every instance gets deliveries and the order across
-  instances does not hold. The bus logs error 1519 for such a queue at start. To
-  keep the order, run one instance until the re-create, or delete the queue at a
-  quiet time (its messages go with it).
+  instances does not hold. The bus logs error 1519 for such a queue at start. The
+  drain lets a check re-create it soon, also while it is busy. To keep the
+  order until then, run one instance.
 
 ### When the broker refuses a declare
 

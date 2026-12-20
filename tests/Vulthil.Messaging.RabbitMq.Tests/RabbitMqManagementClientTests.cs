@@ -95,6 +95,31 @@ public sealed class RabbitMqManagementClientTests : BaseUnitTestCase
     }
 
     [Fact]
+    public async Task QueueArgumentsAreListedByName()
+    {
+        // Arrange
+        _api.Respond(HttpMethod.Get, QueuePath, """{"name":"orders/eu","arguments":{"x-expires":3900000,"drain-retry-at":"2026-12-19T10:05:00.0000000+00:00"}}""");
+
+        // Act
+        var arguments = await Target.GetQueueArgumentsAsync("orders/eu", CancellationToken);
+
+        // Assert
+        arguments.ShouldNotBeNull();
+        arguments["x-expires"].GetInt64().ShouldBe(3_900_000);
+        arguments["drain-retry-at"].GetString().ShouldBe("2026-12-19T10:05:00.0000000+00:00");
+    }
+
+    [Fact]
+    public async Task TheArgumentsOfAQueueThatDoesNotExistAreNull()
+    {
+        // Act
+        var arguments = await Target.GetQueueArgumentsAsync("orders/eu", CancellationToken);
+
+        // Assert
+        arguments.ShouldBeNull();
+    }
+
+    [Fact]
     public async Task RequestsUseBasicAuthenticationWithTheAmqpLogin()
     {
         // Arrange

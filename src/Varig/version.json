@@ -1,6 +1,8 @@
 {
   "inherit": true,
-  "version": "1.0.0-preview.{height}",
+  "version": "1.0",
+  "versionHeightOffset": -1,
+  "versionHeightOffsetAppliesTo": "1.0",
   "pathFilters": [
     ".",
     ":/Directory.Build.props",

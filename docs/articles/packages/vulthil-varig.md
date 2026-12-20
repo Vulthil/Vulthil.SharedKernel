@@ -4,8 +4,6 @@ Connects [Varig](https://github.com/Vulthil/Varig) durable workflows to a `Vulth
 command handler starts a workflow with the unit of work's save, and a domain event can start a workflow or wake one
 that waits for it. All of them run through the shared outbox, so a workflow sees only data that committed.
 
-This package is a preview: it follows Varig, which has no stable release yet.
-
 ## When to use
 
 - A command saves data and starts the workflow that carries it on, such as an order and its payment and shipping

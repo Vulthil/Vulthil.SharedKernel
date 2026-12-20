@@ -4,8 +4,6 @@ Runs [Varig](https://github.com/Vulthil/Varig) durable workflows on the `Vulthil
 workflow sends leave Varig's outbox through the application's `Vulthil.Messaging` transport, and a `Vulthil.Messaging`
 consumer gives the events that a queue receives to the workflows that wait for them.
 
-This package is a preview: it follows Varig, which has no stable release yet.
-
 ## When to use
 
 - An application that uses `Vulthil.Messaging` runs Varig workflows that send messages or wait for events, and the

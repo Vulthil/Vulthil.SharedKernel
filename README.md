@@ -164,12 +164,12 @@ every package in a family shares the family's version.
 | **Vulthil.Messaging.Inbox.Cosmos** | [![NuGet](https://img.shields.io/nuget/v/Vulthil.Messaging.Inbox.Cosmos)](https://www.nuget.org/packages/Vulthil.Messaging.Inbox.Cosmos) | Azure Cosmos DB idempotency store (effectively-once). |
 | **Vulthil.Messaging.TestHarness** | [![NuGet](https://img.shields.io/nuget/v/Vulthil.Messaging.TestHarness)](https://www.nuget.org/packages/Vulthil.Messaging.TestHarness) | In-memory harness for asserting messaging flows in tests. |
 
-**Durable workflows (preview)**
+**Durable workflows**
 
 | Package | NuGet | Description |
 |---|---|---|
-| **Vulthil.Varig** | [![NuGet](https://img.shields.io/nuget/vpre/Vulthil.Varig)](https://www.nuget.org/packages/Vulthil.Varig) | Starts [Varig](https://github.com/Vulthil/Varig) workflows from commands, with the unit of work's save, and starts or wakes them with domain events. |
-| **Vulthil.Varig.Messaging** | [![NuGet](https://img.shields.io/nuget/vpre/Vulthil.Varig.Messaging)](https://www.nuget.org/packages/Vulthil.Varig.Messaging) | Runs Varig workflows on the `Vulthil.Messaging` bus: sends their messages and gives them received events. |
+| **Vulthil.Varig** | [![NuGet](https://img.shields.io/nuget/v/Vulthil.Varig)](https://www.nuget.org/packages/Vulthil.Varig) | Starts [Varig](https://github.com/Vulthil/Varig) workflows from commands, with the unit of work's save, and starts or wakes them with domain events. |
+| **Vulthil.Varig.Messaging** | [![NuGet](https://img.shields.io/nuget/v/Vulthil.Varig.Messaging)](https://www.nuget.org/packages/Vulthil.Varig.Messaging) | Runs Varig workflows on the `Vulthil.Messaging` bus: sends their messages and gives them received events. |
 
 **Hosting & Testing**
 

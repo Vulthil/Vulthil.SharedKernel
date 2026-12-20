@@ -1,16 +1,14 @@
 # Vulthil.Varig
 
-[![NuGet](https://img.shields.io/nuget/vpre/Vulthil.Varig)](https://www.nuget.org/packages/Vulthil.Varig)
+[![NuGet](https://img.shields.io/nuget/v/Vulthil.Varig)](https://www.nuget.org/packages/Vulthil.Varig)
 
 Connects [Varig](https://github.com/Vulthil/Varig) durable workflows to a `Vulthil.SharedKernel` application. A command
 handler starts a workflow with the unit of work's save, and a domain event can start a workflow or wake one that waits
 for it. All of them run through the shared outbox, so a workflow sees only data that committed.
 
-A preview: it follows Varig, which has no stable release yet.
-
 ## Install
 
-`dotnet add package Vulthil.Varig --prerelease`
+`dotnet add package Vulthil.Varig`
 
 ## Quick start
 

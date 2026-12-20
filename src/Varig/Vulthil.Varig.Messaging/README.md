@@ -1,16 +1,14 @@
 # Vulthil.Varig.Messaging
 
-[![NuGet](https://img.shields.io/nuget/vpre/Vulthil.Varig.Messaging)](https://www.nuget.org/packages/Vulthil.Varig.Messaging)
+[![NuGet](https://img.shields.io/nuget/v/Vulthil.Varig.Messaging)](https://www.nuget.org/packages/Vulthil.Varig.Messaging)
 
 Runs [Varig](https://github.com/Vulthil/Varig) durable workflows on the `Vulthil.Messaging` bus. The messages that a
 workflow sends leave Varig's outbox through the application's `Vulthil.Messaging` transport, and a consumer gives the
 events that a queue receives to the workflows that wait for them.
 
-A preview: it follows Varig, which has no stable release yet.
-
 ## Install
 
-`dotnet add package Vulthil.Varig.Messaging --prerelease`
+`dotnet add package Vulthil.Varig.Messaging`
 
 ## Quick start
 

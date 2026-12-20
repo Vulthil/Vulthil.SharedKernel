@@ -564,7 +564,9 @@ A declare that fails is tried again after 1 second, and the wait doubles up to 3
 the declare succeeds or the consumers stop. The deliveries in progress still finish.</p>
 <p>The broker closes the channel when the queue is deleted again before the consume. Only the
 RabbitMQ client opens a closed channel again, after a connection recovery, so the bus logs error
-1114 once and waits for the channel. Restart the process when the channel does not consume again.
+1114 once and waits for the channel. While the connection stays up, no recovery comes, so the
+bus health check reports <code>Unhealthy</code> until the channel is open again (see
+<a href="#health-checks">Health Checks</a>). Restart the process when the channel does not consume again.
 After a connection recovery, the client consumes the queue again on its own; the bus then keeps
 that consumer.</p>
 <p>A delete removes the messages in the queue, and a message that is published while the queue does
@@ -1220,6 +1222,12 @@ for example a broker that is still coming up — is retried with backoff until i
 succeeds or the host stops, so the probe stays <code>Unhealthy</code> (and each failed attempt
 is logged) instead of faulting the host.</li>
 <li><code>Healthy</code> (&quot;RabbitMQ bus started.&quot;) after a successful startup.</li>
+<li><code>Unhealthy</code> after startup while a consumer channel is closed and waits to consume
+again (error 1114). The description names each such channel by its queue and
+channel index. Only a connection recovery opens such a channel again, so when the
+state stays, restart the process. The check is tagged <code>ready</code>: a readiness probe
+then takes the instance out of service, and an orchestrator restarts it only when
+a probe that restarts (such as a liveness probe) uses this check.</li>
 </ul>
 <p>Registration is gated on the Aspire client's <code>DisableHealthChecks</code> setting; set
 that to <code>true</code> to suppress the health check alongside Aspire's connection-level

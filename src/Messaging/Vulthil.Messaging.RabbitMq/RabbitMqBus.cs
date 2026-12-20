@@ -15,6 +15,7 @@ internal sealed class RabbitMqBus : ITransport, IAsyncDisposable
     private readonly IConnection _connection;
     private readonly IMessageConfigurationProvider _messageConfigurationProvider;
     private readonly RabbitMqBusStartupStatus _startupStatus;
+    private readonly RabbitMqConsumerChannelStatus _channelStatus;
     private readonly ITopologyCheckFactory _topologyCheckFactory;
     private readonly ILogger<RabbitMqBus> _logger;
     private readonly ILoggerFactory _loggerFactory;
@@ -27,6 +28,7 @@ internal sealed class RabbitMqBus : ITransport, IAsyncDisposable
         IConnection connection,
         IMessageConfigurationProvider messageConfigurationProvider,
         RabbitMqBusStartupStatus startupStatus,
+        RabbitMqConsumerChannelStatus channelStatus,
         ITopologyCheckFactory topologyCheckFactory,
         ILogger<RabbitMqBus> logger,
         ILoggerFactory loggerFactory,
@@ -36,6 +38,7 @@ internal sealed class RabbitMqBus : ITransport, IAsyncDisposable
         _connection = connection;
         _messageConfigurationProvider = messageConfigurationProvider;
         _startupStatus = startupStatus;
+        _channelStatus = channelStatus;
         _topologyCheckFactory = topologyCheckFactory;
         _logger = logger;
         _loggerFactory = loggerFactory;
@@ -142,7 +145,8 @@ internal sealed class RabbitMqBus : ITransport, IAsyncDisposable
                         _timeProvider,
                         i,
                         consumerTag,
-                        declareCancellationToken => DeclareQueueTopologyAsync(topology, declareCancellationToken));
+                        declareCancellationToken => DeclareQueueTopologyAsync(topology, declareCancellationToken),
+                        _channelStatus);
                 }
                 catch
                 {

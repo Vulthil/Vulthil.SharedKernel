@@ -84,7 +84,7 @@ internal static partial class MessagingLog
     public static partial void ConsumerResumeFailed(ILogger logger, Exception exception, string queue, int channelIndex, double retryDelaySeconds);
 
     [LoggerMessage(EventId = 1114, Level = LogLevel.Error,
-        Message = "Consuming queue='{Queue}' again on channel={ChannelIndex} waits: the channel is closed ({Reason}). The client opens the channel again only after a connection recovery, and the channel consumes nothing until then. Restart the process if this channel does not consume again.")]
+        Message = "Consuming queue='{Queue}' again on channel={ChannelIndex} waits: the channel is closed ({Reason}). The client opens the channel again only after a connection recovery, and the channel consumes nothing until then. The bus health check reports Unhealthy until the channel is open again; restart the process if this channel does not consume again.")]
     public static partial void ConsumerResumeWaitsForChannel(ILogger logger, string queue, int channelIndex, string? reason);
 
     [LoggerMessage(EventId = 1200, Level = LogLevel.Debug,

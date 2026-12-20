@@ -7,6 +7,7 @@ using RabbitMQ.Client.Events;
 using Vulthil.Messaging.Abstractions.Consumers;
 using Vulthil.Messaging.Queues;
 using Vulthil.Messaging.RabbitMq.Consumers;
+using Vulthil.Messaging.RabbitMq.HealthChecks;
 using Vulthil.Messaging.Transport;
 using Vulthil.xUnit;
 
@@ -36,6 +37,7 @@ public sealed class RabbitMqConsumerWorkerStopTests : BaseUnitTestCase
         Use(new DeliveryDispatcher(new AutoMockerServiceScopeFactory(AutoMocker), NullLogger<DeliveryDispatcher>.Instance));
         Use<ILogger<RabbitMqConsumerWorker>>(NullLogger<RabbitMqConsumerWorker>.Instance);
         Use<TimeProvider>(new FakeTimeProvider());
+        Use(new RabbitMqConsumerChannelStatus());
         Use(_queue);
         Use(0);
         Use("consumer-tag");

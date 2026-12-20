@@ -81,6 +81,7 @@ public static class MessagingConfiguratorExtensions
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<RabbitMqTransportOptions>, RabbitMqQueueTopologyValidator>());
 
         services.AddSingleton<RabbitMqBusStartupStatus>();
+        services.AddSingleton<RabbitMqConsumerChannelStatus>();
         services.AddSingleton<ITopologyCheckFactory, TopologyCheckFactory>();
         services.AddSingleton<RabbitMqBus>();
         services.AddSingleton<ITransport>(sp => sp.GetRequiredService<RabbitMqBus>());

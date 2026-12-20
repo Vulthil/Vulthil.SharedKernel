@@ -7,6 +7,7 @@ using RabbitMQ.Client.Exceptions;
 using Vulthil.Messaging.Abstractions.Consumers;
 using Vulthil.Messaging.Queues;
 using Vulthil.Messaging.RabbitMq.Consumers;
+using Vulthil.Messaging.RabbitMq.HealthChecks;
 using Vulthil.Messaging.Transport;
 using Vulthil.xUnit;
 
@@ -27,6 +28,7 @@ public sealed class RabbitMqConsumerWorkerBrokerCancelTests : BaseUnitTestCase
     private readonly ConcurrentQueue<string> _calls = new();
     private readonly TaskCompletionSource _consumedAgain = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly CapturingLogger _logger = new();
+    private readonly RabbitMqConsumerChannelStatus _channelStatus = new();
     private readonly Mock<IChannel> _channel;
 
     private IAsyncBasicConsumer? _capturedConsumer;
@@ -42,6 +44,7 @@ public sealed class RabbitMqConsumerWorkerBrokerCancelTests : BaseUnitTestCase
         Use(new DeliveryDispatcher(new AutoMockerServiceScopeFactory(AutoMocker), NullLogger<DeliveryDispatcher>.Instance));
         Use<ILogger<RabbitMqConsumerWorker>>(_logger);
         Use<TimeProvider>(_timeProvider);
+        Use(_channelStatus);
         Use(_queue);
         Use(0);
         Use(ConsumerTag);
@@ -181,6 +184,7 @@ public sealed class RabbitMqConsumerWorkerBrokerCancelTests : BaseUnitTestCase
         await _timeProvider.WaitForTimerAsync(2).WaitAsync(Patience, CancellationToken);
         _timeProvider.Advance(TimeSpan.FromSeconds(2));
         await _timeProvider.WaitForTimerAsync(3).WaitAsync(Patience, CancellationToken);
+        var closedWhileWaiting = _channelStatus.GetClosedChannels();
 
         // Act
         _channelOpen = true;
@@ -192,6 +196,28 @@ public sealed class RabbitMqConsumerWorkerBrokerCancelTests : BaseUnitTestCase
         Calls.ShouldBe([$"consume {ConsumerTag}", "declare", "consume closed the channel", "declare", $"consume {ConsumerTag}", $"cancel {ConsumerTag}", "close"]);
         _logger.Count(ConsumerResumeWaitsForChannelEventId).ShouldBe(1);
         _logger.Count(ConsumerResumeFailedEventId).ShouldBe(0);
+        closedWhileWaiting.ShouldBe([(QueueName, 0)]);
+        _channelStatus.GetClosedChannels().ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task AStopWhileTheChannelIsClosedNoLongerReportsTheChannel()
+    {
+        // Arrange
+        var worker = await StartWorkerAsync();
+        _consumesThatCloseTheChannelLeft = 1;
+        await BrokerCancelsTheConsumerAsync();
+        await _timeProvider.WaitForTimerAsync(1).WaitAsync(Patience, CancellationToken);
+        _timeProvider.Advance(TimeSpan.FromSeconds(1));
+        await _timeProvider.WaitForTimerAsync(2).WaitAsync(Patience, CancellationToken);
+        var closedWhileWaiting = _channelStatus.GetClosedChannels();
+
+        // Act
+        await worker.StopAsync(CancellationToken);
+
+        // Assert
+        closedWhileWaiting.ShouldBe([(QueueName, 0)]);
+        _channelStatus.GetClosedChannels().ShouldBeEmpty();
     }
 
     private Task<string> ConsumeAsync(string consumerTag, IAsyncBasicConsumer consumer)

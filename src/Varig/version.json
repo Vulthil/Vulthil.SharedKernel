@@ -1,7 +1,7 @@
 {
   "inherit": true,
   "version": "1.0",
-  "versionHeightOffset": -2,
+  "versionHeightOffset": -3,
   "versionHeightOffsetAppliesTo": "1.0",
   "pathFilters": [
     ".",

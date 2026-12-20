@@ -9,6 +9,7 @@ using RabbitMQ.Client.Exceptions;
 using Vulthil.Messaging.Abstractions.Consumers;
 using Vulthil.Messaging.Abstractions.Publishers;
 using Vulthil.Messaging.Queues;
+using Vulthil.Messaging.RabbitMq.HealthChecks;
 using Vulthil.Messaging.RabbitMq.Logging;
 using Vulthil.Messaging.Transport;
 
@@ -29,6 +30,7 @@ internal sealed class RabbitMqConsumerWorker : IAsyncDisposable
     private readonly int _channelIndex;
     private readonly string _requestedConsumerTag;
     private readonly Func<CancellationToken, Task> _declareQueueAsync;
+    private readonly RabbitMqConsumerChannelStatus _channelStatus;
     private readonly DeliveryDrain _drain = new();
     private readonly Lock _resumeGate = new();
     private Task _resuming = Task.CompletedTask;
@@ -59,7 +61,8 @@ internal sealed class RabbitMqConsumerWorker : IAsyncDisposable
         TimeProvider timeProvider,
         int channelIndex,
         string consumerTag,
-        Func<CancellationToken, Task> declareQueueAsync)
+        Func<CancellationToken, Task> declareQueueAsync,
+        RabbitMqConsumerChannelStatus channelStatus)
     {
         _dispatcher = dispatcher;
         _queueDefinition = queue;
@@ -71,6 +74,7 @@ internal sealed class RabbitMqConsumerWorker : IAsyncDisposable
         _channelIndex = channelIndex;
         _requestedConsumerTag = consumerTag;
         _declareQueueAsync = declareQueueAsync;
+        _channelStatus = channelStatus;
     }
 
     /// <summary>
@@ -157,10 +161,24 @@ internal sealed class RabbitMqConsumerWorker : IAsyncDisposable
     /// <para>
     /// A closed channel cannot consume, and only the client opens it again, after a connection recovery. The broker
     /// closes it, for example, when the queue is deleted again between the declare and the consume. While it is closed,
-    /// the worker logs one error and only waits; a declare or consume on it would fail at every try.
+    /// the worker logs one error and only waits; a declare or consume on it would fail at every try. While the
+    /// connection stays up, no recovery comes, so the worker also reports the channel to the bus health check, which
+    /// then reports the bus as unhealthy and lets an orchestrator restart the process.
     /// </para>
     /// </remarks>
     private async Task ResumeConsumingAsync()
+    {
+        try
+        {
+            await ResumeConsumingUntilConsumedOrStoppedAsync().ConfigureAwait(false);
+        }
+        finally
+        {
+            _channelStatus.ReportOpen(_queueDefinition.Name, _channelIndex);
+        }
+    }
+
+    private async Task ResumeConsumingUntilConsumedOrStoppedAsync()
     {
         var retryDelay = InitialResumeDelay;
         var waitForChannelLogged = false;
@@ -168,6 +186,7 @@ internal sealed class RabbitMqConsumerWorker : IAsyncDisposable
         {
             if (!_channel.IsOpen)
             {
+                _channelStatus.ReportClosed(_queueDefinition.Name, _channelIndex);
                 if (!waitForChannelLogged)
                 {
                     waitForChannelLogged = true;
@@ -176,6 +195,7 @@ internal sealed class RabbitMqConsumerWorker : IAsyncDisposable
             }
             else
             {
+                _channelStatus.ReportOpen(_queueDefinition.Name, _channelIndex);
                 waitForChannelLogged = false;
                 try
                 {

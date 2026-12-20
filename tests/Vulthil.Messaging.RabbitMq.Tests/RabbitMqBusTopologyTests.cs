@@ -51,6 +51,7 @@ public sealed class RabbitMqBusTopologyTests : BaseUnitTestCase
             .ReturnsAsync(channel.Object);
 
         Use(new RabbitMqBusStartupStatus());
+        Use(new RabbitMqConsumerChannelStatus());
         Use<TimeProvider>(new FakeTimeProvider());
         Use<ILoggerFactory>(NullLoggerFactory.Instance);
         UseReal<DeliveryDispatcher>();

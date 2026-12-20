@@ -31,7 +31,7 @@ public sealed class SharedKernelBuilder
     /// <exception cref="ArgumentNullException"><paramref name="workflowId"/> or <paramref name="input"/> is <see langword="null"/>.</exception>
     public SharedKernelBuilder StartOn<TDomainEvent, TWorkflow>(Func<TDomainEvent, string> workflowId, Func<TDomainEvent, object> input)
         where TDomainEvent : IDomainEvent
-        where TWorkflow : class
+        where TWorkflow : Workflow
     {
         ArgumentNullException.ThrowIfNull(workflowId);
         ArgumentNullException.ThrowIfNull(input);

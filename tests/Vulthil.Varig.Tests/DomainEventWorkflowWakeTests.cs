@@ -1,5 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
-using Varig.Storage;
+using Varig;
 using Vulthil.SharedKernel.Application.Messaging.DomainEvents;
 using Vulthil.xUnit;
 

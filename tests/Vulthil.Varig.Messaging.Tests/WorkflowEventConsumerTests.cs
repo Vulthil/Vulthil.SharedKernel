@@ -1,4 +1,4 @@
-using Varig.Storage;
+using Varig;
 using Vulthil.Messaging.Abstractions.Consumers;
 using Vulthil.xUnit;
 

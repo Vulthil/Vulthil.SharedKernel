@@ -8,7 +8,7 @@ internal sealed class DomainEventWorkflowStart<TDomainEvent, TWorkflow>(
     Func<TDomainEvent, string> workflowId,
     Func<TDomainEvent, object> input) : IDomainEventHandler<TDomainEvent>
     where TDomainEvent : IDomainEvent
-    where TWorkflow : class
+    where TWorkflow : Workflow
 {
     public Task HandleAsync(TDomainEvent notification, CancellationToken cancellationToken = default)
     {

@@ -1,4 +1,4 @@
-using Varig.Storage;
+using Varig;
 using Vulthil.SharedKernel.Events;
 
 namespace Vulthil.Varig;

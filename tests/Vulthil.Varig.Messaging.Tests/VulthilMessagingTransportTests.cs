@@ -76,7 +76,16 @@ public sealed class VulthilMessagingTransportTests : BaseUnitTestCase
             services => services
                 .AddSingleton(GetMock<ITransportPublisher>().Object)
                 .AddSingleton(GetMock<ITransportSendEndpointProvider>().Object));
-        var message = new OutgoingMessage("order-1:ship", "order-1", nameof(ShipOrder), typeof(ShipOrder), new ShipOrder("order-1"), "{}", DateTimeOffset.UnixEpoch);
+        var message = new OutgoingMessage
+        {
+            MessageId = "order-1:ship",
+            WorkflowId = "order-1",
+            MessageName = nameof(ShipOrder),
+            MessageType = typeof(ShipOrder),
+            Message = new ShipOrder("order-1"),
+            Payload = "{}",
+            CreatedAt = DateTimeOffset.UnixEpoch,
+        };
 
         // Act
         var send = () => workflows.Services.GetRequiredService<IMessageTransport>().SendAsync(message, CancellationToken);

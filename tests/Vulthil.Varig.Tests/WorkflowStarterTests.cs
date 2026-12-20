@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Varig.Storage;
+using Varig;
 using Vulthil.xUnit;
 
 namespace Vulthil.Varig.Tests;
@@ -79,26 +79,38 @@ public sealed class WorkflowStarterTests : BaseUnitTestCase
     }
 
     [Fact]
-    public async Task AStartThatTheRelayDispatchesAgainAfterRetentionDeletedTheRunCreatesANewRun()
+    public async Task AStartThatTheRelayDispatchesAgainAfterTheRunWasDeletedCreatesANewRun()
     {
         // Arrange
         await using var application = await KernelApplication.StartAsync(configure: null, CancellationToken);
         await SaveStartAsync<InvoiceWorkflow>(application, "order-1");
         await application.RelayAsync(CancellationToken);
         await application.Workflows.RunUntilIdleAsync(CancellationToken);
-        application.Workflows.TimeProvider.Advance(TimeSpan.FromDays(31));
-        var deleted = await application.Workflows.Store.DeleteFinishedRunsAsync(
-            application.Workflows.TimeProvider.GetUtcNow() - TimeSpan.FromDays(30),
-            maxCount: 100,
-            CancellationToken);
+        var deleted = await application.Workflows.Client.DeleteRunAsync("order-1", CancellationToken);
         await application.ResetRelayedRowsAsync(CancellationToken);
 
         // Act
         await application.RelayAsync(CancellationToken);
 
         // Assert
-        deleted.ShouldBe(1);
+        deleted.ShouldBeTrue();
         (await application.FindRunAsync("order-1", CancellationToken)).ShouldNotBeNull().Status.ShouldBe(WorkflowStatus.Pending);
+    }
+
+    [Fact]
+    public async Task AStartWhoseIdBelongsToARunOfAnotherWorkflowFailsTheRowAndKeepsThatRun()
+    {
+        // Arrange
+        await using var application = await KernelApplication.StartAsync(configure: null, CancellationToken);
+        await application.Workflows.StartAsync<InvoiceWorkflow>("order-1", new OrderInput("order-1"), CancellationToken);
+        await SaveStartAsync<OrderWorkflow>(application, "order-1");
+
+        // Act
+        var relayed = await application.RelayAsync(CancellationToken);
+
+        // Assert
+        relayed.ShouldBe(0);
+        (await application.FindRunAsync("order-1", CancellationToken)).ShouldNotBeNull().WorkflowName.ShouldBe(nameof(InvoiceWorkflow));
     }
 
     [Fact]
@@ -160,7 +172,7 @@ public sealed class WorkflowStarterTests : BaseUnitTestCase
     }
 
     private static async Task SaveStartAsync<TWorkflow>(KernelApplication application, string workflowId)
-        where TWorkflow : class
+        where TWorkflow : Workflow
     {
         await using var scope = application.Workflows.Services.CreateAsyncScope();
         scope.ServiceProvider.GetRequiredService<IWorkflowStarter>().Start<TWorkflow>(workflowId, new OrderInput(workflowId));

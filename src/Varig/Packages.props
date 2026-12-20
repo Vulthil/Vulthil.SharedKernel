@@ -3,7 +3,7 @@
        VarigVersion is also the version of the Varig packages that only tests use (eng/Packages.props), so every Varig
        package moves together. -->
   <PropertyGroup>
-    <VarigVersion>1.0.0-preview.24</VarigVersion>
+    <VarigVersion>1.0.0-preview.27</VarigVersion>
   </PropertyGroup>
   <ItemGroup>
     <PackageVersion Include="Varig" Version="$(VarigVersion)" />

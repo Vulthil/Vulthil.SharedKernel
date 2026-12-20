@@ -1,5 +1,4 @@
 using Varig;
-using Varig.Storage;
 
 namespace Vulthil.Varig.Messaging.Tests;
 
@@ -29,8 +28,11 @@ internal sealed class FlakyWorkflowClient(Func<IWorkflowClient> inner) : IWorkfl
     }
 
     public Task<WorkflowRun> StartAsync<TWorkflow>(string workflowId, object input, CancellationToken cancellationToken = default)
-        where TWorkflow : class =>
+        where TWorkflow : Workflow =>
         inner().StartAsync<TWorkflow>(workflowId, input, cancellationToken);
+
+    public Task<WorkflowRun> StartRunAsync(WorkflowRun run, CancellationToken cancellationToken = default) =>
+        inner().StartRunAsync(run, cancellationToken);
 
     public Task<int> PublishEventAsync<TEvent>(string correlationKey, TEvent workflowEvent, CancellationToken cancellationToken = default)
         where TEvent : class =>
@@ -44,4 +46,7 @@ internal sealed class FlakyWorkflowClient(Func<IWorkflowClient> inner) : IWorkfl
 
     public Task<WorkflowRun?> GetRunAsync(string workflowId, CancellationToken cancellationToken = default) =>
         inner().GetRunAsync(workflowId, cancellationToken);
+
+    public Task<TResult> GetResultAsync<TResult>(string workflowId, CancellationToken cancellationToken = default) =>
+        inner().GetResultAsync<TResult>(workflowId, cancellationToken);
 }

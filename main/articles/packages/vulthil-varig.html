@@ -96,7 +96,6 @@
 <p>Connects <a href="https://github.com/Vulthil/Varig">Varig</a> durable workflows to a <code>Vulthil.SharedKernel</code> application. A
 command handler starts a workflow with the unit of work's save, and a domain event can start a workflow or wake one
 that waits for it. All of them run through the shared outbox, so a workflow sees only data that committed.</p>
-<p>This package is a preview: it follows Varig, which has no stable release yet.</p>
 <h2 id="when-to-use">When to use</h2>
 <ul>
 <li>A command saves data and starts the workflow that carries it on, such as an order and its payment and shipping

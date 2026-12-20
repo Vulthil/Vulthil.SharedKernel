@@ -1,1 +1,8 @@
 #nullable enable
+static Vulthil.Varig.SharedKernelVarigBuilderExtensions.UseSharedKernel(this Varig.VarigBuilder! varig, System.Action<Vulthil.Varig.SharedKernelBuilder!>? configure = null) -> Varig.VarigBuilder!
+Vulthil.Varig.IWorkflowStarter
+Vulthil.Varig.IWorkflowStarter.Start<TWorkflow>(string! workflowId, object! input) -> void
+Vulthil.Varig.SharedKernelBuilder
+Vulthil.Varig.SharedKernelBuilder.StartOn<TDomainEvent, TWorkflow>(System.Func<TDomainEvent, string!>! workflowId, System.Func<TDomainEvent, object!>! input) -> Vulthil.Varig.SharedKernelBuilder!
+Vulthil.Varig.SharedKernelBuilder.WakeOn<TDomainEvent>(System.Func<TDomainEvent!, string!>! eventId) -> Vulthil.Varig.SharedKernelBuilder!
+Vulthil.Varig.SharedKernelVarigBuilderExtensions

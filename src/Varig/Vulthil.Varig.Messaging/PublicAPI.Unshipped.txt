@@ -1,7 +1,1 @@
 #nullable enable
-static Vulthil.Varig.Messaging.MessagingVarigBuilderExtensions.UseVulthilMessaging(this Varig.VarigBuilder! varig, System.Action<Vulthil.Varig.Messaging.VulthilMessagingBuilder!>? configure = null) -> Varig.VarigBuilder!
-static Vulthil.Varig.Messaging.WorkflowEventQueueConfiguratorExtensions.AddWorkflowEvent<TEvent>(this Vulthil.Messaging.Queues.IQueueConfigurator! queue, System.Action<Vulthil.Messaging.Queues.RetryPolicyConfigurator!>? configureRetry = null) -> Vulthil.Messaging.Queues.IQueueConfigurator!
-Vulthil.Varig.Messaging.MessagingVarigBuilderExtensions
-Vulthil.Varig.Messaging.VulthilMessagingBuilder
-Vulthil.Varig.Messaging.VulthilMessagingBuilder.SendTo<TMessage>(System.Uri! address) -> Vulthil.Varig.Messaging.VulthilMessagingBuilder!
-Vulthil.Varig.Messaging.WorkflowEventQueueConfiguratorExtensions

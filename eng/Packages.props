@@ -43,5 +43,8 @@
     <!-- The version comes from src/Varig/Packages.props, so Varig.Testing moves with Varig. -->
     <PackageVersion Include="Varig.Testing" Version="$(VarigVersion)" />
     <PackageVersion Include="xunit.v3" Version="4.0.4" />
+    <!-- Transitive only, through Aspire.Hosting: it asks for 18.1.0, which has the high severity advisory
+         GHSA-r5w3-c3gf-w53h. The pin can go when Aspire.Hosting asks for 18.1.2 or later. -->
+    <PackageVersion Include="YamlDotNet" Version="18.1.2" />
   </ItemGroup>
 </Project>

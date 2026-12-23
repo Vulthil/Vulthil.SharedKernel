@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Struct Outcome&lt;TValue, TError&gt; | Vulthil.SharedKernel </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Struct Outcome&lt;TValue, TError&gt; | Vulthil.SharedKernel ">
+      
+      <meta name="description" content="The outcome of an operation: a success value, one of the errors that TError lists, or a . Where a  can carry every , an outcome names the errors of its operation in its type.">
+      <link rel="icon" href="../images/favicon.ico">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/Vulthil/Vulthil.SharedKernel/new/main/docs/api/new?filename=Vulthil_Results_Outcome_2.md&amp;value=---%0Auid%3A%20Vulthil.Results.Outcome%602%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="ManagedReference">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../images/logo.png" alt="Vulthil.SharedKernel">
+            Vulthil.SharedKernel
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="Vulthil.Results.Outcome`2">
+
+
+
+  <h1 id="Vulthil_Results_Outcome_2" data-uid="Vulthil.Results.Outcome`2" class="text-break">
+    <span dir="auto">Struct Outcome&lt;TValue, TError&gt;</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Outcome.Net10.cs/#L6"><i class="bi bi-code-slash"></i></a>
+  </h1>
+
+  <div class="facts text-secondary">
+    <dl><dt>Namespace</dt><dd><span class="xref">Vulthil</span>.<a class="xref" href="Vulthil.Results.html">Results</a></dd></dl>
+  <dl><dt>Assembly</dt><dd>Vulthil.Results.dll</dd></dl>
+  </div>
+
+  <div class="markdown summary"><p>The outcome of an operation: a success value, one of the errors that <code class="typeparamref">TError</code> lists, or a
+<a class="xref" href="Vulthil.Results.ValidationError.html">ValidationError</a>. Where a <a class="xref" href="Vulthil.Results.Result-1.html">Result&lt;TValue&gt;</a> can carry every <a class="xref" href="Vulthil.Results.Error.html">Error</a>, an
+outcome names the errors of its operation in its type.</p>
+</div>
+  <div class="markdown conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">[JsonConverter(typeof(OutcomeJsonConverter))]
+public readonly struct Outcome&lt;TValue, TError&gt; : IOutcome, IEquatable&lt;Outcome&lt;TValue, TError&gt;&gt; where TValue : notnull where TError : notnull</code></pre>
+  </div>
+
+
+
+  <h4 class="section">Type Parameters</h4>
+  <dl class="parameters">
+    <dt><code>TValue</code></dt>
+    <dd><p>The type of the success value. Use <a class="xref" href="Vulthil.Results.Success.html">Success</a> when there is no value.</p>
+</dd>
+    <dt><code>TError</code></dt>
+    <dd><p>The type that lists the errors of the operation.</p>
+</dd>
+  </dl>
+
+
+  <dl class="typelist implements">
+    <dt>Implements</dt>
+    <dd>
+      <div><a class="xref" href="Vulthil.Results.IOutcome.html">IOutcome</a></div>
+      <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.iequatable-1">IEquatable</a>&lt;<a class="xref" href="Vulthil.Results.Outcome-2.html">Outcome</a>&lt;TValue, TError&gt;&gt;</div>
+    </dd>
+  </dl>
+
+
+  <dl class="typelist inheritedMembers">
+    <dt>Inherited Members</dt>
+    <dd>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.valuetype.tostring">ValueType.ToString()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.equals#system-object-equals(system-object-system-object)">object.Equals(object, object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.gettype">object.GetType()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.referenceequals">object.ReferenceEquals(object, object)</a>
+    </div>
+  </dd></dl>
+
+  <dl class="typelist extensionMethods">
+    <dt>Extension Methods</dt>
+    <dd>
+  <div>
+      <a class="xref" href="Vulthil.Results.OutcomeExtensions.html#Vulthil_Results_OutcomeExtensions_BindAsync__3_Vulthil_Results_Outcome___0___2__System_Func___0_System_Threading_Tasks_Task_Vulthil_Results_Outcome___1___2____">OutcomeExtensions.BindAsync&lt;T1, T2, TError&gt;(Outcome&lt;T1, TError&gt;, Func&lt;T1, Task&lt;Outcome&lt;T2, TError&gt;&gt;&gt;)</a>
+  </div>
+  <div>
+      <a class="xref" href="Vulthil.Results.OutcomeExtensions.html#Vulthil_Results_OutcomeExtensions_Bind__3_Vulthil_Results_Outcome___0___2__System_Func___0_Vulthil_Results_Outcome___1___2___">OutcomeExtensions.Bind&lt;T1, T2, TError&gt;(Outcome&lt;T1, TError&gt;, Func&lt;T1, Outcome&lt;T2, TError&gt;&gt;)</a>
+  </div>
+  <div>
+      <a class="xref" href="Vulthil.Results.OutcomeExtensions.html#Vulthil_Results_OutcomeExtensions_MapAsync__3_Vulthil_Results_Outcome___0___2__System_Func___0_System_Threading_Tasks_Task___1___">OutcomeExtensions.MapAsync&lt;T1, T2, TError&gt;(Outcome&lt;T1, TError&gt;, Func&lt;T1, Task&lt;T2&gt;&gt;)</a>
+  </div>
+  <div>
+      <a class="xref" href="Vulthil.Results.OutcomeExtensions.html#Vulthil_Results_OutcomeExtensions_Map__3_Vulthil_Results_Outcome___0___2__System_Func___0___1__">OutcomeExtensions.Map&lt;T1, T2, TError&gt;(Outcome&lt;T1, TError&gt;, Func&lt;T1, T2&gt;)</a>
+  </div>
+  <div>
+      <a class="xref" href="Vulthil.Results.OutcomeExtensions.html#Vulthil_Results_OutcomeExtensions_MatchAsync__3_Vulthil_Results_Outcome___0___1__System_Func___0_System_Threading_Tasks_Task___2___System_Func___1_System_Threading_Tasks_Task___2___System_Func_Vulthil_Results_ValidationError_System_Threading_Tasks_Task___2___">OutcomeExtensions.MatchAsync&lt;TValue, TError, TOut&gt;(Outcome&lt;TValue, TError&gt;, Func&lt;TValue, Task&lt;TOut&gt;&gt;, Func&lt;TError, Task&lt;TOut&gt;&gt;, Func&lt;ValidationError, Task&lt;TOut&gt;&gt;)</a>
+  </div>
+  <div>
+      <a class="xref" href="Vulthil.Results.OutcomeExtensions.html#Vulthil_Results_OutcomeExtensions_Match__2_Vulthil_Results_Outcome___0___1__System_Action___0__System_Action___1__System_Action_Vulthil_Results_ValidationError__">OutcomeExtensions.Match&lt;TValue, TError&gt;(Outcome&lt;TValue, TError&gt;, Action&lt;TValue&gt;, Action&lt;TError&gt;, Action&lt;ValidationError&gt;)</a>
+  </div>
+  <div>
+      <a class="xref" href="Vulthil.Results.OutcomeExtensions.html#Vulthil_Results_OutcomeExtensions_Match__3_Vulthil_Results_Outcome___0___1__System_Func___0___2__System_Func___1___2__System_Func_Vulthil_Results_ValidationError___2__">OutcomeExtensions.Match&lt;TValue, TError, TOut&gt;(Outcome&lt;TValue, TError&gt;, Func&lt;TValue, TOut&gt;, Func&lt;TError, TOut&gt;, Func&lt;ValidationError, TOut&gt;)</a>
+  </div>
+  </dd></dl>
+
+
+
+  <h2 id="Vulthil_Results_Outcome_2_remarks">Remarks</h2>
+  <div class="markdown level0 remarks"><p>
+On .NET 11 and later the type is a C# union: a <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/operators/switch-expression">switch</a> on an outcome matches the three cases, and the
+compiler warns when a case is missing. On .NET 10 it is a plain struct with the same members; use <code>Match</code>, or a
+<a href="https://learn.microsoft.com/dotnet/csharp/language-reference/operators/switch-expression">switch</a> on its <code>Value</code>.
+</p>
+<p>
+Declare <code class="typeparamref">TError</code> as a <code>closed</code> record that derives from
+<a class="xref" href="Vulthil.Results.Error.html">Error</a> (<a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/abstract">abstract</a> on .NET 10), with one derived record for each error. On
+.NET 11 it can also be a union of records that derive from <a class="xref" href="Vulthil.Results.Error.html">Error</a>.
+</p>
+<p>
+A <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/default">default</a> outcome holds no case. It counts as a failure, and its <a class="xref" href="Vulthil.Results.Outcome-2.html#Vulthil_Results_Outcome_2_Error">Error</a> throws.
+</p>
+<p>
+An outcome has no JSON form: <a class="xref" href="Vulthil.Results.OutcomeJsonConverter.html">OutcomeJsonConverter</a> throws, so that a failed outcome cannot leave an
+endpoint as a successful response.
+</p>
+</div>
+
+
+  <h2 class="section" id="constructors">Constructors
+</h2>
+
+
+  <a id="Vulthil_Results_Outcome_2__ctor_" data-uid="Vulthil.Results.Outcome`2.#ctor*" data-overload></a>
+
+  <h3 id="Vulthil_Results_Outcome_2__ctor__0_" data-uid="Vulthil.Results.Outcome`2.#ctor(`0)">
+    <span dir="auto">Outcome(TValue)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Outcome.Net10.cs/#L12"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Initializes a successful outcome.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public Outcome(TValue value)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>value</code> <span class="xref">TValue</span></dt>
+    <dd><p>The success value.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Vulthil_Results_Outcome_2__ctor_" data-uid="Vulthil.Results.Outcome`2.#ctor*" data-overload></a>
+
+  <h3 id="Vulthil_Results_Outcome_2__ctor__1_" data-uid="Vulthil.Results.Outcome`2.#ctor(`1)">
+    <span dir="auto">Outcome(TError)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Outcome.Net10.cs/#L18"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Initializes a failed outcome with one of the errors of the operation.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public Outcome(TError value)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>value</code> <span class="xref">TError</span></dt>
+    <dd><p>The error.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Vulthil_Results_Outcome_2__ctor_" data-uid="Vulthil.Results.Outcome`2.#ctor*" data-overload></a>
+
+  <h3 id="Vulthil_Results_Outcome_2__ctor_Vulthil_Results_ValidationError_" data-uid="Vulthil.Results.Outcome`2.#ctor(Vulthil.Results.ValidationError)">
+    <span dir="auto">Outcome(ValidationError)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Outcome.Net10.cs/#L24"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Initializes a failed outcome with a validation error.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public Outcome(ValidationError value)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>value</code> <a class="xref" href="Vulthil.Results.ValidationError.html">ValidationError</a></dt>
+    <dd><p>The validation error.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+  <h2 class="section" id="properties">Properties
+</h2>
+
+
+  <a id="Vulthil_Results_Outcome_2_Error_" data-uid="Vulthil.Results.Outcome`2.Error*" data-overload></a>
+
+  <h3 id="Vulthil_Results_Outcome_2_Error" data-uid="Vulthil.Results.Outcome`2.Error">
+    <span dir="auto">Error</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Outcome.cs/#L55"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Gets the error of a failed operation. Returns <a class="xref" href="Vulthil.Results.Error.html#Vulthil_Results_Error_None">None</a> when <a class="xref" href="Vulthil.Results.IOutcome.html#Vulthil_Results_IOutcome_IsSuccess">IsSuccess</a> is
+<a href="https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool">true</a>.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public Error Error { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="Vulthil.Results.Error.html">Error</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.invalidoperationexception">InvalidOperationException</a></dt>
+    <dd><p>The outcome is a <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/default">default</a> outcome, or its error case
+does not carry a <a class="xref" href="Vulthil.Results.Error.html">Error</a>.</p>
+</dd>
+  </dl>
+
+
+
+  <a id="Vulthil_Results_Outcome_2_IsFailure_" data-uid="Vulthil.Results.Outcome`2.IsFailure*" data-overload></a>
+
+  <h3 id="Vulthil_Results_Outcome_2_IsFailure" data-uid="Vulthil.Results.Outcome`2.IsFailure">
+    <span dir="auto">IsFailure</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Outcome.cs/#L50"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Gets a value indicating whether the operation failed.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public bool IsFailure { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+  <h4 class="section" id="Vulthil_Results_Outcome_2_IsFailure_remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>The test is for the failure cases, because a value type such as <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a> would also match an error.</p>
+</div>
+
+
+
+
+  <a id="Vulthil_Results_Outcome_2_IsSuccess_" data-uid="Vulthil.Results.Outcome`2.IsSuccess*" data-overload></a>
+
+  <h3 id="Vulthil_Results_Outcome_2_IsSuccess" data-uid="Vulthil.Results.Outcome`2.IsSuccess">
+    <span dir="auto">IsSuccess</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Outcome.cs/#L44"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Gets a value indicating whether the operation succeeded.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public bool IsSuccess { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="Vulthil_Results_Outcome_2_Value_" data-uid="Vulthil.Results.Outcome`2.Value*" data-overload></a>
+
+  <h3 id="Vulthil_Results_Outcome_2_Value" data-uid="Vulthil.Results.Outcome`2.Value">
+    <span dir="auto">Value</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Outcome.Net10.cs/#L30"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Gets the case this outcome holds: the <code class="typeparamref">TValue</code>, the <code class="typeparamref">TError</code> or the
+<a class="xref" href="Vulthil.Results.ValidationError.html">ValidationError</a>. It is <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> only for a <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/default">default</a> outcome.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public object? Value { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <h2 class="section" id="methods">Methods
+</h2>
+
+
+  <a id="Vulthil_Results_Outcome_2_Equals_" data-uid="Vulthil.Results.Outcome`2.Equals*" data-overload></a>
+
+  <h3 id="Vulthil_Results_Outcome_2_Equals_System_Object_" data-uid="Vulthil.Results.Outcome`2.Equals(System.Object)">
+    <span dir="auto">Equals(object?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Outcome.cs/#L110"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Indicates whether this instance and a specified object are equal.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public override bool Equals(object? obj)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>obj</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a></dt>
+    <dd><p>The object to compare with the current instance.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd><p><a href="https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool">true</a> if <code class="paramref">obj</code> and this instance are the same type and represent the same value; otherwise, <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool">false</a>.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Vulthil_Results_Outcome_2_Equals_" data-uid="Vulthil.Results.Outcome`2.Equals*" data-overload></a>
+
+  <h3 id="Vulthil_Results_Outcome_2_Equals_Vulthil_Results_Outcome__0__1__" data-uid="Vulthil.Results.Outcome`2.Equals(Vulthil.Results.Outcome{`0,`1})">
+    <span dir="auto">Equals(Outcome&lt;TValue, TError&gt;)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Outcome.cs/#L107"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Indicates whether the current object is equal to another object of the same type.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public bool Equals(Outcome&lt;TValue, TError&gt; other)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>other</code> <a class="xref" href="Vulthil.Results.Outcome-2.html">Outcome</a>&lt;TValue, TError&gt;</dt>
+    <dd><p>An object to compare with this object.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd><p><a href="https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool">true</a> if the current object is equal to the <code class="paramref">other</code> parameter; otherwise, <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool">false</a>.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Vulthil_Results_Outcome_2_GetHashCode_" data-uid="Vulthil.Results.Outcome`2.GetHashCode*" data-overload></a>
+
+  <h3 id="Vulthil_Results_Outcome_2_GetHashCode" data-uid="Vulthil.Results.Outcome`2.GetHashCode">
+    <span dir="auto">GetHashCode()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Outcome.cs/#L113"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Returns the hash code for this instance.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public override int GetHashCode()</code></pre>
+  </div>
+
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd><p>A 32-bit signed integer that is the hash code for this instance.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <h2 class="section" id="operators">Operators
+</h2>
+
+
+  <a id="Vulthil_Results_Outcome_2_op_Equality_" data-uid="Vulthil.Results.Outcome`2.op_Equality*" data-overload></a>
+
+  <h3 id="Vulthil_Results_Outcome_2_op_Equality_Vulthil_Results_Outcome__0__1__Vulthil_Results_Outcome__0__1__" data-uid="Vulthil.Results.Outcome`2.op_Equality(Vulthil.Results.Outcome{`0,`1},Vulthil.Results.Outcome{`0,`1})">
+    <span dir="auto">operator ==(Outcome&lt;TValue, TError&gt;, Outcome&lt;TValue, TError&gt;)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Outcome.cs/#L96"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Determines whether two outcomes hold equal cases.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static bool operator ==(Outcome&lt;TValue, TError&gt; left, Outcome&lt;TValue, TError&gt; right)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>left</code> <a class="xref" href="Vulthil.Results.Outcome-2.html">Outcome</a>&lt;TValue, TError&gt;</dt>
+    <dd><p>The first outcome.</p>
+</dd>
+    <dt><code>right</code> <a class="xref" href="Vulthil.Results.Outcome-2.html">Outcome</a>&lt;TValue, TError&gt;</dt>
+    <dd><p>The second outcome.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd><p><a href="https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool">true</a> if the cases are equal; otherwise <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool">false</a>.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Vulthil_Results_Outcome_2_op_Implicit_" data-uid="Vulthil.Results.Outcome`2.op_Implicit*" data-overload></a>
+
+  <h3 id="Vulthil_Results_Outcome_2_op_Implicit__0__Vulthil_Results_Outcome__0__1_" data-uid="Vulthil.Results.Outcome`2.op_Implicit(`0)~Vulthil.Results.Outcome{`0,`1}">
+    <span dir="auto">implicit operator Outcome&lt;TValue, TError&gt;(TValue)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Outcome.cs/#L62"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Implicitly converts a value to a successful outcome.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static implicit operator Outcome&lt;TValue, TError&gt;(TValue value)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>value</code> <span class="xref">TValue</span></dt>
+    <dd><p>The success value.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="Vulthil.Results.Outcome-2.html">Outcome</a>&lt;TValue, TError&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.argumentnullexception">ArgumentNullException</a></dt>
+    <dd><p><code class="paramref">value</code> is <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a>.</p>
+</dd>
+  </dl>
+
+
+
+  <a id="Vulthil_Results_Outcome_2_op_Implicit_" data-uid="Vulthil.Results.Outcome`2.op_Implicit*" data-overload></a>
+
+  <h3 id="Vulthil_Results_Outcome_2_op_Implicit__1__Vulthil_Results_Outcome__0__1_" data-uid="Vulthil.Results.Outcome`2.op_Implicit(`1)~Vulthil.Results.Outcome{`0,`1}">
+    <span dir="auto">implicit operator Outcome&lt;TValue, TError&gt;(TError)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Outcome.cs/#L73"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Implicitly converts an error of the operation to a failed outcome.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static implicit operator Outcome&lt;TValue, TError&gt;(TError value)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>value</code> <span class="xref">TError</span></dt>
+    <dd><p>The error.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="Vulthil.Results.Outcome-2.html">Outcome</a>&lt;TValue, TError&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.argumentnullexception">ArgumentNullException</a></dt>
+    <dd><p><code class="paramref">value</code> is <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a>.</p>
+</dd>
+  </dl>
+
+
+
+  <a id="Vulthil_Results_Outcome_2_op_Implicit_" data-uid="Vulthil.Results.Outcome`2.op_Implicit*" data-overload></a>
+
+  <h3 id="Vulthil_Results_Outcome_2_op_Implicit_Vulthil_Results_ValidationError__Vulthil_Results_Outcome__0__1_" data-uid="Vulthil.Results.Outcome`2.op_Implicit(Vulthil.Results.ValidationError)~Vulthil.Results.Outcome{`0,`1}">
+    <span dir="auto">implicit operator Outcome&lt;TValue, TError&gt;(ValidationError)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Outcome.cs/#L84"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Implicitly converts a validation error to a failed outcome.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static implicit operator Outcome&lt;TValue, TError&gt;(ValidationError value)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>value</code> <a class="xref" href="Vulthil.Results.ValidationError.html">ValidationError</a></dt>
+    <dd><p>The validation error.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="Vulthil.Results.Outcome-2.html">Outcome</a>&lt;TValue, TError&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.argumentnullexception">ArgumentNullException</a></dt>
+    <dd><p><code class="paramref">value</code> is <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a>.</p>
+</dd>
+  </dl>
+
+
+
+  <a id="Vulthil_Results_Outcome_2_op_Inequality_" data-uid="Vulthil.Results.Outcome`2.op_Inequality*" data-overload></a>
+
+  <h3 id="Vulthil_Results_Outcome_2_op_Inequality_Vulthil_Results_Outcome__0__1__Vulthil_Results_Outcome__0__1__" data-uid="Vulthil.Results.Outcome`2.op_Inequality(Vulthil.Results.Outcome{`0,`1},Vulthil.Results.Outcome{`0,`1})">
+    <span dir="auto">operator !=(Outcome&lt;TValue, TError&gt;, Outcome&lt;TValue, TError&gt;)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Outcome.cs/#L104"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Determines whether two outcomes hold different cases.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static bool operator !=(Outcome&lt;TValue, TError&gt; left, Outcome&lt;TValue, TError&gt; right)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>left</code> <a class="xref" href="Vulthil.Results.Outcome-2.html">Outcome</a>&lt;TValue, TError&gt;</dt>
+    <dd><p>The first outcome.</p>
+</dd>
+    <dt><code>right</code> <a class="xref" href="Vulthil.Results.Outcome-2.html">Outcome</a>&lt;TValue, TError&gt;</dt>
+    <dd><p>The second outcome.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd><p><a href="https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool">true</a> if the cases are different; otherwise <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool">false</a>.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Outcome.Net10.cs/#L6" class="edit-link">Edit this page</a>
+        </div>
+
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          <span>Made with <a href="https://dotnet.github.io/docfx">docfx</a></span>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

@@ -103,7 +103,7 @@
 <h2 id="pattern">Pattern</h2>
 <ul>
 <li>Keep transport concerns in API layer</li>
-<li>Translate <code>Result</code> values to HTTP responses centrally</li>
+<li>Translate <code>Result</code> and <code>Outcome</code> values to HTTP responses centrally</li>
 <li>Reuse endpoint conventions across services</li>
 </ul>
 <h2 id="usage">Usage</h2>
@@ -127,6 +127,8 @@ as <code>detail</code>. Every problem lists the error messages by field in <code
 <code>errorCodes</code>; a validation failure is the standard validation problem, with one entry for each inner error. Declare the errors an endpoint can produce with <code>ProducesErrors(...)</code> (or <code>[ProducesError(...)]</code>), in
 error terms, and OpenAPI documents exactly those problem responses plus a <code>500</code> on every operation. See
 <a href="../result-pattern.html#mapping-to-http-responses">Result Pattern — Mapping to HTTP Responses</a>.</p>
+<p>An <code>Outcome&lt;TValue, TError&gt;</code> lists its errors in its type, so its <code>ToIResult()</code> documents them without <code>ProducesErrors(...)</code>.
+See <a href="../result-pattern.html#an-outcome-documents-itself">Result Pattern — An outcome documents itself</a>.</p>
 <h3 id="registration-and-mapping">Registration and mapping</h3>
 <pre><code class="lang-csharp">// In Program.cs
 builder.Services.AddProblemDetailsHandling();

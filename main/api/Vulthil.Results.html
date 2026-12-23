@@ -106,6 +106,19 @@ Classes
 </dd>
     </dl>
     <dl class="jumplist">
+      <dt><a class="xref" href="Vulthil.Results.ErrorTypeAttribute.html">ErrorTypeAttribute</a></dt>
+      <dd><p>Declares the <a class="xref" href="Vulthil.Results.ErrorType.html">ErrorType</a> of an error record that derives from <a class="xref" href="Vulthil.Results.Error.html">Error</a>. The
+<a class="xref" href="Vulthil.Results.Error.html#Vulthil_Results_Error__ctor_System_String_System_String_">Error(string, string)</a> constructor takes the classification from it, and the API layer reads it to
+document the status codes of an <a class="xref" href="Vulthil.Results.Outcome-2.html">Outcome&lt;TValue, TError&gt;</a>, so the response and its documentation cannot
+differ. A derived record without its own declaration uses the one of its base record.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Vulthil.Results.OutcomeExtensions.html">OutcomeExtensions</a></dt>
+      <dd><p>Provides extension methods for <a class="xref" href="Vulthil.Results.Outcome-2.html">Outcome&lt;TValue, TError&gt;</a>.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
       <dt><a class="xref" href="Vulthil.Results.Result.html">Result</a></dt>
       <dd><p>Represents the outcome of an operation that may succeed or fail.</p>
 </dd>
@@ -125,6 +138,22 @@ Classes
       <dd><p>Represents a validation error containing one or more inner errors.</p>
 </dd>
     </dl>
+    <h3 id="structs">
+Structs
+</h3>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Vulthil.Results.Outcome-2.html">Outcome&lt;TValue, TError&gt;</a></dt>
+      <dd><p>The outcome of an operation: a success value, one of the errors that <code class="typeparamref">TError</code> lists, or a
+<a class="xref" href="Vulthil.Results.ValidationError.html">ValidationError</a>. Where a <a class="xref" href="Vulthil.Results.Result-1.html">Result&lt;TValue&gt;</a> can carry every <a class="xref" href="Vulthil.Results.Error.html">Error</a>, an
+outcome names the errors of its operation in its type.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Vulthil.Results.Success.html">Success</a></dt>
+      <dd><p>The success value of an operation that has nothing to return, for example
+<code>Outcome&lt;Success, CancelShipmentError&gt;</code>. The API layer answers it with <code>204 No Content</code>.</p>
+</dd>
+    </dl>
     <h3 id="interfaces">
 Interfaces
 </h3>
@@ -133,6 +162,13 @@ Interfaces
       <dd><p>A type that carries a structured <a class="xref" href="Vulthil.Results.Error.html">Error</a>. The exception handler of
 <code>Vulthil.SharedKernel.Api</code> answers an exception that implements it with the problem response its error maps
 to — the same response a failed <a class="xref" href="Vulthil.Results.Result.html">Result</a> with that error produces.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Vulthil.Results.IOutcome.html">IOutcome</a></dt>
+      <dd><p>The success or failure of an operation, without its value. <a class="xref" href="Vulthil.Results.Result.html">Result</a> and
+<a class="xref" href="Vulthil.Results.Outcome-2.html">Outcome&lt;TValue, TError&gt;</a> both implement it, so cross-cutting code, such as a pipeline behavior, can
+handle every response type that can carry a failure in one way.</p>
 </dd>
     </dl>
     <h3 id="enums">

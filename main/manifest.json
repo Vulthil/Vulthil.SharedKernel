@@ -1749,6 +1749,20 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/Vulthil.Results.ErrorTypeAttribute.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Vulthil.Results.ErrorTypeAttribute.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Vulthil.Results.ErrorTypeAttribute",
+      "Summary": "<p sourcefile=\"api/Vulthil.Results.ErrorTypeAttribute.yml\" sourcestartlinenumber=\"1\">Declares the <xref href=\"Vulthil.Results.ErrorType\" data-throw-if-not-resolved=\"false\"></xref> of an error record that derives from <xref href=\"Vulthil.Results.Error\" data-throw-if-not-resolved=\"false\"></xref>. The\n<xref href=\"Vulthil.Results.Error.%23ctor(System.String%2cSystem.String)\" data-throw-if-not-resolved=\"false\"></xref> constructor takes the classification from it, and the API layer reads it to\ndocument the status codes of an <xref href=\"Vulthil.Results.Outcome%602\" data-throw-if-not-resolved=\"false\"></xref>, so the response and its documentation cannot\ndiffer. A derived record without its own declaration uses the one of its base record.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/Vulthil.Results.IHasError.yml",
       "output": {
         ".html": {
@@ -1760,6 +1774,48 @@
       "IsMRef": true,
       "Title": "Vulthil.Results.IHasError",
       "Summary": "<p sourcefile=\"api/Vulthil.Results.IHasError.yml\" sourcestartlinenumber=\"1\">A type that carries a structured <xref href=\"Vulthil.Results.Error\" data-throw-if-not-resolved=\"false\"></xref>. The exception handler of\n<code>Vulthil.SharedKernel.Api</code> answers an exception that implements it with the problem response its error maps\nto — the same response a failed <xref href=\"Vulthil.Results.Result\" data-throw-if-not-resolved=\"false\"></xref> with that error produces.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Vulthil.Results.IOutcome.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Vulthil.Results.IOutcome.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Vulthil.Results.IOutcome",
+      "Summary": "<p sourcefile=\"api/Vulthil.Results.IOutcome.yml\" sourcestartlinenumber=\"1\">The success or failure of an operation, without its value. <xref href=\"Vulthil.Results.Result\" data-throw-if-not-resolved=\"false\"></xref> and\n<xref href=\"Vulthil.Results.Outcome%602\" data-throw-if-not-resolved=\"false\"></xref> both implement it, so cross-cutting code, such as a pipeline behavior, can\nhandle every response type that can carry a failure in one way.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Vulthil.Results.Outcome-2.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Vulthil.Results.Outcome-2.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Vulthil.Results.Outcome<TValue, TError>",
+      "Summary": "<p sourcefile=\"api/Vulthil.Results.Outcome-2.yml\" sourcestartlinenumber=\"1\">The outcome of an operation: a success value, one of the errors that <code class=\"typeparamref\">TError</code> lists, or a\n<xref href=\"Vulthil.Results.ValidationError\" data-throw-if-not-resolved=\"false\"></xref>. Where a <xref href=\"Vulthil.Results.Result%601\" data-throw-if-not-resolved=\"false\"></xref> can carry every <xref href=\"Vulthil.Results.Error\" data-throw-if-not-resolved=\"false\"></xref>, an\noutcome names the errors of its operation in its type.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Vulthil.Results.OutcomeExtensions.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Vulthil.Results.OutcomeExtensions.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Vulthil.Results.OutcomeExtensions",
+      "Summary": "<p sourcefile=\"api/Vulthil.Results.OutcomeExtensions.yml\" sourcestartlinenumber=\"1\">Provides extension methods for <xref href=\"Vulthil.Results.Outcome%602\" data-throw-if-not-resolved=\"false\"></xref>.</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -1802,6 +1858,20 @@
       "IsMRef": true,
       "Title": "Vulthil.Results.ResultExtensions",
       "Summary": "<p sourcefile=\"api/Vulthil.Results.ResultExtensions.yml\" sourcestartlinenumber=\"1\">Provides extension methods for <xref href=\"Vulthil.Results.Result\" data-throw-if-not-resolved=\"false\"></xref> and <xref href=\"Vulthil.Results.Result%601\" data-throw-if-not-resolved=\"false\"></xref>.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Vulthil.Results.Success.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Vulthil.Results.Success.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Vulthil.Results.Success",
+      "Summary": "<p sourcefile=\"api/Vulthil.Results.Success.yml\" sourcestartlinenumber=\"1\">The success value of an operation that has nothing to return, for example\n<code>Outcome&lt;Success, CancelShipmentError&gt;</code>. The API layer answers it with <code>204 No Content</code>.</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -1917,6 +1987,20 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/Vulthil.SharedKernel.Api.OutcomeHttpExtensions.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Vulthil.SharedKernel.Api.OutcomeHttpExtensions.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Vulthil.SharedKernel.Api.OutcomeHttpExtensions",
+      "Summary": "<p sourcefile=\"api/Vulthil.SharedKernel.Api.OutcomeHttpExtensions.yml\" sourcestartlinenumber=\"1\">Provides extension methods for converting <xref href=\"Vulthil.Results.Outcome%602\" data-throw-if-not-resolved=\"false\"></xref> values to HTTP responses. A failed\noutcome gets the same problem response as a failed <xref href=\"Vulthil.Results.Result\" data-throw-if-not-resolved=\"false\"></xref> with the same error (see\n<xref href=\"Vulthil.SharedKernel.Api.CustomResults.Problem(Vulthil.Results.Error)\" data-throw-if-not-resolved=\"false\"></xref>).</p>\n"
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/Vulthil.SharedKernel.Api.ProblemDetailsExtensions.yml",
       "output": {
         ".html": {
@@ -1928,6 +2012,20 @@
       "IsMRef": true,
       "Title": "Vulthil.SharedKernel.Api.ProblemDetailsExtensions",
       "Summary": "<p sourcefile=\"api/Vulthil.SharedKernel.Api.ProblemDetailsExtensions.yml\" sourcestartlinenumber=\"1\">Provides extension methods for wiring RFC 7807 ProblemDetails responses across the request pipeline,\ncovering handled failures, uncaught exceptions, and bare error status codes.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Vulthil.SharedKernel.Api.ProblemHttpResult-1.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Vulthil.SharedKernel.Api.ProblemHttpResult-1.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Vulthil.SharedKernel.Api.ProblemHttpResult<TError>",
+      "Summary": "<p sourcefile=\"api/Vulthil.SharedKernel.Api.ProblemHttpResult-1.yml\" sourcestartlinenumber=\"1\">The problem response of an operation that lists its errors in <code class=\"typeparamref\">TError</code>. The response is the one\n<xref href=\"Vulthil.SharedKernel.Api.CustomResults.Problem(Vulthil.Results.Error)\" data-throw-if-not-resolved=\"false\"></xref> creates for the error. The type documents itself for OpenAPI: an endpoint that\nreturns it gets one problem response for each status code that the errors in <code class=\"typeparamref\">TError</code> map to,\nand a <code>400</code> for a <xref href=\"Vulthil.Results.ValidationError\" data-throw-if-not-resolved=\"false\"></xref>, without <xref href=\"Vulthil.SharedKernel.Api.ProducesErrorsExtensions.ProducesErrors%60%601(%60%600%2cVulthil.Results.ErrorType%5b%5d)\" data-throw-if-not-resolved=\"false\"></xref>\nor <xref href=\"Vulthil.SharedKernel.Api.ProducesErrorAttribute\" data-throw-if-not-resolved=\"false\"></xref>.</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -2011,7 +2109,7 @@
       "Uid": null,
       "IsMRef": true,
       "Title": "Vulthil.SharedKernel.Application.Behaviors.TransactionalPipelineBehavior<TCommand, TResponse>",
-      "Summary": "<p sourcefile=\"api/Vulthil.SharedKernel.Application.Behaviors.TransactionalPipelineBehavior-2.yml\" sourcestartlinenumber=\"1\">Pipeline behavior that wraps transactional commands in a database transaction, committing when the command\nsucceeds and rolling back when it returns a failed <xref href=\"Vulthil.Results.Result\" data-throw-if-not-resolved=\"false\"></xref> or throws.</p>\n"
+      "Summary": "<p sourcefile=\"api/Vulthil.SharedKernel.Application.Behaviors.TransactionalPipelineBehavior-2.yml\" sourcestartlinenumber=\"1\">Pipeline behavior that wraps transactional commands in a database transaction, committing when the command\nsucceeds and rolling back when it returns a failed <xref href=\"Vulthil.Results.Result\" data-throw-if-not-resolved=\"false\"></xref> or\n<xref href=\"Vulthil.Results.Outcome%602\" data-throw-if-not-resolved=\"false\"></xref>, or throws.</p>\n"
     },
     {
       "type": "ManagedReference",

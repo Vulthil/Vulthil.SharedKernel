@@ -119,6 +119,10 @@
 <td><code>ValidationError</code></td>
 <td>An <code>Error</code> subtype that carries multiple inner errors</td>
 </tr>
+<tr>
+<td><code>Outcome&lt;TValue, TError&gt;</code></td>
+<td>Represents success with a value, or one of the errors that <code>TError</code> lists (see <a href="#outcome-the-errors-in-the-type">Outcome</a>)</td>
+</tr>
 </tbody>
 </table>
 <h2 id="creating-results">Creating Results</h2>
@@ -391,10 +395,82 @@ Result&lt;IReadOnlyList&lt;Item&gt;&gt; items = ids.Select(LoadItem).Combine();
 // typed: success carries every value in source order; failures follow the same rule.
 </code></pre>
 <p><code>CombineAsync</code> awaits a sequence (or <code>params</code>) of result tasks; <code>ZipAsync</code> accepts either side, or both, as a task.</p>
+<h2 id="outcome-the-errors-in-the-type">Outcome: the Errors in the Type</h2>
+<p>A <code>Result&lt;T&gt;</code> can fail with every <code>Error</code>, so its type does not say which errors to expect. <code>Outcome&lt;TValue, TError&gt;</code>
+lists them. It holds one of three cases: the success value, one of the errors of <code>TError</code>, or a <code>ValidationError</code>.
+Use it for an operation whose callers must handle each error; <code>Result</code> stays the shorter choice when they do not.</p>
+<p>On .NET 11 it is a C# union, declared as <code>union Outcome&lt;TValue, TError&gt;(TValue, TError, ValidationError)</code>. On .NET 10 it
+is a struct with the same members.</p>
+<p>The examples reschedule the delivery of a shipment. The <code>samples/Shipments</code> service has a complete endpoint for this
+operation.</p>
+<h3 id="declare-the-errors">Declare the errors</h3>
+<p>Derive each error from one base record, and give it its <code>ErrorType</code> with an attribute:</p>
+<pre><code class="lang-csharp">public closed record RescheduleDeliveryError(string Code, string Description) : Error(Code, Description);
+
+[ErrorType(ErrorType.NotFound)]
+public sealed record ShipmentNotFound(Guid ShipmentId)
+    : RescheduleDeliveryError(&quot;Shipment.NotFound&quot;, $&quot;Shipment {ShipmentId} was not found.&quot;);
+
+[ErrorType(ErrorType.Conflict)]
+public sealed record AlreadyDelivered(DateTimeOffset DeliveredAtUtc)
+    : RescheduleDeliveryError(&quot;Shipment.AlreadyDelivered&quot;, &quot;A delivered shipment cannot be rescheduled.&quot;);
+</code></pre>
+<p><code>closed</code> is a C# 15 keyword: only the same assembly can add an error, so the compiler knows the full list. On .NET 10
+write <code>abstract</code> instead.</p>
+<p>The <code>Error(code, description)</code> constructor reads the attribute, so the classification is written once. A derived
+record without its own attribute uses the one of its base record. An error record without any <code>[ErrorType]</code> throws
+<code>InvalidOperationException</code> when it is created with that constructor.</p>
+<h3 id="return-an-outcome">Return an outcome</h3>
+<p>A value, an error and a <code>ValidationError</code> each convert to the outcome. This method belongs to the <code>Shipment</code> aggregate:</p>
+<pre><code class="lang-csharp">public Outcome&lt;Shipment, RescheduleDeliveryError&gt; RescheduleDelivery(DateTimeOffset estimatedDeliveryUtc)
+{
+    if (DeliveredAtUtc is { } deliveredAtUtc)
+    {
+        return new AlreadyDelivered(deliveredAtUtc);
+    }
+
+    EstimatedDeliveryUtc = estimatedDeliveryUtc;
+    return this;
+}
+</code></pre>
+<p>Use <code>Success</code> as the value type of an operation that returns nothing: <code>Outcome&lt;Success, CancelShipmentError&gt;</code>, with
+<code>return new Success();</code>. A value whose type is an interface converts only on .NET 11; on .NET 10 call the constructor.</p>
+<h3 id="handle-every-case">Handle every case</h3>
+<p>On .NET 11 a <code>switch</code> works on the outcome itself. The compiler reports warning <code>CS8509</code>
+when a case is missing, also for an error that you add later. Turn that warning into an error to stop the build:</p>
+<pre><code class="lang-csharp">string message = outcome switch
+{
+    Shipment shipment =&gt; $&quot;Arrives on {shipment.EstimatedDeliveryUtc:d}&quot;,
+    ShipmentNotFound =&gt; &quot;Unknown shipment&quot;,
+    AlreadyDelivered error =&gt; $&quot;Delivered on {error.DeliveredAtUtc:d}&quot;,
+    ValidationError error =&gt; error.Description,
+};
+</code></pre>
+<p><code>Match</code> works on .NET 10 and .NET 11, with one function for each case. On .NET 10 the compiler cannot check that every
+error is handled:</p>
+<pre><code class="lang-csharp">string message = outcome.Match(
+    onSuccess: shipment =&gt; $&quot;Arrives on {shipment.EstimatedDeliveryUtc:d}&quot;,
+    onError: error =&gt; error.Description,
+    onValidationError: error =&gt; error.Description);
+</code></pre>
+<p><code>Map</code> transforms the success value, and <code>Bind</code> chains an operation with the same <code>TError</code>. Both keep a failure as it
+is, and <code>MapAsync</code>, <code>BindAsync</code> and <code>MatchAsync</code> accept a <code>Task&lt;Outcome&lt;TValue, TError&gt;&gt;</code>. <code>IsSuccess</code>, <code>IsFailure</code> and
+<code>Error</code> work as they do on <code>Result</code>; both types implement <code>IOutcome</code>.</p>
+<h3 id="a-union-as-the-error-type">A union as the error type</h3>
+<p>On .NET 11 <code>TError</code> can also be a union, which lets several operations share an error record. C# does not convert an
+error to the outcome through the union, so it needs a cast:</p>
+<pre><code class="lang-csharp">public union CancelShipmentError(ShipmentNotFound, AlreadyPickedUp);
+
+return (CancelShipmentError)new ShipmentNotFound(shipmentId);
+</code></pre>
+<p>Every case of the union must derive from <code>Error</code>. For any other error case, the <code>Error</code> property of the outcome throws
+<code>InvalidOperationException</code>.</p>
 <h2 id="sharp-edges">Sharp Edges</h2>
 <p>A few behaviors are easy to trip over. They are intentional for now; genuinely breaking fixes (marked below) are
 deferred to a future major version.</p>
 <ul>
+<li><strong>A <code>default</code> outcome holds no case.</strong> <code>Outcome&lt;TValue, TError&gt;</code> is a struct, so <code>default</code> compiles. Such an outcome
+counts as a failure, so a transaction rolls back, but its <code>Error</code> and <code>Match</code> throw <code>InvalidOperationException</code>.</li>
 <li><strong>The implicit <code>TValue → Result&lt;TValue&gt;</code> conversion throws on <code>null</code>.</strong> Assigning a <code>null</code> value to a
 <code>Result&lt;TValue&gt;</code> throws <code>ArgumentNullException</code> instead of producing a failure, because a failure picked by an
 assignment is easy to miss. For a value that may be <code>null</code>, call <code>ToResult(error)</code> with the error that fits.</li>
@@ -498,9 +574,10 @@ carries the <code>ValidationError</code>, so the client gets the same <code>400<
 <p>Every other exception is answered with a generic <code>500</code> whose body never includes the exception message. The handler
 logs a client error (<code>4xx</code>) at <code>Warning</code> and a server error at <code>Error</code>.</p>
 <h3 id="documenting-the-errors-an-endpoint-can-produce">Documenting the errors an endpoint can produce</h3>
-<p>Which errors an endpoint can return depends on the handler behind it, so the type system cannot document them.
-The typed unions therefore contain only what is always true — the success member and <code>ProblemHttpResult</code> — and
-the endpoint declares its errors once, in error terms, never as status codes:</p>
+<p>An <a href="#outcome-the-errors-in-the-type"><code>Outcome</code></a> names its errors in its type, so it documents them itself (see
+<a href="#an-outcome-documents-itself">below</a>). The type of a <code>Result</code> does not say which errors the handler behind the endpoint
+can return. Its typed unions therefore contain only what is always true — the success member and <code>ProblemHttpResult</code> —
+and the endpoint declares its errors once, in error terms, never as status codes:</p>
 <ul>
 <li>Minimal APIs: <code>.ProducesErrors(ErrorType.NotFound, ErrorType.Conflict)</code> on the route or route group.</li>
 <li>Controllers (or a minimal API lambda): <code>[ProducesError(ErrorType.NotFound)]</code>, one attribute per error type.</li>
@@ -509,6 +586,28 @@ the endpoint declares its errors once, in error terms, never as status codes:</p
 documents exactly the declared problem responses — with the status and body schema taken from the same mapping the
 runtime uses — plus a <code>500</code> on every operation, because an unclassified <code>Failure</code> is always possible. An endpoint
 that declares nothing documents its success response and <code>500</code> only.</p>
+<h3 id="an-outcome-documents-itself">An outcome documents itself</h3>
+<p><code>ToIResult()</code> and <code>ToCreatedAtRouteHttpResult(...)</code> on an <code>Outcome</code> return <code>ProblemHttpResult&lt;TError&gt;</code> as the failure
+member. OpenAPI gets one problem response for each status code that the errors of <code>TError</code> map to, so the endpoint
+declares nothing:</p>
+<pre><code class="lang-csharp">// Documents 200, 400, 404, 409 and 500
+app.MapPut(&quot;/shipments/{id:guid}/estimated-delivery&quot;, async (Guid id, RescheduleRequest request, ISender sender) =&gt;
+    (await sender.SendAsync(new RescheduleDeliveryCommand(id, request.EstimatedDeliveryUtc))).ToIResult());
+
+// The same for a controller action that returns the typed result
+[HttpPut(&quot;{id:guid}/estimated-delivery&quot;)]
+public async Task&lt;Results&lt;Ok&lt;ShipmentDto&gt;, ProblemHttpResult&lt;RescheduleDeliveryError&gt;&gt;&gt; Reschedule(Guid id, RescheduleRequest request) =&gt;
+    (await _sender.SendAsync(new RescheduleDeliveryCommand(id, request.EstimatedDeliveryUtc))).ToIResult();
+</code></pre>
+<ul>
+<li>An <code>Outcome&lt;Success, TError&gt;</code> is answered with <code>204 No Content</code>.</li>
+<li>A <code>400</code> is always documented, because every outcome can carry a <code>ValidationError</code>. It has the validation problem as
+its schema, also when an <code>ErrorType.Problem</code> error shares the status.</li>
+<li>Every error record needs an <code>[ErrorType]</code>. An endpoint with a record that has none throws
+<code>InvalidOperationException</code> when ASP.NET Core builds the endpoints, and the message names the record.</li>
+<li>With <code>Error</code> itself as <code>TError</code>, or with <code>ToActionResult(this)</code>, the errors are not in the type of the response, so
+declare them with <code>ProducesErrors(...)</code> or <code>[ProducesError(...)]</code>.</li>
+</ul>
 
 </article>
 

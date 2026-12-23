@@ -201,7 +201,7 @@
 
   <h3 id="Vulthil_SharedKernel_Application_ApplicationOptions_AddOpenDomainEventPipelineHandler_System_Type_" data-uid="Vulthil.SharedKernel.Application.ApplicationOptions.AddOpenDomainEventPipelineHandler(System.Type)">
     <span dir="auto">AddOpenDomainEventPipelineHandler(Type)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Application/ApplicationOptions.cs/#L177"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Application/ApplicationOptions.cs/#L178"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Registers an open-generic domain event pipeline handler type.</p>
@@ -240,7 +240,7 @@
 
   <h3 id="Vulthil_SharedKernel_Application_ApplicationOptions_AddOpenPipelineHandler_System_Type_" data-uid="Vulthil.SharedKernel.Application.ApplicationOptions.AddOpenPipelineHandler(System.Type)">
     <span dir="auto">AddOpenPipelineHandler(Type)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Application/ApplicationOptions.cs/#L166"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Application/ApplicationOptions.cs/#L167"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Registers an open-generic request pipeline handler type. Pipeline handlers run in registration order: the first
@@ -313,7 +313,7 @@ one registered is the outermost.</p>
 
   <h3 id="Vulthil_SharedKernel_Application_ApplicationOptions_AddTransactionalPipelineBehavior" data-uid="Vulthil.SharedKernel.Application.ApplicationOptions.AddTransactionalPipelineBehavior">
     <span dir="auto">AddTransactionalPipelineBehavior()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Application/ApplicationOptions.cs/#L154"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Application/ApplicationOptions.cs/#L155"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Adds the transactional pipeline behavior that wraps transactional commands in a database transaction.</p>
@@ -346,12 +346,13 @@ one registered is the outermost.</p>
 
   <h3 id="Vulthil_SharedKernel_Application_ApplicationOptions_AddValidationPipelineBehavior" data-uid="Vulthil.SharedKernel.Application.ApplicationOptions.AddValidationPipelineBehavior">
     <span dir="auto">AddValidationPipelineBehavior()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Application/ApplicationOptions.cs/#L144"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Application/ApplicationOptions.cs/#L145"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Adds the validation pipeline behavior that validates commands with FluentValidation before execution. On a
-validation failure, a command returning <a class="xref" href="Vulthil.Results.Result.html">Result</a> or <code>Result&lt;T&gt;</code> receives a
-failed result containing a <a class="xref" href="Vulthil.Results.ValidationError.html">ValidationError</a>; a command with any other response type
+validation failure, a command returning <a class="xref" href="Vulthil.Results.Result.html">Result</a>, <code>Result&lt;T&gt;</code> or
+<code>Outcome&lt;TValue, TError&gt;</code> receives a failed response containing a
+<a class="xref" href="Vulthil.Results.ValidationError.html">ValidationError</a>; a command with any other response type
 throws a <a class="xref" href="Vulthil.SharedKernel.Application.CommandValidationException.html">CommandValidationException</a>, a <span class="xref">FluentValidation.ValidationException</span> that
 carries the same error.</p>
 </div>

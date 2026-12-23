@@ -96,7 +96,7 @@
 
   <h1 id="Vulthil_Results_ValidationError" data-uid="Vulthil.Results.ValidationError" class="text-break">
     <span dir="auto">Class ValidationError</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Error.cs/#L108"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Error.cs/#L133"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -109,7 +109,8 @@
   <div class="markdown conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public sealed record ValidationError : Error, IEquatable&lt;Error&gt;, IEquatable&lt;ValidationError&gt;</code></pre>
+    <pre><code class="lang-csharp hljs">[ErrorType(ErrorType.Validation)]
+public sealed record ValidationError : Error, IEquatable&lt;Error&gt;, IEquatable&lt;ValidationError&gt;</code></pre>
   </div>
 
 
@@ -212,7 +213,7 @@
 
   <h3 id="Vulthil_Results_ValidationError__ctor_System_Collections_Generic_IEnumerable_Vulthil_Results_Error__" data-uid="Vulthil.Results.ValidationError.#ctor(System.Collections.Generic.IEnumerable{Vulthil.Results.Error})">
     <span dir="auto">ValidationError(IEnumerable&lt;Error&gt;)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Error.cs/#L122"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Error.cs/#L148"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Initializes a new instance of the <a class="xref" href="Vulthil.Results.ValidationError.html">ValidationError</a> record.</p>
@@ -258,7 +259,7 @@
 
   <h3 id="Vulthil_Results_ValidationError_Errors" data-uid="Vulthil.Results.ValidationError.Errors">
     <span dir="auto">Errors</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Error.cs/#L114"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Error.cs/#L140"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets the individual validation errors collected during validation. Always contains at least one error;
@@ -295,7 +296,7 @@ each element represents a single field or rule violation, and its <a class="xref
 
   <h3 id="Vulthil_Results_ValidationError_Equals_Vulthil_Results_ValidationError_" data-uid="Vulthil.Results.ValidationError.Equals(Vulthil.Results.ValidationError)">
     <span dir="auto">Equals(ValidationError?)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Error.cs/#L152"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Error.cs/#L178"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Determines whether the specified validation error contains an equal, equally-ordered sequence of inner errors.</p>
@@ -334,7 +335,7 @@ each element represents a single field or rule violation, and its <a class="xref
 
   <h3 id="Vulthil_Results_ValidationError_FromResults_System_Collections_Generic_IEnumerable_Vulthil_Results_Result__" data-uid="Vulthil.Results.ValidationError.FromResults(System.Collections.Generic.IEnumerable{Vulthil.Results.Result})">
     <span dir="auto">FromResults(IEnumerable&lt;Result&gt;)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Error.cs/#L144"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Error.cs/#L170"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Creates a <a class="xref" href="Vulthil.Results.ValidationError.html">ValidationError</a> from a collection of failed results.</p>
@@ -379,7 +380,7 @@ each element represents a single field or rule violation, and its <a class="xref
 
   <h3 id="Vulthil_Results_ValidationError_GetHashCode" data-uid="Vulthil.Results.ValidationError.GetHashCode">
     <span dir="auto">GetHashCode()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Error.cs/#L156"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Error.cs/#L182"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Serves as the default hash function.</p>
@@ -412,7 +413,7 @@ each element represents a single field or rule violation, and its <a class="xref
 </article>
 
         <div class="contribution d-print-none">
-          <a href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Error.cs/#L108" class="edit-link">Edit this page</a>
+          <a href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Error.cs/#L133" class="edit-link">Edit this page</a>
         </div>
 
 

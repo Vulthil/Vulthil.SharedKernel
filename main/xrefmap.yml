@@ -6259,6 +6259,15 @@ references:
   commentId: T:Vulthil.Results.Error
   fullName: Vulthil.Results.Error
   nameWithType: Error
+- uid: Vulthil.Results.Error.#ctor(System.String,System.String)
+  name: Error(string, string)
+  href: api/Vulthil.Results.Error.html#Vulthil_Results_Error__ctor_System_String_System_String_
+  commentId: M:Vulthil.Results.Error.#ctor(System.String,System.String)
+  name.vb: New(String, String)
+  fullName: Vulthil.Results.Error.Error(string, string)
+  fullName.vb: Vulthil.Results.Error.New(String, String)
+  nameWithType: Error.Error(string, string)
+  nameWithType.vb: Error.New(String, String)
 - uid: Vulthil.Results.Error.#ctor(System.String,System.String,Vulthil.Results.ErrorType)
   name: Error(string, string, ErrorType)
   href: api/Vulthil.Results.Error.html#Vulthil_Results_Error__ctor_System_String_System_String_Vulthil_Results_ErrorType_
@@ -6502,6 +6511,44 @@ references:
   commentId: F:Vulthil.Results.ErrorType.Validation
   fullName: Vulthil.Results.ErrorType.Validation
   nameWithType: ErrorType.Validation
+- uid: Vulthil.Results.ErrorTypeAttribute
+  name: ErrorTypeAttribute
+  href: api/Vulthil.Results.ErrorTypeAttribute.html
+  commentId: T:Vulthil.Results.ErrorTypeAttribute
+  fullName: Vulthil.Results.ErrorTypeAttribute
+  nameWithType: ErrorTypeAttribute
+- uid: Vulthil.Results.ErrorTypeAttribute.#ctor(Vulthil.Results.ErrorType)
+  name: ErrorTypeAttribute(ErrorType)
+  href: api/Vulthil.Results.ErrorTypeAttribute.html#Vulthil_Results_ErrorTypeAttribute__ctor_Vulthil_Results_ErrorType_
+  commentId: M:Vulthil.Results.ErrorTypeAttribute.#ctor(Vulthil.Results.ErrorType)
+  name.vb: New(ErrorType)
+  fullName: Vulthil.Results.ErrorTypeAttribute.ErrorTypeAttribute(Vulthil.Results.ErrorType)
+  fullName.vb: Vulthil.Results.ErrorTypeAttribute.New(Vulthil.Results.ErrorType)
+  nameWithType: ErrorTypeAttribute.ErrorTypeAttribute(ErrorType)
+  nameWithType.vb: ErrorTypeAttribute.New(ErrorType)
+- uid: Vulthil.Results.ErrorTypeAttribute.#ctor*
+  name: ErrorTypeAttribute
+  href: api/Vulthil.Results.ErrorTypeAttribute.html#Vulthil_Results_ErrorTypeAttribute__ctor_
+  commentId: Overload:Vulthil.Results.ErrorTypeAttribute.#ctor
+  isSpec: "True"
+  name.vb: New
+  fullName: Vulthil.Results.ErrorTypeAttribute.ErrorTypeAttribute
+  fullName.vb: Vulthil.Results.ErrorTypeAttribute.New
+  nameWithType: ErrorTypeAttribute.ErrorTypeAttribute
+  nameWithType.vb: ErrorTypeAttribute.New
+- uid: Vulthil.Results.ErrorTypeAttribute.ErrorType
+  name: ErrorType
+  href: api/Vulthil.Results.ErrorTypeAttribute.html#Vulthil_Results_ErrorTypeAttribute_ErrorType
+  commentId: P:Vulthil.Results.ErrorTypeAttribute.ErrorType
+  fullName: Vulthil.Results.ErrorTypeAttribute.ErrorType
+  nameWithType: ErrorTypeAttribute.ErrorType
+- uid: Vulthil.Results.ErrorTypeAttribute.ErrorType*
+  name: ErrorType
+  href: api/Vulthil.Results.ErrorTypeAttribute.html#Vulthil_Results_ErrorTypeAttribute_ErrorType_
+  commentId: Overload:Vulthil.Results.ErrorTypeAttribute.ErrorType
+  isSpec: "True"
+  fullName: Vulthil.Results.ErrorTypeAttribute.ErrorType
+  nameWithType: ErrorTypeAttribute.ErrorType
 - uid: Vulthil.Results.IHasError
   name: IHasError
   href: api/Vulthil.Results.IHasError.html
@@ -6521,6 +6568,449 @@ references:
   isSpec: "True"
   fullName: Vulthil.Results.IHasError.Error
   nameWithType: IHasError.Error
+- uid: Vulthil.Results.IOutcome
+  name: IOutcome
+  href: api/Vulthil.Results.IOutcome.html
+  commentId: T:Vulthil.Results.IOutcome
+  fullName: Vulthil.Results.IOutcome
+  nameWithType: IOutcome
+- uid: Vulthil.Results.IOutcome.Error
+  name: Error
+  href: api/Vulthil.Results.IOutcome.html#Vulthil_Results_IOutcome_Error
+  commentId: P:Vulthil.Results.IOutcome.Error
+  fullName: Vulthil.Results.IOutcome.Error
+  nameWithType: IOutcome.Error
+- uid: Vulthil.Results.IOutcome.Error*
+  name: Error
+  href: api/Vulthil.Results.IOutcome.html#Vulthil_Results_IOutcome_Error_
+  commentId: Overload:Vulthil.Results.IOutcome.Error
+  isSpec: "True"
+  fullName: Vulthil.Results.IOutcome.Error
+  nameWithType: IOutcome.Error
+- uid: Vulthil.Results.IOutcome.IsFailure
+  name: IsFailure
+  href: api/Vulthil.Results.IOutcome.html#Vulthil_Results_IOutcome_IsFailure
+  commentId: P:Vulthil.Results.IOutcome.IsFailure
+  fullName: Vulthil.Results.IOutcome.IsFailure
+  nameWithType: IOutcome.IsFailure
+- uid: Vulthil.Results.IOutcome.IsFailure*
+  name: IsFailure
+  href: api/Vulthil.Results.IOutcome.html#Vulthil_Results_IOutcome_IsFailure_
+  commentId: Overload:Vulthil.Results.IOutcome.IsFailure
+  isSpec: "True"
+  fullName: Vulthil.Results.IOutcome.IsFailure
+  nameWithType: IOutcome.IsFailure
+- uid: Vulthil.Results.IOutcome.IsSuccess
+  name: IsSuccess
+  href: api/Vulthil.Results.IOutcome.html#Vulthil_Results_IOutcome_IsSuccess
+  commentId: P:Vulthil.Results.IOutcome.IsSuccess
+  fullName: Vulthil.Results.IOutcome.IsSuccess
+  nameWithType: IOutcome.IsSuccess
+- uid: Vulthil.Results.IOutcome.IsSuccess*
+  name: IsSuccess
+  href: api/Vulthil.Results.IOutcome.html#Vulthil_Results_IOutcome_IsSuccess_
+  commentId: Overload:Vulthil.Results.IOutcome.IsSuccess
+  isSpec: "True"
+  fullName: Vulthil.Results.IOutcome.IsSuccess
+  nameWithType: IOutcome.IsSuccess
+- uid: Vulthil.Results.OutcomeExtensions
+  name: OutcomeExtensions
+  href: api/Vulthil.Results.OutcomeExtensions.html
+  commentId: T:Vulthil.Results.OutcomeExtensions
+  fullName: Vulthil.Results.OutcomeExtensions
+  nameWithType: OutcomeExtensions
+- uid: Vulthil.Results.OutcomeExtensions.Bind*
+  name: Bind
+  href: api/Vulthil.Results.OutcomeExtensions.html#Vulthil_Results_OutcomeExtensions_Bind_
+  commentId: Overload:Vulthil.Results.OutcomeExtensions.Bind
+  isSpec: "True"
+  fullName: Vulthil.Results.OutcomeExtensions.Bind
+  nameWithType: OutcomeExtensions.Bind
+- uid: Vulthil.Results.OutcomeExtensions.BindAsync*
+  name: BindAsync
+  href: api/Vulthil.Results.OutcomeExtensions.html#Vulthil_Results_OutcomeExtensions_BindAsync_
+  commentId: Overload:Vulthil.Results.OutcomeExtensions.BindAsync
+  isSpec: "True"
+  fullName: Vulthil.Results.OutcomeExtensions.BindAsync
+  nameWithType: OutcomeExtensions.BindAsync
+- uid: Vulthil.Results.OutcomeExtensions.BindAsync``3(System.Threading.Tasks.Task{Vulthil.Results.Outcome{``0,``2}},System.Func{``0,System.Threading.Tasks.Task{Vulthil.Results.Outcome{``1,``2}}})
+  name: BindAsync<T1, T2, TError>(Task<Outcome<T1, TError>>, Func<T1, Task<Outcome<T2, TError>>>)
+  href: api/Vulthil.Results.OutcomeExtensions.html#Vulthil_Results_OutcomeExtensions_BindAsync__3_System_Threading_Tasks_Task_Vulthil_Results_Outcome___0___2___System_Func___0_System_Threading_Tasks_Task_Vulthil_Results_Outcome___1___2____
+  commentId: M:Vulthil.Results.OutcomeExtensions.BindAsync``3(System.Threading.Tasks.Task{Vulthil.Results.Outcome{``0,``2}},System.Func{``0,System.Threading.Tasks.Task{Vulthil.Results.Outcome{``1,``2}}})
+  name.vb: BindAsync(Of T1, T2, TError)(Task(Of Outcome(Of T1, TError)), Func(Of T1, Task(Of Outcome(Of T2, TError))))
+  fullName: Vulthil.Results.OutcomeExtensions.BindAsync<T1, T2, TError>(System.Threading.Tasks.Task<Vulthil.Results.Outcome<T1, TError>>, System.Func<T1, System.Threading.Tasks.Task<Vulthil.Results.Outcome<T2, TError>>>)
+  fullName.vb: Vulthil.Results.OutcomeExtensions.BindAsync(Of T1, T2, TError)(System.Threading.Tasks.Task(Of Vulthil.Results.Outcome(Of T1, TError)), System.Func(Of T1, System.Threading.Tasks.Task(Of Vulthil.Results.Outcome(Of T2, TError))))
+  nameWithType: OutcomeExtensions.BindAsync<T1, T2, TError>(Task<Outcome<T1, TError>>, Func<T1, Task<Outcome<T2, TError>>>)
+  nameWithType.vb: OutcomeExtensions.BindAsync(Of T1, T2, TError)(Task(Of Outcome(Of T1, TError)), Func(Of T1, Task(Of Outcome(Of T2, TError))))
+- uid: Vulthil.Results.OutcomeExtensions.BindAsync``3(System.Threading.Tasks.Task{Vulthil.Results.Outcome{``0,``2}},System.Func{``0,Vulthil.Results.Outcome{``1,``2}})
+  name: BindAsync<T1, T2, TError>(Task<Outcome<T1, TError>>, Func<T1, Outcome<T2, TError>>)
+  href: api/Vulthil.Results.OutcomeExtensions.html#Vulthil_Results_OutcomeExtensions_BindAsync__3_System_Threading_Tasks_Task_Vulthil_Results_Outcome___0___2___System_Func___0_Vulthil_Results_Outcome___1___2___
+  commentId: M:Vulthil.Results.OutcomeExtensions.BindAsync``3(System.Threading.Tasks.Task{Vulthil.Results.Outcome{``0,``2}},System.Func{``0,Vulthil.Results.Outcome{``1,``2}})
+  name.vb: BindAsync(Of T1, T2, TError)(Task(Of Outcome(Of T1, TError)), Func(Of T1, Outcome(Of T2, TError)))
+  fullName: Vulthil.Results.OutcomeExtensions.BindAsync<T1, T2, TError>(System.Threading.Tasks.Task<Vulthil.Results.Outcome<T1, TError>>, System.Func<T1, Vulthil.Results.Outcome<T2, TError>>)
+  fullName.vb: Vulthil.Results.OutcomeExtensions.BindAsync(Of T1, T2, TError)(System.Threading.Tasks.Task(Of Vulthil.Results.Outcome(Of T1, TError)), System.Func(Of T1, Vulthil.Results.Outcome(Of T2, TError)))
+  nameWithType: OutcomeExtensions.BindAsync<T1, T2, TError>(Task<Outcome<T1, TError>>, Func<T1, Outcome<T2, TError>>)
+  nameWithType.vb: OutcomeExtensions.BindAsync(Of T1, T2, TError)(Task(Of Outcome(Of T1, TError)), Func(Of T1, Outcome(Of T2, TError)))
+- uid: Vulthil.Results.OutcomeExtensions.BindAsync``3(Vulthil.Results.Outcome{``0,``2},System.Func{``0,System.Threading.Tasks.Task{Vulthil.Results.Outcome{``1,``2}}})
+  name: BindAsync<T1, T2, TError>(Outcome<T1, TError>, Func<T1, Task<Outcome<T2, TError>>>)
+  href: api/Vulthil.Results.OutcomeExtensions.html#Vulthil_Results_OutcomeExtensions_BindAsync__3_Vulthil_Results_Outcome___0___2__System_Func___0_System_Threading_Tasks_Task_Vulthil_Results_Outcome___1___2____
+  commentId: M:Vulthil.Results.OutcomeExtensions.BindAsync``3(Vulthil.Results.Outcome{``0,``2},System.Func{``0,System.Threading.Tasks.Task{Vulthil.Results.Outcome{``1,``2}}})
+  name.vb: BindAsync(Of T1, T2, TError)(Outcome(Of T1, TError), Func(Of T1, Task(Of Outcome(Of T2, TError))))
+  fullName: Vulthil.Results.OutcomeExtensions.BindAsync<T1, T2, TError>(Vulthil.Results.Outcome<T1, TError>, System.Func<T1, System.Threading.Tasks.Task<Vulthil.Results.Outcome<T2, TError>>>)
+  fullName.vb: Vulthil.Results.OutcomeExtensions.BindAsync(Of T1, T2, TError)(Vulthil.Results.Outcome(Of T1, TError), System.Func(Of T1, System.Threading.Tasks.Task(Of Vulthil.Results.Outcome(Of T2, TError))))
+  nameWithType: OutcomeExtensions.BindAsync<T1, T2, TError>(Outcome<T1, TError>, Func<T1, Task<Outcome<T2, TError>>>)
+  nameWithType.vb: OutcomeExtensions.BindAsync(Of T1, T2, TError)(Outcome(Of T1, TError), Func(Of T1, Task(Of Outcome(Of T2, TError))))
+- uid: Vulthil.Results.OutcomeExtensions.Bind``3(Vulthil.Results.Outcome{``0,``2},System.Func{``0,Vulthil.Results.Outcome{``1,``2}})
+  name: Bind<T1, T2, TError>(Outcome<T1, TError>, Func<T1, Outcome<T2, TError>>)
+  href: api/Vulthil.Results.OutcomeExtensions.html#Vulthil_Results_OutcomeExtensions_Bind__3_Vulthil_Results_Outcome___0___2__System_Func___0_Vulthil_Results_Outcome___1___2___
+  commentId: M:Vulthil.Results.OutcomeExtensions.Bind``3(Vulthil.Results.Outcome{``0,``2},System.Func{``0,Vulthil.Results.Outcome{``1,``2}})
+  name.vb: Bind(Of T1, T2, TError)(Outcome(Of T1, TError), Func(Of T1, Outcome(Of T2, TError)))
+  fullName: Vulthil.Results.OutcomeExtensions.Bind<T1, T2, TError>(Vulthil.Results.Outcome<T1, TError>, System.Func<T1, Vulthil.Results.Outcome<T2, TError>>)
+  fullName.vb: Vulthil.Results.OutcomeExtensions.Bind(Of T1, T2, TError)(Vulthil.Results.Outcome(Of T1, TError), System.Func(Of T1, Vulthil.Results.Outcome(Of T2, TError)))
+  nameWithType: OutcomeExtensions.Bind<T1, T2, TError>(Outcome<T1, TError>, Func<T1, Outcome<T2, TError>>)
+  nameWithType.vb: OutcomeExtensions.Bind(Of T1, T2, TError)(Outcome(Of T1, TError), Func(Of T1, Outcome(Of T2, TError)))
+- uid: Vulthil.Results.OutcomeExtensions.Map*
+  name: Map
+  href: api/Vulthil.Results.OutcomeExtensions.html#Vulthil_Results_OutcomeExtensions_Map_
+  commentId: Overload:Vulthil.Results.OutcomeExtensions.Map
+  isSpec: "True"
+  fullName: Vulthil.Results.OutcomeExtensions.Map
+  nameWithType: OutcomeExtensions.Map
+- uid: Vulthil.Results.OutcomeExtensions.MapAsync*
+  name: MapAsync
+  href: api/Vulthil.Results.OutcomeExtensions.html#Vulthil_Results_OutcomeExtensions_MapAsync_
+  commentId: Overload:Vulthil.Results.OutcomeExtensions.MapAsync
+  isSpec: "True"
+  fullName: Vulthil.Results.OutcomeExtensions.MapAsync
+  nameWithType: OutcomeExtensions.MapAsync
+- uid: Vulthil.Results.OutcomeExtensions.MapAsync``3(System.Threading.Tasks.Task{Vulthil.Results.Outcome{``0,``2}},System.Func{``0,System.Threading.Tasks.Task{``1}})
+  name: MapAsync<T1, T2, TError>(Task<Outcome<T1, TError>>, Func<T1, Task<T2>>)
+  href: api/Vulthil.Results.OutcomeExtensions.html#Vulthil_Results_OutcomeExtensions_MapAsync__3_System_Threading_Tasks_Task_Vulthil_Results_Outcome___0___2___System_Func___0_System_Threading_Tasks_Task___1___
+  commentId: M:Vulthil.Results.OutcomeExtensions.MapAsync``3(System.Threading.Tasks.Task{Vulthil.Results.Outcome{``0,``2}},System.Func{``0,System.Threading.Tasks.Task{``1}})
+  name.vb: MapAsync(Of T1, T2, TError)(Task(Of Outcome(Of T1, TError)), Func(Of T1, Task(Of T2)))
+  fullName: Vulthil.Results.OutcomeExtensions.MapAsync<T1, T2, TError>(System.Threading.Tasks.Task<Vulthil.Results.Outcome<T1, TError>>, System.Func<T1, System.Threading.Tasks.Task<T2>>)
+  fullName.vb: Vulthil.Results.OutcomeExtensions.MapAsync(Of T1, T2, TError)(System.Threading.Tasks.Task(Of Vulthil.Results.Outcome(Of T1, TError)), System.Func(Of T1, System.Threading.Tasks.Task(Of T2)))
+  nameWithType: OutcomeExtensions.MapAsync<T1, T2, TError>(Task<Outcome<T1, TError>>, Func<T1, Task<T2>>)
+  nameWithType.vb: OutcomeExtensions.MapAsync(Of T1, T2, TError)(Task(Of Outcome(Of T1, TError)), Func(Of T1, Task(Of T2)))
+- uid: Vulthil.Results.OutcomeExtensions.MapAsync``3(System.Threading.Tasks.Task{Vulthil.Results.Outcome{``0,``2}},System.Func{``0,``1})
+  name: MapAsync<T1, T2, TError>(Task<Outcome<T1, TError>>, Func<T1, T2>)
+  href: api/Vulthil.Results.OutcomeExtensions.html#Vulthil_Results_OutcomeExtensions_MapAsync__3_System_Threading_Tasks_Task_Vulthil_Results_Outcome___0___2___System_Func___0___1__
+  commentId: M:Vulthil.Results.OutcomeExtensions.MapAsync``3(System.Threading.Tasks.Task{Vulthil.Results.Outcome{``0,``2}},System.Func{``0,``1})
+  name.vb: MapAsync(Of T1, T2, TError)(Task(Of Outcome(Of T1, TError)), Func(Of T1, T2))
+  fullName: Vulthil.Results.OutcomeExtensions.MapAsync<T1, T2, TError>(System.Threading.Tasks.Task<Vulthil.Results.Outcome<T1, TError>>, System.Func<T1, T2>)
+  fullName.vb: Vulthil.Results.OutcomeExtensions.MapAsync(Of T1, T2, TError)(System.Threading.Tasks.Task(Of Vulthil.Results.Outcome(Of T1, TError)), System.Func(Of T1, T2))
+  nameWithType: OutcomeExtensions.MapAsync<T1, T2, TError>(Task<Outcome<T1, TError>>, Func<T1, T2>)
+  nameWithType.vb: OutcomeExtensions.MapAsync(Of T1, T2, TError)(Task(Of Outcome(Of T1, TError)), Func(Of T1, T2))
+- uid: Vulthil.Results.OutcomeExtensions.MapAsync``3(Vulthil.Results.Outcome{``0,``2},System.Func{``0,System.Threading.Tasks.Task{``1}})
+  name: MapAsync<T1, T2, TError>(Outcome<T1, TError>, Func<T1, Task<T2>>)
+  href: api/Vulthil.Results.OutcomeExtensions.html#Vulthil_Results_OutcomeExtensions_MapAsync__3_Vulthil_Results_Outcome___0___2__System_Func___0_System_Threading_Tasks_Task___1___
+  commentId: M:Vulthil.Results.OutcomeExtensions.MapAsync``3(Vulthil.Results.Outcome{``0,``2},System.Func{``0,System.Threading.Tasks.Task{``1}})
+  name.vb: MapAsync(Of T1, T2, TError)(Outcome(Of T1, TError), Func(Of T1, Task(Of T2)))
+  fullName: Vulthil.Results.OutcomeExtensions.MapAsync<T1, T2, TError>(Vulthil.Results.Outcome<T1, TError>, System.Func<T1, System.Threading.Tasks.Task<T2>>)
+  fullName.vb: Vulthil.Results.OutcomeExtensions.MapAsync(Of T1, T2, TError)(Vulthil.Results.Outcome(Of T1, TError), System.Func(Of T1, System.Threading.Tasks.Task(Of T2)))
+  nameWithType: OutcomeExtensions.MapAsync<T1, T2, TError>(Outcome<T1, TError>, Func<T1, Task<T2>>)
+  nameWithType.vb: OutcomeExtensions.MapAsync(Of T1, T2, TError)(Outcome(Of T1, TError), Func(Of T1, Task(Of T2)))
+- uid: Vulthil.Results.OutcomeExtensions.Map``3(Vulthil.Results.Outcome{``0,``2},System.Func{``0,``1})
+  name: Map<T1, T2, TError>(Outcome<T1, TError>, Func<T1, T2>)
+  href: api/Vulthil.Results.OutcomeExtensions.html#Vulthil_Results_OutcomeExtensions_Map__3_Vulthil_Results_Outcome___0___2__System_Func___0___1__
+  commentId: M:Vulthil.Results.OutcomeExtensions.Map``3(Vulthil.Results.Outcome{``0,``2},System.Func{``0,``1})
+  name.vb: Map(Of T1, T2, TError)(Outcome(Of T1, TError), Func(Of T1, T2))
+  fullName: Vulthil.Results.OutcomeExtensions.Map<T1, T2, TError>(Vulthil.Results.Outcome<T1, TError>, System.Func<T1, T2>)
+  fullName.vb: Vulthil.Results.OutcomeExtensions.Map(Of T1, T2, TError)(Vulthil.Results.Outcome(Of T1, TError), System.Func(Of T1, T2))
+  nameWithType: OutcomeExtensions.Map<T1, T2, TError>(Outcome<T1, TError>, Func<T1, T2>)
+  nameWithType.vb: OutcomeExtensions.Map(Of T1, T2, TError)(Outcome(Of T1, TError), Func(Of T1, T2))
+- uid: Vulthil.Results.OutcomeExtensions.Match*
+  name: Match
+  href: api/Vulthil.Results.OutcomeExtensions.html#Vulthil_Results_OutcomeExtensions_Match_
+  commentId: Overload:Vulthil.Results.OutcomeExtensions.Match
+  isSpec: "True"
+  fullName: Vulthil.Results.OutcomeExtensions.Match
+  nameWithType: OutcomeExtensions.Match
+- uid: Vulthil.Results.OutcomeExtensions.MatchAsync*
+  name: MatchAsync
+  href: api/Vulthil.Results.OutcomeExtensions.html#Vulthil_Results_OutcomeExtensions_MatchAsync_
+  commentId: Overload:Vulthil.Results.OutcomeExtensions.MatchAsync
+  isSpec: "True"
+  fullName: Vulthil.Results.OutcomeExtensions.MatchAsync
+  nameWithType: OutcomeExtensions.MatchAsync
+- uid: Vulthil.Results.OutcomeExtensions.MatchAsync``3(System.Threading.Tasks.Task{Vulthil.Results.Outcome{``0,``1}},System.Func{``0,System.Threading.Tasks.Task{``2}},System.Func{``1,System.Threading.Tasks.Task{``2}},System.Func{Vulthil.Results.ValidationError,System.Threading.Tasks.Task{``2}})
+  name: MatchAsync<TValue, TError, TOut>(Task<Outcome<TValue, TError>>, Func<TValue, Task<TOut>>, Func<TError, Task<TOut>>, Func<ValidationError, Task<TOut>>)
+  href: api/Vulthil.Results.OutcomeExtensions.html#Vulthil_Results_OutcomeExtensions_MatchAsync__3_System_Threading_Tasks_Task_Vulthil_Results_Outcome___0___1___System_Func___0_System_Threading_Tasks_Task___2___System_Func___1_System_Threading_Tasks_Task___2___System_Func_Vulthil_Results_ValidationError_System_Threading_Tasks_Task___2___
+  commentId: M:Vulthil.Results.OutcomeExtensions.MatchAsync``3(System.Threading.Tasks.Task{Vulthil.Results.Outcome{``0,``1}},System.Func{``0,System.Threading.Tasks.Task{``2}},System.Func{``1,System.Threading.Tasks.Task{``2}},System.Func{Vulthil.Results.ValidationError,System.Threading.Tasks.Task{``2}})
+  name.vb: MatchAsync(Of TValue, TError, TOut)(Task(Of Outcome(Of TValue, TError)), Func(Of TValue, Task(Of TOut)), Func(Of TError, Task(Of TOut)), Func(Of ValidationError, Task(Of TOut)))
+  fullName: Vulthil.Results.OutcomeExtensions.MatchAsync<TValue, TError, TOut>(System.Threading.Tasks.Task<Vulthil.Results.Outcome<TValue, TError>>, System.Func<TValue, System.Threading.Tasks.Task<TOut>>, System.Func<TError, System.Threading.Tasks.Task<TOut>>, System.Func<Vulthil.Results.ValidationError, System.Threading.Tasks.Task<TOut>>)
+  fullName.vb: Vulthil.Results.OutcomeExtensions.MatchAsync(Of TValue, TError, TOut)(System.Threading.Tasks.Task(Of Vulthil.Results.Outcome(Of TValue, TError)), System.Func(Of TValue, System.Threading.Tasks.Task(Of TOut)), System.Func(Of TError, System.Threading.Tasks.Task(Of TOut)), System.Func(Of Vulthil.Results.ValidationError, System.Threading.Tasks.Task(Of TOut)))
+  nameWithType: OutcomeExtensions.MatchAsync<TValue, TError, TOut>(Task<Outcome<TValue, TError>>, Func<TValue, Task<TOut>>, Func<TError, Task<TOut>>, Func<ValidationError, Task<TOut>>)
+  nameWithType.vb: OutcomeExtensions.MatchAsync(Of TValue, TError, TOut)(Task(Of Outcome(Of TValue, TError)), Func(Of TValue, Task(Of TOut)), Func(Of TError, Task(Of TOut)), Func(Of ValidationError, Task(Of TOut)))
+- uid: Vulthil.Results.OutcomeExtensions.MatchAsync``3(System.Threading.Tasks.Task{Vulthil.Results.Outcome{``0,``1}},System.Func{``0,``2},System.Func{``1,``2},System.Func{Vulthil.Results.ValidationError,``2})
+  name: MatchAsync<TValue, TError, TOut>(Task<Outcome<TValue, TError>>, Func<TValue, TOut>, Func<TError, TOut>, Func<ValidationError, TOut>)
+  href: api/Vulthil.Results.OutcomeExtensions.html#Vulthil_Results_OutcomeExtensions_MatchAsync__3_System_Threading_Tasks_Task_Vulthil_Results_Outcome___0___1___System_Func___0___2__System_Func___1___2__System_Func_Vulthil_Results_ValidationError___2__
+  commentId: M:Vulthil.Results.OutcomeExtensions.MatchAsync``3(System.Threading.Tasks.Task{Vulthil.Results.Outcome{``0,``1}},System.Func{``0,``2},System.Func{``1,``2},System.Func{Vulthil.Results.ValidationError,``2})
+  name.vb: MatchAsync(Of TValue, TError, TOut)(Task(Of Outcome(Of TValue, TError)), Func(Of TValue, TOut), Func(Of TError, TOut), Func(Of ValidationError, TOut))
+  fullName: Vulthil.Results.OutcomeExtensions.MatchAsync<TValue, TError, TOut>(System.Threading.Tasks.Task<Vulthil.Results.Outcome<TValue, TError>>, System.Func<TValue, TOut>, System.Func<TError, TOut>, System.Func<Vulthil.Results.ValidationError, TOut>)
+  fullName.vb: Vulthil.Results.OutcomeExtensions.MatchAsync(Of TValue, TError, TOut)(System.Threading.Tasks.Task(Of Vulthil.Results.Outcome(Of TValue, TError)), System.Func(Of TValue, TOut), System.Func(Of TError, TOut), System.Func(Of Vulthil.Results.ValidationError, TOut))
+  nameWithType: OutcomeExtensions.MatchAsync<TValue, TError, TOut>(Task<Outcome<TValue, TError>>, Func<TValue, TOut>, Func<TError, TOut>, Func<ValidationError, TOut>)
+  nameWithType.vb: OutcomeExtensions.MatchAsync(Of TValue, TError, TOut)(Task(Of Outcome(Of TValue, TError)), Func(Of TValue, TOut), Func(Of TError, TOut), Func(Of ValidationError, TOut))
+- uid: Vulthil.Results.OutcomeExtensions.MatchAsync``3(Vulthil.Results.Outcome{``0,``1},System.Func{``0,System.Threading.Tasks.Task{``2}},System.Func{``1,System.Threading.Tasks.Task{``2}},System.Func{Vulthil.Results.ValidationError,System.Threading.Tasks.Task{``2}})
+  name: MatchAsync<TValue, TError, TOut>(Outcome<TValue, TError>, Func<TValue, Task<TOut>>, Func<TError, Task<TOut>>, Func<ValidationError, Task<TOut>>)
+  href: api/Vulthil.Results.OutcomeExtensions.html#Vulthil_Results_OutcomeExtensions_MatchAsync__3_Vulthil_Results_Outcome___0___1__System_Func___0_System_Threading_Tasks_Task___2___System_Func___1_System_Threading_Tasks_Task___2___System_Func_Vulthil_Results_ValidationError_System_Threading_Tasks_Task___2___
+  commentId: M:Vulthil.Results.OutcomeExtensions.MatchAsync``3(Vulthil.Results.Outcome{``0,``1},System.Func{``0,System.Threading.Tasks.Task{``2}},System.Func{``1,System.Threading.Tasks.Task{``2}},System.Func{Vulthil.Results.ValidationError,System.Threading.Tasks.Task{``2}})
+  name.vb: MatchAsync(Of TValue, TError, TOut)(Outcome(Of TValue, TError), Func(Of TValue, Task(Of TOut)), Func(Of TError, Task(Of TOut)), Func(Of ValidationError, Task(Of TOut)))
+  fullName: Vulthil.Results.OutcomeExtensions.MatchAsync<TValue, TError, TOut>(Vulthil.Results.Outcome<TValue, TError>, System.Func<TValue, System.Threading.Tasks.Task<TOut>>, System.Func<TError, System.Threading.Tasks.Task<TOut>>, System.Func<Vulthil.Results.ValidationError, System.Threading.Tasks.Task<TOut>>)
+  fullName.vb: Vulthil.Results.OutcomeExtensions.MatchAsync(Of TValue, TError, TOut)(Vulthil.Results.Outcome(Of TValue, TError), System.Func(Of TValue, System.Threading.Tasks.Task(Of TOut)), System.Func(Of TError, System.Threading.Tasks.Task(Of TOut)), System.Func(Of Vulthil.Results.ValidationError, System.Threading.Tasks.Task(Of TOut)))
+  nameWithType: OutcomeExtensions.MatchAsync<TValue, TError, TOut>(Outcome<TValue, TError>, Func<TValue, Task<TOut>>, Func<TError, Task<TOut>>, Func<ValidationError, Task<TOut>>)
+  nameWithType.vb: OutcomeExtensions.MatchAsync(Of TValue, TError, TOut)(Outcome(Of TValue, TError), Func(Of TValue, Task(Of TOut)), Func(Of TError, Task(Of TOut)), Func(Of ValidationError, Task(Of TOut)))
+- uid: Vulthil.Results.OutcomeExtensions.Match``2(Vulthil.Results.Outcome{``0,``1},System.Action{``0},System.Action{``1},System.Action{Vulthil.Results.ValidationError})
+  name: Match<TValue, TError>(Outcome<TValue, TError>, Action<TValue>, Action<TError>, Action<ValidationError>)
+  href: api/Vulthil.Results.OutcomeExtensions.html#Vulthil_Results_OutcomeExtensions_Match__2_Vulthil_Results_Outcome___0___1__System_Action___0__System_Action___1__System_Action_Vulthil_Results_ValidationError__
+  commentId: M:Vulthil.Results.OutcomeExtensions.Match``2(Vulthil.Results.Outcome{``0,``1},System.Action{``0},System.Action{``1},System.Action{Vulthil.Results.ValidationError})
+  name.vb: Match(Of TValue, TError)(Outcome(Of TValue, TError), Action(Of TValue), Action(Of TError), Action(Of ValidationError))
+  fullName: Vulthil.Results.OutcomeExtensions.Match<TValue, TError>(Vulthil.Results.Outcome<TValue, TError>, System.Action<TValue>, System.Action<TError>, System.Action<Vulthil.Results.ValidationError>)
+  fullName.vb: Vulthil.Results.OutcomeExtensions.Match(Of TValue, TError)(Vulthil.Results.Outcome(Of TValue, TError), System.Action(Of TValue), System.Action(Of TError), System.Action(Of Vulthil.Results.ValidationError))
+  nameWithType: OutcomeExtensions.Match<TValue, TError>(Outcome<TValue, TError>, Action<TValue>, Action<TError>, Action<ValidationError>)
+  nameWithType.vb: OutcomeExtensions.Match(Of TValue, TError)(Outcome(Of TValue, TError), Action(Of TValue), Action(Of TError), Action(Of ValidationError))
+- uid: Vulthil.Results.OutcomeExtensions.Match``3(Vulthil.Results.Outcome{``0,``1},System.Func{``0,``2},System.Func{``1,``2},System.Func{Vulthil.Results.ValidationError,``2})
+  name: Match<TValue, TError, TOut>(Outcome<TValue, TError>, Func<TValue, TOut>, Func<TError, TOut>, Func<ValidationError, TOut>)
+  href: api/Vulthil.Results.OutcomeExtensions.html#Vulthil_Results_OutcomeExtensions_Match__3_Vulthil_Results_Outcome___0___1__System_Func___0___2__System_Func___1___2__System_Func_Vulthil_Results_ValidationError___2__
+  commentId: M:Vulthil.Results.OutcomeExtensions.Match``3(Vulthil.Results.Outcome{``0,``1},System.Func{``0,``2},System.Func{``1,``2},System.Func{Vulthil.Results.ValidationError,``2})
+  name.vb: Match(Of TValue, TError, TOut)(Outcome(Of TValue, TError), Func(Of TValue, TOut), Func(Of TError, TOut), Func(Of ValidationError, TOut))
+  fullName: Vulthil.Results.OutcomeExtensions.Match<TValue, TError, TOut>(Vulthil.Results.Outcome<TValue, TError>, System.Func<TValue, TOut>, System.Func<TError, TOut>, System.Func<Vulthil.Results.ValidationError, TOut>)
+  fullName.vb: Vulthil.Results.OutcomeExtensions.Match(Of TValue, TError, TOut)(Vulthil.Results.Outcome(Of TValue, TError), System.Func(Of TValue, TOut), System.Func(Of TError, TOut), System.Func(Of Vulthil.Results.ValidationError, TOut))
+  nameWithType: OutcomeExtensions.Match<TValue, TError, TOut>(Outcome<TValue, TError>, Func<TValue, TOut>, Func<TError, TOut>, Func<ValidationError, TOut>)
+  nameWithType.vb: OutcomeExtensions.Match(Of TValue, TError, TOut)(Outcome(Of TValue, TError), Func(Of TValue, TOut), Func(Of TError, TOut), Func(Of ValidationError, TOut))
+- uid: Vulthil.Results.Outcome`2
+  name: Outcome<TValue, TError>
+  href: api/Vulthil.Results.Outcome-2.html
+  commentId: T:Vulthil.Results.Outcome`2
+  name.vb: Outcome(Of TValue, TError)
+  fullName: Vulthil.Results.Outcome<TValue, TError>
+  fullName.vb: Vulthil.Results.Outcome(Of TValue, TError)
+  nameWithType: Outcome<TValue, TError>
+  nameWithType.vb: Outcome(Of TValue, TError)
+- uid: Vulthil.Results.Outcome`2.#ctor(Vulthil.Results.ValidationError)
+  name: Outcome(ValidationError)
+  href: api/Vulthil.Results.Outcome-2.html#Vulthil_Results_Outcome_2__ctor_Vulthil_Results_ValidationError_
+  commentId: M:Vulthil.Results.Outcome`2.#ctor(Vulthil.Results.ValidationError)
+  name.vb: New(ValidationError)
+  fullName: Vulthil.Results.Outcome<TValue, TError>.Outcome(Vulthil.Results.ValidationError)
+  fullName.vb: Vulthil.Results.Outcome(Of TValue, TError).New(Vulthil.Results.ValidationError)
+  nameWithType: Outcome<TValue, TError>.Outcome(ValidationError)
+  nameWithType.vb: Outcome(Of TValue, TError).New(ValidationError)
+- uid: Vulthil.Results.Outcome`2.#ctor(`0)
+  name: Outcome(TValue)
+  href: api/Vulthil.Results.Outcome-2.html#Vulthil_Results_Outcome_2__ctor__0_
+  commentId: M:Vulthil.Results.Outcome`2.#ctor(`0)
+  name.vb: New(TValue)
+  fullName: Vulthil.Results.Outcome<TValue, TError>.Outcome(TValue)
+  fullName.vb: Vulthil.Results.Outcome(Of TValue, TError).New(TValue)
+  nameWithType: Outcome<TValue, TError>.Outcome(TValue)
+  nameWithType.vb: Outcome(Of TValue, TError).New(TValue)
+- uid: Vulthil.Results.Outcome`2.#ctor(`1)
+  name: Outcome(TError)
+  href: api/Vulthil.Results.Outcome-2.html#Vulthil_Results_Outcome_2__ctor__1_
+  commentId: M:Vulthil.Results.Outcome`2.#ctor(`1)
+  name.vb: New(TError)
+  fullName: Vulthil.Results.Outcome<TValue, TError>.Outcome(TError)
+  fullName.vb: Vulthil.Results.Outcome(Of TValue, TError).New(TError)
+  nameWithType: Outcome<TValue, TError>.Outcome(TError)
+  nameWithType.vb: Outcome(Of TValue, TError).New(TError)
+- uid: Vulthil.Results.Outcome`2.#ctor*
+  name: Outcome
+  href: api/Vulthil.Results.Outcome-2.html#Vulthil_Results_Outcome_2__ctor_
+  commentId: Overload:Vulthil.Results.Outcome`2.#ctor
+  isSpec: "True"
+  name.vb: New
+  fullName: Vulthil.Results.Outcome<TValue, TError>.Outcome
+  fullName.vb: Vulthil.Results.Outcome(Of TValue, TError).New
+  nameWithType: Outcome<TValue, TError>.Outcome
+  nameWithType.vb: Outcome(Of TValue, TError).New
+- uid: Vulthil.Results.Outcome`2.Equals(System.Object)
+  name: Equals(object?)
+  href: api/Vulthil.Results.Outcome-2.html#Vulthil_Results_Outcome_2_Equals_System_Object_
+  commentId: M:Vulthil.Results.Outcome`2.Equals(System.Object)
+  name.vb: Equals(Object)
+  fullName: Vulthil.Results.Outcome<TValue, TError>.Equals(object?)
+  fullName.vb: Vulthil.Results.Outcome(Of TValue, TError).Equals(Object)
+  nameWithType: Outcome<TValue, TError>.Equals(object?)
+  nameWithType.vb: Outcome(Of TValue, TError).Equals(Object)
+- uid: Vulthil.Results.Outcome`2.Equals(Vulthil.Results.Outcome{`0,`1})
+  name: Equals(Outcome<TValue, TError>)
+  href: api/Vulthil.Results.Outcome-2.html#Vulthil_Results_Outcome_2_Equals_Vulthil_Results_Outcome__0__1__
+  commentId: M:Vulthil.Results.Outcome`2.Equals(Vulthil.Results.Outcome{`0,`1})
+  name.vb: Equals(Outcome(Of TValue, TError))
+  fullName: Vulthil.Results.Outcome<TValue, TError>.Equals(Vulthil.Results.Outcome<TValue, TError>)
+  fullName.vb: Vulthil.Results.Outcome(Of TValue, TError).Equals(Vulthil.Results.Outcome(Of TValue, TError))
+  nameWithType: Outcome<TValue, TError>.Equals(Outcome<TValue, TError>)
+  nameWithType.vb: Outcome(Of TValue, TError).Equals(Outcome(Of TValue, TError))
+- uid: Vulthil.Results.Outcome`2.Equals*
+  name: Equals
+  href: api/Vulthil.Results.Outcome-2.html#Vulthil_Results_Outcome_2_Equals_
+  commentId: Overload:Vulthil.Results.Outcome`2.Equals
+  isSpec: "True"
+  fullName: Vulthil.Results.Outcome<TValue, TError>.Equals
+  fullName.vb: Vulthil.Results.Outcome(Of TValue, TError).Equals
+  nameWithType: Outcome<TValue, TError>.Equals
+  nameWithType.vb: Outcome(Of TValue, TError).Equals
+- uid: Vulthil.Results.Outcome`2.Error
+  name: Error
+  href: api/Vulthil.Results.Outcome-2.html#Vulthil_Results_Outcome_2_Error
+  commentId: P:Vulthil.Results.Outcome`2.Error
+  fullName: Vulthil.Results.Outcome<TValue, TError>.Error
+  fullName.vb: Vulthil.Results.Outcome(Of TValue, TError).Error
+  nameWithType: Outcome<TValue, TError>.Error
+  nameWithType.vb: Outcome(Of TValue, TError).Error
+- uid: Vulthil.Results.Outcome`2.Error*
+  name: Error
+  href: api/Vulthil.Results.Outcome-2.html#Vulthil_Results_Outcome_2_Error_
+  commentId: Overload:Vulthil.Results.Outcome`2.Error
+  isSpec: "True"
+  fullName: Vulthil.Results.Outcome<TValue, TError>.Error
+  fullName.vb: Vulthil.Results.Outcome(Of TValue, TError).Error
+  nameWithType: Outcome<TValue, TError>.Error
+  nameWithType.vb: Outcome(Of TValue, TError).Error
+- uid: Vulthil.Results.Outcome`2.GetHashCode
+  name: GetHashCode()
+  href: api/Vulthil.Results.Outcome-2.html#Vulthil_Results_Outcome_2_GetHashCode
+  commentId: M:Vulthil.Results.Outcome`2.GetHashCode
+  fullName: Vulthil.Results.Outcome<TValue, TError>.GetHashCode()
+  fullName.vb: Vulthil.Results.Outcome(Of TValue, TError).GetHashCode()
+  nameWithType: Outcome<TValue, TError>.GetHashCode()
+  nameWithType.vb: Outcome(Of TValue, TError).GetHashCode()
+- uid: Vulthil.Results.Outcome`2.GetHashCode*
+  name: GetHashCode
+  href: api/Vulthil.Results.Outcome-2.html#Vulthil_Results_Outcome_2_GetHashCode_
+  commentId: Overload:Vulthil.Results.Outcome`2.GetHashCode
+  isSpec: "True"
+  fullName: Vulthil.Results.Outcome<TValue, TError>.GetHashCode
+  fullName.vb: Vulthil.Results.Outcome(Of TValue, TError).GetHashCode
+  nameWithType: Outcome<TValue, TError>.GetHashCode
+  nameWithType.vb: Outcome(Of TValue, TError).GetHashCode
+- uid: Vulthil.Results.Outcome`2.IsFailure
+  name: IsFailure
+  href: api/Vulthil.Results.Outcome-2.html#Vulthil_Results_Outcome_2_IsFailure
+  commentId: P:Vulthil.Results.Outcome`2.IsFailure
+  fullName: Vulthil.Results.Outcome<TValue, TError>.IsFailure
+  fullName.vb: Vulthil.Results.Outcome(Of TValue, TError).IsFailure
+  nameWithType: Outcome<TValue, TError>.IsFailure
+  nameWithType.vb: Outcome(Of TValue, TError).IsFailure
+- uid: Vulthil.Results.Outcome`2.IsFailure*
+  name: IsFailure
+  href: api/Vulthil.Results.Outcome-2.html#Vulthil_Results_Outcome_2_IsFailure_
+  commentId: Overload:Vulthil.Results.Outcome`2.IsFailure
+  isSpec: "True"
+  fullName: Vulthil.Results.Outcome<TValue, TError>.IsFailure
+  fullName.vb: Vulthil.Results.Outcome(Of TValue, TError).IsFailure
+  nameWithType: Outcome<TValue, TError>.IsFailure
+  nameWithType.vb: Outcome(Of TValue, TError).IsFailure
+- uid: Vulthil.Results.Outcome`2.IsSuccess
+  name: IsSuccess
+  href: api/Vulthil.Results.Outcome-2.html#Vulthil_Results_Outcome_2_IsSuccess
+  commentId: P:Vulthil.Results.Outcome`2.IsSuccess
+  fullName: Vulthil.Results.Outcome<TValue, TError>.IsSuccess
+  fullName.vb: Vulthil.Results.Outcome(Of TValue, TError).IsSuccess
+  nameWithType: Outcome<TValue, TError>.IsSuccess
+  nameWithType.vb: Outcome(Of TValue, TError).IsSuccess
+- uid: Vulthil.Results.Outcome`2.IsSuccess*
+  name: IsSuccess
+  href: api/Vulthil.Results.Outcome-2.html#Vulthil_Results_Outcome_2_IsSuccess_
+  commentId: Overload:Vulthil.Results.Outcome`2.IsSuccess
+  isSpec: "True"
+  fullName: Vulthil.Results.Outcome<TValue, TError>.IsSuccess
+  fullName.vb: Vulthil.Results.Outcome(Of TValue, TError).IsSuccess
+  nameWithType: Outcome<TValue, TError>.IsSuccess
+  nameWithType.vb: Outcome(Of TValue, TError).IsSuccess
+- uid: Vulthil.Results.Outcome`2.Value
+  name: Value
+  href: api/Vulthil.Results.Outcome-2.html#Vulthil_Results_Outcome_2_Value
+  commentId: P:Vulthil.Results.Outcome`2.Value
+  fullName: Vulthil.Results.Outcome<TValue, TError>.Value
+  fullName.vb: Vulthil.Results.Outcome(Of TValue, TError).Value
+  nameWithType: Outcome<TValue, TError>.Value
+  nameWithType.vb: Outcome(Of TValue, TError).Value
+- uid: Vulthil.Results.Outcome`2.Value*
+  name: Value
+  href: api/Vulthil.Results.Outcome-2.html#Vulthil_Results_Outcome_2_Value_
+  commentId: Overload:Vulthil.Results.Outcome`2.Value
+  isSpec: "True"
+  fullName: Vulthil.Results.Outcome<TValue, TError>.Value
+  fullName.vb: Vulthil.Results.Outcome(Of TValue, TError).Value
+  nameWithType: Outcome<TValue, TError>.Value
+  nameWithType.vb: Outcome(Of TValue, TError).Value
+- uid: Vulthil.Results.Outcome`2.op_Equality(Vulthil.Results.Outcome{`0,`1},Vulthil.Results.Outcome{`0,`1})
+  name: operator ==(Outcome<TValue, TError>, Outcome<TValue, TError>)
+  href: api/Vulthil.Results.Outcome-2.html#Vulthil_Results_Outcome_2_op_Equality_Vulthil_Results_Outcome__0__1__Vulthil_Results_Outcome__0__1__
+  commentId: M:Vulthil.Results.Outcome`2.op_Equality(Vulthil.Results.Outcome{`0,`1},Vulthil.Results.Outcome{`0,`1})
+  name.vb: =(Outcome(Of TValue, TError), Outcome(Of TValue, TError))
+  fullName: Vulthil.Results.Outcome<TValue, TError>.operator ==(Vulthil.Results.Outcome<TValue, TError>, Vulthil.Results.Outcome<TValue, TError>)
+  fullName.vb: Vulthil.Results.Outcome(Of TValue, TError).=(Vulthil.Results.Outcome(Of TValue, TError), Vulthil.Results.Outcome(Of TValue, TError))
+  nameWithType: Outcome<TValue, TError>.operator ==(Outcome<TValue, TError>, Outcome<TValue, TError>)
+  nameWithType.vb: Outcome(Of TValue, TError).=(Outcome(Of TValue, TError), Outcome(Of TValue, TError))
+- uid: Vulthil.Results.Outcome`2.op_Equality*
+  name: operator ==
+  href: api/Vulthil.Results.Outcome-2.html#Vulthil_Results_Outcome_2_op_Equality_
+  commentId: Overload:Vulthil.Results.Outcome`2.op_Equality
+  isSpec: "True"
+  name.vb: =
+  fullName: Vulthil.Results.Outcome<TValue, TError>.operator ==
+  fullName.vb: Vulthil.Results.Outcome(Of TValue, TError).=
+  nameWithType: Outcome<TValue, TError>.operator ==
+  nameWithType.vb: Outcome(Of TValue, TError).=
+- uid: Vulthil.Results.Outcome`2.op_Implicit(Vulthil.Results.ValidationError)~Vulthil.Results.Outcome{`0,`1}
+  name: implicit operator Outcome<TValue, TError>(ValidationError)
+  href: api/Vulthil.Results.Outcome-2.html#Vulthil_Results_Outcome_2_op_Implicit_Vulthil_Results_ValidationError__Vulthil_Results_Outcome__0__1_
+  commentId: M:Vulthil.Results.Outcome`2.op_Implicit(Vulthil.Results.ValidationError)~Vulthil.Results.Outcome{`0,`1}
+  name.vb: CType(ValidationError)
+  fullName: Vulthil.Results.Outcome<TValue, TError>.implicit operator Vulthil.Results.Outcome<TValue, TError>(Vulthil.Results.ValidationError)
+  fullName.vb: Vulthil.Results.Outcome(Of TValue, TError).CType(Vulthil.Results.ValidationError)
+  nameWithType: Outcome<TValue, TError>.implicit operator Outcome<TValue, TError>(ValidationError)
+  nameWithType.vb: Outcome(Of TValue, TError).CType(ValidationError)
+- uid: Vulthil.Results.Outcome`2.op_Implicit(`0)~Vulthil.Results.Outcome{`0,`1}
+  name: implicit operator Outcome<TValue, TError>(TValue)
+  href: api/Vulthil.Results.Outcome-2.html#Vulthil_Results_Outcome_2_op_Implicit__0__Vulthil_Results_Outcome__0__1_
+  commentId: M:Vulthil.Results.Outcome`2.op_Implicit(`0)~Vulthil.Results.Outcome{`0,`1}
+  name.vb: CType(TValue)
+  fullName: Vulthil.Results.Outcome<TValue, TError>.implicit operator Vulthil.Results.Outcome<TValue, TError>(TValue)
+  fullName.vb: Vulthil.Results.Outcome(Of TValue, TError).CType(TValue)
+  nameWithType: Outcome<TValue, TError>.implicit operator Outcome<TValue, TError>(TValue)
+  nameWithType.vb: Outcome(Of TValue, TError).CType(TValue)
+- uid: Vulthil.Results.Outcome`2.op_Implicit(`1)~Vulthil.Results.Outcome{`0,`1}
+  name: implicit operator Outcome<TValue, TError>(TError)
+  href: api/Vulthil.Results.Outcome-2.html#Vulthil_Results_Outcome_2_op_Implicit__1__Vulthil_Results_Outcome__0__1_
+  commentId: M:Vulthil.Results.Outcome`2.op_Implicit(`1)~Vulthil.Results.Outcome{`0,`1}
+  name.vb: CType(TError)
+  fullName: Vulthil.Results.Outcome<TValue, TError>.implicit operator Vulthil.Results.Outcome<TValue, TError>(TError)
+  fullName.vb: Vulthil.Results.Outcome(Of TValue, TError).CType(TError)
+  nameWithType: Outcome<TValue, TError>.implicit operator Outcome<TValue, TError>(TError)
+  nameWithType.vb: Outcome(Of TValue, TError).CType(TError)
+- uid: Vulthil.Results.Outcome`2.op_Implicit*
+  name: implicit operator
+  href: api/Vulthil.Results.Outcome-2.html#Vulthil_Results_Outcome_2_op_Implicit_
+  commentId: Overload:Vulthil.Results.Outcome`2.op_Implicit
+  isSpec: "True"
+  name.vb: CType
+  fullName: Vulthil.Results.Outcome<TValue, TError>.implicit operator
+  fullName.vb: Vulthil.Results.Outcome(Of TValue, TError).CType
+  nameWithType: Outcome<TValue, TError>.implicit operator
+  nameWithType.vb: Outcome(Of TValue, TError).CType
+- uid: Vulthil.Results.Outcome`2.op_Inequality(Vulthil.Results.Outcome{`0,`1},Vulthil.Results.Outcome{`0,`1})
+  name: operator !=(Outcome<TValue, TError>, Outcome<TValue, TError>)
+  href: api/Vulthil.Results.Outcome-2.html#Vulthil_Results_Outcome_2_op_Inequality_Vulthil_Results_Outcome__0__1__Vulthil_Results_Outcome__0__1__
+  commentId: M:Vulthil.Results.Outcome`2.op_Inequality(Vulthil.Results.Outcome{`0,`1},Vulthil.Results.Outcome{`0,`1})
+  name.vb: <>(Outcome(Of TValue, TError), Outcome(Of TValue, TError))
+  fullName: Vulthil.Results.Outcome<TValue, TError>.operator !=(Vulthil.Results.Outcome<TValue, TError>, Vulthil.Results.Outcome<TValue, TError>)
+  fullName.vb: Vulthil.Results.Outcome(Of TValue, TError).<>(Vulthil.Results.Outcome(Of TValue, TError), Vulthil.Results.Outcome(Of TValue, TError))
+  nameWithType: Outcome<TValue, TError>.operator !=(Outcome<TValue, TError>, Outcome<TValue, TError>)
+  nameWithType.vb: Outcome(Of TValue, TError).<>(Outcome(Of TValue, TError), Outcome(Of TValue, TError))
+- uid: Vulthil.Results.Outcome`2.op_Inequality*
+  name: operator !=
+  href: api/Vulthil.Results.Outcome-2.html#Vulthil_Results_Outcome_2_op_Inequality_
+  commentId: Overload:Vulthil.Results.Outcome`2.op_Inequality
+  isSpec: "True"
+  name.vb: <>
+  fullName: Vulthil.Results.Outcome<TValue, TError>.operator !=
+  fullName.vb: Vulthil.Results.Outcome(Of TValue, TError).<>
+  nameWithType: Outcome<TValue, TError>.operator !=
+  nameWithType.vb: Outcome(Of TValue, TError).<>
 - uid: Vulthil.Results.Result
   name: Result
   href: api/Vulthil.Results.Result.html
@@ -8063,6 +8553,12 @@ references:
   fullName.vb: Vulthil.Results.Result(Of TValue).CType
   nameWithType: Result<TValue>.implicit operator
   nameWithType.vb: Result(Of TValue).CType
+- uid: Vulthil.Results.Success
+  name: Success
+  href: api/Vulthil.Results.Success.html
+  commentId: T:Vulthil.Results.Success
+  fullName: Vulthil.Results.Success
+  nameWithType: Success
 - uid: Vulthil.Results.ValidationError
   name: ValidationError
   href: api/Vulthil.Results.ValidationError.html
@@ -8353,6 +8849,103 @@ references:
   isSpec: "True"
   fullName: Vulthil.SharedKernel.Api.IEndpoint.MapEndpoint
   nameWithType: IEndpoint.MapEndpoint
+- uid: Vulthil.SharedKernel.Api.OutcomeHttpExtensions
+  name: OutcomeHttpExtensions
+  href: api/Vulthil.SharedKernel.Api.OutcomeHttpExtensions.html
+  commentId: T:Vulthil.SharedKernel.Api.OutcomeHttpExtensions
+  fullName: Vulthil.SharedKernel.Api.OutcomeHttpExtensions
+  nameWithType: OutcomeHttpExtensions
+- uid: Vulthil.SharedKernel.Api.OutcomeHttpExtensions.ToActionResult*
+  name: ToActionResult
+  href: api/Vulthil.SharedKernel.Api.OutcomeHttpExtensions.html#Vulthil_SharedKernel_Api_OutcomeHttpExtensions_ToActionResult_
+  commentId: Overload:Vulthil.SharedKernel.Api.OutcomeHttpExtensions.ToActionResult
+  isSpec: "True"
+  fullName: Vulthil.SharedKernel.Api.OutcomeHttpExtensions.ToActionResult
+  nameWithType: OutcomeHttpExtensions.ToActionResult
+- uid: Vulthil.SharedKernel.Api.OutcomeHttpExtensions.ToActionResultAsync*
+  name: ToActionResultAsync
+  href: api/Vulthil.SharedKernel.Api.OutcomeHttpExtensions.html#Vulthil_SharedKernel_Api_OutcomeHttpExtensions_ToActionResultAsync_
+  commentId: Overload:Vulthil.SharedKernel.Api.OutcomeHttpExtensions.ToActionResultAsync
+  isSpec: "True"
+  fullName: Vulthil.SharedKernel.Api.OutcomeHttpExtensions.ToActionResultAsync
+  nameWithType: OutcomeHttpExtensions.ToActionResultAsync
+- uid: Vulthil.SharedKernel.Api.OutcomeHttpExtensions.ToActionResultAsync``1(System.Threading.Tasks.Task{Vulthil.Results.Outcome{Vulthil.Results.Success,``0}},Microsoft.AspNetCore.Mvc.ControllerBase)
+  name: ToActionResultAsync<TError>(Task<Outcome<Success, TError>>, ControllerBase)
+  href: api/Vulthil.SharedKernel.Api.OutcomeHttpExtensions.html#Vulthil_SharedKernel_Api_OutcomeHttpExtensions_ToActionResultAsync__1_System_Threading_Tasks_Task_Vulthil_Results_Outcome_Vulthil_Results_Success___0___Microsoft_AspNetCore_Mvc_ControllerBase_
+  commentId: M:Vulthil.SharedKernel.Api.OutcomeHttpExtensions.ToActionResultAsync``1(System.Threading.Tasks.Task{Vulthil.Results.Outcome{Vulthil.Results.Success,``0}},Microsoft.AspNetCore.Mvc.ControllerBase)
+  name.vb: ToActionResultAsync(Of TError)(Task(Of Outcome(Of Success, TError)), ControllerBase)
+  fullName: Vulthil.SharedKernel.Api.OutcomeHttpExtensions.ToActionResultAsync<TError>(System.Threading.Tasks.Task<Vulthil.Results.Outcome<Vulthil.Results.Success, TError>>, Microsoft.AspNetCore.Mvc.ControllerBase)
+  fullName.vb: Vulthil.SharedKernel.Api.OutcomeHttpExtensions.ToActionResultAsync(Of TError)(System.Threading.Tasks.Task(Of Vulthil.Results.Outcome(Of Vulthil.Results.Success, TError)), Microsoft.AspNetCore.Mvc.ControllerBase)
+  nameWithType: OutcomeHttpExtensions.ToActionResultAsync<TError>(Task<Outcome<Success, TError>>, ControllerBase)
+  nameWithType.vb: OutcomeHttpExtensions.ToActionResultAsync(Of TError)(Task(Of Outcome(Of Success, TError)), ControllerBase)
+- uid: Vulthil.SharedKernel.Api.OutcomeHttpExtensions.ToActionResultAsync``2(System.Threading.Tasks.Task{Vulthil.Results.Outcome{``0,``1}},Microsoft.AspNetCore.Mvc.ControllerBase)
+  name: ToActionResultAsync<TValue, TError>(Task<Outcome<TValue, TError>>, ControllerBase)
+  href: api/Vulthil.SharedKernel.Api.OutcomeHttpExtensions.html#Vulthil_SharedKernel_Api_OutcomeHttpExtensions_ToActionResultAsync__2_System_Threading_Tasks_Task_Vulthil_Results_Outcome___0___1___Microsoft_AspNetCore_Mvc_ControllerBase_
+  commentId: M:Vulthil.SharedKernel.Api.OutcomeHttpExtensions.ToActionResultAsync``2(System.Threading.Tasks.Task{Vulthil.Results.Outcome{``0,``1}},Microsoft.AspNetCore.Mvc.ControllerBase)
+  name.vb: ToActionResultAsync(Of TValue, TError)(Task(Of Outcome(Of TValue, TError)), ControllerBase)
+  fullName: Vulthil.SharedKernel.Api.OutcomeHttpExtensions.ToActionResultAsync<TValue, TError>(System.Threading.Tasks.Task<Vulthil.Results.Outcome<TValue, TError>>, Microsoft.AspNetCore.Mvc.ControllerBase)
+  fullName.vb: Vulthil.SharedKernel.Api.OutcomeHttpExtensions.ToActionResultAsync(Of TValue, TError)(System.Threading.Tasks.Task(Of Vulthil.Results.Outcome(Of TValue, TError)), Microsoft.AspNetCore.Mvc.ControllerBase)
+  nameWithType: OutcomeHttpExtensions.ToActionResultAsync<TValue, TError>(Task<Outcome<TValue, TError>>, ControllerBase)
+  nameWithType.vb: OutcomeHttpExtensions.ToActionResultAsync(Of TValue, TError)(Task(Of Outcome(Of TValue, TError)), ControllerBase)
+- uid: Vulthil.SharedKernel.Api.OutcomeHttpExtensions.ToActionResult``1(Vulthil.Results.Outcome{Vulthil.Results.Success,``0},Microsoft.AspNetCore.Mvc.ControllerBase)
+  name: ToActionResult<TError>(Outcome<Success, TError>, ControllerBase)
+  href: api/Vulthil.SharedKernel.Api.OutcomeHttpExtensions.html#Vulthil_SharedKernel_Api_OutcomeHttpExtensions_ToActionResult__1_Vulthil_Results_Outcome_Vulthil_Results_Success___0__Microsoft_AspNetCore_Mvc_ControllerBase_
+  commentId: M:Vulthil.SharedKernel.Api.OutcomeHttpExtensions.ToActionResult``1(Vulthil.Results.Outcome{Vulthil.Results.Success,``0},Microsoft.AspNetCore.Mvc.ControllerBase)
+  name.vb: ToActionResult(Of TError)(Outcome(Of Success, TError), ControllerBase)
+  fullName: Vulthil.SharedKernel.Api.OutcomeHttpExtensions.ToActionResult<TError>(Vulthil.Results.Outcome<Vulthil.Results.Success, TError>, Microsoft.AspNetCore.Mvc.ControllerBase)
+  fullName.vb: Vulthil.SharedKernel.Api.OutcomeHttpExtensions.ToActionResult(Of TError)(Vulthil.Results.Outcome(Of Vulthil.Results.Success, TError), Microsoft.AspNetCore.Mvc.ControllerBase)
+  nameWithType: OutcomeHttpExtensions.ToActionResult<TError>(Outcome<Success, TError>, ControllerBase)
+  nameWithType.vb: OutcomeHttpExtensions.ToActionResult(Of TError)(Outcome(Of Success, TError), ControllerBase)
+- uid: Vulthil.SharedKernel.Api.OutcomeHttpExtensions.ToActionResult``2(Vulthil.Results.Outcome{``0,``1},Microsoft.AspNetCore.Mvc.ControllerBase)
+  name: ToActionResult<TValue, TError>(Outcome<TValue, TError>, ControllerBase)
+  href: api/Vulthil.SharedKernel.Api.OutcomeHttpExtensions.html#Vulthil_SharedKernel_Api_OutcomeHttpExtensions_ToActionResult__2_Vulthil_Results_Outcome___0___1__Microsoft_AspNetCore_Mvc_ControllerBase_
+  commentId: M:Vulthil.SharedKernel.Api.OutcomeHttpExtensions.ToActionResult``2(Vulthil.Results.Outcome{``0,``1},Microsoft.AspNetCore.Mvc.ControllerBase)
+  name.vb: ToActionResult(Of TValue, TError)(Outcome(Of TValue, TError), ControllerBase)
+  fullName: Vulthil.SharedKernel.Api.OutcomeHttpExtensions.ToActionResult<TValue, TError>(Vulthil.Results.Outcome<TValue, TError>, Microsoft.AspNetCore.Mvc.ControllerBase)
+  fullName.vb: Vulthil.SharedKernel.Api.OutcomeHttpExtensions.ToActionResult(Of TValue, TError)(Vulthil.Results.Outcome(Of TValue, TError), Microsoft.AspNetCore.Mvc.ControllerBase)
+  nameWithType: OutcomeHttpExtensions.ToActionResult<TValue, TError>(Outcome<TValue, TError>, ControllerBase)
+  nameWithType.vb: OutcomeHttpExtensions.ToActionResult(Of TValue, TError)(Outcome(Of TValue, TError), ControllerBase)
+- uid: Vulthil.SharedKernel.Api.OutcomeHttpExtensions.ToCreatedAtRouteHttpResult*
+  name: ToCreatedAtRouteHttpResult
+  href: api/Vulthil.SharedKernel.Api.OutcomeHttpExtensions.html#Vulthil_SharedKernel_Api_OutcomeHttpExtensions_ToCreatedAtRouteHttpResult_
+  commentId: Overload:Vulthil.SharedKernel.Api.OutcomeHttpExtensions.ToCreatedAtRouteHttpResult
+  isSpec: "True"
+  fullName: Vulthil.SharedKernel.Api.OutcomeHttpExtensions.ToCreatedAtRouteHttpResult
+  nameWithType: OutcomeHttpExtensions.ToCreatedAtRouteHttpResult
+- uid: Vulthil.SharedKernel.Api.OutcomeHttpExtensions.ToCreatedAtRouteHttpResult``2(Vulthil.Results.Outcome{``0,``1},System.String,System.Func{``0,System.Object})
+  name: ToCreatedAtRouteHttpResult<TValue, TError>(Outcome<TValue, TError>, string?, Func<TValue, object?>?)
+  href: api/Vulthil.SharedKernel.Api.OutcomeHttpExtensions.html#Vulthil_SharedKernel_Api_OutcomeHttpExtensions_ToCreatedAtRouteHttpResult__2_Vulthil_Results_Outcome___0___1__System_String_System_Func___0_System_Object__
+  commentId: M:Vulthil.SharedKernel.Api.OutcomeHttpExtensions.ToCreatedAtRouteHttpResult``2(Vulthil.Results.Outcome{``0,``1},System.String,System.Func{``0,System.Object})
+  name.vb: ToCreatedAtRouteHttpResult(Of TValue, TError)(Outcome(Of TValue, TError), String, Func(Of TValue, Object))
+  fullName: Vulthil.SharedKernel.Api.OutcomeHttpExtensions.ToCreatedAtRouteHttpResult<TValue, TError>(Vulthil.Results.Outcome<TValue, TError>, string?, System.Func<TValue, object?>?)
+  fullName.vb: Vulthil.SharedKernel.Api.OutcomeHttpExtensions.ToCreatedAtRouteHttpResult(Of TValue, TError)(Vulthil.Results.Outcome(Of TValue, TError), String, System.Func(Of TValue, Object))
+  nameWithType: OutcomeHttpExtensions.ToCreatedAtRouteHttpResult<TValue, TError>(Outcome<TValue, TError>, string?, Func<TValue, object?>?)
+  nameWithType.vb: OutcomeHttpExtensions.ToCreatedAtRouteHttpResult(Of TValue, TError)(Outcome(Of TValue, TError), String, Func(Of TValue, Object))
+- uid: Vulthil.SharedKernel.Api.OutcomeHttpExtensions.ToIResult*
+  name: ToIResult
+  href: api/Vulthil.SharedKernel.Api.OutcomeHttpExtensions.html#Vulthil_SharedKernel_Api_OutcomeHttpExtensions_ToIResult_
+  commentId: Overload:Vulthil.SharedKernel.Api.OutcomeHttpExtensions.ToIResult
+  isSpec: "True"
+  fullName: Vulthil.SharedKernel.Api.OutcomeHttpExtensions.ToIResult
+  nameWithType: OutcomeHttpExtensions.ToIResult
+- uid: Vulthil.SharedKernel.Api.OutcomeHttpExtensions.ToIResult``1(Vulthil.Results.Outcome{Vulthil.Results.Success,``0})
+  name: ToIResult<TError>(Outcome<Success, TError>)
+  href: api/Vulthil.SharedKernel.Api.OutcomeHttpExtensions.html#Vulthil_SharedKernel_Api_OutcomeHttpExtensions_ToIResult__1_Vulthil_Results_Outcome_Vulthil_Results_Success___0__
+  commentId: M:Vulthil.SharedKernel.Api.OutcomeHttpExtensions.ToIResult``1(Vulthil.Results.Outcome{Vulthil.Results.Success,``0})
+  name.vb: ToIResult(Of TError)(Outcome(Of Success, TError))
+  fullName: Vulthil.SharedKernel.Api.OutcomeHttpExtensions.ToIResult<TError>(Vulthil.Results.Outcome<Vulthil.Results.Success, TError>)
+  fullName.vb: Vulthil.SharedKernel.Api.OutcomeHttpExtensions.ToIResult(Of TError)(Vulthil.Results.Outcome(Of Vulthil.Results.Success, TError))
+  nameWithType: OutcomeHttpExtensions.ToIResult<TError>(Outcome<Success, TError>)
+  nameWithType.vb: OutcomeHttpExtensions.ToIResult(Of TError)(Outcome(Of Success, TError))
+- uid: Vulthil.SharedKernel.Api.OutcomeHttpExtensions.ToIResult``2(Vulthil.Results.Outcome{``0,``1})
+  name: ToIResult<TValue, TError>(Outcome<TValue, TError>)
+  href: api/Vulthil.SharedKernel.Api.OutcomeHttpExtensions.html#Vulthil_SharedKernel_Api_OutcomeHttpExtensions_ToIResult__2_Vulthil_Results_Outcome___0___1__
+  commentId: M:Vulthil.SharedKernel.Api.OutcomeHttpExtensions.ToIResult``2(Vulthil.Results.Outcome{``0,``1})
+  name.vb: ToIResult(Of TValue, TError)(Outcome(Of TValue, TError))
+  fullName: Vulthil.SharedKernel.Api.OutcomeHttpExtensions.ToIResult<TValue, TError>(Vulthil.Results.Outcome<TValue, TError>)
+  fullName.vb: Vulthil.SharedKernel.Api.OutcomeHttpExtensions.ToIResult(Of TValue, TError)(Vulthil.Results.Outcome(Of TValue, TError))
+  nameWithType: OutcomeHttpExtensions.ToIResult<TValue, TError>(Outcome<TValue, TError>)
+  nameWithType.vb: OutcomeHttpExtensions.ToIResult(Of TValue, TError)(Outcome(Of TValue, TError))
 - uid: Vulthil.SharedKernel.Api.ProblemDetailsExtensions
   name: ProblemDetailsExtensions
   href: api/Vulthil.SharedKernel.Api.ProblemDetailsExtensions.html
@@ -8385,6 +8978,102 @@ references:
   isSpec: "True"
   fullName: Vulthil.SharedKernel.Api.ProblemDetailsExtensions.UseProblemDetailsHandling
   nameWithType: ProblemDetailsExtensions.UseProblemDetailsHandling
+- uid: Vulthil.SharedKernel.Api.ProblemHttpResult`1
+  name: ProblemHttpResult<TError>
+  href: api/Vulthil.SharedKernel.Api.ProblemHttpResult-1.html
+  commentId: T:Vulthil.SharedKernel.Api.ProblemHttpResult`1
+  name.vb: ProblemHttpResult(Of TError)
+  fullName: Vulthil.SharedKernel.Api.ProblemHttpResult<TError>
+  fullName.vb: Vulthil.SharedKernel.Api.ProblemHttpResult(Of TError)
+  nameWithType: ProblemHttpResult<TError>
+  nameWithType.vb: ProblemHttpResult(Of TError)
+- uid: Vulthil.SharedKernel.Api.ProblemHttpResult`1.#ctor(Vulthil.Results.Error)
+  name: ProblemHttpResult(Error)
+  href: api/Vulthil.SharedKernel.Api.ProblemHttpResult-1.html#Vulthil_SharedKernel_Api_ProblemHttpResult_1__ctor_Vulthil_Results_Error_
+  commentId: M:Vulthil.SharedKernel.Api.ProblemHttpResult`1.#ctor(Vulthil.Results.Error)
+  name.vb: New(Error)
+  fullName: Vulthil.SharedKernel.Api.ProblemHttpResult<TError>.ProblemHttpResult(Vulthil.Results.Error)
+  fullName.vb: Vulthil.SharedKernel.Api.ProblemHttpResult(Of TError).New(Vulthil.Results.Error)
+  nameWithType: ProblemHttpResult<TError>.ProblemHttpResult(Error)
+  nameWithType.vb: ProblemHttpResult(Of TError).New(Error)
+- uid: Vulthil.SharedKernel.Api.ProblemHttpResult`1.#ctor*
+  name: ProblemHttpResult
+  href: api/Vulthil.SharedKernel.Api.ProblemHttpResult-1.html#Vulthil_SharedKernel_Api_ProblemHttpResult_1__ctor_
+  commentId: Overload:Vulthil.SharedKernel.Api.ProblemHttpResult`1.#ctor
+  isSpec: "True"
+  name.vb: New
+  fullName: Vulthil.SharedKernel.Api.ProblemHttpResult<TError>.ProblemHttpResult
+  fullName.vb: Vulthil.SharedKernel.Api.ProblemHttpResult(Of TError).New
+  nameWithType: ProblemHttpResult<TError>.ProblemHttpResult
+  nameWithType.vb: ProblemHttpResult(Of TError).New
+- uid: Vulthil.SharedKernel.Api.ProblemHttpResult`1.ContentType
+  name: ContentType
+  href: api/Vulthil.SharedKernel.Api.ProblemHttpResult-1.html#Vulthil_SharedKernel_Api_ProblemHttpResult_1_ContentType
+  commentId: P:Vulthil.SharedKernel.Api.ProblemHttpResult`1.ContentType
+  fullName: Vulthil.SharedKernel.Api.ProblemHttpResult<TError>.ContentType
+  fullName.vb: Vulthil.SharedKernel.Api.ProblemHttpResult(Of TError).ContentType
+  nameWithType: ProblemHttpResult<TError>.ContentType
+  nameWithType.vb: ProblemHttpResult(Of TError).ContentType
+- uid: Vulthil.SharedKernel.Api.ProblemHttpResult`1.ContentType*
+  name: ContentType
+  href: api/Vulthil.SharedKernel.Api.ProblemHttpResult-1.html#Vulthil_SharedKernel_Api_ProblemHttpResult_1_ContentType_
+  commentId: Overload:Vulthil.SharedKernel.Api.ProblemHttpResult`1.ContentType
+  isSpec: "True"
+  fullName: Vulthil.SharedKernel.Api.ProblemHttpResult<TError>.ContentType
+  fullName.vb: Vulthil.SharedKernel.Api.ProblemHttpResult(Of TError).ContentType
+  nameWithType: ProblemHttpResult<TError>.ContentType
+  nameWithType.vb: ProblemHttpResult(Of TError).ContentType
+- uid: Vulthil.SharedKernel.Api.ProblemHttpResult`1.ExecuteAsync(Microsoft.AspNetCore.Http.HttpContext)
+  name: ExecuteAsync(HttpContext)
+  href: api/Vulthil.SharedKernel.Api.ProblemHttpResult-1.html#Vulthil_SharedKernel_Api_ProblemHttpResult_1_ExecuteAsync_Microsoft_AspNetCore_Http_HttpContext_
+  commentId: M:Vulthil.SharedKernel.Api.ProblemHttpResult`1.ExecuteAsync(Microsoft.AspNetCore.Http.HttpContext)
+  fullName: Vulthil.SharedKernel.Api.ProblemHttpResult<TError>.ExecuteAsync(Microsoft.AspNetCore.Http.HttpContext)
+  fullName.vb: Vulthil.SharedKernel.Api.ProblemHttpResult(Of TError).ExecuteAsync(Microsoft.AspNetCore.Http.HttpContext)
+  nameWithType: ProblemHttpResult<TError>.ExecuteAsync(HttpContext)
+  nameWithType.vb: ProblemHttpResult(Of TError).ExecuteAsync(HttpContext)
+- uid: Vulthil.SharedKernel.Api.ProblemHttpResult`1.ExecuteAsync*
+  name: ExecuteAsync
+  href: api/Vulthil.SharedKernel.Api.ProblemHttpResult-1.html#Vulthil_SharedKernel_Api_ProblemHttpResult_1_ExecuteAsync_
+  commentId: Overload:Vulthil.SharedKernel.Api.ProblemHttpResult`1.ExecuteAsync
+  isSpec: "True"
+  fullName: Vulthil.SharedKernel.Api.ProblemHttpResult<TError>.ExecuteAsync
+  fullName.vb: Vulthil.SharedKernel.Api.ProblemHttpResult(Of TError).ExecuteAsync
+  nameWithType: ProblemHttpResult<TError>.ExecuteAsync
+  nameWithType.vb: ProblemHttpResult(Of TError).ExecuteAsync
+- uid: Vulthil.SharedKernel.Api.ProblemHttpResult`1.ProblemDetails
+  name: ProblemDetails
+  href: api/Vulthil.SharedKernel.Api.ProblemHttpResult-1.html#Vulthil_SharedKernel_Api_ProblemHttpResult_1_ProblemDetails
+  commentId: P:Vulthil.SharedKernel.Api.ProblemHttpResult`1.ProblemDetails
+  fullName: Vulthil.SharedKernel.Api.ProblemHttpResult<TError>.ProblemDetails
+  fullName.vb: Vulthil.SharedKernel.Api.ProblemHttpResult(Of TError).ProblemDetails
+  nameWithType: ProblemHttpResult<TError>.ProblemDetails
+  nameWithType.vb: ProblemHttpResult(Of TError).ProblemDetails
+- uid: Vulthil.SharedKernel.Api.ProblemHttpResult`1.ProblemDetails*
+  name: ProblemDetails
+  href: api/Vulthil.SharedKernel.Api.ProblemHttpResult-1.html#Vulthil_SharedKernel_Api_ProblemHttpResult_1_ProblemDetails_
+  commentId: Overload:Vulthil.SharedKernel.Api.ProblemHttpResult`1.ProblemDetails
+  isSpec: "True"
+  fullName: Vulthil.SharedKernel.Api.ProblemHttpResult<TError>.ProblemDetails
+  fullName.vb: Vulthil.SharedKernel.Api.ProblemHttpResult(Of TError).ProblemDetails
+  nameWithType: ProblemHttpResult<TError>.ProblemDetails
+  nameWithType.vb: ProblemHttpResult(Of TError).ProblemDetails
+- uid: Vulthil.SharedKernel.Api.ProblemHttpResult`1.StatusCode
+  name: StatusCode
+  href: api/Vulthil.SharedKernel.Api.ProblemHttpResult-1.html#Vulthil_SharedKernel_Api_ProblemHttpResult_1_StatusCode
+  commentId: P:Vulthil.SharedKernel.Api.ProblemHttpResult`1.StatusCode
+  fullName: Vulthil.SharedKernel.Api.ProblemHttpResult<TError>.StatusCode
+  fullName.vb: Vulthil.SharedKernel.Api.ProblemHttpResult(Of TError).StatusCode
+  nameWithType: ProblemHttpResult<TError>.StatusCode
+  nameWithType.vb: ProblemHttpResult(Of TError).StatusCode
+- uid: Vulthil.SharedKernel.Api.ProblemHttpResult`1.StatusCode*
+  name: StatusCode
+  href: api/Vulthil.SharedKernel.Api.ProblemHttpResult-1.html#Vulthil_SharedKernel_Api_ProblemHttpResult_1_StatusCode_
+  commentId: Overload:Vulthil.SharedKernel.Api.ProblemHttpResult`1.StatusCode
+  isSpec: "True"
+  fullName: Vulthil.SharedKernel.Api.ProblemHttpResult<TError>.StatusCode
+  fullName.vb: Vulthil.SharedKernel.Api.ProblemHttpResult(Of TError).StatusCode
+  nameWithType: ProblemHttpResult<TError>.StatusCode
+  nameWithType.vb: ProblemHttpResult(Of TError).StatusCode
 - uid: Vulthil.SharedKernel.Api.ProducesErrorAttribute
   name: ProducesErrorAttribute
   href: api/Vulthil.SharedKernel.Api.ProducesErrorAttribute.html

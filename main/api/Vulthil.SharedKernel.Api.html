@@ -127,9 +127,25 @@ registers, bound from the <a class="xref" href="Vulthil.SharedKernel.Api.Gracefu
 </dd>
     </dl>
     <dl class="jumplist">
+      <dt><a class="xref" href="Vulthil.SharedKernel.Api.OutcomeHttpExtensions.html">OutcomeHttpExtensions</a></dt>
+      <dd><p>Provides extension methods for converting <a class="xref" href="Vulthil.Results.Outcome-2.html">Outcome&lt;TValue, TError&gt;</a> values to HTTP responses. A failed
+outcome gets the same problem response as a failed <a class="xref" href="Vulthil.Results.Result.html">Result</a> with the same error (see
+<a class="xref" href="Vulthil.SharedKernel.Api.CustomResults.html#Vulthil_SharedKernel_Api_CustomResults_Problem_Vulthil_Results_Error_">Problem(Error)</a>).</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
       <dt><a class="xref" href="Vulthil.SharedKernel.Api.ProblemDetailsExtensions.html">ProblemDetailsExtensions</a></dt>
       <dd><p>Provides extension methods for wiring RFC 7807 ProblemDetails responses across the request pipeline,
 covering handled failures, uncaught exceptions, and bare error status codes.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Vulthil.SharedKernel.Api.ProblemHttpResult-1.html">ProblemHttpResult&lt;TError&gt;</a></dt>
+      <dd><p>The problem response of an operation that lists its errors in <code class="typeparamref">TError</code>. The response is the one
+<a class="xref" href="Vulthil.SharedKernel.Api.CustomResults.html#Vulthil_SharedKernel_Api_CustomResults_Problem_Vulthil_Results_Error_">Problem(Error)</a> creates for the error. The type documents itself for OpenAPI: an endpoint that
+returns it gets one problem response for each status code that the errors in <code class="typeparamref">TError</code> map to,
+and a <code>400</code> for a <a class="xref" href="Vulthil.Results.ValidationError.html">ValidationError</a>, without <a class="xref" href="Vulthil.SharedKernel.Api.ProducesErrorsExtensions.html#Vulthil_SharedKernel_Api_ProducesErrorsExtensions_ProducesErrors__1___0_Vulthil_Results_ErrorType___">ProducesErrors&lt;TBuilder&gt;(TBuilder, params ErrorType[])</a>
+or <a class="xref" href="Vulthil.SharedKernel.Api.ProducesErrorAttribute.html">ProducesErrorAttribute</a>.</p>
 </dd>
     </dl>
     <dl class="jumplist">

@@ -96,7 +96,7 @@
 
   <h1 id="Vulthil_Results_Error" data-uid="Vulthil.Results.Error" class="text-break">
     <span dir="auto">Class Error</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Error.cs/#L6"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Error.cs/#L9"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -183,9 +183,53 @@
 
   <a id="Vulthil_Results_Error__ctor_" data-uid="Vulthil.Results.Error.#ctor*" data-overload></a>
 
+  <h3 id="Vulthil_Results_Error__ctor_System_String_System_String_" data-uid="Vulthil.Results.Error.#ctor(System.String,System.String)">
+    <span dir="auto">Error(string, string)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Error.cs/#L66"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Initializes a new instance of a derived error record, with the classification that its
+<a class="xref" href="Vulthil.Results.ErrorTypeAttribute.html">ErrorTypeAttribute</a> declares.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">protected Error(string code, string description)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>code</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd><p>The machine-readable error code.</p>
+</dd>
+    <dt><code>description</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd><p>The human-readable error description.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.invalidoperationexception">InvalidOperationException</a></dt>
+    <dd><p>The derived record does not declare its classification with an
+<a class="xref" href="Vulthil.Results.ErrorTypeAttribute.html">ErrorTypeAttribute</a>.</p>
+</dd>
+  </dl>
+
+
+
+  <a id="Vulthil_Results_Error__ctor_" data-uid="Vulthil.Results.Error.#ctor*" data-overload></a>
+
   <h3 id="Vulthil_Results_Error__ctor_System_String_System_String_Vulthil_Results_ErrorType_" data-uid="Vulthil.Results.Error.#ctor(System.String,System.String,Vulthil.Results.ErrorType)">
     <span dir="auto">Error(string, string, ErrorType)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Error.cs/#L46"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Error.cs/#L51"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Initializes a new instance of the <a class="xref" href="Vulthil.Results.Error.html">Error</a> record.</p>
@@ -227,7 +271,7 @@
 
   <h3 id="Vulthil_Results_Error_None" data-uid="Vulthil.Results.Error.None">
     <span dir="auto">None</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Error.cs/#L11"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Error.cs/#L16"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Represents the absence of an error.</p>
@@ -258,7 +302,7 @@
 
   <h3 id="Vulthil_Results_Error_NullValue" data-uid="Vulthil.Results.Error.NullValue">
     <span dir="auto">NullValue</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Error.cs/#L15"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Error.cs/#L20"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Represents an error caused by a <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> value.</p>
@@ -294,7 +338,7 @@
 
   <h3 id="Vulthil_Results_Error_Code" data-uid="Vulthil.Results.Error.Code">
     <span dir="auto">Code</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Error.cs/#L22"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Error.cs/#L27"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets the machine-readable error code used to identify the error category (e.g., &quot;User.NotFound&quot;).
@@ -328,7 +372,7 @@ for programmatic error handling.</p>
 
   <h3 id="Vulthil_Results_Error_Description" data-uid="Vulthil.Results.Error.Description">
     <span dir="auto">Description</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Error.cs/#L26"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Error.cs/#L31"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets the human-readable error description suitable for logging or displaying to users.</p>
@@ -360,7 +404,7 @@ for programmatic error handling.</p>
 
   <h3 id="Vulthil_Results_Error_Field" data-uid="Vulthil.Results.Error.Field">
     <span dir="auto">Field</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Error.cs/#L38"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Error.cs/#L43"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets the input field the error is about, such as <code>Email</code> or <code>Address.Street</code>, or <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a>
@@ -395,7 +439,7 @@ and lists an error without a field under the empty key. Set it with a <a href="h
 
   <h3 id="Vulthil_Results_Error_Type" data-uid="Vulthil.Results.Error.Type">
     <span dir="auto">Type</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Error.cs/#L31"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Error.cs/#L36"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets the classification of the error, which determines how the error maps to HTTP status codes
@@ -432,7 +476,7 @@ and problem-detail responses in the API layer.</p>
 
   <h3 id="Vulthil_Results_Error_Conflict_System_String_System_String_" data-uid="Vulthil.Results.Error.Conflict(System.String,System.String)">
     <span dir="auto">Conflict(string, string)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Error.cs/#L87"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Error.cs/#L112"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Creates a conflict error.</p>
@@ -474,7 +518,7 @@ and problem-detail responses in the API layer.</p>
 
   <h3 id="Vulthil_Results_Error_Failure_System_String_System_String_" data-uid="Vulthil.Results.Error.Failure(System.String,System.String)">
     <span dir="auto">Failure(string, string)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Error.cs/#L59"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Error.cs/#L84"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Creates a general failure error.</p>
@@ -516,7 +560,7 @@ and problem-detail responses in the API layer.</p>
 
   <h3 id="Vulthil_Results_Error_Forbidden_System_String_System_String_" data-uid="Vulthil.Results.Error.Forbidden(System.String,System.String)">
     <span dir="auto">Forbidden(string, string)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Error.cs/#L101"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Error.cs/#L126"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Creates a forbidden error: the caller is authenticated but not allowed to perform the operation.</p>
@@ -558,7 +602,7 @@ and problem-detail responses in the API layer.</p>
 
   <h3 id="Vulthil_Results_Error_NotFound_System_String_System_String_" data-uid="Vulthil.Results.Error.NotFound(System.String,System.String)">
     <span dir="auto">NotFound(string, string)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Error.cs/#L66"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Error.cs/#L91"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Creates a not-found error.</p>
@@ -600,7 +644,7 @@ and problem-detail responses in the API layer.</p>
 
   <h3 id="Vulthil_Results_Error_Problem_System_String_System_String_" data-uid="Vulthil.Results.Error.Problem(System.String,System.String)">
     <span dir="auto">Problem(string, string)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Error.cs/#L73"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Error.cs/#L98"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Creates a problem error.</p>
@@ -642,7 +686,7 @@ and problem-detail responses in the API layer.</p>
 
   <h3 id="Vulthil_Results_Error_Unauthorized_System_String_System_String_" data-uid="Vulthil.Results.Error.Unauthorized(System.String,System.String)">
     <span dir="auto">Unauthorized(string, string)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Error.cs/#L94"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Error.cs/#L119"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Creates an unauthorized error: the caller is not authenticated, or its credentials are missing or invalid.</p>
@@ -684,7 +728,7 @@ and problem-detail responses in the API layer.</p>
 
   <h3 id="Vulthil_Results_Error_Validation_System_String_System_String_" data-uid="Vulthil.Results.Error.Validation(System.String,System.String)">
     <span dir="auto">Validation(string, string)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Error.cs/#L80"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Error.cs/#L105"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Creates a validation error.</p>
@@ -726,7 +770,7 @@ and problem-detail responses in the API layer.</p>
 </article>
 
         <div class="contribution d-print-none">
-          <a href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Error.cs/#L6" class="edit-link">Edit this page</a>
+          <a href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Error.cs/#L9" class="edit-link">Edit this page</a>
         </div>
 
 

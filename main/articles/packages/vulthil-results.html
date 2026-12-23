@@ -101,7 +101,7 @@
 </ul>
 <h2 id="pattern">Pattern</h2>
 <ul>
-<li>Return <code>Result</code>/<code>Result&lt;T&gt;</code> from application logic</li>
+<li>Return <code>Result</code>/<code>Result&lt;T&gt;</code> from application logic, or <code>Outcome&lt;TValue, TError&gt;</code> when callers must handle each error</li>
 <li>Map infrastructure/domain failures to <code>Error</code> values</li>
 <li>Keep controllers/endpoints responsible for HTTP mapping</li>
 </ul>
@@ -157,6 +157,18 @@ string message = result.Match(
 Result&lt;IReadOnlyList&lt;Item&gt;&gt; items = ids.Select(LoadItem).Combine();      // typed: collects the values
 Result&lt;(User, Order)&gt; pair = GetUser(userId).Zip(GetOrder(orderId));     // exactly two
 </code></pre>
+<h3 id="listing-the-errors-in-the-type">Listing the errors in the type</h3>
+<pre><code class="lang-csharp">public closed record RescheduleDeliveryError(string Code, string Description) : Error(Code, Description); // .NET 10: abstract
+
+[ErrorType(ErrorType.Conflict)]
+public sealed record AlreadyDelivered(DateTimeOffset DeliveredAtUtc)
+    : RescheduleDeliveryError(&quot;Shipment.AlreadyDelivered&quot;, &quot;A delivered shipment cannot be rescheduled.&quot;);
+
+Outcome&lt;Shipment, RescheduleDeliveryError&gt; outcome = new AlreadyDelivered(deliveredAtUtc);
+</code></pre>
+<p><code>Outcome&lt;TValue, TError&gt;</code> is a C# union on .NET 11, so the compiler warns about a <code>switch</code> that misses an error. On .NET 10
+it is a struct with <code>Match</code>, <code>Map</code> and <code>Bind</code>. See
+<a href="../result-pattern.html#outcome-the-errors-in-the-type">Result Pattern — Outcome</a>.</p>
 <h3 id="converting-nullable-values">Converting nullable values</h3>
 <pre><code class="lang-csharp">User? user = await repository.GetByIdAsync(id);
 Result&lt;User&gt; result = user.ToResult(UserErrors.NotFound);

@@ -6778,6 +6778,54 @@ references:
   fullName.vb: Vulthil.Results.OutcomeExtensions.Match(Of TValue, TError, TOut)(Vulthil.Results.Outcome(Of TValue, TError), System.Func(Of TValue, TOut), System.Func(Of TError, TOut), System.Func(Of Vulthil.Results.ValidationError, TOut))
   nameWithType: OutcomeExtensions.Match<TValue, TError, TOut>(Outcome<TValue, TError>, Func<TValue, TOut>, Func<TError, TOut>, Func<ValidationError, TOut>)
   nameWithType.vb: OutcomeExtensions.Match(Of TValue, TError, TOut)(Outcome(Of TValue, TError), Func(Of TValue, TOut), Func(Of TError, TOut), Func(Of ValidationError, TOut))
+- uid: Vulthil.Results.OutcomeJsonConverter
+  name: OutcomeJsonConverter
+  href: api/Vulthil.Results.OutcomeJsonConverter.html
+  commentId: T:Vulthil.Results.OutcomeJsonConverter
+  fullName: Vulthil.Results.OutcomeJsonConverter
+  nameWithType: OutcomeJsonConverter
+- uid: Vulthil.Results.OutcomeJsonConverter.CanConvert(System.Type)
+  name: CanConvert(Type)
+  href: api/Vulthil.Results.OutcomeJsonConverter.html#Vulthil_Results_OutcomeJsonConverter_CanConvert_System_Type_
+  commentId: M:Vulthil.Results.OutcomeJsonConverter.CanConvert(System.Type)
+  fullName: Vulthil.Results.OutcomeJsonConverter.CanConvert(System.Type)
+  nameWithType: OutcomeJsonConverter.CanConvert(Type)
+- uid: Vulthil.Results.OutcomeJsonConverter.CanConvert*
+  name: CanConvert
+  href: api/Vulthil.Results.OutcomeJsonConverter.html#Vulthil_Results_OutcomeJsonConverter_CanConvert_
+  commentId: Overload:Vulthil.Results.OutcomeJsonConverter.CanConvert
+  isSpec: "True"
+  fullName: Vulthil.Results.OutcomeJsonConverter.CanConvert
+  nameWithType: OutcomeJsonConverter.CanConvert
+- uid: Vulthil.Results.OutcomeJsonConverter.Read(System.Text.Json.Utf8JsonReader@,System.Type,System.Text.Json.JsonSerializerOptions)
+  name: Read(ref Utf8JsonReader, Type, JsonSerializerOptions)
+  href: api/Vulthil.Results.OutcomeJsonConverter.html#Vulthil_Results_OutcomeJsonConverter_Read_System_Text_Json_Utf8JsonReader__System_Type_System_Text_Json_JsonSerializerOptions_
+  commentId: M:Vulthil.Results.OutcomeJsonConverter.Read(System.Text.Json.Utf8JsonReader@,System.Type,System.Text.Json.JsonSerializerOptions)
+  name.vb: Read(Utf8JsonReader, Type, JsonSerializerOptions)
+  fullName: Vulthil.Results.OutcomeJsonConverter.Read(ref System.Text.Json.Utf8JsonReader, System.Type, System.Text.Json.JsonSerializerOptions)
+  fullName.vb: Vulthil.Results.OutcomeJsonConverter.Read(System.Text.Json.Utf8JsonReader, System.Type, System.Text.Json.JsonSerializerOptions)
+  nameWithType: OutcomeJsonConverter.Read(ref Utf8JsonReader, Type, JsonSerializerOptions)
+  nameWithType.vb: OutcomeJsonConverter.Read(Utf8JsonReader, Type, JsonSerializerOptions)
+- uid: Vulthil.Results.OutcomeJsonConverter.Read*
+  name: Read
+  href: api/Vulthil.Results.OutcomeJsonConverter.html#Vulthil_Results_OutcomeJsonConverter_Read_
+  commentId: Overload:Vulthil.Results.OutcomeJsonConverter.Read
+  isSpec: "True"
+  fullName: Vulthil.Results.OutcomeJsonConverter.Read
+  nameWithType: OutcomeJsonConverter.Read
+- uid: Vulthil.Results.OutcomeJsonConverter.Write(System.Text.Json.Utf8JsonWriter,Vulthil.Results.IOutcome,System.Text.Json.JsonSerializerOptions)
+  name: Write(Utf8JsonWriter, IOutcome, JsonSerializerOptions)
+  href: api/Vulthil.Results.OutcomeJsonConverter.html#Vulthil_Results_OutcomeJsonConverter_Write_System_Text_Json_Utf8JsonWriter_Vulthil_Results_IOutcome_System_Text_Json_JsonSerializerOptions_
+  commentId: M:Vulthil.Results.OutcomeJsonConverter.Write(System.Text.Json.Utf8JsonWriter,Vulthil.Results.IOutcome,System.Text.Json.JsonSerializerOptions)
+  fullName: Vulthil.Results.OutcomeJsonConverter.Write(System.Text.Json.Utf8JsonWriter, Vulthil.Results.IOutcome, System.Text.Json.JsonSerializerOptions)
+  nameWithType: OutcomeJsonConverter.Write(Utf8JsonWriter, IOutcome, JsonSerializerOptions)
+- uid: Vulthil.Results.OutcomeJsonConverter.Write*
+  name: Write
+  href: api/Vulthil.Results.OutcomeJsonConverter.html#Vulthil_Results_OutcomeJsonConverter_Write_
+  commentId: Overload:Vulthil.Results.OutcomeJsonConverter.Write
+  isSpec: "True"
+  fullName: Vulthil.Results.OutcomeJsonConverter.Write
+  nameWithType: OutcomeJsonConverter.Write
 - uid: Vulthil.Results.Outcome`2
   name: Outcome<TValue, TError>
   href: api/Vulthil.Results.Outcome-2.html

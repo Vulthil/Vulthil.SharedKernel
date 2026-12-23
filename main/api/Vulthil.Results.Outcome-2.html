@@ -111,7 +111,8 @@ outcome names the errors of its operation in its type.</p>
   <div class="markdown conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public readonly struct Outcome&lt;TValue, TError&gt; : IOutcome, IEquatable&lt;Outcome&lt;TValue, TError&gt;&gt; where TValue : notnull where TError : notnull</code></pre>
+    <pre><code class="lang-csharp hljs">[JsonConverter(typeof(OutcomeJsonConverter))]
+public readonly struct Outcome&lt;TValue, TError&gt; : IOutcome, IEquatable&lt;Outcome&lt;TValue, TError&gt;&gt; where TValue : notnull where TError : notnull</code></pre>
   </div>
 
 
@@ -194,6 +195,10 @@ Declare <code class="typeparamref">TError</code> as a <code>closed</code> record
 </p>
 <p>
 A <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/default">default</a> outcome holds no case. It counts as a failure, and its <a class="xref" href="Vulthil.Results.Outcome-2.html#Vulthil_Results_Outcome_2_Error">Error</a> throws.
+</p>
+<p>
+An outcome has no JSON form: <a class="xref" href="Vulthil.Results.OutcomeJsonConverter.html">OutcomeJsonConverter</a> throws, so that a failed outcome cannot leave an
+endpoint as a successful response.
 </p>
 </div>
 
@@ -309,7 +314,7 @@ A <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords
 
   <h3 id="Vulthil_Results_Outcome_2_Error" data-uid="Vulthil.Results.Outcome`2.Error">
     <span dir="auto">Error</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Outcome.cs/#L49"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Outcome.cs/#L55"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets the error of a failed operation. Returns <a class="xref" href="Vulthil.Results.Error.html#Vulthil_Results_Error_None">None</a> when <a class="xref" href="Vulthil.Results.IOutcome.html#Vulthil_Results_IOutcome_IsSuccess">IsSuccess</a> is
@@ -349,7 +354,7 @@ does not carry a <a class="xref" href="Vulthil.Results.Error.html">Error</a>.</p
 
   <h3 id="Vulthil_Results_Outcome_2_IsFailure" data-uid="Vulthil.Results.Outcome`2.IsFailure">
     <span dir="auto">IsFailure</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Outcome.cs/#L44"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Outcome.cs/#L50"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets a value indicating whether the operation failed.</p>
@@ -384,7 +389,7 @@ does not carry a <a class="xref" href="Vulthil.Results.Error.html">Error</a>.</p
 
   <h3 id="Vulthil_Results_Outcome_2_IsSuccess" data-uid="Vulthil.Results.Outcome`2.IsSuccess">
     <span dir="auto">IsSuccess</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Outcome.cs/#L38"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Outcome.cs/#L44"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets a value indicating whether the operation succeeded.</p>
@@ -453,7 +458,7 @@ does not carry a <a class="xref" href="Vulthil.Results.Error.html">Error</a>.</p
 
   <h3 id="Vulthil_Results_Outcome_2_Equals_System_Object_" data-uid="Vulthil.Results.Outcome`2.Equals(System.Object)">
     <span dir="auto">Equals(object?)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Outcome.cs/#L104"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Outcome.cs/#L110"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Indicates whether this instance and a specified object are equal.</p>
@@ -492,7 +497,7 @@ does not carry a <a class="xref" href="Vulthil.Results.Error.html">Error</a>.</p
 
   <h3 id="Vulthil_Results_Outcome_2_Equals_Vulthil_Results_Outcome__0__1__" data-uid="Vulthil.Results.Outcome`2.Equals(Vulthil.Results.Outcome{`0,`1})">
     <span dir="auto">Equals(Outcome&lt;TValue, TError&gt;)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Outcome.cs/#L101"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Outcome.cs/#L107"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Indicates whether the current object is equal to another object of the same type.</p>
@@ -531,7 +536,7 @@ does not carry a <a class="xref" href="Vulthil.Results.Error.html">Error</a>.</p
 
   <h3 id="Vulthil_Results_Outcome_2_GetHashCode" data-uid="Vulthil.Results.Outcome`2.GetHashCode">
     <span dir="auto">GetHashCode()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Outcome.cs/#L107"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Outcome.cs/#L113"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Returns the hash code for this instance.</p>
@@ -568,7 +573,7 @@ does not carry a <a class="xref" href="Vulthil.Results.Error.html">Error</a>.</p
 
   <h3 id="Vulthil_Results_Outcome_2_op_Equality_Vulthil_Results_Outcome__0__1__Vulthil_Results_Outcome__0__1__" data-uid="Vulthil.Results.Outcome`2.op_Equality(Vulthil.Results.Outcome{`0,`1},Vulthil.Results.Outcome{`0,`1})">
     <span dir="auto">operator ==(Outcome&lt;TValue, TError&gt;, Outcome&lt;TValue, TError&gt;)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Outcome.cs/#L90"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Outcome.cs/#L96"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Determines whether two outcomes hold equal cases.</p>
@@ -610,7 +615,7 @@ does not carry a <a class="xref" href="Vulthil.Results.Error.html">Error</a>.</p
 
   <h3 id="Vulthil_Results_Outcome_2_op_Implicit__0__Vulthil_Results_Outcome__0__1_" data-uid="Vulthil.Results.Outcome`2.op_Implicit(`0)~Vulthil.Results.Outcome{`0,`1}">
     <span dir="auto">implicit operator Outcome&lt;TValue, TError&gt;(TValue)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Outcome.cs/#L56"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Outcome.cs/#L62"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Implicitly converts a value to a successful outcome.</p>
@@ -654,7 +659,7 @@ does not carry a <a class="xref" href="Vulthil.Results.Error.html">Error</a>.</p
 
   <h3 id="Vulthil_Results_Outcome_2_op_Implicit__1__Vulthil_Results_Outcome__0__1_" data-uid="Vulthil.Results.Outcome`2.op_Implicit(`1)~Vulthil.Results.Outcome{`0,`1}">
     <span dir="auto">implicit operator Outcome&lt;TValue, TError&gt;(TError)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Outcome.cs/#L67"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Outcome.cs/#L73"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Implicitly converts an error of the operation to a failed outcome.</p>
@@ -698,7 +703,7 @@ does not carry a <a class="xref" href="Vulthil.Results.Error.html">Error</a>.</p
 
   <h3 id="Vulthil_Results_Outcome_2_op_Implicit_Vulthil_Results_ValidationError__Vulthil_Results_Outcome__0__1_" data-uid="Vulthil.Results.Outcome`2.op_Implicit(Vulthil.Results.ValidationError)~Vulthil.Results.Outcome{`0,`1}">
     <span dir="auto">implicit operator Outcome&lt;TValue, TError&gt;(ValidationError)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Outcome.cs/#L78"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Outcome.cs/#L84"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Implicitly converts a validation error to a failed outcome.</p>
@@ -742,7 +747,7 @@ does not carry a <a class="xref" href="Vulthil.Results.Error.html">Error</a>.</p
 
   <h3 id="Vulthil_Results_Outcome_2_op_Inequality_Vulthil_Results_Outcome__0__1__Vulthil_Results_Outcome__0__1__" data-uid="Vulthil.Results.Outcome`2.op_Inequality(Vulthil.Results.Outcome{`0,`1},Vulthil.Results.Outcome{`0,`1})">
     <span dir="auto">operator !=(Outcome&lt;TValue, TError&gt;, Outcome&lt;TValue, TError&gt;)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Outcome.cs/#L98"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Results/Vulthil.Results/Outcome.cs/#L104"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Determines whether two outcomes hold different cases.</p>

@@ -1819,6 +1819,20 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/Vulthil.Results.OutcomeJsonConverter.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Vulthil.Results.OutcomeJsonConverter.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Vulthil.Results.OutcomeJsonConverter",
+      "Summary": "<p sourcefile=\"api/Vulthil.Results.OutcomeJsonConverter.yml\" sourcestartlinenumber=\"1\">The JSON converter of <xref href=\"Vulthil.Results.Outcome%602\" data-throw-if-not-resolved=\"false\"></xref>. It converts nothing: writing and reading an outcome both\nthrow a <xref href=\"System.NotSupportedException\" data-throw-if-not-resolved=\"false\"></xref>.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/Vulthil.Results.Result-1.yml",
       "output": {
         ".html": {

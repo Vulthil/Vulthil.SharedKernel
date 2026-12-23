@@ -4,21 +4,21 @@ namespace Vulthil.Results.Tests.Outcomes;
 
 public sealed class OutcomeTests : BaseUnitTestCase
 {
-    private static readonly ValidationError InvalidNights = new([Error.Validation("Nights.Positive", "Nights must be positive")]);
+    private static readonly ValidationError InvalidDays = new([Error.Validation("Days.Positive", "Days must be positive")]);
 
     [Fact]
     public void AValueConvertsToASuccessfulOutcome()
     {
         // Arrange
-        var booking = new Booking(7);
+        var shipment = new Shipment(7);
 
         // Act
-        Outcome<Booking, BookingError> outcome = booking;
+        Outcome<Shipment, RescheduleError> outcome = shipment;
 
         // Assert
         outcome.IsSuccess.ShouldBeTrue();
         outcome.IsFailure.ShouldBeFalse();
-        outcome.Value.ShouldBeSameAs(booking);
+        outcome.Value.ShouldBeSameAs(shipment);
         outcome.Error.ShouldBeSameAs(Error.None);
     }
 
@@ -26,10 +26,10 @@ public sealed class OutcomeTests : BaseUnitTestCase
     public void AnErrorRecordConvertsToAFailedOutcomeWithoutACast()
     {
         // Arrange
-        var error = new StayTooShort(3);
+        var error = new DeliveryTooSoon(3);
 
         // Act
-        Outcome<Booking, BookingError> outcome = error;
+        Outcome<Shipment, RescheduleError> outcome = error;
 
         // Assert
         outcome.IsSuccess.ShouldBeFalse();
@@ -42,41 +42,59 @@ public sealed class OutcomeTests : BaseUnitTestCase
     public void AValidationErrorConvertsToAFailedOutcome()
     {
         // Act
-        Outcome<Booking, BookingError> outcome = InvalidNights;
+        Outcome<Shipment, RescheduleError> outcome = InvalidDays;
 
         // Assert
         outcome.IsFailure.ShouldBeTrue();
-        outcome.Value.ShouldBeSameAs(InvalidNights);
-        outcome.Error.ShouldBeSameAs(InvalidNights);
+        outcome.Value.ShouldBeSameAs(InvalidDays);
+        outcome.Error.ShouldBeSameAs(InvalidDays);
     }
 
     [Fact]
-    public void ANullCaseThrows()
+    public void ConvertingNullThrows()
     {
-        Should.Throw<ArgumentNullException>(() => new Outcome<Booking, BookingError>((Booking)null!));
-        Should.Throw<ArgumentNullException>(() => new Outcome<Booking, BookingError>((BookingError)null!));
-        Should.Throw<ArgumentNullException>(() => new Outcome<Booking, BookingError>((ValidationError)null!));
+        Should.Throw<ArgumentNullException>(() => { Outcome<Shipment, RescheduleError> _ = (Shipment)null!; });
+        Should.Throw<ArgumentNullException>(() => { Outcome<Shipment, RescheduleError> _ = (RescheduleError)null!; });
+        Should.Throw<ArgumentNullException>(() => { Outcome<Shipment, RescheduleError> _ = (ValidationError)null!; });
     }
 
     [Fact]
-    public void AnErrorCaseThatIsNotAnErrorThrows()
+    public void ADefaultOutcomeIsAFailureWithoutAnError()
     {
-        // Act
-        var exception = Should.Throw<ArgumentException>(() => new Outcome<Booking, string>("too short"));
+        // Arrange
+        Outcome<Shipment, RescheduleError> outcome = default;
 
         // Assert
+        outcome.IsSuccess.ShouldBeFalse();
+        outcome.IsFailure.ShouldBeTrue();
+        outcome.Value.ShouldBeNull();
+        Should.Throw<InvalidOperationException>(() => outcome.Error).Message.ShouldContain("no case");
+        Should.Throw<InvalidOperationException>(() => outcome.Match(_ => "success", _ => "error", _ => "validation"));
+    }
+
+    [Fact]
+    public void TheErrorOfACaseThatIsNotAnErrorThrows()
+    {
+        // Arrange
+        var outcome = new Outcome<Shipment, string>("too soon");
+
+        // Act
+        var exception = Should.Throw<InvalidOperationException>(() => outcome.Error);
+
+        // Assert
+        outcome.IsFailure.ShouldBeTrue();
         exception.Message.ShouldContain("System.String");
     }
 
     [Fact]
     public void ErrorNoneIsNotAFailure() =>
-        Should.Throw<ArgumentException>(() => new Outcome<Booking, Error>(Error.None));
+        Should.Throw<InvalidOperationException>(() => new Outcome<Shipment, Error>(Error.None).Error);
 
     [Fact]
     public void AFailureStaysAFailureWhenTheValueTypeCouldAlsoHoldTheError()
     {
         // Act
-        var outcome = new Outcome<object, BookingError>(new StayTooShort(3));
+        var outcome = new Outcome<object, RescheduleError>(new DeliveryTooSoon(3));
 
         // Assert
         outcome.IsFailure.ShouldBeTrue();
@@ -87,14 +105,18 @@ public sealed class OutcomeTests : BaseUnitTestCase
     public void OutcomesWithEqualCasesAreEqual()
     {
         // Arrange
-        Outcome<Booking, BookingError> outcome = new StayTooShort(3);
-        Outcome<Booking, BookingError> equal = new StayTooShort(3);
-        Outcome<Booking, BookingError> different = new StayTooShort(4);
+        Outcome<Shipment, RescheduleError> outcome = new DeliveryTooSoon(3);
+        Outcome<Shipment, RescheduleError> equal = new DeliveryTooSoon(3);
+        Outcome<Shipment, RescheduleError> different = new DeliveryTooSoon(4);
 
         // Assert
         outcome.ShouldBe(equal);
         outcome.GetHashCode().ShouldBe(equal.GetHashCode());
         outcome.ShouldNotBe(different);
+        (outcome == equal).ShouldBeTrue();
+        (outcome != different).ShouldBeTrue();
+        outcome.Equals((object)equal).ShouldBeTrue();
+        outcome.Equals(equal.Value).ShouldBeFalse();
     }
 
     [Fact]
@@ -115,17 +137,17 @@ public sealed class OutcomeTests : BaseUnitTestCase
 #if NET11_0_OR_GREATER
     [Theory]
     [InlineData(0, "validation 1")]
-    [InlineData(1, "too short, minimum 3")]
+    [InlineData(1, "too soon, minimum 3")]
     [InlineData(13, "not found")]
-    [InlineData(5, "booked 5")]
-    public void ASwitchOnTheOutcomeMatchesEveryCaseWithoutADiscard(int nights, string expected)
+    [InlineData(5, "arrives in 5")]
+    public void ASwitchOnTheOutcomeMatchesEveryCaseWithoutADiscard(int days, string expected)
     {
         // Act
-        var description = Book(nights) switch
+        var description = Reschedule(days) switch
         {
-            Booking booking => $"booked {booking.Nights}",
-            StayTooShort tooShort => $"too short, minimum {tooShort.Minimum}",
-            ApartmentNotFound => "not found",
+            Shipment shipment => $"arrives in {shipment.Days}",
+            DeliveryTooSoon tooSoon => $"too soon, minimum {tooSoon.Minimum}",
+            ShipmentNotFound => "not found",
             ValidationError validationError => $"validation {validationError.Errors.Count}",
         };
 
@@ -140,14 +162,14 @@ public sealed class OutcomeTests : BaseUnitTestCase
         var error = new PaymentRefused();
 
         // Act
-        Outcome<Booking, PaymentError> outcome = (PaymentError)error;
+        Outcome<Shipment, PaymentError> outcome = (PaymentError)error;
 
         // Assert
         outcome.IsFailure.ShouldBeTrue();
         outcome.Error.ShouldBeSameAs(error);
         var description = outcome switch
         {
-            Booking => "booked",
+            Shipment => "rescheduled",
             PaymentError paymentError => paymentError switch
             {
                 PaymentRefused => "refused",
@@ -160,39 +182,39 @@ public sealed class OutcomeTests : BaseUnitTestCase
 
     [Fact]
     public void AnEmptyUnionOfErrorRecordsThrows() =>
-        Should.Throw<ArgumentException>(() => new Outcome<Booking, PaymentError>(default(PaymentError)));
+        Should.Throw<InvalidOperationException>(() => new Outcome<Shipment, PaymentError>(default(PaymentError)).Error);
 
     [Fact]
     public void AValueWithAnInterfaceTypeConvertsToASuccessfulOutcome()
     {
         // Arrange
-        IReadOnlyList<Booking> bookings = [new Booking(1)];
+        IReadOnlyList<Shipment> shipments = [new Shipment(1)];
 
         // Act
-        Outcome<IReadOnlyList<Booking>, BookingError> outcome = bookings;
+        Outcome<IReadOnlyList<Shipment>, RescheduleError> outcome = shipments;
 
         // Assert
-        outcome.Value.ShouldBeSameAs(bookings);
+        outcome.Value.ShouldBeSameAs(shipments);
     }
 
-    private static Outcome<Booking, BookingError> Book(int nights)
+    private static Outcome<Shipment, RescheduleError> Reschedule(int days)
     {
-        if (nights == 0)
+        if (days == 0)
         {
-            return InvalidNights;
+            return InvalidDays;
         }
 
-        if (nights == 13)
+        if (days == 13)
         {
-            return new ApartmentNotFound();
+            return new ShipmentNotFound();
         }
 
-        if (nights < 3)
+        if (days < 3)
         {
-            return new StayTooShort(3);
+            return new DeliveryTooSoon(3);
         }
 
-        return new Booking(nights);
+        return new Shipment(days);
     }
 
     [ErrorType(ErrorType.Problem)]
@@ -203,16 +225,16 @@ public sealed class OutcomeTests : BaseUnitTestCase
 
     private union PaymentError(PaymentRefused, CardExpired);
 
-    public closed record BookingError(string Code, string Description) : Error(Code, Description);
+    public closed record RescheduleError(string Code, string Description) : Error(Code, Description);
 #else
-    public abstract record BookingError(string Code, string Description) : Error(Code, Description);
+    public abstract record RescheduleError(string Code, string Description) : Error(Code, Description);
 #endif
 
     [ErrorType(ErrorType.NotFound)]
-    public sealed record ApartmentNotFound() : BookingError("Apartment.NotFound", "The apartment does not exist.");
+    public sealed record ShipmentNotFound() : RescheduleError("Shipment.NotFound", "The shipment does not exist.");
 
     [ErrorType(ErrorType.Conflict)]
-    public sealed record StayTooShort(int Minimum) : BookingError("Booking.StayTooShort", $"The minimum stay is {Minimum} nights.");
+    public sealed record DeliveryTooSoon(int Minimum) : RescheduleError("Shipment.DeliveryTooSoon", $"A delivery needs at least {Minimum} days.");
 
-    public sealed record Booking(int Nights);
+    public sealed record Shipment(int Days);
 }

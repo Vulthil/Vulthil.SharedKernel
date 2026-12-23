@@ -116,22 +116,29 @@ A command or a query can return an `Outcome<TValue, TError>` instead of a `Resul
 operation, and the built-in behaviors treat a failed outcome like a failed result:
 
 ```csharp
-public sealed record ReserveBookingCommand(Guid ApartmentId, int Nights)
-    : ITransactionalCommand<Outcome<Booking, ReserveBookingError>>;
+public sealed record RescheduleDeliveryCommand(Guid ShipmentId, DateTimeOffset EstimatedDeliveryUtc)
+    : ITransactionalCommand<Outcome<ShipmentDto, RescheduleDeliveryError>>;
 
-public sealed class ReserveBookingCommandHandler(IApartmentRepository apartments)
-    : ICommandHandler<ReserveBookingCommand, Outcome<Booking, ReserveBookingError>>
+public sealed class RescheduleDeliveryCommandHandler(ShipmentsDbContext dbContext)
+    : ICommandHandler<RescheduleDeliveryCommand, Outcome<ShipmentDto, RescheduleDeliveryError>>
 {
-    public async Task<Outcome<Booking, ReserveBookingError>> HandleAsync(
-        ReserveBookingCommand request, CancellationToken cancellationToken)
+    public async Task<Outcome<ShipmentDto, RescheduleDeliveryError>> HandleAsync(
+        RescheduleDeliveryCommand request, CancellationToken cancellationToken)
     {
-        var apartment = await apartments.GetByIdAsync(request.ApartmentId, cancellationToken);
-        if (apartment is null)
+        var id = new ShipmentId(request.ShipmentId);
+        var shipment = await dbContext.Shipments.FirstOrDefaultAsync(s => s.Id == id, cancellationToken);
+        if (shipment is null)
         {
-            return new ApartmentNotFound(request.ApartmentId);
+            return new ShipmentNotFound(request.ShipmentId);
         }
 
-        return apartment.Reserve(request.Nights);
+        var outcome = shipment.RescheduleDelivery(request.EstimatedDeliveryUtc);
+        if (outcome.IsSuccess)
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+
+        return outcome.Map(ShipmentDto.FromModel);
     }
 }
 ```

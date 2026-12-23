@@ -67,7 +67,7 @@ public sealed class OutcomeExtensionsTests : BaseUnitTestCase
         ];
 
         // Assert
-        bound.ShouldAllBe(result => ReferenceEquals(result, next));
+        bound.ShouldAllBe(result => ReferenceEquals(result.Value, next.Value));
     }
 
     [Theory]

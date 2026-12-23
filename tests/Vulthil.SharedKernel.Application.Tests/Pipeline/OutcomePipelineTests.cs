@@ -21,35 +21,35 @@ public sealed class OutcomePipelineTests : BaseUnitTestCase
     public async Task ASuccessfulOutcomeCommitsAndIsLoggedAsCompleted()
     {
         // Act
-        var outcome = await SendAsync(new Reserve(5));
+        var outcome = await SendAsync(new Reschedule(5));
 
         // Assert
-        outcome.Value.ShouldBe(new Reservation(5));
+        outcome.Value.ShouldBe(new Delivery(5));
         _unitOfWork.Commits.ShouldBe([true]);
-        _logs.Messages.ShouldContain("Completed request Reserve");
+        _logs.Messages.ShouldContain("Completed request Reschedule");
     }
 
     [Fact]
     public async Task AFailedOutcomeRollsBackAndIsLoggedWithItsError()
     {
         // Act
-        var outcome = await SendAsync(new Reserve(1));
+        var outcome = await SendAsync(new Reschedule(1));
 
         // Assert
-        outcome.Value.ShouldBe(new TooShort(3));
+        outcome.Value.ShouldBe(new TooSoon(3));
         _unitOfWork.Commits.ShouldBe([false]);
-        _logs.ErrorScopes.ShouldHaveSingleItem().ShouldContain("Reserve.TooShort");
+        _logs.ErrorScopes.ShouldHaveSingleItem().ShouldContain("Delivery.TooSoon");
     }
 
     [Fact]
     public async Task AnInvalidCommandReturnsAFailedOutcomeWithTheValidationErrorAndOpensNoTransaction()
     {
         // Act
-        var outcome = await SendAsync(new Reserve(-1));
+        var outcome = await SendAsync(new Reschedule(-1));
 
         // Assert
         var validationError = outcome.Value.ShouldBeOfType<ValidationError>();
-        validationError.Errors.ShouldHaveSingleItem().Field.ShouldBe(nameof(Reserve.Nights));
+        validationError.Errors.ShouldHaveSingleItem().Field.ShouldBe(nameof(Reschedule.Days));
         _unitOfWork.Commits.ShouldBeEmpty();
         _logs.ErrorScopes.ShouldHaveSingleItem().ShouldContain("Validation.General");
     }
@@ -60,12 +60,12 @@ public sealed class OutcomePipelineTests : BaseUnitTestCase
         return base.DisposeAsyncCore();
     }
 
-    private async Task<Outcome<Reservation, ReserveError>> SendAsync(Reserve command)
+    private async Task<Outcome<Delivery, RescheduleError>> SendAsync(Reschedule command)
     {
         var services = new ServiceCollection();
         services.AddLogging(logging => logging.AddProvider(_logs));
         services.AddSingleton<IUnitOfWork>(_unitOfWork);
-        services.AddSingleton<IValidator<Reserve>, ReserveValidator>();
+        services.AddSingleton<IValidator<Reschedule>, RescheduleValidator>();
         services.AddApplication(options => options
             .RegisterHandlerAssemblies(typeof(OutcomePipelineTests).Assembly)
             .AddRequestLoggingPipelineBehavior()
@@ -78,34 +78,34 @@ public sealed class OutcomePipelineTests : BaseUnitTestCase
         return await scope.ServiceProvider.GetRequiredService<ISender>().SendAsync(command, CancellationToken);
     }
 
-    public sealed record Reservation(int Nights);
+    public sealed record Delivery(int Days);
 
-    public abstract record ReserveError(string Code, string Description) : Error(Code, Description);
+    public abstract record RescheduleError(string Code, string Description) : Error(Code, Description);
 
     [ErrorType(ErrorType.Conflict)]
-    public sealed record TooShort(int Minimum) : ReserveError("Reserve.TooShort", $"The minimum stay is {Minimum} nights.");
+    public sealed record TooSoon(int Minimum) : RescheduleError("Delivery.TooSoon", $"A delivery needs at least {Minimum} days.");
 
-    public sealed record Reserve(int Nights) : ITransactionalCommand<Outcome<Reservation, ReserveError>>;
+    public sealed record Reschedule(int Days) : ITransactionalCommand<Outcome<Delivery, RescheduleError>>;
 
-    public sealed class ReserveHandler : ICommandHandler<Reserve, Outcome<Reservation, ReserveError>>
+    public sealed class RescheduleHandler : ICommandHandler<Reschedule, Outcome<Delivery, RescheduleError>>
     {
-        public Task<Outcome<Reservation, ReserveError>> HandleAsync(Reserve request, CancellationToken cancellationToken = default) =>
+        public Task<Outcome<Delivery, RescheduleError>> HandleAsync(Reschedule request, CancellationToken cancellationToken = default) =>
             Task.FromResult(Handle(request));
 
-        private static Outcome<Reservation, ReserveError> Handle(Reserve request)
+        private static Outcome<Delivery, RescheduleError> Handle(Reschedule request)
         {
-            if (request.Nights < 3)
+            if (request.Days < 3)
             {
-                return new TooShort(3);
+                return new TooSoon(3);
             }
 
-            return new Reservation(request.Nights);
+            return new Delivery(request.Days);
         }
     }
 
-    public sealed class ReserveValidator : AbstractValidator<Reserve>
+    public sealed class RescheduleValidator : AbstractValidator<Reschedule>
     {
-        public ReserveValidator() => RuleFor(command => command.Nights).GreaterThan(0);
+        public RescheduleValidator() => RuleFor(command => command.Days).GreaterThan(0);
     }
 
     private sealed class RecordingUnitOfWork : IUnitOfWork

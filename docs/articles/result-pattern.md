@@ -194,20 +194,25 @@ A `Result<T>` can fail with every `Error`, so its type does not say which errors
 lists them. It holds one of three cases: the success value, one of the errors of `TError`, or a `ValidationError`.
 Use it for an operation whose callers must handle each error; `Result` stays the shorter choice when they do not.
 
+On .NET 11 it is a C# union, declared as `union Outcome<TValue, TError>(TValue, TError, ValidationError)`. On .NET 10 it
+is a struct with the same members.
+
+The examples reschedule the delivery of a shipment. The `samples/Shipments` service has the same command with a `Result`.
+
 ### Declare the errors
 
 Derive each error from one base record, and give it its `ErrorType` with an attribute:
 
 ```csharp
-public closed record ReserveBookingError(string Code, string Description) : Error(Code, Description);
+public closed record RescheduleDeliveryError(string Code, string Description) : Error(Code, Description);
 
 [ErrorType(ErrorType.NotFound)]
-public sealed record ApartmentNotFound(Guid ApartmentId)
-    : ReserveBookingError("Apartment.NotFound", $"Apartment {ApartmentId} was not found.");
+public sealed record ShipmentNotFound(Guid ShipmentId)
+    : RescheduleDeliveryError("Shipment.NotFound", $"Shipment {ShipmentId} was not found.");
 
-[ErrorType(ErrorType.Problem)]
-public sealed record StayTooShort(int MinimumNights)
-    : ReserveBookingError("Booking.StayTooShort", $"The minimum stay is {MinimumNights} nights.");
+[ErrorType(ErrorType.Conflict)]
+public sealed record AlreadyDelivered(DateTimeOffset DeliveredAtUtc)
+    : RescheduleDeliveryError("Shipment.AlreadyDelivered", "A delivered shipment cannot be rescheduled.");
 ```
 
 `closed` is a C# 15 keyword: only the same assembly can add an error, so the compiler knows the full list. On .NET 10
@@ -219,39 +224,35 @@ record without its own attribute uses the one of its base record. An error recor
 
 ### Return an outcome
 
-A value, an error and a `ValidationError` each convert to the outcome:
+A value, an error and a `ValidationError` each convert to the outcome. This method belongs to the `Shipment` aggregate:
 
 ```csharp
-public Outcome<Booking, ReserveBookingError> Reserve(Apartment? apartment, Guid apartmentId, int nights)
+public Outcome<Shipment, RescheduleDeliveryError> RescheduleDelivery(DateTimeOffset estimatedDeliveryUtc)
 {
-    if (apartment is null)
+    if (DeliveredAtUtc is { } deliveredAtUtc)
     {
-        return new ApartmentNotFound(apartmentId);
+        return new AlreadyDelivered(deliveredAtUtc);
     }
 
-    if (nights < apartment.MinimumNights)
-    {
-        return new StayTooShort(apartment.MinimumNights);
-    }
-
-    return new Booking(Guid.NewGuid(), nights);
+    EstimatedDeliveryUtc = estimatedDeliveryUtc;
+    return this;
 }
 ```
 
-Use `Success` as the value type of an operation that returns nothing: `Outcome<Success, CancelBookingError>`, with
+Use `Success` as the value type of an operation that returns nothing: `Outcome<Success, CancelShipmentError>`, with
 `return new Success();`. A value whose type is an interface converts only on .NET 11; on .NET 10 call the constructor.
 
 ### Handle every case
 
-On .NET 11 an outcome is a C# union, so a `switch` works on the outcome itself. The compiler reports warning `CS8509`
+On .NET 11 a `switch` works on the outcome itself. The compiler reports warning `CS8509`
 when a case is missing, also for an error that you add later. Turn that warning into an error to stop the build:
 
 ```csharp
 string message = outcome switch
 {
-    Booking booking => $"Booked {booking.Nights} nights",
-    ApartmentNotFound => "Unknown apartment",
-    StayTooShort error => $"Stay at least {error.MinimumNights} nights",
+    Shipment shipment => $"Arrives on {shipment.EstimatedDeliveryUtc:d}",
+    ShipmentNotFound => "Unknown shipment",
+    AlreadyDelivered error => $"Delivered on {error.DeliveredAtUtc:d}",
     ValidationError error => error.Description,
 };
 ```
@@ -261,7 +262,7 @@ error is handled:
 
 ```csharp
 string message = outcome.Match(
-    onSuccess: booking => $"Booked {booking.Nights} nights",
+    onSuccess: shipment => $"Arrives on {shipment.EstimatedDeliveryUtc:d}",
     onError: error => error.Description,
     onValidationError: error => error.Description);
 ```
@@ -276,18 +277,21 @@ On .NET 11 `TError` can also be a union, which lets several operations share an 
 error to the outcome through the union, so it needs a cast:
 
 ```csharp
-public union CancelBookingError(BookingNotFound, BookingStarted);
+public union CancelShipmentError(ShipmentNotFound, AlreadyPickedUp);
 
-return (CancelBookingError)new BookingNotFound(bookingId);
+return (CancelShipmentError)new ShipmentNotFound(shipmentId);
 ```
 
-Every case of the union must derive from `Error`. An outcome with any other error case throws `ArgumentException`.
+Every case of the union must derive from `Error`. For any other error case, the `Error` property of the outcome throws
+`InvalidOperationException`.
 
 ## Sharp Edges
 
 A few behaviors are easy to trip over. They are intentional for now; genuinely breaking fixes (marked below) are
 deferred to a future major version.
 
+- **A `default` outcome holds no case.** `Outcome<TValue, TError>` is a struct, so `default` compiles. Such an outcome
+  counts as a failure, so a transaction rolls back, but its `Error` and `Match` throw `InvalidOperationException`.
 - **The implicit `TValue → Result<TValue>` conversion throws on `null`.** Assigning a `null` value to a
   `Result<TValue>` throws `ArgumentNullException` instead of producing a failure, because a failure picked by an
   assignment is easy to miss. For a value that may be `null`, call `ToResult(error)` with the error that fits.
@@ -428,14 +432,14 @@ member. OpenAPI gets one problem response for each status code that the errors o
 declares nothing:
 
 ```csharp
-// Documents 201, 400, 404 and 500
-app.MapPost("/bookings", async (ReserveBookingCommand command, ISender sender) =>
-    (await sender.SendAsync(command)).ToCreatedAtRouteHttpResult("GetBooking", booking => new { id = booking.Id }));
+// Documents 200, 400, 404, 409 and 500
+app.MapPut("/shipments/{id:guid}/estimated-delivery", async (Guid id, RescheduleRequest request, ISender sender) =>
+    (await sender.SendAsync(new RescheduleDeliveryCommand(id, request.EstimatedDeliveryUtc))).ToIResult());
 
 // The same for a controller action that returns the typed result
-[HttpPost]
-public async Task<Results<Ok<Booking>, ProblemHttpResult<ReserveBookingError>>> Reserve(ReserveBookingCommand command) =>
-    (await _sender.SendAsync(command)).ToIResult();
+[HttpPut("{id:guid}/estimated-delivery")]
+public async Task<Results<Ok<ShipmentDto>, ProblemHttpResult<RescheduleDeliveryError>>> Reschedule(Guid id, RescheduleRequest request) =>
+    (await _sender.SendAsync(new RescheduleDeliveryCommand(id, request.EstimatedDeliveryUtc))).ToIResult();
 ```
 
 - An `Outcome<Success, TError>` is answered with `204 No Content`.

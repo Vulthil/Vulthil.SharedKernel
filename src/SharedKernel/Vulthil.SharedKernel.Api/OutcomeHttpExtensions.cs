@@ -21,11 +21,9 @@ public static class OutcomeHttpExtensions
         where TValue : notnull
         where TError : notnull
     {
-        ArgumentNullException.ThrowIfNull(outcome);
-
-        if (outcome.IsSuccess)
+        if (outcome.IsSuccess && outcome.Value is TValue value)
         {
-            return TypedResults.Ok((TValue)outcome.Value);
+            return TypedResults.Ok(value);
         }
 
         return new ProblemHttpResult<TError>(outcome.Error);
@@ -39,8 +37,6 @@ public static class OutcomeHttpExtensions
     public static Results<NoContent, ProblemHttpResult<TError>> ToIResult<TError>(this Outcome<Success, TError> outcome)
         where TError : notnull
     {
-        ArgumentNullException.ThrowIfNull(outcome);
-
         if (outcome.IsSuccess)
         {
             return TypedResults.NoContent();
@@ -58,11 +54,8 @@ public static class OutcomeHttpExtensions
         where TValue : notnull
         where TError : notnull
     {
-        ArgumentNullException.ThrowIfNull(outcome);
-
-        if (outcome.IsSuccess)
+        if (outcome.IsSuccess && outcome.Value is TValue value)
         {
-            var value = (TValue)outcome.Value;
             return TypedResults.CreatedAtRoute(value, routeName, routeValueFactory?.Invoke(value));
         }
 
@@ -79,7 +72,6 @@ public static class OutcomeHttpExtensions
         where TValue : notnull
         where TError : notnull
     {
-        ArgumentNullException.ThrowIfNull(outcome);
         ArgumentNullException.ThrowIfNull(controller);
 
         return outcome.IsSuccess ? controller.Ok(outcome.Value) : outcome.Error.ToActionResult(controller);
@@ -94,7 +86,6 @@ public static class OutcomeHttpExtensions
     public static IActionResult ToActionResult<TError>(this Outcome<Success, TError> outcome, ControllerBase controller)
         where TError : notnull
     {
-        ArgumentNullException.ThrowIfNull(outcome);
         ArgumentNullException.ThrowIfNull(controller);
 
         return outcome.IsSuccess ? controller.NoContent() : outcome.Error.ToActionResult(controller);

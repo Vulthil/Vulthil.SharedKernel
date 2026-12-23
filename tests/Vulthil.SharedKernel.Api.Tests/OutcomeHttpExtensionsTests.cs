@@ -108,6 +108,34 @@ public sealed class OutcomeHttpExtensionsTests : BaseUnitTestCase
         ResponseCodes(document, path, verb).ShouldBe([success, "400", "404", "409", "500"]);
     }
 
+    [Theory]
+    [InlineData("/forgotten/ok")]
+    [InlineData("/forgotten/missing")]
+    [InlineData("/outcome-controller/forgotten/ok")]
+    [InlineData("/outcome-controller/forgotten/missing")]
+    public async Task AnOutcomeThatIsReturnedWithoutAConversionIsAServerErrorOfItsOwnEndpoint(string path)
+    {
+        // Arrange
+        await using var app = await StartHostAsync(
+            host =>
+            {
+                host.UseProblemDetailsHandling();
+                host.MapGet("/forgotten/{request}", (string request) => Reserve(request));
+            },
+            services => services.AddProblemDetailsHandling());
+        using var client = app.GetTestClient();
+
+        // Act
+        using var forgotten = await client.GetAsync(new Uri(path, UriKind.Relative), CancellationToken);
+        using var other = await client.GetAsync(new Uri("/minimal/ok", UriKind.Relative), CancellationToken);
+        using var document = await ReadDocumentAsync(app);
+
+        // Assert
+        forgotten.StatusCode.ShouldBe(HttpStatusCode.InternalServerError);
+        other.StatusCode.ShouldBe(HttpStatusCode.OK);
+        ResponseCodes(document, "/forgotten/{request}", "get").ShouldBe(["200", "500"]);
+    }
+
     [Fact]
     public async Task TheSharedBadRequestIsDocumentedAsAValidationProblem()
     {
@@ -162,13 +190,16 @@ public sealed class OutcomeHttpExtensionsTests : BaseUnitTestCase
     private union UnionError(SeatMissing, NestedError);
 #endif
 
-    private static async Task<WebApplication> StartHostAsync(Action<WebApplication>? mapEndpoints = null)
+    private static async Task<WebApplication> StartHostAsync(
+        Action<WebApplication>? mapEndpoints = null,
+        Action<IServiceCollection>? addServices = null)
     {
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseTestServer();
         builder.Logging.ClearProviders();
         builder.Services.AddOpenApiServices();
         builder.Services.AddControllers().AddApplicationPart(typeof(OutcomeHttpExtensionsTests).Assembly);
+        addServices?.Invoke(builder.Services);
 
         var app = builder.Build();
         app.MapControllers();
@@ -258,6 +289,11 @@ public sealed class OutcomeController : ControllerBase
     [HttpGet("action-async/{request}")]
     public Task<IActionResult> ActionAsync(string request) =>
         Task.FromResult(OutcomeHttpExtensionsTests.Reserve(request)).ToActionResultAsync(this);
+
+    [HttpGet("forgotten/{request}")]
+    [SuppressMessage("Performance", "CA1822:Mark members as static", Justification = "MVC does not route to static methods.")]
+    public Outcome<OutcomeHttpExtensionsTests.Seat, OutcomeHttpExtensionsTests.SeatError> Forgotten(string request) =>
+        OutcomeHttpExtensionsTests.Reserve(request);
 
     [HttpGet("success")]
     public IActionResult NoValue() => OutcomeHttpExtensionsTests.Cancel().ToActionResult(this);

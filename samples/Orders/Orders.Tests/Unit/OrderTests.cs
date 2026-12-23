@@ -40,10 +40,10 @@ public sealed class OrderTests : BaseUnitTestCase
         order.ClearDomainEvents();
 
         // Act
-        var result = order.ChangeDescription("Espresso machine");
+        var outcome = order.ChangeDescription("Espresso machine");
 
         // Assert
-        result.Error.ShouldBe(OrderErrors.DescriptionUnchanged);
+        outcome.Error.ShouldBe(new DescriptionUnchanged());
         order.DomainEvents.ShouldBeEmpty();
     }
 

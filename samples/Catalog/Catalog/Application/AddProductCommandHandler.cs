@@ -7,22 +7,26 @@ using Vulthil.SharedKernel.Application.Messaging;
 namespace Catalog.Application;
 
 internal sealed class AddProductCommandHandler(CatalogDbContext dbContext, TimeProvider timeProvider)
-    : ICommandHandler<AddProductCommand, Result<Guid>>
+    : ICommandHandler<AddProductCommand, Outcome<Guid, AddProductError>>
 {
-    public async Task<Result<Guid>> HandleAsync(AddProductCommand request, CancellationToken cancellationToken = default)
+    public async Task<Outcome<Guid, AddProductError>> HandleAsync(AddProductCommand request, CancellationToken cancellationToken = default)
     {
         // AnyAsync translates to an EXISTS subquery, which the Linux Cosmos DB emulator does not run.
         var takenBy = await dbContext.Products
             .Where(product => product.Sku == request.Sku)
             .Select(product => product.Sku)
             .FirstOrDefaultAsync(cancellationToken);
-        var skuTaken = takenBy is not null;
+        if (takenBy is not null)
+        {
+            return new SkuTaken(request.Sku);
+        }
 
-        return await Result.Success(request)
-            .Ensure(_ => !skuTaken, ProductErrors.SkuTaken(request.Sku))
-            .Bind(command => Product.Create(command.Sku, command.Name, command.Price, timeProvider.GetUtcNow()))
-            .Tap(product => dbContext.Products.Add(product))
-            .TapAsync(_ => dbContext.SaveChangesAsync(cancellationToken))
-            .MapAsync(product => product.Id.Value);
+        return await Product.Create(request.Sku, request.Name, request.Price, timeProvider.GetUtcNow())
+            .MapAsync(async product =>
+            {
+                dbContext.Products.Add(product);
+                await dbContext.SaveChangesAsync(cancellationToken);
+                return product.Id.Value;
+            });
     }
 }

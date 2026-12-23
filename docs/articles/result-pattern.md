@@ -197,7 +197,8 @@ Use it for an operation whose callers must handle each error; `Result` stays the
 On .NET 11 it is a C# union, declared as `union Outcome<TValue, TError>(TValue, TError, ValidationError)`. On .NET 10 it
 is a struct with the same members.
 
-The examples reschedule the delivery of a shipment. The `samples/Shipments` service has the same command with a `Result`.
+The examples reschedule the delivery of a shipment. The `samples/Shipments` service has a complete endpoint for this
+operation.
 
 ### Declare the errors
 

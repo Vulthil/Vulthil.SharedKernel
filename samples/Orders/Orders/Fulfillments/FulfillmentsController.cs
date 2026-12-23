@@ -6,14 +6,15 @@ using Vulthil.SharedKernel.Application.Messaging;
 using Orders.Application.Fulfillments;
 using Orders.Application.Fulfillments.GetById;
 using Orders.Application.Fulfillments.GetInProgress;
+using Orders.Domain.Fulfillments;
 
 namespace Orders.Fulfillments;
 
 /// <summary>
 /// Demonstrates the MVC controller path kept alongside minimal API endpoints: <see cref="BaseController"/> supplies
-/// route conventions and a scoped logger, and <see cref="ResultHttpExtensions"/> translates query results either into
-/// an <see cref="IActionResult"/> (<c>ToActionResult</c>) or into typed results that document themselves
-/// (<c>ToIResult</c>).
+/// route conventions and a scoped logger. <c>ToActionResult</c> translates a query result into an
+/// <see cref="IActionResult"/>, and <c>ToIResult</c> translates an outcome into typed results that document every
+/// response, also the errors.
 /// </summary>
 /// <param name="sender">Dispatches the query to its registered handler.</param>
 public sealed class FulfillmentsController(ISender sender) : BaseController
@@ -22,8 +23,10 @@ public sealed class FulfillmentsController(ISender sender) : BaseController
     /// Gets every fulfillment that is still in progress.
     /// </summary>
     /// <param name="cancellationToken">A token to observe for cancellation.</param>
-    /// <returns>200 OK with the in-progress fulfillments.</returns>
+    /// <returns>200 OK with the in-progress fulfillments, or a 500 problem response for an unhandled exception.</returns>
     [HttpGet("in-progress")]
+    [ProducesResponseType<List<FulfillmentDto>>(StatusCodes.Status200OK)]
+    [ProducesError(ErrorType.Failure)]
     public async Task<IActionResult> GetInProgress(CancellationToken cancellationToken)
     {
         var result = await sender.SendAsync(new GetInProgressFulfillmentsQuery(), cancellationToken);
@@ -37,11 +40,10 @@ public sealed class FulfillmentsController(ISender sender) : BaseController
     /// <param name="cancellationToken">A token to observe for cancellation.</param>
     /// <returns>200 OK with the fulfillment, or a 404 problem response.</returns>
     [HttpGet("{id:guid}")]
-    [ProducesError(ErrorType.NotFound)]
-    public async Task<Results<Ok<FulfillmentDto>, ProblemHttpResult>> GetById(Guid id, CancellationToken cancellationToken)
+    public async Task<Results<Ok<FulfillmentDto>, ProblemHttpResult<FulfillmentNotFound>>> GetById(Guid id, CancellationToken cancellationToken)
     {
         Logger.LogInformation("Getting fulfillment {FulfillmentId}", id);
-        var result = await sender.SendAsync(new GetFulfillmentQuery(id), cancellationToken);
-        return result.ToIResult();
+        var outcome = await sender.SendAsync(new GetFulfillmentQuery(id), cancellationToken);
+        return outcome.ToIResult();
     }
 }

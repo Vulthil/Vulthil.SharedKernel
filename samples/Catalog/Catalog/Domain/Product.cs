@@ -23,9 +23,21 @@ public sealed class Product : AggregateRoot<ProductId>
 
     public DateTimeOffset CreatedAtUtc { get; private set; }
 
-    public static Result<Product> Create(string sku, string name, decimal price, DateTimeOffset createdAtUtc) =>
-        Result.Success(new Product(ProductId.New(), sku, name.Trim(), price, createdAtUtc))
-            .Ensure(product => product.Name.Length > 0, ProductErrors.NameRequired)
-            .Ensure(product => product.Price > 0, ProductErrors.PriceMustBePositive)
-            .Tap(product => product.Raise(new ProductAddedDomainEvent(product.Id)));
+    public static Outcome<Product, AddProductError> Create(string sku, string name, decimal price, DateTimeOffset createdAtUtc)
+    {
+        var trimmedName = name.Trim();
+        if (trimmedName.Length == 0)
+        {
+            return new ProductNameRequired();
+        }
+
+        if (price <= 0)
+        {
+            return new PriceMustBePositive();
+        }
+
+        var product = new Product(ProductId.New(), sku, trimmedName, price, createdAtUtc);
+        product.Raise(new ProductAddedDomainEvent(product.Id));
+        return product;
+    }
 }

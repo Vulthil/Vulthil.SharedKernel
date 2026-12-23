@@ -11,7 +11,7 @@ Use `Vulthil.SharedKernel.Api` to standardize API endpoint composition.
 ## Pattern
 
 - Keep transport concerns in API layer
-- Translate `Result` values to HTTP responses centrally
+- Translate `Result` and `Outcome` values to HTTP responses centrally
 - Reuse endpoint conventions across services
 
 ## Usage
@@ -39,6 +39,9 @@ as `detail`. Every problem lists the error messages by field in `errors` and the
 `errorCodes`; a validation failure is the standard validation problem, with one entry for each inner error. Declare the errors an endpoint can produce with `ProducesErrors(...)` (or `[ProducesError(...)]`), in
 error terms, and OpenAPI documents exactly those problem responses plus a `500` on every operation. See
 [Result Pattern — Mapping to HTTP Responses](../result-pattern.md#mapping-to-http-responses).
+
+An `Outcome<TValue, TError>` lists its errors in its type, so its `ToIResult()` documents them without `ProducesErrors(...)`.
+See [Result Pattern — An outcome documents itself](../result-pattern.md#an-outcome-documents-itself).
 
 ### Registration and mapping
 

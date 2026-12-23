@@ -1,3 +1,6 @@
+using System.Collections.Concurrent;
+using System.Reflection;
+
 namespace Vulthil.Results;
 
 /// <summary>
@@ -5,6 +8,8 @@ namespace Vulthil.Results;
 /// </summary>
 public record Error
 {
+    private static readonly ConcurrentDictionary<Type, ErrorType> _declaredErrorTypes = new();
+
     /// <summary>
     /// Represents the absence of an error.
     /// </summary>
@@ -49,6 +54,26 @@ public record Error
         Description = description;
         Type = type;
     }
+
+    /// <summary>
+    /// Initializes a new instance of a derived error record, with the classification that its
+    /// <see cref="ErrorTypeAttribute"/> declares.
+    /// </summary>
+    /// <param name="code">The machine-readable error code.</param>
+    /// <param name="description">The human-readable error description.</param>
+    /// <exception cref="InvalidOperationException">The derived record does not declare its classification with an
+    /// <see cref="ErrorTypeAttribute"/>.</exception>
+    protected Error(string code, string description)
+    {
+        Code = code;
+        Description = description;
+        Type = _declaredErrorTypes.GetOrAdd(GetType(), GetDeclaredErrorType);
+    }
+
+    private static ErrorType GetDeclaredErrorType(Type errorRecord) =>
+        errorRecord.GetCustomAttribute<ErrorTypeAttribute>(inherit: true)?.ErrorType
+            ?? throw new InvalidOperationException(
+                $"The error record '{errorRecord}' does not declare its error type. Add [ErrorType(...)] to it, or pass the error type to the base constructor.");
 
     /// <summary>
     /// Creates a general failure error.
@@ -105,6 +130,7 @@ public record Error
 /// <summary>
 /// Represents a validation error containing one or more inner errors.
 /// </summary>
+[ErrorType(ErrorType.Validation)]
 public sealed record ValidationError : Error
 {
     /// <summary>

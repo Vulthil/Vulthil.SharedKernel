@@ -10,6 +10,7 @@
 | `Result<T>` | Represents success with a value of type `T`, or failure |
 | `Error` | Structured error with `Code`, `Description`, `Type` (an `ErrorType`), and an optional `Field` |
 | `ValidationError` | An `Error` subtype that carries multiple inner errors |
+| `Outcome<TValue, TError>` | Represents success with a value, or one of the errors that `TError` lists (see [Outcome](#outcome-the-errors-in-the-type)) |
 
 ## Creating Results
 
@@ -187,6 +188,101 @@ Result<IReadOnlyList<Item>> items = ids.Select(LoadItem).Combine();
 
 `CombineAsync` awaits a sequence (or `params`) of result tasks; `ZipAsync` accepts either side, or both, as a task.
 
+## Outcome: the Errors in the Type
+
+A `Result<T>` can fail with every `Error`, so its type does not say which errors to expect. `Outcome<TValue, TError>`
+lists them. It holds one of three cases: the success value, one of the errors of `TError`, or a `ValidationError`.
+Use it for an operation whose callers must handle each error; `Result` stays the shorter choice when they do not.
+
+### Declare the errors
+
+Derive each error from one base record, and give it its `ErrorType` with an attribute:
+
+```csharp
+public closed record ReserveBookingError(string Code, string Description) : Error(Code, Description);
+
+[ErrorType(ErrorType.NotFound)]
+public sealed record ApartmentNotFound(Guid ApartmentId)
+    : ReserveBookingError("Apartment.NotFound", $"Apartment {ApartmentId} was not found.");
+
+[ErrorType(ErrorType.Problem)]
+public sealed record StayTooShort(int MinimumNights)
+    : ReserveBookingError("Booking.StayTooShort", $"The minimum stay is {MinimumNights} nights.");
+```
+
+`closed` is a C# 15 keyword: only the same assembly can add an error, so the compiler knows the full list. On .NET 10
+write `abstract` instead.
+
+The `Error(code, description)` constructor reads the attribute, so the classification is written once. A derived
+record without its own attribute uses the one of its base record. An error record without any `[ErrorType]` throws
+`InvalidOperationException` when it is created with that constructor.
+
+### Return an outcome
+
+A value, an error and a `ValidationError` each convert to the outcome:
+
+```csharp
+public Outcome<Booking, ReserveBookingError> Reserve(Apartment? apartment, Guid apartmentId, int nights)
+{
+    if (apartment is null)
+    {
+        return new ApartmentNotFound(apartmentId);
+    }
+
+    if (nights < apartment.MinimumNights)
+    {
+        return new StayTooShort(apartment.MinimumNights);
+    }
+
+    return new Booking(Guid.NewGuid(), nights);
+}
+```
+
+Use `Success` as the value type of an operation that returns nothing: `Outcome<Success, CancelBookingError>`, with
+`return new Success();`. A value whose type is an interface converts only on .NET 11; on .NET 10 call the constructor.
+
+### Handle every case
+
+On .NET 11 an outcome is a C# union, so a `switch` works on the outcome itself. The compiler reports warning `CS8509`
+when a case is missing, also for an error that you add later. Turn that warning into an error to stop the build:
+
+```csharp
+string message = outcome switch
+{
+    Booking booking => $"Booked {booking.Nights} nights",
+    ApartmentNotFound => "Unknown apartment",
+    StayTooShort error => $"Stay at least {error.MinimumNights} nights",
+    ValidationError error => error.Description,
+};
+```
+
+`Match` works on .NET 10 and .NET 11, with one function for each case. On .NET 10 the compiler cannot check that every
+error is handled:
+
+```csharp
+string message = outcome.Match(
+    onSuccess: booking => $"Booked {booking.Nights} nights",
+    onError: error => error.Description,
+    onValidationError: error => error.Description);
+```
+
+`Map` transforms the success value, and `Bind` chains an operation with the same `TError`. Both keep a failure as it
+is, and `MapAsync`, `BindAsync` and `MatchAsync` accept a `Task<Outcome<TValue, TError>>`. `IsSuccess`, `IsFailure` and
+`Error` work as they do on `Result`; both types implement `IOutcome`.
+
+### A union as the error type
+
+On .NET 11 `TError` can also be a union, which lets several operations share an error record. C# does not convert an
+error to the outcome through the union, so it needs a cast:
+
+```csharp
+public union CancelBookingError(BookingNotFound, BookingStarted);
+
+return (CancelBookingError)new BookingNotFound(bookingId);
+```
+
+Every case of the union must derive from `Error`. An outcome with any other error case throws `ArgumentException`.
+
 ## Sharp Edges
 
 A few behaviors are easy to trip over. They are intentional for now; genuinely breaking fixes (marked below) are
@@ -312,9 +408,10 @@ logs a client error (`4xx`) at `Warning` and a server error at `Error`.
 
 ### Documenting the errors an endpoint can produce
 
-Which errors an endpoint can return depends on the handler behind it, so the type system cannot document them.
-The typed unions therefore contain only what is always true — the success member and `ProblemHttpResult` — and
-the endpoint declares its errors once, in error terms, never as status codes:
+An [`Outcome`](#outcome-the-errors-in-the-type) names its errors in its type, so it documents them itself (see
+[below](#an-outcome-documents-itself)). The type of a `Result` does not say which errors the handler behind the endpoint
+can return. Its typed unions therefore contain only what is always true — the success member and `ProblemHttpResult` —
+and the endpoint declares its errors once, in error terms, never as status codes:
 
 - Minimal APIs: `.ProducesErrors(ErrorType.NotFound, ErrorType.Conflict)` on the route or route group.
 - Controllers (or a minimal API lambda): `[ProducesError(ErrorType.NotFound)]`, one attribute per error type.
@@ -323,3 +420,28 @@ Both emit standard response metadata (`ProducesErrorAttribute` is a `ProducesRes
 documents exactly the declared problem responses — with the status and body schema taken from the same mapping the
 runtime uses — plus a `500` on every operation, because an unclassified `Failure` is always possible. An endpoint
 that declares nothing documents its success response and `500` only.
+
+### An outcome documents itself
+
+`ToIResult()` and `ToCreatedAtRouteHttpResult(...)` on an `Outcome` return `ProblemHttpResult<TError>` as the failure
+member. OpenAPI gets one problem response for each status code that the errors of `TError` map to, so the endpoint
+declares nothing:
+
+```csharp
+// Documents 201, 400, 404 and 500
+app.MapPost("/bookings", async (ReserveBookingCommand command, ISender sender) =>
+    (await sender.SendAsync(command)).ToCreatedAtRouteHttpResult("GetBooking", booking => new { id = booking.Id }));
+
+// The same for a controller action that returns the typed result
+[HttpPost]
+public async Task<Results<Ok<Booking>, ProblemHttpResult<ReserveBookingError>>> Reserve(ReserveBookingCommand command) =>
+    (await _sender.SendAsync(command)).ToIResult();
+```
+
+- An `Outcome<Success, TError>` is answered with `204 No Content`.
+- A `400` is always documented, because every outcome can carry a `ValidationError`. It has the validation problem as
+  its schema, also when an `ErrorType.Problem` error shares the status.
+- Every error record needs an `[ErrorType]`. An endpoint with a record that has none throws
+  `InvalidOperationException` when ASP.NET Core builds the endpoints, and the message names the record.
+- With `Error` itself as `TError`, or with `ToActionResult(this)`, the errors are not in the type of the response, so
+  declare them with `ProducesErrors(...)` or `[ProducesError(...)]`.

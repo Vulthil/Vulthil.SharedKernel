@@ -8,8 +8,8 @@ namespace Vulthil.SharedKernel.Application.Behaviors;
 
 /// <summary>
 /// Pipeline behavior that runs FluentValidation validators before the command handler. On a validation failure it
-/// short-circuits the pipeline: a command returning <see cref="Result"/> or <see cref="Result{T}"/> receives a failed
-/// result carrying a <see cref="ValidationError"/>, whereas a command with any other response type throws a
+/// short-circuits the pipeline: a command returning <see cref="Result"/>, <see cref="Result{T}"/> or
+/// <see cref="Outcome{TValue, TError}"/> receives a failed response carrying a <see cref="ValidationError"/>, whereas a command with any other response type throws a
 /// <see cref="CommandValidationException"/> carrying the same error — there is no in-band way to represent failure for
 /// a non-result response.
 /// </summary>
@@ -43,17 +43,28 @@ internal sealed class ValidationPipelineBehavior<TCommand, TResponse>(IEnumerabl
             return static error => (TResponse)(object)Result.ValidationFailure(error);
         }
 
-        if (!typeof(TResponse).IsGenericType || typeof(TResponse).GetGenericTypeDefinition() != typeof(Result<>))
+        return typeof(TResponse).IsGenericType
+            ? GetFailedResponseFactory(typeof(TResponse).GetGenericTypeDefinition())?.Method
+                .GetGenericMethodDefinition()
+                .MakeGenericMethod(typeof(TResponse).GetGenericArguments())
+                .CreateDelegate<Func<ValidationError, TResponse>>()
+            : null;
+    }
+
+    private static Delegate? GetFailedResponseFactory(Type responseDefinition)
+    {
+        if (responseDefinition == typeof(Result<>))
         {
-            return null;
+            return Result.ValidationFailure<object>;
         }
 
-        return typeof(Result)
-            .GetMethods()
-            .Single(m => m.Name == nameof(Result.ValidationFailure) && m.IsGenericMethodDefinition)
-            .MakeGenericMethod(typeof(TResponse).GetGenericArguments()[0])
-            .CreateDelegate<Func<ValidationError, TResponse>>();
+        return responseDefinition == typeof(Outcome<,>) ? CreateFailedOutcome<object, object> : null;
     }
+
+    private static Outcome<TValue, TError> CreateFailedOutcome<TValue, TError>(ValidationError error)
+        where TValue : notnull
+        where TError : notnull =>
+        new(error);
 
     /// <summary>
     /// Runs the validators one after another, each on a validation context of its own, and returns the failures of

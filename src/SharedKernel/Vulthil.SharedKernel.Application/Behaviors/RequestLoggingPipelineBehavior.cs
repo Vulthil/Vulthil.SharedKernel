@@ -13,7 +13,7 @@ internal static partial class LoggingBehaviors
         ILogger<RequestLoggingPipelineBehavior<TRequest, TResponse>> logger)
         : IPipelineHandler<TRequest, TResponse>
         where TRequest : IRequest<TResponse>
-        where TResponse : Result
+        where TResponse : IOutcome
     {
         private static readonly string _requestName = typeof(TRequest).Name;
         private readonly ILogger<RequestLoggingPipelineBehavior<TRequest, TResponse>> _logger = logger;

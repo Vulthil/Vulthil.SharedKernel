@@ -110,13 +110,41 @@ public sealed class GetUserQueryHandler(AppDbContext db)
 }
 ```
 
+### Handlers that list their errors
+
+A command or a query can return an `Outcome<TValue, TError>` instead of a `Result`. The type then lists the errors of the
+operation, and the built-in behaviors treat a failed outcome like a failed result:
+
+```csharp
+public sealed record ReserveBookingCommand(Guid ApartmentId, int Nights)
+    : ITransactionalCommand<Outcome<Booking, ReserveBookingError>>;
+
+public sealed class ReserveBookingCommandHandler(IApartmentRepository apartments)
+    : ICommandHandler<ReserveBookingCommand, Outcome<Booking, ReserveBookingError>>
+{
+    public async Task<Outcome<Booking, ReserveBookingError>> HandleAsync(
+        ReserveBookingCommand request, CancellationToken cancellationToken)
+    {
+        var apartment = await apartments.GetByIdAsync(request.ApartmentId, cancellationToken);
+        if (apartment is null)
+        {
+            return new ApartmentNotFound(request.ApartmentId);
+        }
+
+        return apartment.Reserve(request.Nights);
+    }
+}
+```
+
+See [Result Pattern — Outcome](result-pattern.md#outcome-the-errors-in-the-type) for how to declare the errors.
+
 ## Pipeline Behaviors
 
 Pipeline behaviors wrap every handler invocation, allowing you to add cross-cutting logic without modifying individual handlers.
 
 ### Validation
 
-`ValidationPipelineBehavior` runs all registered `IValidator<TCommand>` instances before the handler executes, one after another in registration order. Each validator gets a validation context of its own, and the failures of all validators are returned together, so every failure appears once, and validators can share a scoped service, such as a `DbContext`, that allows only one operation at a time. When validation fails it short-circuits: a command returning `Result` or `Result<T>` receives a failed result containing a `ValidationError`, while a command with any other response type throws a `CommandValidationException` (there is no in-band way to represent failure for a non-result response). It is a FluentValidation `ValidationException` that carries the same `ValidationError`, so `Vulthil.SharedKernel.Api` answers it with the same `400` validation problem as a failed result:
+`ValidationPipelineBehavior` runs all registered `IValidator<TCommand>` instances before the handler executes, one after another in registration order. Each validator gets a validation context of its own, and the failures of all validators are returned together, so every failure appears once, and validators can share a scoped service, such as a `DbContext`, that allows only one operation at a time. When validation fails it short-circuits: a command returning `Result`, `Result<T>` or `Outcome<TValue, TError>` receives a failed response containing a `ValidationError`, while a command with any other response type throws a `CommandValidationException` (there is no in-band way to represent failure for a non-result response). It is a FluentValidation `ValidationException` that carries the same `ValidationError`, so `Vulthil.SharedKernel.Api` answers it with the same `400` validation problem as a failed result:
 
 ```csharp
 public sealed class CreateUserCommandValidator : AbstractValidator<CreateUserCommand>
@@ -136,17 +164,44 @@ Each failure becomes one inner error of the `ValidationError`: the failure's err
 
 ### Request Logging
 
-`RequestLoggingPipelineBehavior` logs the start and completion of requests whose response type is `Result` (or `Result<T>`), attaching the serialised error to the logging scope when the result is a failure. Requests with any other response type are not covered by this behavior.
+`RequestLoggingPipelineBehavior` logs the start and completion of requests whose response type is `Result`, `Result<T>` or `Outcome<TValue, TError>`, attaching the serialised error to the logging scope when the response is a failure. Requests with any other response type are not covered by this behavior.
 
 ### Transactional
 
-`TransactionalPipelineBehavior` wraps `ITransactionalCommand` handlers inside a database transaction. If the handler returns a successful `Result`, the transaction commits; if it returns a failed `Result` or throws, the transaction rolls back. (The non-generic `ITransactionalCommand` marker returns `Result` and is wrapped the same way as `ITransactionalCommand<Result>`.)
+`TransactionalPipelineBehavior` wraps `ITransactionalCommand` handlers inside a database transaction. If the handler returns a successful `Result` or `Outcome`, the transaction commits; if it returns a failed one or throws, the transaction rolls back. (The non-generic `ITransactionalCommand` marker returns `Result` and is wrapped the same way as `ITransactionalCommand<Result>`.)
 
 ```csharp
 // Mark a command as transactional
 public sealed record TransferFundsCommand(Guid FromAccount, Guid ToAccount, decimal Amount)
     : ITransactionalCommand<Result>;
 ```
+
+### Behaviors of your own
+
+`Result` and `Outcome` both implement `IOutcome`, so one behavior can handle a failure of either. With the constraint, the
+behavior applies only to requests whose response can carry a failure:
+
+```csharp
+public sealed class FailureMetricsBehavior<TRequest, TResponse>(FailureMetrics metrics)
+    : IPipelineHandler<TRequest, TResponse>
+    where TRequest : IRequest<TResponse>
+    where TResponse : IOutcome
+{
+    public async Task<TResponse> HandleAsync(
+        TRequest request, PipelineDelegate<TResponse> next, CancellationToken cancellationToken = default)
+    {
+        var response = await next(cancellationToken);
+        if (response.IsFailure)
+        {
+            metrics.Record(response.Error.Code);
+        }
+
+        return response;
+    }
+}
+```
+
+Register it with `options.AddOpenPipelineHandler(typeof(FailureMetricsBehavior<,>))`.
 
 ### Domain event pipeline
 

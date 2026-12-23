@@ -7,7 +7,8 @@ namespace Vulthil.SharedKernel.Application.Behaviors;
 
 /// <summary>
 /// Pipeline behavior that wraps transactional commands in a database transaction, committing when the command
-/// succeeds and rolling back when it returns a failed <see cref="Result"/> or throws.
+/// succeeds and rolling back when it returns a failed <see cref="Result"/> or
+/// <see cref="Outcome{TValue, TError}"/>, or throws.
 /// </summary>
 public sealed class TransactionalPipelineBehavior<TCommand, TResponse>(
     IUnitOfWork unitOfWork)
@@ -21,7 +22,7 @@ public sealed class TransactionalPipelineBehavior<TCommand, TResponse>(
     {
         ArgumentNullException.ThrowIfNull(next);
 
-        return _unitOfWork.ExecuteInTransactionAsync(token => next(token), static response => response is not Result { IsFailure: true }, cancellationToken);
+        return _unitOfWork.ExecuteInTransactionAsync(token => next(token), static response => response is not IOutcome { IsFailure: true }, cancellationToken);
     }
 }
 

@@ -84,7 +84,8 @@ public sealed class CreateUserCommandValidator : AbstractValidator<CreateUserCom
 }
 ```
 
-A command that returns `Result` or `Result<T>` gets a failed result with a `ValidationError`. Any other command gets a
+A command that returns `Result`, `Result<T>` or `Outcome<TValue, TError>` gets a failed response with a
+`ValidationError`. Any other command gets a
 `CommandValidationException`: a `ValidationException` that carries the same `ValidationError`, which
 `Vulthil.SharedKernel.Api` answers with a `400` validation problem.
 

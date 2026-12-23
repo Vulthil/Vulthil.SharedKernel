@@ -9,7 +9,7 @@ Use `Vulthil.Results` to model success/failure explicitly without exceptions.
 
 ## Pattern
 
-- Return `Result`/`Result<T>` from application logic
+- Return `Result`/`Result<T>` from application logic, or `Outcome<TValue, TError>` when callers must handle each error
 - Map infrastructure/domain failures to `Error` values
 - Keep controllers/endpoints responsible for HTTP mapping
 
@@ -79,6 +79,22 @@ Result combined = ResultExtensions.Combine(CheckName(), CheckEmail());   // Resu
 Result<IReadOnlyList<Item>> items = ids.Select(LoadItem).Combine();      // typed: collects the values
 Result<(User, Order)> pair = GetUser(userId).Zip(GetOrder(orderId));     // exactly two
 ```
+
+### Listing the errors in the type
+
+```csharp
+public closed record ReserveBookingError(string Code, string Description) : Error(Code, Description); // .NET 10: abstract
+
+[ErrorType(ErrorType.Problem)]
+public sealed record StayTooShort(int MinimumNights)
+    : ReserveBookingError("Booking.StayTooShort", $"The minimum stay is {MinimumNights} nights.");
+
+Outcome<Booking, ReserveBookingError> outcome = new StayTooShort(3);
+```
+
+`Outcome<TValue, TError>` is a C# union on .NET 11, so the compiler warns about a `switch` that misses an error. On .NET 10
+it is a class with `Match`, `Map` and `Bind`. See
+[Result Pattern — Outcome](../result-pattern.md#outcome-the-errors-in-the-type).
 
 ### Converting nullable values
 

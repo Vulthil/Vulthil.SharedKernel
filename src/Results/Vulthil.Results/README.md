@@ -4,6 +4,10 @@
 
 Small result primitives for explicit success/failure flows without exceptions.
 
+- `Result` and `Result<T>` hold a success or an `Error`.
+- `Outcome<TValue, TError>` also lists the errors of an operation in its type. On .NET 11 it is a C# union, so the
+  compiler warns when a `switch` misses an error. On .NET 10 it is a struct with the same members.
+
 ## Install
 
 `dotnet add package Vulthil.Results`

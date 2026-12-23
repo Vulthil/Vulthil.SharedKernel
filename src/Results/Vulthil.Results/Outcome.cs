@@ -1,6 +1,7 @@
 #if NET11_0_OR_GREATER
 using System.Runtime.CompilerServices;
 #endif
+using System.Text.Json.Serialization;
 
 namespace Vulthil.Results;
 
@@ -23,9 +24,14 @@ namespace Vulthil.Results;
 /// <para>
 /// A <see langword="default"/> outcome holds no case. It counts as a failure, and its <see cref="Error"/> throws.
 /// </para>
+/// <para>
+/// An outcome has no JSON form: <see cref="OutcomeJsonConverter"/> throws, so that a failed outcome cannot leave an
+/// endpoint as a successful response.
+/// </para>
 /// </remarks>
 /// <typeparam name="TValue">The type of the success value. Use <see cref="Success"/> when there is no value.</typeparam>
 /// <typeparam name="TError">The type that lists the errors of the operation.</typeparam>
+[JsonConverter(typeof(OutcomeJsonConverter))]
 #if NET11_0_OR_GREATER
 public union Outcome<TValue, TError>(TValue, TError, ValidationError) : IOutcome, IEquatable<Outcome<TValue, TError>>
 #else

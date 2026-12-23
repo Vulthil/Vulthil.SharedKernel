@@ -293,6 +293,10 @@ deferred to a future major version.
 
 - **A `default` outcome holds no case.** `Outcome<TValue, TError>` is a struct, so `default` compiles. Such an outcome
   counts as a failure, so a transaction rolls back, but its `Error` and `Match` throw `InvalidOperationException`.
+- **An outcome has no JSON form.** `System.Text.Json` throws `NotSupportedException` when it writes or reads an
+  `Outcome<TValue, TError>`. An endpoint that returns the outcome without `ToIResult()` therefore answers with a `500`,
+  and not with a `200` that has the error as its body. To store or send an outcome, choose what to write with `Match`,
+  or add your own converter for it to `JsonSerializerOptions.Converters`.
 - **The implicit `TValue → Result<TValue>` conversion throws on `null`.** Assigning a `null` value to a
   `Result<TValue>` throws `ArgumentNullException` instead of producing a failure, because a failure picked by an
   assignment is easy to miss. For a value that may be `null`, call `ToResult(error)` with the error that fits.
@@ -443,6 +447,7 @@ public async Task<Results<Ok<ShipmentDto>, ProblemHttpResult<RescheduleDeliveryE
     (await _sender.SendAsync(new RescheduleDeliveryCommand(id, request.EstimatedDeliveryUtc))).ToIResult();
 ```
 
+- Return `ToIResult()`, not the outcome itself: an outcome has no JSON form, so such an endpoint answers with a `500`.
 - An `Outcome<Success, TError>` is answered with `204 No Content`.
 - A `400` is always documented, because every outcome can carry a `ValidationError`. It has the validation problem as
   its schema, also when an `ErrorType.Problem` error shares the status.

@@ -18,11 +18,16 @@ Vulthil.Results.Outcome<TValue, TError>.Outcome(TValue value) -> void
 Vulthil.Results.Outcome<TValue, TError>.Outcome(Vulthil.Results.ValidationError! value) -> void
 Vulthil.Results.Outcome<TValue, TError>.Value.get -> object?
 Vulthil.Results.OutcomeExtensions
+Vulthil.Results.OutcomeJsonConverter
+Vulthil.Results.OutcomeJsonConverter.OutcomeJsonConverter() -> void
 Vulthil.Results.Success
 Vulthil.Results.Success.Equals(Vulthil.Results.Success other) -> bool
 Vulthil.Results.Success.Success() -> void
 override Vulthil.Results.Outcome<TValue, TError>.Equals(object? obj) -> bool
 override Vulthil.Results.Outcome<TValue, TError>.GetHashCode() -> int
+override Vulthil.Results.OutcomeJsonConverter.CanConvert(System.Type! typeToConvert) -> bool
+override Vulthil.Results.OutcomeJsonConverter.Read(ref System.Text.Json.Utf8JsonReader reader, System.Type! typeToConvert, System.Text.Json.JsonSerializerOptions! options) -> Vulthil.Results.IOutcome!
+override Vulthil.Results.OutcomeJsonConverter.Write(System.Text.Json.Utf8JsonWriter! writer, Vulthil.Results.IOutcome! value, System.Text.Json.JsonSerializerOptions! options) -> void
 override Vulthil.Results.Success.GetHashCode() -> int
 static Vulthil.Results.Outcome<TValue, TError>.implicit operator Vulthil.Results.Outcome<TValue, TError>(TError value) -> Vulthil.Results.Outcome<TValue, TError>
 static Vulthil.Results.Outcome<TValue, TError>.implicit operator Vulthil.Results.Outcome<TValue, TError>(TValue value) -> Vulthil.Results.Outcome<TValue, TError>

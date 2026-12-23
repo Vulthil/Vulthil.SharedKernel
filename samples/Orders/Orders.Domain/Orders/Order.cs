@@ -19,15 +19,14 @@ public sealed class Order : AggregateRoot<OrderId>
             .Map(validDescription => new Order(validDescription))
             .Tap(order => order.Raise(new OrderPlacedDomainEvent(order.Id)));
 
-    public Result ChangeDescription(string description) =>
-        ValidateDescription(description)
-            .Ensure(validDescription => validDescription != Description, OrderErrors.DescriptionUnchanged)
-            .Bind(validDescription =>
-            {
-                Description = validDescription;
-                Raise(new OrderDescriptionChangedDomainEvent(Id, Description));
-                return Result.Success();
-            });
+    /// <summary>
+    /// <c>Match</c> turns the result of the shared validation into an outcome: every outcome can carry a
+    /// <see cref="ValidationError"/>, so <see cref="ChangeDescriptionError"/> does not list the invalid descriptions.
+    /// </summary>
+    public Outcome<Success, ChangeDescriptionError> ChangeDescription(string description) =>
+        ValidateDescription(description).Match<string, Outcome<Success, ChangeDescriptionError>>(
+            onSuccess: ApplyDescription,
+            onFailure: error => new ValidationError([error]));
 
     /// <summary>
     /// Records that the order was handed to the Shipments service. Shipping an order twice would send a second
@@ -42,6 +41,18 @@ public sealed class Order : AggregateRoot<OrderId>
         }
 
         ShippedAtUtc = shippedAtUtc;
+    }
+
+    private Outcome<Success, ChangeDescriptionError> ApplyDescription(string validDescription)
+    {
+        if (validDescription == Description)
+        {
+            return (ChangeDescriptionError)new DescriptionUnchanged();
+        }
+
+        Description = validDescription;
+        Raise(new OrderDescriptionChangedDomainEvent(Id, Description));
+        return new Success();
     }
 
     private static Result<string> ValidateDescription(string description) =>

@@ -6,16 +6,21 @@ using Vulthil.SharedKernel.Application.Messaging;
 
 namespace Shipments.Application.Shipments;
 
-internal sealed class GetShipmentQueryHandler(ShipmentsDbContext dbContext) : IQueryHandler<GetShipmentQuery, Result<ShipmentDto>>
+internal sealed class GetShipmentQueryHandler(ShipmentsDbContext dbContext)
+    : IQueryHandler<GetShipmentQuery, Outcome<ShipmentDto, ShipmentNotFound>>
 {
-    public Task<Result<ShipmentDto>> HandleAsync(GetShipmentQuery request, CancellationToken cancellationToken = default)
+    public async Task<Outcome<ShipmentDto, ShipmentNotFound>> HandleAsync(GetShipmentQuery request, CancellationToken cancellationToken = default)
     {
         var id = new ShipmentId(request.Id);
-        return dbContext.Shipments
+        var shipment = await dbContext.Shipments
             .AsNoTracking()
             .Include(shipment => shipment.TrackingEvents)
-            .FirstOrDefaultAsync(shipment => shipment.Id == id, cancellationToken)
-            .ToResultAsync(ShipmentErrors.NotFound(request.Id))
-            .MapAsync(ShipmentDto.FromModel);
+            .FirstOrDefaultAsync(shipment => shipment.Id == id, cancellationToken);
+        if (shipment is null)
+        {
+            return new ShipmentNotFound(request.Id);
+        }
+
+        return ShipmentDto.FromModel(shipment);
     }
 }

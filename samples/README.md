@@ -1,7 +1,7 @@
 # Samples
 
 A small shop built on the Vulthil packages: three services and a front end. One Aspire AppHost runs them with their
-databases and one RabbitMQ broker.
+databases and one RabbitMQ broker. The samples run on .NET 11, because `Outcome` is a C# union only there.
 
 | Sample | Storage | What it shows |
 |---|---|---|
@@ -55,14 +55,21 @@ dotnet test --project samples/Shipments/Shipments.Tests
 | `AggregateRoot<TId>`, domain events | [Order.cs](Orders/Orders.Domain/Orders/Order.cs), [Shipment.cs](Shipments/Shipments/Domain/Shipment.cs) |
 | `Entity<TId>` child entity | [TrackingEvent.cs](Shipments/Shipments/Domain/TrackingEvent.cs) |
 | `DomainException` mapped to a problem response | [OrderAlreadyShippedException.cs](Orders/Orders.Domain/Orders/OrderAlreadyShippedException.cs), [ShipmentNotFoundException.cs](Shipments/Shipments/Domain/ShipmentNotFoundException.cs) |
-| `Error` factories (`Validation`, `NotFound`, `Conflict`) | [OrderErrors.cs](Orders/Orders.Domain/Orders/OrderErrors.cs), [ShipmentErrors.cs](Shipments/Shipments/Domain/ShipmentErrors.cs) |
-| `Ensure`, `Map`, `Tap`, `Bind` | [Order.cs](Orders/Orders.Domain/Orders/Order.cs), [Shipment.cs](Shipments/Shipments/Domain/Shipment.cs), [AddProductCommandHandler.cs](Catalog/Catalog/Application/AddProductCommandHandler.cs) |
+| `Error` factories (`Validation`, `Conflict`, `NotFound`, `Failure`) | [OrderErrors.cs](Orders/Orders.Domain/Orders/OrderErrors.cs), [ShipmentErrors.cs](Shipments/Shipments/Domain/ShipmentErrors.cs), [ApiResponse.cs](Storefront/Storefront/Api/ApiResponse.cs) |
+| `Outcome` with a `closed` error record and `[ErrorType]` | [RescheduleDeliveryError.cs](Shipments/Shipments/Domain/RescheduleDeliveryError.cs), [AddProductError.cs](Catalog/Catalog/Domain/AddProductError.cs) |
+| `Outcome` with a `union` of error records that operations share | [ChangeDescriptionError.cs](Orders/Orders.Domain/Orders/ChangeDescriptionError.cs), [GetStock.cs](Orders/Orders/Endpoints/GetStock.cs) |
+| `Outcome` with one error record | [GetProductQuery.cs](Catalog/Catalog/Application/GetProductQuery.cs), [GetShipmentQuery.cs](Shipments/Shipments/Application/Shipments/GetShipmentQuery.cs) |
+| `Success` for an outcome without a value | [RescheduleDeliveryCommand.cs](Shipments/Shipments/Application/Shipments/RescheduleDeliveryCommand.cs) |
+| A `switch` on an outcome that the compiler checks | [ShipOrder.cs](Orders/Orders/Endpoints/ShipOrder.cs) |
+| A `Result` turned into an `Outcome` | [Order.cs](Orders/Orders.Domain/Orders/Order.cs) |
+| `MapAsync` on an outcome | [AddProductCommandHandler.cs](Catalog/Catalog/Application/AddProductCommandHandler.cs) |
+| `Ensure`, `Map`, `Tap`, `BindAsync` | [Order.cs](Orders/Orders.Domain/Orders/Order.cs), [Shipment.cs](Shipments/Shipments/Domain/Shipment.cs), [SearchProductsQueryHandler.cs](Catalog/Catalog.Search/Searching/SearchProductsQueryHandler.cs) |
 | `Combine` | [PlaceOrdersCommand.cs](Orders/Orders.Application/Orders/PlaceMany/PlaceOrdersCommand.cs), [GetOrdersQuery.cs](Orders/Orders.Application/Orders/GetAll/GetOrdersQuery.cs) |
 | `Zip`, `OrElse`, `TapError` | [GetOrderQuery.cs](Orders/Orders.Application/Orders/GetById/GetOrderQuery.cs) |
 | `Recover` | [GetOrdersQuery.cs](Orders/Orders.Application/Orders/GetAll/GetOrdersQuery.cs) |
-| `Match` | [ShipOrder.cs](Orders/Orders/Endpoints/ShipOrder.cs), [CreateShipmentConsumer.cs](Shipments/Shipments/Application/Shipments/CreateShipmentConsumer.cs) |
+| `Match` | [Order.cs](Orders/Orders.Domain/Orders/Order.cs), [CreateShipmentConsumer.cs](Shipments/Shipments/Application/Shipments/CreateShipmentConsumer.cs) |
 | `Result` on the client side: problem responses read into `Error`, `Zip`, `Match`, `TapError` | [ApiResponse.cs](Storefront/Storefront/Api/ApiResponse.cs), [OrderDetails.razor](Storefront/Storefront/Components/Pages/OrderDetails.razor), [Orders.razor](Storefront/Storefront/Components/Pages/Orders.razor) |
-| `ToResult`, `ToResultAsync` | [GetInProgressFulfillmentsQuery.cs](Orders/Orders.Application/Fulfillments/GetInProgress/GetInProgressFulfillmentsQuery.cs), [GetShipmentQueryHandler.cs](Shipments/Shipments/Application/Shipments/GetShipmentQueryHandler.cs) |
+| `ToResult`, `ToResultAsync` | [GetInProgressFulfillmentsQuery.cs](Orders/Orders.Application/Fulfillments/GetInProgress/GetInProgressFulfillmentsQuery.cs), [GetOrderQuery.cs](Orders/Orders.Application/Orders/GetById/GetOrderQuery.cs) |
 
 ### Application
 
@@ -71,7 +78,7 @@ dotnet test --project samples/Shipments/Shipments.Tests
 | `AddApplication` with the logging, domain-event logging, validation and transactional behaviors | [Orders.Application/DependencyInjection.cs](Orders/Orders.Application/DependencyInjection.cs) |
 | Per-assembly entry points `AddHandlers` and `AddFluentValidation` | [SearchModule.cs](Catalog/Catalog.Search/SearchModule.cs) |
 | Custom domain-event pipeline handler | [DomainEventTimingHandler.cs](Shipments/Shipments/Application/Pipeline/DomainEventTimingHandler.cs), registered in [Program.cs](Shipments/Shipments/Program.cs) |
-| `ICommand` (no value), `ICommand<T>`, `IQuery<T>`, `ITransactionalCommand` | [RescheduleDeliveryCommand.cs](Shipments/Shipments/Application/Shipments/RescheduleDeliveryCommand.cs), [AddProductCommand.cs](Catalog/Catalog/Application/AddProductCommand.cs), [ShipOrderCommand.cs](Orders/Orders.Application/Orders/Ship/ShipOrderCommand.cs) |
+| `ICommand` (no value), `ICommand<T>`, `IQuery<T>`, `ITransactionalCommand<T>` | [IndexProductCommand.cs](Catalog/Catalog.Search/Indexing/IndexProductCommand.cs), [AddProductCommand.cs](Catalog/Catalog/Application/AddProductCommand.cs), [GetProductQuery.cs](Catalog/Catalog/Application/GetProductQuery.cs), [ShipOrderCommand.cs](Orders/Orders.Application/Orders/Ship/ShipOrderCommand.cs) |
 | FluentValidation with `WithError` | [ChangeOrderDescriptionCommandValidator.cs](Orders/Orders.Application/Orders/ChangeDescription/ChangeOrderDescriptionCommandValidator.cs), [RescheduleDeliveryCommandValidator.cs](Shipments/Shipments/Application/Shipments/RescheduleDeliveryCommandValidator.cs) |
 | `ISender`, and handlers injected directly | [GetOrders.cs](Orders/Orders/Endpoints/GetOrders.cs), [RescheduleDelivery.cs](Shipments/Shipments/Endpoints/RescheduleDelivery.cs), [GetProduct.cs](Catalog/Catalog/Endpoints/GetProduct.cs) |
 | A consumer that sends a command through the pipeline | [ProductPublishedConsumer.cs](Catalog/Catalog.Search/Indexing/ProductPublishedConsumer.cs) |
@@ -81,10 +88,11 @@ dotnet test --project samples/Shipments/Shipments.Tests
 | Feature | Where |
 |---|---|
 | `IEndpoint`, `AddEndpoints`, `MapEndpoints` (also with a route group) | [Orders/Program.cs](Orders/Orders/Program.cs), [SearchModule.cs](Catalog/Catalog.Search/SearchModule.cs) |
-| Failures of external HTTP services turned into results | [GetShippingQuote.cs](Orders/Orders/Endpoints/GetShippingQuote.cs), [GetStock.cs](Orders/Orders/Endpoints/GetStock.cs) |
-| `ToIResult`, `ToCreatedAtRouteHttpResult`, `ProducesErrors` | [ChangeOrderDescription.cs](Orders/Orders/Endpoints/ChangeOrderDescription.cs), [AddProduct.cs](Catalog/Catalog/Endpoints/AddProduct.cs) |
+| Failures of external HTTP services turned into outcomes | [GetShippingQuote.cs](Orders/Orders/Endpoints/GetShippingQuote.cs), [GetStock.cs](Orders/Orders/Endpoints/GetStock.cs) |
+| `ToIResult`, `ToCreatedAtRouteHttpResult`, `ProducesErrors` for a result | [GetOrder.cs](Orders/Orders/Endpoints/GetOrder.cs), [PlaceOrder.cs](Orders/Orders/Endpoints/PlaceOrder.cs) |
+| `ToIResult`, `ToCreatedAtRouteHttpResult` for an outcome, which document its errors for OpenAPI | [ChangeOrderDescription.cs](Orders/Orders/Endpoints/ChangeOrderDescription.cs), [AddProduct.cs](Catalog/Catalog/Endpoints/AddProduct.cs) |
 | `CustomResults.Problem` | [ShipOrder.cs](Orders/Orders/Endpoints/ShipOrder.cs) |
-| `BaseController`, `ToActionResult`, typed results with `[ProducesError]` | [FulfillmentsController.cs](Orders/Orders/Fulfillments/FulfillmentsController.cs) |
+| `BaseController`, `ToActionResult` with `[ProducesError]`, typed results that document their errors | [FulfillmentsController.cs](Orders/Orders/Fulfillments/FulfillmentsController.cs) |
 | `AddProblemDetailsHandling`, `AddOpenApiServices` | any `Program.cs` |
 | `AddGracefulShutdown`, its readiness check on the `/health` endpoint of [ServiceDefaults](AppHost/ServiceDefaults/Extensions.cs) | [Orders/Program.cs](Orders/Orders/Program.cs), [Shipments/Program.cs](Shipments/Shipments/Program.cs), [Catalog/Program.cs](Catalog/Catalog/Program.cs) |
 

@@ -6,15 +6,24 @@ using Vulthil.SharedKernel.Application.Messaging;
 
 namespace Shipments.Application.Shipments;
 
-internal sealed class RescheduleDeliveryCommandHandler(ShipmentsDbContext dbContext) : ICommandHandler<RescheduleDeliveryCommand>
+internal sealed class RescheduleDeliveryCommandHandler(ShipmentsDbContext dbContext)
+    : ICommandHandler<RescheduleDeliveryCommand, Outcome<Success, RescheduleDeliveryError>>
 {
-    public Task<Result> HandleAsync(RescheduleDeliveryCommand request, CancellationToken cancellationToken = default)
+    public async Task<Outcome<Success, RescheduleDeliveryError>> HandleAsync(RescheduleDeliveryCommand request, CancellationToken cancellationToken = default)
     {
         var id = new ShipmentId(request.ShipmentId);
-        return dbContext.Shipments
-            .FirstOrDefaultAsync(shipment => shipment.Id == id, cancellationToken)
-            .ToResultAsync(ShipmentErrors.NotFound(request.ShipmentId))
-            .BindAsync(shipment => shipment.RescheduleDelivery(request.EstimatedDeliveryUtc))
-            .TapAsync(() => dbContext.SaveChangesAsync(cancellationToken));
+        var shipment = await dbContext.Shipments.FirstOrDefaultAsync(shipment => shipment.Id == id, cancellationToken);
+        if (shipment is null)
+        {
+            return new ShipmentNotFound(request.ShipmentId);
+        }
+
+        var outcome = shipment.RescheduleDelivery(request.EstimatedDeliveryUtc);
+        if (outcome.IsSuccess)
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+
+        return outcome;
     }
 }

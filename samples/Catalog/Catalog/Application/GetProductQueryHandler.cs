@@ -6,15 +6,20 @@ using Vulthil.SharedKernel.Application.Messaging;
 
 namespace Catalog.Application;
 
-internal sealed class GetProductQueryHandler(CatalogDbContext dbContext) : IQueryHandler<GetProductQuery, Result<ProductDto>>
+internal sealed class GetProductQueryHandler(CatalogDbContext dbContext)
+    : IQueryHandler<GetProductQuery, Outcome<ProductDto, ProductNotFound>>
 {
-    public Task<Result<ProductDto>> HandleAsync(GetProductQuery request, CancellationToken cancellationToken = default)
+    public async Task<Outcome<ProductDto, ProductNotFound>> HandleAsync(GetProductQuery request, CancellationToken cancellationToken = default)
     {
         var id = new ProductId(request.Id);
-        return dbContext.Products
+        var product = await dbContext.Products
             .AsNoTracking()
-            .FirstOrDefaultAsync(product => product.Id == id, cancellationToken)
-            .ToResultAsync(ProductErrors.NotFound(request.Id))
-            .MapAsync(ProductDto.FromModel);
+            .FirstOrDefaultAsync(product => product.Id == id, cancellationToken);
+        if (product is null)
+        {
+            return new ProductNotFound(request.Id);
+        }
+
+        return ProductDto.FromModel(product);
     }
 }

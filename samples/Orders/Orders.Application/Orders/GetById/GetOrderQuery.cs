@@ -26,7 +26,7 @@ public sealed class GetOrderQueryHandler(ILogger<GetOrderQueryHandler> logger, I
         var orderTask = dbContext.Orders
             .AsNoTracking()
             .FirstOrDefaultAsync(order => order.Id == id, cancellationToken)
-            .ToResultAsync(OrderErrors.NotFound(query.OrderId));
+            .ToResultAsync(new OrderNotFound(query.OrderId));
         var fulfillmentsTask = GetFulfillmentsAsync(query.OrderId, cancellationToken);
 
         var order = await orderTask;

@@ -10,8 +10,8 @@ public sealed partial class AddProductCommandValidator : AbstractValidator<AddPr
     public AddProductCommandValidator()
     {
         RuleFor(command => command.Sku).Matches(SkuPattern()).WithError(ProductErrors.InvalidSku);
-        RuleFor(command => command.Name).NotEmpty().WithError(ProductErrors.NameRequired);
-        RuleFor(command => command.Price).GreaterThan(0).WithError(ProductErrors.PriceMustBePositive);
+        RuleFor(command => command.Name).NotEmpty().WithError(new ProductNameRequired());
+        RuleFor(command => command.Price).GreaterThan(0).WithError(new PriceMustBePositive());
     }
 
     [GeneratedRegex("^[A-Z]{3}-[0-9]{4}$")]

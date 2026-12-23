@@ -1,1 +1,48 @@
 #nullable enable
+Vulthil.Results.Error.Error(string! code, string! description) -> void
+Vulthil.Results.ErrorTypeAttribute
+Vulthil.Results.ErrorTypeAttribute.ErrorType.get -> Vulthil.Results.ErrorType
+Vulthil.Results.ErrorTypeAttribute.ErrorTypeAttribute(Vulthil.Results.ErrorType errorType) -> void
+Vulthil.Results.IOutcome
+Vulthil.Results.IOutcome.Error.get -> Vulthil.Results.Error!
+Vulthil.Results.IOutcome.IsFailure.get -> bool
+Vulthil.Results.IOutcome.IsSuccess.get -> bool
+Vulthil.Results.Outcome<TValue, TError>
+Vulthil.Results.Outcome<TValue, TError>.Equals(Vulthil.Results.Outcome<TValue, TError> other) -> bool
+Vulthil.Results.Outcome<TValue, TError>.Error.get -> Vulthil.Results.Error!
+Vulthil.Results.Outcome<TValue, TError>.IsFailure.get -> bool
+Vulthil.Results.Outcome<TValue, TError>.IsSuccess.get -> bool
+Vulthil.Results.Outcome<TValue, TError>.Outcome() -> void
+Vulthil.Results.Outcome<TValue, TError>.Outcome(TError value) -> void
+Vulthil.Results.Outcome<TValue, TError>.Outcome(TValue value) -> void
+Vulthil.Results.Outcome<TValue, TError>.Outcome(Vulthil.Results.ValidationError! value) -> void
+Vulthil.Results.Outcome<TValue, TError>.Value.get -> object?
+Vulthil.Results.OutcomeExtensions
+Vulthil.Results.Success
+Vulthil.Results.Success.Equals(Vulthil.Results.Success other) -> bool
+Vulthil.Results.Success.Success() -> void
+override Vulthil.Results.Outcome<TValue, TError>.Equals(object? obj) -> bool
+override Vulthil.Results.Outcome<TValue, TError>.GetHashCode() -> int
+override Vulthil.Results.Success.GetHashCode() -> int
+static Vulthil.Results.Outcome<TValue, TError>.implicit operator Vulthil.Results.Outcome<TValue, TError>(TError value) -> Vulthil.Results.Outcome<TValue, TError>
+static Vulthil.Results.Outcome<TValue, TError>.implicit operator Vulthil.Results.Outcome<TValue, TError>(TValue value) -> Vulthil.Results.Outcome<TValue, TError>
+static Vulthil.Results.Outcome<TValue, TError>.implicit operator Vulthil.Results.Outcome<TValue, TError>(Vulthil.Results.ValidationError! value) -> Vulthil.Results.Outcome<TValue, TError>
+static Vulthil.Results.Outcome<TValue, TError>.operator !=(Vulthil.Results.Outcome<TValue, TError> left, Vulthil.Results.Outcome<TValue, TError> right) -> bool
+static Vulthil.Results.Outcome<TValue, TError>.operator ==(Vulthil.Results.Outcome<TValue, TError> left, Vulthil.Results.Outcome<TValue, TError> right) -> bool
+static Vulthil.Results.OutcomeExtensions.Bind<T1, T2, TError>(this Vulthil.Results.Outcome<T1, TError> outcome, System.Func<T1, Vulthil.Results.Outcome<T2, TError>>! bind) -> Vulthil.Results.Outcome<T2, TError>
+static Vulthil.Results.OutcomeExtensions.BindAsync<T1, T2, TError>(this System.Threading.Tasks.Task<Vulthil.Results.Outcome<T1, TError>>! outcomeTask, System.Func<T1, System.Threading.Tasks.Task<Vulthil.Results.Outcome<T2, TError>>!>! bind) -> System.Threading.Tasks.Task<Vulthil.Results.Outcome<T2, TError>>!
+static Vulthil.Results.OutcomeExtensions.BindAsync<T1, T2, TError>(this System.Threading.Tasks.Task<Vulthil.Results.Outcome<T1, TError>>! outcomeTask, System.Func<T1, Vulthil.Results.Outcome<T2, TError>>! bind) -> System.Threading.Tasks.Task<Vulthil.Results.Outcome<T2, TError>>!
+static Vulthil.Results.OutcomeExtensions.BindAsync<T1, T2, TError>(this Vulthil.Results.Outcome<T1, TError> outcome, System.Func<T1, System.Threading.Tasks.Task<Vulthil.Results.Outcome<T2, TError>>!>! bind) -> System.Threading.Tasks.Task<Vulthil.Results.Outcome<T2, TError>>!
+static Vulthil.Results.OutcomeExtensions.Map<T1, T2, TError>(this Vulthil.Results.Outcome<T1, TError> outcome, System.Func<T1, T2>! map) -> Vulthil.Results.Outcome<T2, TError>
+static Vulthil.Results.OutcomeExtensions.MapAsync<T1, T2, TError>(this System.Threading.Tasks.Task<Vulthil.Results.Outcome<T1, TError>>! outcomeTask, System.Func<T1, System.Threading.Tasks.Task<T2>!>! map) -> System.Threading.Tasks.Task<Vulthil.Results.Outcome<T2, TError>>!
+static Vulthil.Results.OutcomeExtensions.MapAsync<T1, T2, TError>(this System.Threading.Tasks.Task<Vulthil.Results.Outcome<T1, TError>>! outcomeTask, System.Func<T1, T2>! map) -> System.Threading.Tasks.Task<Vulthil.Results.Outcome<T2, TError>>!
+static Vulthil.Results.OutcomeExtensions.MapAsync<T1, T2, TError>(this Vulthil.Results.Outcome<T1, TError> outcome, System.Func<T1, System.Threading.Tasks.Task<T2>!>! map) -> System.Threading.Tasks.Task<Vulthil.Results.Outcome<T2, TError>>!
+static Vulthil.Results.OutcomeExtensions.Match<TValue, TError, TOut>(this Vulthil.Results.Outcome<TValue, TError> outcome, System.Func<TValue, TOut>! onSuccess, System.Func<TError, TOut>! onError, System.Func<Vulthil.Results.ValidationError!, TOut>! onValidationError) -> TOut
+static Vulthil.Results.OutcomeExtensions.Match<TValue, TError>(this Vulthil.Results.Outcome<TValue, TError> outcome, System.Action<TValue>! onSuccess, System.Action<TError>! onError, System.Action<Vulthil.Results.ValidationError!>! onValidationError) -> void
+static Vulthil.Results.OutcomeExtensions.MatchAsync<TValue, TError, TOut>(this System.Threading.Tasks.Task<Vulthil.Results.Outcome<TValue, TError>>! outcomeTask, System.Func<TValue, System.Threading.Tasks.Task<TOut>!>! onSuccess, System.Func<TError, System.Threading.Tasks.Task<TOut>!>! onError, System.Func<Vulthil.Results.ValidationError!, System.Threading.Tasks.Task<TOut>!>! onValidationError) -> System.Threading.Tasks.Task<TOut>!
+static Vulthil.Results.OutcomeExtensions.MatchAsync<TValue, TError, TOut>(this System.Threading.Tasks.Task<Vulthil.Results.Outcome<TValue, TError>>! outcomeTask, System.Func<TValue, TOut>! onSuccess, System.Func<TError, TOut>! onError, System.Func<Vulthil.Results.ValidationError!, TOut>! onValidationError) -> System.Threading.Tasks.Task<TOut>!
+static Vulthil.Results.OutcomeExtensions.MatchAsync<TValue, TError, TOut>(this Vulthil.Results.Outcome<TValue, TError> outcome, System.Func<TValue, System.Threading.Tasks.Task<TOut>!>! onSuccess, System.Func<TError, System.Threading.Tasks.Task<TOut>!>! onError, System.Func<Vulthil.Results.ValidationError!, System.Threading.Tasks.Task<TOut>!>! onValidationError) -> System.Threading.Tasks.Task<TOut>!
+static Vulthil.Results.Success.operator !=(Vulthil.Results.Success left, Vulthil.Results.Success right) -> bool
+static Vulthil.Results.Success.operator ==(Vulthil.Results.Success left, Vulthil.Results.Success right) -> bool
+~override Vulthil.Results.Success.Equals(object obj) -> bool
+~override Vulthil.Results.Success.ToString() -> string

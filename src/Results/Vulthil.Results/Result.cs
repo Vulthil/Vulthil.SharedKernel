@@ -9,7 +9,7 @@ namespace Vulthil.Results;
 /// two identically-failed) results built separately are never <c>Equals</c>-equal. Compare <see cref="IsSuccess"/>
 /// and <see cref="Error"/> instead of the result itself. Value equality is tracked as a future breaking change.
 /// </remarks>
-public class Result
+public class Result : IOutcome
 {
     /// <summary>
     /// Gets a value indicating whether the operation succeeded.

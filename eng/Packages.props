@@ -47,4 +47,10 @@
          GHSA-r5w3-c3gf-w53h. The pin can go when Aspire.Hosting asks for 18.1.2 or later. -->
     <PackageVersion Include="YamlDotNet" Version="18.1.2" />
   </ItemGroup>
+  <!-- Microsoft.Extensions.ServiceDiscovery, which the samples' ServiceDefaults uses, needs both packages at 11.0.1 on
+       net11.0, so the train would be an NU1109 downgrade. -->
+  <ItemGroup Condition="'$(TargetFramework)' == 'net11.0' and '$(IsPackable)' == 'false'">
+    <PackageVersion Update="Microsoft.Extensions.Http" Version="11.0.1" />
+    <PackageVersion Update="Microsoft.Extensions.Options.ConfigurationExtensions" Version="11.0.1" />
+  </ItemGroup>
 </Project>

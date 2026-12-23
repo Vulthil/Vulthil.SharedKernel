@@ -53,15 +53,15 @@ public sealed class Shipment : AggregateRoot<ShipmentId>
             .Map(reference => new Shipment(ShipmentId.New(), reference, recipient.Trim(), carrier, createdAtUtc, estimatedDeliveryUtc))
             .Tap(shipment => shipment.Raise(new ShipmentCreatedDomainEvent(shipment.Id, shipment.OrderReference)));
 
-    public Result RescheduleDelivery(DateTimeOffset estimatedDeliveryUtc)
+    public Outcome<Success, RescheduleDeliveryError> RescheduleDelivery(DateTimeOffset estimatedDeliveryUtc)
     {
-        if (Status is ShipmentStatus.Delivered)
+        if (DeliveredAtUtc is { } deliveredAtUtc)
         {
-            return Result.Failure(ShipmentErrors.AlreadyDelivered);
+            return new AlreadyDelivered(deliveredAtUtc);
         }
 
         EstimatedDeliveryUtc = estimatedDeliveryUtc;
-        return Result.Success();
+        return new Success();
     }
 
     /// <summary>

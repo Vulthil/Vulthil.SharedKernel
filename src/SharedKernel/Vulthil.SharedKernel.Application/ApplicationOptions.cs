@@ -135,8 +135,9 @@ public sealed class ApplicationOptions
 
     /// <summary>
     /// Adds the validation pipeline behavior that validates commands with FluentValidation before execution. On a
-    /// validation failure, a command returning <see cref="Vulthil.Results.Result"/> or <c>Result&lt;T&gt;</c> receives a
-    /// failed result containing a <see cref="Vulthil.Results.ValidationError"/>; a command with any other response type
+    /// validation failure, a command returning <see cref="Vulthil.Results.Result"/>, <c>Result&lt;T&gt;</c> or
+    /// <c>Outcome&lt;TValue, TError&gt;</c> receives a failed response containing a
+    /// <see cref="Vulthil.Results.ValidationError"/>; a command with any other response type
     /// throws a <see cref="CommandValidationException"/>, a <see cref="FluentValidation.ValidationException"/> that
     /// carries the same error.
     /// </summary>

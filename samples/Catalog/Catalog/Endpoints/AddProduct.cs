@@ -14,12 +14,11 @@ public sealed class AddProduct : IEndpoint
     public void MapEndpoint(IEndpointRouteBuilder app) =>
         app.MapPost("products", async (Request request, ISender sender, CancellationToken cancellationToken) =>
             {
-                var result = await sender.SendAsync(new AddProductCommand(request.Sku, request.Name, request.Price), cancellationToken);
-                return result
+                var outcome = await sender.SendAsync(new AddProductCommand(request.Sku, request.Name, request.Price), cancellationToken);
+                return outcome
                     .Map(id => new Response(id))
                     .ToCreatedAtRouteHttpResult("GetProduct", response => new { id = response.Id });
             })
             .WithName("AddProduct")
-            .WithTags("Products")
-            .ProducesErrors(ErrorType.Validation, ErrorType.Conflict);
+            .WithTags("Products");
 }

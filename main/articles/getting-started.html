@@ -113,7 +113,7 @@
 <tr>
 <td>Domain</td>
 <td><code>Vulthil.Results</code></td>
-<td>Railway-oriented <code>Result&lt;T&gt;</code> for explicit error handling</td>
+<td>Railway-oriented <code>Result&lt;T&gt;</code> for explicit error handling, and <code>Outcome&lt;TValue, TError&gt;</code> to list the errors in the type</td>
 </tr>
 <tr>
 <td>Application</td>
@@ -158,7 +158,7 @@
 <tr>
 <td>API</td>
 <td><code>Vulthil.SharedKernel.Api</code></td>
-<td>Minimal API endpoint conventions and <code>Result</code> → HTTP mapping</td>
+<td>Minimal API endpoint conventions and <code>Result</code> and <code>Outcome</code> → HTTP mapping</td>
 </tr>
 <tr>
 <td>Hosting</td>
@@ -277,7 +277,7 @@ per-assembly entry points.</li>
 <p>Each service has a test project that shows <code>Vulthil.xUnit</code>, the messaging test harness and <code>Vulthil.Extensions.Testing</code>.</p>
 <h2 id="next-steps">Next Steps</h2>
 <ul>
-<li><a href="result-pattern.html">Result Pattern</a> – explicit success/failure handling</li>
+<li><a href="result-pattern.html">Result Pattern</a> – explicit success/failure handling with <code>Result</code> and <code>Outcome</code></li>
 <li><a href="domain-modeling.html">Domain Modeling</a> – entities, aggregates, and events</li>
 <li><a href="cqrs-pipeline.html">CQRS &amp; Pipeline Behaviors</a> – commands, queries, and cross-cutting concerns</li>
 <li><a href="messaging.html">Messaging</a> – asynchronous messaging with queues and consumers</li>

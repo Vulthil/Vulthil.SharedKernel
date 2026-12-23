@@ -9,7 +9,7 @@ The packages are organised into layers so you can adopt only what you need:
 | Layer | Package | Purpose |
 |---|---|---|
 | Domain | `Vulthil.SharedKernel` | Entity, aggregate root, and domain event primitives |
-| Domain | `Vulthil.Results` | Railway-oriented `Result<T>` for explicit error handling |
+| Domain | `Vulthil.Results` | Railway-oriented `Result<T>` for explicit error handling, and `Outcome<TValue, TError>` to list the errors in the type |
 | Application | `Vulthil.SharedKernel.Application` | Commands, queries, handlers, and pipeline behaviors |
 | Infrastructure | `Vulthil.SharedKernel.Infrastructure` | EF Core `DbContext` registration, the unit of work, an optional base context, and outbox processing |
 | Infrastructure | `Vulthil.SharedKernel.Outbox` | EF-free transactional outbox engine (relay, dispatchers, `IOutboxStore`) |
@@ -18,7 +18,7 @@ The packages are organised into layers so you can adopt only what you need:
 | Infrastructure | `Vulthil.SharedKernel.Infrastructure.Npgsql` | PostgreSQL provider integration (`UseNpgsql`) |
 | Infrastructure | `Vulthil.SharedKernel.Infrastructure.MySql` | MySQL provider integration (`UseMySql`) |
 | Infrastructure | `Vulthil.SharedKernel.Infrastructure.Cosmos` | Azure Cosmos DB provider integration (`UseCosmos`) |
-| API | `Vulthil.SharedKernel.Api` | Minimal API endpoint conventions and `Result` → HTTP mapping |
+| API | `Vulthil.SharedKernel.Api` | Minimal API endpoint conventions and `Result` and `Outcome` → HTTP mapping |
 | Hosting | `Vulthil.Extensions.Hosting` | `IRestartableHostedService` marker and `RestartableBackgroundService` base for cleanly pausable hosted services |
 | Hosting | `Vulthil.Extensions.Retention` | One retention sweep for any store that can delete entries older than a cutoff (opt-in outbox and inbox clean-up) |
 | Messaging | `Vulthil.Messaging.Abstractions` | Transport-agnostic consumer and publisher contracts |
@@ -85,7 +85,7 @@ Each service has a test project that shows `Vulthil.xUnit`, the messaging test h
 
 ## Next Steps
 
-- [Result Pattern](result-pattern.md) – explicit success/failure handling
+- [Result Pattern](result-pattern.md) – explicit success/failure handling with `Result` and `Outcome`
 - [Domain Modeling](domain-modeling.md) – entities, aggregates, and events
 - [CQRS & Pipeline Behaviors](cqrs-pipeline.md) – commands, queries, and cross-cutting concerns
 - [Messaging](messaging.md) – asynchronous messaging with queues and consumers

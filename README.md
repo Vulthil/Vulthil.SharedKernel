@@ -33,7 +33,8 @@ infrastructure — so you can adopt only what you need.
 - **Reliable messaging.** Domain events and bus publishes are saved in the same transaction as your data and
   relayed after the commit. The inbox drops duplicate deliveries.
 - **Explicit errors.** Handlers return `Result` and `Result<T>`; the API turns each error type into the
-  matching HTTP status and ProblemDetails response.
+  matching HTTP status and ProblemDetails response. `Outcome<TValue, TError>` also lists the errors in its
+  type: OpenAPI documents them, and on .NET 11 it is a C# union, so the compiler warns about a missed error.
 - **Your database.** PostgreSQL, MySQL, and Azure Cosmos DB through EF Core.
 - **Testable.** xUnit base classes with Testcontainers, Respawn, and AutoMocker, plus an in-memory messaging
   test harness.
@@ -128,7 +129,7 @@ every package in a family shares the family's version.
 
 | Package | NuGet | Description |
 |---|---|---|
-| **Vulthil.Results** | [![NuGet](https://img.shields.io/nuget/v/Vulthil.Results)](https://www.nuget.org/packages/Vulthil.Results) | Result primitives for explicit success/failure flows without exceptions. |
+| **Vulthil.Results** | [![NuGet](https://img.shields.io/nuget/v/Vulthil.Results)](https://www.nuget.org/packages/Vulthil.Results) | `Result` and `Outcome` for explicit success/failure flows without exceptions. |
 | **Vulthil.SharedKernel** | [![NuGet](https://img.shields.io/nuget/v/Vulthil.SharedKernel)](https://www.nuget.org/packages/Vulthil.SharedKernel) | Domain primitives — aggregate roots, entities, domain events, and domain exceptions. |
 
 **Application & API**
@@ -136,7 +137,7 @@ every package in a family shares the family's version.
 | Package | NuGet | Description |
 |---|---|---|
 | **Vulthil.SharedKernel.Application** | [![NuGet](https://img.shields.io/nuget/v/Vulthil.SharedKernel.Application)](https://www.nuget.org/packages/Vulthil.SharedKernel.Application) | CQRS handlers, pipeline behaviors, and FluentValidation integration. |
-| **Vulthil.SharedKernel.Api** | [![NuGet](https://img.shields.io/nuget/v/Vulthil.SharedKernel.Api)](https://www.nuget.org/packages/Vulthil.SharedKernel.Api) | Minimal-API endpoint helpers and `Result`-to-HTTP conversion. |
+| **Vulthil.SharedKernel.Api** | [![NuGet](https://img.shields.io/nuget/v/Vulthil.SharedKernel.Api)](https://www.nuget.org/packages/Vulthil.SharedKernel.Api) | Minimal-API endpoint helpers and `Result`- and `Outcome`-to-HTTP conversion. |
 
 **Persistence & Outbox**
 

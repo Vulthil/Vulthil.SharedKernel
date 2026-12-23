@@ -4,7 +4,7 @@ Focused usage guidance for each package in `src`. Pick the page that matches the
 
 ## Domain
 
-- [Vulthil.Results](vulthil-results.md) – `Result<T>` and `Error` for explicit success/failure flows without exceptions.
+- [Vulthil.Results](vulthil-results.md) – `Result<T>`, `Outcome<TValue, TError>` and `Error` for explicit success/failure flows without exceptions.
 - [Vulthil.SharedKernel](vulthil-sharedkernel.md) – entity, aggregate root, and domain event primitives.
 
 ## Application
@@ -23,7 +23,7 @@ Focused usage guidance for each package in `src`. Pick the page that matches the
 
 ## API
 
-- [Vulthil.SharedKernel.Api](vulthil-sharedkernel-api.md) – minimal API endpoint conventions and `Result` → HTTP mapping.
+- [Vulthil.SharedKernel.Api](vulthil-sharedkernel-api.md) – minimal API endpoint conventions and `Result` and `Outcome` → HTTP mapping.
 
 ## Hosting
 

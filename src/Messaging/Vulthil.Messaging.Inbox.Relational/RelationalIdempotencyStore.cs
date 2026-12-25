@@ -107,7 +107,7 @@ internal sealed class RelationalIdempotencyStore<TContext>(TContext dbContext, T
         return true;
     }
 
-    private Task<bool> HasProcessedAsync(string idempotencyKey, CancellationToken cancellationToken) =>
+    public Task<bool> HasProcessedAsync(string idempotencyKey, CancellationToken cancellationToken) =>
         dbContext.InboxMessages.AsNoTracking().AnyAsync(x => x.MessageId == idempotencyKey, cancellationToken);
 
     private void AddMarker(string idempotencyKey) =>

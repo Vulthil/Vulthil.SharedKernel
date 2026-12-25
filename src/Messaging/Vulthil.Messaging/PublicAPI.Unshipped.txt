@@ -1,1 +1,3 @@
 #nullable enable
+Vulthil.Messaging.Transport.MessageContext.ConsumerType.get -> System.Type?
+Vulthil.Messaging.Transport.MessageContext.ConsumerType.init -> void

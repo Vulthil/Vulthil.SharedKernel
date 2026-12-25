@@ -67,7 +67,7 @@ internal sealed class CosmosIdempotencyStore<TContext>(TContext dbContext, TimeP
         ArgumentException.ThrowIfNullOrEmpty(idempotencyKey);
         ArgumentNullException.ThrowIfNull(process);
 
-        if (await dbContext.InboxMessages.FindAsync([idempotencyKey], cancellationToken).ConfigureAwait(false) is not null)
+        if (await HasProcessedAsync(idempotencyKey, cancellationToken).ConfigureAwait(false))
         {
             return false;
         }
@@ -90,6 +90,9 @@ internal sealed class CosmosIdempotencyStore<TContext>(TContext dbContext, TimeP
             return false;
         }
     }
+
+    public async Task<bool> HasProcessedAsync(string idempotencyKey, CancellationToken cancellationToken) =>
+        await dbContext.InboxMessages.FindAsync([idempotencyKey], cancellationToken).ConfigureAwait(false) is not null;
 
     private static bool IsConflict(DbUpdateException exception) =>
         exception.InnerException is CosmosException { StatusCode: HttpStatusCode.Conflict };

@@ -35,6 +35,8 @@ public record MessageContext : IMessageContext
     /// <inheritdoc />
     public bool Redelivered { get; init; }
     /// <inheritdoc />
+    public Type? ConsumerType { get; init; }
+    /// <inheritdoc />
     public string? ConversationId { get; init; }
     /// <inheritdoc />
     public string? InitiatorId { get; init; }

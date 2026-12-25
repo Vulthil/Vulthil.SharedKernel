@@ -89,6 +89,13 @@ public interface IMessageContext
 
     // --- Consumer Capabilities ---
     /// <summary>
+    /// Gets the type of the consumer that this delivery attempt runs, or <see langword="null"/> when the transport does
+    /// not set it. The consume filters run once for each consumer of a message, so a filter that keeps state for each
+    /// consumer uses this type to tell them apart.
+    /// </summary>
+    Type? ConsumerType => null;
+
+    /// <summary>
     /// Gets the cancellation token associated with the current delivery. Combines the transport's stop signal
     /// with the consumer scope, allowing handlers to observe both.
     /// </summary>

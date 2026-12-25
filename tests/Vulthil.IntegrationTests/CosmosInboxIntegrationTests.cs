@@ -63,6 +63,24 @@ public sealed class CosmosInboxIntegrationTests(CosmosWebApplicationFactory fact
         (await verify.InboxMessages.CountAsync(CancellationToken)).ShouldBe(1);
     }
 
+    [Fact]
+    public async Task HasProcessedFindsOnlyTheRecordedKey()
+    {
+        // Arrange
+        await ScopedServices.GetRequiredService<IIdempotencyStore>()
+            .ProcessAsync("order-3", _messageContext, () => Task.CompletedTask, CancellationToken);
+        await ResetScopeAsync();
+        var store = ScopedServices.GetRequiredService<IIdempotencyStore>();
+
+        // Act
+        var recorded = await store.HasProcessedAsync("order-3", CancellationToken);
+        var unknown = await store.HasProcessedAsync("order-4", CancellationToken);
+
+        // Assert
+        recorded.ShouldBeTrue();
+        unknown.ShouldBeFalse();
+    }
+
     private Func<Task> WriteSideEffect(string key) => async () =>
     {
         var context = ScopedServices.GetRequiredService<CosmosProbeDbContext>();

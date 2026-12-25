@@ -122,7 +122,7 @@ the guarantee per store.
    rows in that transaction.
 3. On commit the relay wakes and publishes the rows to the broker, carrying the stable message id.
 4. On the consumer side the inbox filter checks the id, runs the consumer inside a transaction, and commits the
-   marker together with the consumer's writes. A redelivery finds the marker and is skipped.
+   marker together with the consumer's writes. Each consumer has its own marker. A redelivery finds the marker and is skipped.
 
 The `samples/Orders` service wires exactly this against PostgreSQL and RabbitMQ, and `samples/Shipments` against MySQL.
 

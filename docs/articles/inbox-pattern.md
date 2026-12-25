@@ -9,8 +9,8 @@ This is an *idempotent receiver*, not a store-and-forward inbox: it rides on top
 ## How It Works
 
 1. A consume filter resolves the delivery's **idempotency key** (the message id by default).
-2. It opens an `IIdempotencyStore` transaction and checks whether the key was already processed.
-3. If it was, the consumer is **skipped** and the delivery is acknowledged.
+2. It opens an `IIdempotencyStore` transaction and checks whether **this consumer** already processed a message of this type with the key (see [One marker per consumer and message type](#one-marker-per-consumer-and-message-type)).
+3. If it did, the consumer is **skipped**. The other consumers of the message still run.
 4. Otherwise the consumer runs. Its own `SaveChanges` calls flush into the ambient transaction without committing.
 5. The filter records the marker and commits — persisting the marker and the consumer's writes **atomically**.
 
@@ -43,6 +43,18 @@ messaging.AddIdempotentInbox<OrderPlaced>(context => context.Message.OrderId.ToS
 ```
 
 (The transactional bus outbox in `Vulthil.Messaging.Outbox` carries a **stable** message id from capture through relay, so a relay retry of the same logical message is deduplicated here — closing the loop end-to-end. See the [outbox pattern](outbox-pattern.md).)
+
+### One marker per consumer and message type
+
+A key only identifies a message within one consumer and one message type, so the marker holds all of them:
+
+- **Every consumer of a message processes it.** Two consumers of `OrderPlaced` each have their own marker, on one queue or on two. When one of them fails and is retried, the other one is not affected.
+- **Two message types can use the same business key.** `OrderPlaced` and `OrderShipped` can both use the order id. This is also true when one consumer of a base type receives both.
+- **The same consumer class on two queues processes a message once**, because the marker does not hold the queue.
+
+The marker is stored in `InboxMessage.MessageId` as a hash of the consumer type and the message types, a colon, and the key. To find the markers of one message, search for the end of the value, such as `LIKE '%:order-42'`. A key that is too long for the column (more than 223 characters) is stored as one hash.
+
+The hash uses the full type names. When you **rename or move a consumer class or a message class**, its earlier markers no longer match, and a message that it processed before runs again if it is delivered again. Before you rename, let the queue run empty. When you use a business key, also make sure that no producer publishes the old messages again.
 
 ## Configuration
 
@@ -89,9 +101,21 @@ By default a delivery with no resolvable key is rejected with `MissingIdempotenc
 builder.Services.AddRelationalInbox<AppDbContext>(o => o.RejectMessagesWithoutKey = false);
 ```
 
+### Markers from versions before 2.2
+
+Versions before 2.2 record a *shared marker*: it holds the key alone, so it does not say which consumer or message type it belongs to. The guard honors a shared marker by default: before it runs a consumer, it looks for one with the delivery's key and skips the consumer when it finds one. So a message that an older version processed does not run again after the upgrade.
+
+A shared marker blocks every consumer and every message type that uses the same key. When you use business keys, an old marker for `OrderPlaced` can therefore block a new `OrderShipped` for the same order. Turn the lookup off when that can happen, or when no shared marker is left. This also saves one lookup per delivery:
+
+```csharp
+builder.Services.AddRelationalInbox<AppDbContext>(o => o.HonorSharedMarkers = false);
+```
+
+An older version does not find the markers of version 2.2 and later. While both versions run side by side in a rolling deploy, a message that the new version processed can run again when the broker redelivers it to an old instance.
+
 ### Retention
 
-Markers accumulate — one per processed message — so prune them with an opt-in retention sweep that deletes markers older than a window. Enable it on the inbox store registration:
+Markers accumulate — one per consumer and processed message — so prune them with an opt-in retention sweep that deletes markers older than a window. Enable it on the inbox store registration:
 
 ```csharp
 builder.Services.AddRelationalInbox<AppDbContext>(o =>
@@ -158,7 +182,7 @@ protected override void OnModelCreating(ModelBuilder modelBuilder)
 builder.Services.AddCosmosInbox<AppDbContext>();
 ```
 
-The marker is a self-contained document keyed and partitioned by `MessageId` in its own container, so a duplicate insert conflicts and is treated as already-processed. Because Cosmos cannot commit the marker and the business write atomically, the store writes the marker **after** the consumer's own commit and the guarantee is **effectively-once** — keep your consumer's writes idempotent (deterministic ids / upserts) so a redelivery that races ahead of the marker is harmless.
+The marker is a self-contained document keyed and partitioned by `InboxMessage.MessageId` in its own container, so a duplicate insert conflicts and is treated as already-processed. Because Cosmos cannot commit the marker and the business write atomically, the store writes the marker **after** the consumer's own commit and the guarantee is **effectively-once** — keep your consumer's writes idempotent (deterministic ids / upserts) so a redelivery that races ahead of the marker is harmless.
 
 ### Custom stores
 
@@ -171,6 +195,8 @@ builder.Services.TryAddScoped<IIdempotencyStore, MyCustomIdempotencyStore>();
 builder.Services.AddInboxCore(o => o.Retention.Enabled = true);
 ```
 
+The guard passes `ProcessAsync` a key of at most 256 characters that is already unique to the consumer and the message type, so record it as it is. Implement `HasProcessedAsync` too if your store holds [shared markers](#markers-from-versions-before-22): its default implementation returns `false`, so the guard finds none.
+
 Implement `IInboxRetentionStore` too if your store should support the retention sweep. `AddInboxCore` registers the
 sweep whenever `Retention.Enabled` is set, and the sweep silently skips (after a one-time warning) if the
 registered store doesn't implement it.
@@ -180,7 +206,7 @@ registered store doesn't implement it.
 ```
 Broker delivers message (possibly a duplicate)
     ↓
-IdempotentConsumeFilter resolves the key
+IdempotentConsumeFilter resolves the key (once for each consumer)
     ↓
 IIdempotencyStore.ProcessAsync  →  owns the unit (inside the context's execution strategy)
     ↓
@@ -205,6 +231,7 @@ The [outbox](outbox-pattern.md) protects the **producer** side (write-atomicity 
 
 ## Limitations
 
-- The marker is keyed by message key alone. Two *distinct* consumers of the same message type share one marker; if each must process independently, use distinct keys (a future enhancement may scope markers per consumer).
+- A marker holds the type names of the consumer and the message, so a renamed class does not find its earlier markers (see [One marker per consumer and message type](#one-marker-per-consumer-and-message-type)).
+- A [custom transport](messaging.md#writing-a-custom-transport) that does not use `DeliveryHandlerFactory` must set `MessageContext.ConsumerType`. Without it, two consumers of one message type share a marker, and only the first one runs.
 - Cosmos and other stores without cross-partition transactions provide effectively-once, not transactional exactly-once.
 - Only the marker insert is serialized, not the whole check-process-commit unit, so **concurrent** duplicates of one key can each run the consumer body once (see [How It Works](#how-it-works)). Sequential redelivery is deduplicated as expected.

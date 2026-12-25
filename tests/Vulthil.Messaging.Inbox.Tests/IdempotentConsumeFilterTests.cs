@@ -20,6 +20,8 @@ public sealed class IdempotentConsumeFilterTests : BaseUnitTestCase
         _store = GetMock<IIdempotencyStore>();
         _context = GetMock<IMessageContext<TestMessage>>();
         _context.SetupGet(context => context.CancellationToken).Returns(CancellationToken);
+        _context.SetupGet(context => context.ConsumerType).Returns(typeof(TestConsumer));
+        _context.SetupGet(context => context.Message).Returns(new TestMessage("value"));
 
         Use<IOptions<InboxOptions>>(Options.Create(new InboxOptions()));
     }
@@ -36,7 +38,7 @@ public sealed class IdempotentConsumeFilterTests : BaseUnitTestCase
 
         // Assert
         _consumerInvoked.ShouldBeTrue();
-        _store.Verify(store => store.ProcessAsync("message-1", It.IsAny<IMessageContext>(), It.IsAny<Func<Task>>(), It.IsAny<CancellationToken>()), Times.Once);
+        _store.Verify(store => store.ProcessAsync(MarkerKeyOf("message-1"), It.IsAny<IMessageContext>(), It.IsAny<Func<Task>>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -95,7 +97,7 @@ public sealed class IdempotentConsumeFilterTests : BaseUnitTestCase
 
         // Assert
         _consumerInvoked.ShouldBeTrue();
-        _store.Verify(store => store.ProcessAsync("message-1", It.IsAny<IMessageContext>(), It.IsAny<Func<Task>>(), It.IsAny<CancellationToken>()), Times.Once);
+        _store.Verify(store => store.ProcessAsync(MarkerKeyOf("message-1"), It.IsAny<IMessageContext>(), It.IsAny<Func<Task>>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -112,7 +114,40 @@ public sealed class IdempotentConsumeFilterTests : BaseUnitTestCase
         await Target.ConsumeAsync(_context.Object, Next);
 
         // Assert
-        _store.Verify(store => store.ProcessAsync("business-key", It.IsAny<IMessageContext>(), It.IsAny<Func<Task>>(), It.IsAny<CancellationToken>()), Times.Once);
+        _store.Verify(store => store.ProcessAsync(MarkerKeyOf("business-key"), It.IsAny<IMessageContext>(), It.IsAny<Func<Task>>(), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task ASharedMarkerSkipsTheConsumer()
+    {
+        // Arrange
+        _context.SetupGet(context => context.MessageId).Returns("message-1");
+        SetupSharedMarker("message-1");
+        SetupStore("message-1", runConsumer: true, processed: true);
+
+        // Act
+        var count = await MeasureCounterAsync("vulthil.inbox.duplicate_skipped", () => Target.ConsumeAsync(_context.Object, Next));
+
+        // Assert
+        _consumerInvoked.ShouldBeFalse();
+        count.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task ASharedMarkerIsNotLookedUpWhenSharedMarkersAreNotHonored()
+    {
+        // Arrange
+        Use<IOptions<InboxOptions>>(Options.Create(new InboxOptions { HonorSharedMarkers = false }));
+        _context.SetupGet(context => context.MessageId).Returns("message-1");
+        SetupSharedMarker("message-1");
+        SetupStore("message-1", runConsumer: true, processed: true);
+
+        // Act
+        await Target.ConsumeAsync(_context.Object, Next);
+
+        // Assert
+        _consumerInvoked.ShouldBeTrue();
+        _store.Verify(store => store.HasProcessedAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]
@@ -178,9 +213,14 @@ public sealed class IdempotentConsumeFilterTests : BaseUnitTestCase
         return total;
     }
 
+    private string MarkerKeyOf(string key) => InboxMarkerKey.For(_context.Object, key);
+
+    private void SetupSharedMarker(string key) =>
+        _store.Setup(store => store.HasProcessedAsync(key, It.IsAny<CancellationToken>())).ReturnsAsync(true);
+
     private void SetupStore(string key, bool runConsumer, bool processed) =>
         _store
-            .Setup(store => store.ProcessAsync(key, It.IsAny<IMessageContext>(), It.IsAny<Func<Task>>(), It.IsAny<CancellationToken>()))
+            .Setup(store => store.ProcessAsync(MarkerKeyOf(key), It.IsAny<IMessageContext>(), It.IsAny<Func<Task>>(), It.IsAny<CancellationToken>()))
             .Returns(async (string _, IMessageContext _, Func<Task> process, CancellationToken _) =>
             {
                 if (runConsumer)
@@ -198,4 +238,9 @@ public sealed class IdempotentConsumeFilterTests : BaseUnitTestCase
     }
 
     public sealed record TestMessage(string Value);
+
+    public sealed class TestConsumer : IConsumer<TestMessage>
+    {
+        public Task ConsumeAsync(IMessageContext<TestMessage> messageContext, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    }
 }

@@ -8,8 +8,8 @@ namespace Vulthil.Messaging.Transport;
 /// Builds the <see cref="DeliveryHandler"/> for each consumer registration, so a transport's
 /// <see cref="MessageExecutionRegistry{THandler}"/> holds handlers a <see cref="DeliveryDispatcher"/> can run. Each
 /// attempt resolves the consumer from the attempt's scope, builds the receive context through the
-/// <see cref="IDeliveryPort"/>, and runs the consume pipeline; a request consumer's attempt then sends its
-/// <see cref="RpcReply"/> through the port.
+/// <see cref="IDeliveryPort"/>, sets its <see cref="MessageContext.ConsumerType"/>, and runs the consume pipeline; a
+/// request consumer's attempt then sends its <see cref="RpcReply"/> through the port.
 /// </summary>
 public sealed class DeliveryHandlerFactory : IMessageHandlerFactory<DeliveryHandler>
 {
@@ -56,7 +56,7 @@ public sealed class DeliveryHandlerFactory : IMessageHandlerFactory<DeliveryHand
     {
         public override async Task<DeliveryAttempt> InvokeAsync(IServiceProvider services, object message, IDeliveryPort port, int retryCount)
         {
-            var context = port.CreateContext((TMessage)message, services, retryCount);
+            var context = port.CreateContext((TMessage)message, services, retryCount) with { ConsumerType = typeof(TConsumer) };
             try
             {
                 var consumer = services.GetRequiredService<TConsumer>();
@@ -107,7 +107,7 @@ public sealed class DeliveryHandlerFactory : IMessageHandlerFactory<DeliveryHand
         public override async Task<DeliveryAttempt> InvokeAsync(IServiceProvider services, object message, IDeliveryPort port, int retryCount)
         {
             var provider = services.GetRequiredService<IMessageConfigurationProvider>();
-            var context = port.CreateContext((TRequest)message, services, retryCount);
+            var context = port.CreateContext((TRequest)message, services, retryCount) with { ConsumerType = typeof(TConsumer) };
 
             MessageEnvelope reply;
             DeliveryAttempt attempt;

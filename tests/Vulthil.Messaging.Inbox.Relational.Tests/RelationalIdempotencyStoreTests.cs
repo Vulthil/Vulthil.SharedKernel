@@ -120,6 +120,23 @@ public sealed class RelationalIdempotencyStoreTests : BaseUnitTestCase
     }
 
     [Fact]
+    public async Task HasProcessedFindsOnlyTheRecordedKey()
+    {
+        // Arrange
+        await using var context = NewContext();
+        IIdempotencyStore store = CreateStore(context);
+        await store.ProcessAsync("key-1", MessageContext, () => Task.CompletedTask, CancellationToken);
+
+        // Act
+        var recorded = await store.HasProcessedAsync("key-1", CancellationToken);
+        var unknown = await store.HasProcessedAsync("key-2", CancellationToken);
+
+        // Assert
+        recorded.ShouldBeTrue();
+        unknown.ShouldBeFalse();
+    }
+
+    [Fact]
     public async Task ProcessCommitsUnderRetryingExecutionStrategy()
     {
         // Arrange

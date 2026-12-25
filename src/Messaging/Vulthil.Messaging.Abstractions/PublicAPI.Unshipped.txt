@@ -1,1 +1,2 @@
 #nullable enable
+Vulthil.Messaging.Abstractions.Consumers.IMessageContext.ConsumerType.get -> System.Type?

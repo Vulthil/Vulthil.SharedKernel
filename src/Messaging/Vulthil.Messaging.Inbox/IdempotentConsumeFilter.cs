@@ -9,6 +9,8 @@ namespace Vulthil.Messaging.Inbox;
 /// consumer invocation to an <see cref="IIdempotencyStore"/>, which skips it if the key was already processed and
 /// otherwise runs it and records the idempotency marker — atomically with the consumer's business writes on a
 /// relational provider. Registered per message type by <see cref="InboxConfiguratorExtensions.AddIdempotentInbox{TMessage}"/>.
+/// The pipeline runs the filter once for each consumer, and each consumer has its own marker (see
+/// <see cref="InboxMarkerKey"/>).
 /// </summary>
 /// <remarks>
 /// The guard only deduplicates. Bounding a consumer that keeps failing — retry count, fault emission, and
@@ -49,7 +51,8 @@ internal sealed class IdempotentConsumeFilter<TMessage>(
             return;
         }
 
-        var processed = await _store.ProcessAsync(key, context, () => next(context), context.CancellationToken).ConfigureAwait(false);
+        var processed = !await HasSharedMarkerAsync(key, context.CancellationToken).ConfigureAwait(false)
+            && await _store.ProcessAsync(InboxMarkerKey.For(context, key), context, () => next(context), context.CancellationToken).ConfigureAwait(false);
 
         if (processed)
         {
@@ -57,17 +60,20 @@ internal sealed class IdempotentConsumeFilter<TMessage>(
         }
         else
         {
-            InboxLog.DuplicateSkipped(_logger, _messageType, key);
+            InboxLog.DuplicateSkipped(_logger, _messageType, context.ConsumerType, key);
             InboxTelemetry.DuplicateSkipped.Add(1);
         }
     }
+
+    private async Task<bool> HasSharedMarkerAsync(string key, CancellationToken cancellationToken) =>
+        _options.HonorSharedMarkers && await _store.HasProcessedAsync(key, cancellationToken).ConfigureAwait(false);
 }
 
 internal static partial class InboxLog
 {
     [LoggerMessage(EventId = 2100, Level = LogLevel.Debug,
-        Message = "Skipping already-processed {MessageType} (idempotencyKey={IdempotencyKey})")]
-    public static partial void DuplicateSkipped(ILogger logger, string messageType, string idempotencyKey);
+        Message = "Skipping already-processed {MessageType} for consumer {Consumer} (idempotencyKey={IdempotencyKey})")]
+    public static partial void DuplicateSkipped(ILogger logger, string messageType, Type? consumer, string idempotencyKey);
 
     [LoggerMessage(EventId = 2101, Level = LogLevel.Debug,
         Message = "Processing {MessageType} without deduplication: no idempotency key was resolved")]

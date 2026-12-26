@@ -570,8 +570,7 @@ read the error from those two:
 Error error = HttpErrors.FromResponse(statusCode, body);
 ```
 
-The body is the text of the answer. A client that NSwag generates has it only with `ReadResponseAsString = true`. Without
-the body, the error has only the code of the status, such as `Http.404`.
+The body is the text of the answer. Without it, the error has only the code of the status, such as `Http.404`.
 
 To give other teams a typed client, put a class such as `ShipmentsClient` in a package together with its contracts and the
 error records. The consumers then get the same records as the service.

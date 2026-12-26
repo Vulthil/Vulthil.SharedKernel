@@ -522,7 +522,8 @@ client can always read the codes from <code>errorCodes</code>.</p>
 <li>For a <code>Validation</code> error the body is the standard ASP.NET Core <code>HttpValidationProblemDetails</code>, with one entry for
 each inner error.</li>
 <li>For every other error type the body is a <code>ProblemDetails</code> with the one error in both maps. It also has a member
-named after the error's <code>Code</code> that holds the description in a one-element array.</li>
+named after the error's <code>Code</code> that holds the description in a one-element array. Only this member tells a <code>Problem</code>
+error from a <code>Validation</code> error, because both have the status <code>400</code>.</li>
 </ul>
 <p>A failed result, a bare <code>error.ToIResult()</code> and a controller's <code>ToActionResult(this)</code> all send the same response for
 the same error: one builder creates the body, and the problem-details service completes it with <code>type</code>, <code>title</code>,
@@ -556,6 +557,30 @@ the same error: one builder creates the body, and the problem-details service co
   &quot;User.NotFound&quot;: [&quot;User was not found&quot;]
 }
 </code></pre>
+<h3 id="send-the-properties-of-an-error">Send the properties of an error</h3>
+<p>An error record can have properties of its own, such as <code>DeliveredAtUtc</code> on <code>AlreadyDelivered</code>. A problem response leaves
+them out, because an error can hold data that a client must not see. Add <code>[PublicError]</code> to a record to send them:</p>
+<pre><code class="lang-csharp">[PublicError]
+[ErrorType(ErrorType.Conflict)]
+public sealed record AlreadyDelivered(DateTimeOffset DeliveredAtUtc)
+    : RescheduleDeliveryError(&quot;Shipment.AlreadyDelivered&quot;, &quot;A delivered shipment cannot be rescheduled.&quot;);
+</code></pre>
+<p>The problem response then also has an <code>errorData</code> member, with the name of the record as <code>$type</code>:</p>
+<pre><code class="lang-json">&quot;errorData&quot;: {
+  &quot;$type&quot;: &quot;AlreadyDelivered&quot;,
+  &quot;deliveredAtUtc&quot;: &quot;2026-05-04T09:30:00+00:00&quot;
+}
+</code></pre>
+<ul>
+<li><code>errorData</code> has the properties of the record, but not the ones that every <code>Error</code> has. Those are in the other members.</li>
+<li>On a base record, the attribute counts for every record that derives from it.</li>
+<li>For an endpoint that returns <code>ToIResult()</code> or <code>ToCreatedAtRouteHttpResult(...)</code> of an <code>Outcome</code>, OpenAPI documents the
+<code>errorData</code> of each public record under the status code of its error type.</li>
+<li>The name of the record is part of the contract. A client that does not know the name still gets the code and the
+description.</li>
+<li>Two public records of one error type cannot have the same name. ASP.NET Core then throws <code>InvalidOperationException</code>
+when it builds the endpoint.</li>
+</ul>
 <h3 id="exceptions-that-carry-an-error">Exceptions that carry an error</h3>
 <p><code>AddProblemDetailsHandling()</code> registers an exception handler for exceptions nothing else caught, and
 <code>UseProblemDetailsHandling()</code> adds the middleware that runs it. Call <code>UseProblemDetailsHandling()</code> first, so it wraps
@@ -613,6 +638,117 @@ its schema, also when an <code>ErrorType.Problem</code> error shares the status.
 <li>With <code>Error</code> itself as <code>TError</code>, or with <code>ToActionResult(this)</code>, the errors are not in the type of the response, so
 declare them with <code>ProducesErrors(...)</code> or <code>[ProducesError(...)]</code>.</li>
 </ul>
+<h2 id="reading-http-responses">Reading HTTP Responses</h2>
+<p><code>Vulthil.SharedKernel.Http</code> is the other direction: it turns the answer of such an API back into a <code>Result</code> or an
+<code>Outcome</code>. It works with a plain <code>HttpClient</code> and does not need ASP.NET Core. Call the method directly on the request:</p>
+<pre><code class="lang-csharp">public sealed class ShipmentsClient(HttpClient httpClient)
+{
+    public Task&lt;Result&lt;ShipmentDto&gt;&gt; GetAsync(Guid id, CancellationToken cancellationToken) =&gt;
+        httpClient.GetAsync($&quot;shipments/{id}&quot;, cancellationToken)
+            .ToResultAsync&lt;ShipmentDto&gt;(cancellationToken);
+
+    public Task&lt;Result&gt; CancelAsync(Guid id, CancellationToken cancellationToken) =&gt;
+        httpClient.DeleteAsync($&quot;shipments/{id}&quot;, cancellationToken)
+            .ToResultAsync(cancellationToken);
+}
+</code></pre>
+<p>The error of a failed result is the error that the service answered with: the same <code>Code</code>, <code>Description</code>, <code>Field</code> and
+<code>Type</code>, and a <code>ValidationError</code> with each inner error.</p>
+<h3 id="read-an-outcome">Read an outcome</h3>
+<p><code>ToOutcomeAsync</code> gives each public error back as its own record. In this example, <code>RescheduleFailed</code> is one more record of
+<code>RescheduleDeliveryError</code>:</p>
+<pre><code class="lang-csharp">public Task&lt;Outcome&lt;Success, RescheduleDeliveryError&gt;&gt; RescheduleAsync(Guid id, RescheduleRequest request, CancellationToken cancellationToken) =&gt;
+    httpClient.PutAsJsonAsync($&quot;shipments/{id}/estimated-delivery&quot;, request, cancellationToken)
+        .ToOutcomeAsync&lt;RescheduleDeliveryError&gt;(error =&gt; new RescheduleFailed(error.Description), cancellationToken);
+</code></pre>
+<ul>
+<li>A record needs <code>[PublicError]</code> on both sides. The service and the client can share the record in one assembly, or the
+client can declare a record with the same name and the same properties.</li>
+<li>The constructor of the record in the client sets the code and the description, so a client with its own record can have
+its own text.</li>
+<li>A <code>ValidationError</code> comes back as a <code>ValidationError</code>.</li>
+<li>The function gets every other failure, and chooses the error for it. This is a service that does not answer, an error
+record without <code>[PublicError]</code>, or a record that the error type does not list.</li>
+</ul>
+<p>On .NET 11, a client that handles only some errors by itself can use a union with <code>Error</code>. The function then keeps every
+other error as it is:</p>
+<pre><code class="lang-csharp">public union AddProductError(SkuTaken, Error);
+
+httpClient.PostAsJsonAsync(&quot;products&quot;, request, cancellationToken)
+    .ToOutcomeAsync&lt;CreatedId, AddProductError&gt;(error =&gt; error, cancellationToken);
+</code></pre>
+<h3 id="when-there-is-no-usable-answer">When there is no usable answer</h3>
+<p>A call without a usable answer is a failed result too, with the type <code>Failure</code> and one of these codes:</p>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Http.Unavailable</code></td>
+<td>The service cannot be reached, the connection breaks, or a circuit breaker is open</td>
+</tr>
+<tr>
+<td><code>Http.Timeout</code></td>
+<td>The service does not answer in time</td>
+</tr>
+<tr>
+<td><code>Http.EmptyBody</code></td>
+<td>The answer is a success without a body, and the caller expects a value</td>
+</tr>
+<tr>
+<td><code>Http.InvalidBody</code></td>
+<td>The answer is a success, and its body is not the JSON of the value</td>
+</tr>
+<tr>
+<td><code>Http.</code> and the status code, such as <code>Http.502</code></td>
+<td>The answer is a failure without an error code, for example from a proxy. The type fits the status code</td>
+</tr>
+</tbody>
+</table>
+<p>The descriptions of the first four never contain the address of the service or the text of an exception, so they are safe
+to show. <code>HttpErrors</code> has their codes as constants.</p>
+<ul>
+<li>A timeout or an open circuit of the .NET resilience handler (<code>AddStandardResilienceHandler</code>) counts as well.</li>
+<li>A call that the caller cancels throws <code>OperationCanceledException</code>. Any other exception, for example for a request
+without a base address, is a mistake in the calling code and is not caught.</li>
+<li>A <code>400</code> with a Validation error and a <code>400</code> with a Problem error come back with their own types. A <code>422</code> comes back as a
+Problem error.</li>
+<li>A validation problem that ASP.NET Core creates by itself has no codes, so each inner error has the code <code>Http.400</code>.</li>
+</ul>
+<h3 id="use-it-with-other-clients">Use it with other clients</h3>
+<p>The package does not generate a client. A client that gives you a <code>Task&lt;HttpResponseMessage&gt;</code> works directly, for example
+a Refit interface method with that return type. For a client that throws an exception with the status code and the body,
+read the error from those two:</p>
+<pre><code class="lang-csharp">Error error = HttpErrors.FromResponse(statusCode, body);
+</code></pre>
+<p>A client that NSwag generates has a class for each public error, such as <code>SkuTakenData</code>. The exception has it in
+<code>Result.ErrorData</code>, so you need this package only to turn the exception into an <code>Error</code>:</p>
+<pre><code class="lang-csharp">var client = new ShipmentsClient(httpClient) { ReadResponseAsString = true };
+
+try
+{
+    await client.RescheduleAsync(id, request, cancellationToken);
+}
+catch (ApiException exception)
+{
+    Error error = HttpErrors.FromResponse((HttpStatusCode)exception.StatusCode, exception.Response);
+}
+</code></pre>
+<ul>
+<li>Without <code>ReadResponseAsString</code>, NSwag leaves <code>Response</code> empty for every status that the document describes. The error
+then has only the code of the status, such as <code>Http.404</code>.</li>
+<li>With it, NSwag also loads each success as text first. To load only the failures as text, leave it off, and give NSwag
+your own copy of its template <code>Client.Class.ReadObjectResponse.liquid</code> (<code>templateDirectory</code>). Change the condition there
+to <code>if (ReadResponseAsString || !response.IsSuccessStatusCode)</code>.</li>
+<li>Give the public errors of one API different names. NSwag cannot read each error of a status code when one of them has
+the name of another record.</li>
+</ul>
+<p>To give other teams a typed client, put a class such as <code>ShipmentsClient</code> in a package together with its contracts and the
+error records. The consumers then get the same records as the service.</p>
 
 </article>
 

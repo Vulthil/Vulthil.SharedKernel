@@ -1833,6 +1833,20 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/Vulthil.Results.PublicErrorAttribute.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Vulthil.Results.PublicErrorAttribute.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Vulthil.Results.PublicErrorAttribute",
+      "Summary": "<p sourcefile=\"api/Vulthil.Results.PublicErrorAttribute.yml\" sourcestartlinenumber=\"1\">Makes an error record that derives from <xref href=\"Vulthil.Results.Error\" data-throw-if-not-resolved=\"false\"></xref> part of the public contract of an HTTP API. The problem\nresponse of <code>Vulthil.SharedKernel.Api</code> then also has the name and the own properties of the record, OpenAPI\ndocuments them, and <code>Vulthil.SharedKernel.Http</code> turns the response back into the same record.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/Vulthil.Results.Result-1.yml",
       "output": {
         ".html": {
@@ -2613,6 +2627,48 @@
       "Uid": null,
       "IsMRef": true,
       "Title": "Vulthil.SharedKernel.Exceptions",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Vulthil.SharedKernel.Http.HttpErrors.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Vulthil.SharedKernel.Http.HttpErrors.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Vulthil.SharedKernel.Http.HttpErrors",
+      "Summary": "<p sourcefile=\"api/Vulthil.SharedKernel.Http.HttpErrors.yml\" sourcestartlinenumber=\"1\">The errors of an HTTP call that has no usable answer, and the reader for the error in an answer that failed.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Vulthil.SharedKernel.Http.HttpResultExtensions.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Vulthil.SharedKernel.Http.HttpResultExtensions.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Vulthil.SharedKernel.Http.HttpResultExtensions",
+      "Summary": "<p sourcefile=\"api/Vulthil.SharedKernel.Http.HttpResultExtensions.yml\" sourcestartlinenumber=\"1\">Turns the answer of a <code>Vulthil.SharedKernel.Api</code> service back into a <xref href=\"Vulthil.Results.Result\" data-throw-if-not-resolved=\"false\"></xref> or an\n<xref href=\"Vulthil.Results.Outcome%602\" data-throw-if-not-resolved=\"false\"></xref>. Call a method directly on the task of the request:\n<code>httpClient.GetAsync(&quot;orders/1&quot;).ToResultAsync&lt;Order&gt;(cancellationToken)</code>.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Vulthil.SharedKernel.Http.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Vulthil.SharedKernel.Http.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Vulthil.SharedKernel.Http",
       "Summary": null
     },
     {
@@ -4109,6 +4165,16 @@
       "output": {
         ".html": {
           "relative_path": "articles/packages/vulthil-sharedkernel-application.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "articles/packages/vulthil-sharedkernel-http.md",
+      "output": {
+        ".html": {
+          "relative_path": "articles/packages/vulthil-sharedkernel-http.html"
         }
       },
       "version": ""

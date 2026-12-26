@@ -169,6 +169,8 @@ Outcome&lt;Shipment, RescheduleDeliveryError&gt; outcome = new AlreadyDelivered(
 <p><code>Outcome&lt;TValue, TError&gt;</code> is a C# union on .NET 11, so the compiler warns about a <code>switch</code> that misses an error. On .NET 10
 it is a struct with <code>Match</code>, <code>Map</code> and <code>Bind</code>. See
 <a href="../result-pattern.html#outcome-the-errors-in-the-type">Result Pattern — Outcome</a>.</p>
+<p><code>[PublicError]</code> on an error record makes the record part of the contract of an HTTP API. See
+<a href="../result-pattern.html#send-the-properties-of-an-error">Result Pattern — Send the properties of an error</a>.</p>
 <h3 id="converting-nullable-values">Converting nullable values</h3>
 <pre><code class="lang-csharp">User? user = await repository.GetByIdAsync(id);
 Result&lt;User&gt; result = user.ToResult(UserErrors.NotFound);

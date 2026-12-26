@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Class HttpResultExtensions | Vulthil.SharedKernel </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Class HttpResultExtensions | Vulthil.SharedKernel ">
+      
+      <meta name="description" content="Turns the answer of a Vulthil.SharedKernel.Api service back into a  or an . Call a method directly on the task of the request: httpClient.GetAsync(&amp;quot;orders/1&amp;quot;).ToResultAsync&amp;lt;Order&amp;gt;(cancellationToken).">
+      <link rel="icon" href="../images/favicon.ico">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/Vulthil/Vulthil.SharedKernel/new/main/docs/api/new?filename=Vulthil_SharedKernel_Http_HttpResultExtensions.md&amp;value=---%0Auid%3A%20Vulthil.SharedKernel.Http.HttpResultExtensions%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="ManagedReference">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../images/logo.png" alt="Vulthil.SharedKernel">
+            Vulthil.SharedKernel
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="Vulthil.SharedKernel.Http.HttpResultExtensions">
+
+
+
+  <h1 id="Vulthil_SharedKernel_Http_HttpResultExtensions" data-uid="Vulthil.SharedKernel.Http.HttpResultExtensions" class="text-break">
+    <span dir="auto">Class HttpResultExtensions</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Http/HttpResultExtensions.cs/#L24"><i class="bi bi-code-slash"></i></a>
+  </h1>
+
+  <div class="facts text-secondary">
+    <dl><dt>Namespace</dt><dd><span class="xref">Vulthil</span>.<span class="xref">SharedKernel</span>.<a class="xref" href="Vulthil.SharedKernel.Http.html">Http</a></dd></dl>
+  <dl><dt>Assembly</dt><dd>Vulthil.SharedKernel.Http.dll</dd></dl>
+  </div>
+
+  <div class="markdown summary"><p>Turns the answer of a <code>Vulthil.SharedKernel.Api</code> service back into a <a class="xref" href="Vulthil.Results.Result.html">Result</a> or an
+<a class="xref" href="Vulthil.Results.Outcome-2.html">Outcome&lt;TValue, TError&gt;</a>. Call a method directly on the task of the request:
+<code>httpClient.GetAsync(&quot;orders/1&quot;).ToResultAsync&lt;Order&gt;(cancellationToken)</code>.</p>
+</div>
+  <div class="markdown conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static class HttpResultExtensions</code></pre>
+  </div>
+
+
+
+
+  <dl class="typelist inheritance">
+    <dt>Inheritance</dt>
+    <dd>
+      <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a></div>
+      <div><span class="xref">HttpResultExtensions</span></div>
+    </dd>
+  </dl>
+
+
+
+  <dl class="typelist inheritedMembers">
+    <dt>Inherited Members</dt>
+    <dd>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.equals#system-object-equals(system-object)">object.Equals(object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.equals#system-object-equals(system-object-system-object)">object.Equals(object, object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.gethashcode">object.GetHashCode()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.gettype">object.GetType()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.memberwiseclone">object.MemberwiseClone()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.referenceequals">object.ReferenceEquals(object, object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.tostring">object.ToString()</a>
+    </div>
+  </dd></dl>
+
+
+
+
+  <h2 id="Vulthil_SharedKernel_Http_HttpResultExtensions_remarks">Remarks</h2>
+  <div class="markdown level0 remarks"><p>
+Every method waits for the answer, reads it and disposes it. A failed answer gives the error that the service answered
+with (see <a class="xref" href="Vulthil.SharedKernel.Http.HttpErrors.html#Vulthil_SharedKernel_Http_HttpErrors_FromResponse_System_Net_HttpStatusCode_System_String_">FromResponse(HttpStatusCode, string?)</a>). A service that cannot be reached, an answer that comes too late and a
+body that cannot be read also give an error, with one of the codes of <a class="xref" href="Vulthil.SharedKernel.Http.HttpErrors.html">HttpErrors</a>. This includes the
+timeouts and the open circuits of the .NET resilience handler.
+</p>
+<p>
+A call that the caller cancels throws an <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.operationcanceledexception">OperationCanceledException</a>. Every other exception, such as the
+one for a request without an address, is a mistake in the calling code and is not caught.
+</p>
+</div>
+
+
+  <h2 class="section" id="methods">Methods
+</h2>
+
+
+  <a id="Vulthil_SharedKernel_Http_HttpResultExtensions_ToOutcomeAsync_" data-uid="Vulthil.SharedKernel.Http.HttpResultExtensions.ToOutcomeAsync*" data-overload></a>
+
+  <h3 id="Vulthil_SharedKernel_Http_HttpResultExtensions_ToOutcomeAsync__1_System_Threading_Tasks_Task_System_Net_Http_HttpResponseMessage__System_Func_Vulthil_Results_Error___0__System_Text_Json_JsonSerializerOptions_System_Threading_CancellationToken_" data-uid="Vulthil.SharedKernel.Http.HttpResultExtensions.ToOutcomeAsync``1(System.Threading.Tasks.Task{System.Net.Http.HttpResponseMessage},System.Func{Vulthil.Results.Error,``0},System.Text.Json.JsonSerializerOptions,System.Threading.CancellationToken)">
+    <span dir="auto">ToOutcomeAsync&lt;TError&gt;(Task&lt;HttpResponseMessage&gt;, Func&lt;Error, TError&gt;, JsonSerializerOptions, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Http/HttpResultExtensions.cs/#L84"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Turns the answer into an <a class="xref" href="Vulthil.Results.Outcome-2.html">Outcome&lt;TValue, TError&gt;</a> without a value. The body of a successful answer is
+not read.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static Task&lt;Outcome&lt;Success, TError&gt;&gt; ToOutcomeAsync&lt;TError&gt;(this Task&lt;HttpResponseMessage&gt; responseTask, Func&lt;Error, TError&gt; onUnlistedError, JsonSerializerOptions options, CancellationToken cancellationToken) where TError : notnull</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>responseTask</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.net.http.httpresponsemessage">HttpResponseMessage</a>&gt;</dt>
+    <dd><p>The task of the request.</p>
+</dd>
+    <dt><code>onUnlistedError</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.func-2">Func</a>&lt;<a class="xref" href="Vulthil.Results.Error.html">Error</a>, TError&gt;</dt>
+    <dd><p>Chooses the error for a failure that is not one of the public records of
+<code class="typeparamref">TError</code>.</p>
+</dd>
+    <dt><code>options</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.text.json.jsonserializeroptions">JsonSerializerOptions</a></dt>
+    <dd><p>The options to read the error record with. Without them, the method uses
+<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.text.json.jsonserializeroptions.web">Web</a>.</p>
+</dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>A token to cancel the reading of the answer.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="Vulthil.Results.Outcome-2.html">Outcome</a>&lt;<a class="xref" href="Vulthil.Results.Success.html">Success</a>, TError&gt;&gt;</dt>
+    <dd><p>A success for a successful status code, otherwise a failure.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Type Parameters</h4>
+  <dl class="parameters">
+    <dt><code>TError</code></dt>
+    <dd><p>The type that lists the errors of the operation.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+  <h4 class="section" id="Vulthil_SharedKernel_Http_HttpResultExtensions_ToOutcomeAsync__1_System_Threading_Tasks_Task_System_Net_Http_HttpResponseMessage__System_Func_Vulthil_Results_Error___0__System_Text_Json_JsonSerializerOptions_System_Threading_CancellationToken__remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>
+An error record that <code class="typeparamref">TError</code> lists comes back as the same record, with its own properties,
+when it has a <a class="xref" href="Vulthil.Results.PublicErrorAttribute.html">PublicErrorAttribute</a> on both sides. The service and the client can share the record, or
+the client can declare a record with the same name and the same properties. A <a class="xref" href="Vulthil.Results.ValidationError.html">ValidationError</a> comes
+back as a <a class="xref" href="Vulthil.Results.ValidationError.html">ValidationError</a>.
+</p>
+<p>
+For every other failure, such as a service that cannot be reached, <code class="paramref">onUnlistedError</code> chooses the
+error.
+</p>
+</div>
+
+
+
+
+  <a id="Vulthil_SharedKernel_Http_HttpResultExtensions_ToOutcomeAsync_" data-uid="Vulthil.SharedKernel.Http.HttpResultExtensions.ToOutcomeAsync*" data-overload></a>
+
+  <h3 id="Vulthil_SharedKernel_Http_HttpResultExtensions_ToOutcomeAsync__1_System_Threading_Tasks_Task_System_Net_Http_HttpResponseMessage__System_Func_Vulthil_Results_Error___0__System_Threading_CancellationToken_" data-uid="Vulthil.SharedKernel.Http.HttpResultExtensions.ToOutcomeAsync``1(System.Threading.Tasks.Task{System.Net.Http.HttpResponseMessage},System.Func{Vulthil.Results.Error,``0},System.Threading.CancellationToken)">
+    <span dir="auto">ToOutcomeAsync&lt;TError&gt;(Task&lt;HttpResponseMessage&gt;, Func&lt;Error, TError&gt;, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Http/HttpResultExtensions.cs/#L64"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Turns the answer into an <a class="xref" href="Vulthil.Results.Outcome-2.html">Outcome&lt;TValue, TError&gt;</a> without a value. The body of a successful answer is
+not read.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static Task&lt;Outcome&lt;Success, TError&gt;&gt; ToOutcomeAsync&lt;TError&gt;(this Task&lt;HttpResponseMessage&gt; responseTask, Func&lt;Error, TError&gt; onUnlistedError, CancellationToken cancellationToken) where TError : notnull</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>responseTask</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.net.http.httpresponsemessage">HttpResponseMessage</a>&gt;</dt>
+    <dd><p>The task of the request.</p>
+</dd>
+    <dt><code>onUnlistedError</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.func-2">Func</a>&lt;<a class="xref" href="Vulthil.Results.Error.html">Error</a>, TError&gt;</dt>
+    <dd><p>Chooses the error for a failure that is not one of the public records of
+<code class="typeparamref">TError</code>.</p>
+</dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>A token to cancel the reading of the answer.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="Vulthil.Results.Outcome-2.html">Outcome</a>&lt;<a class="xref" href="Vulthil.Results.Success.html">Success</a>, TError&gt;&gt;</dt>
+    <dd><p>A success for a successful status code, otherwise a failure.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Type Parameters</h4>
+  <dl class="parameters">
+    <dt><code>TError</code></dt>
+    <dd><p>The type that lists the errors of the operation.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+  <h4 class="section" id="Vulthil_SharedKernel_Http_HttpResultExtensions_ToOutcomeAsync__1_System_Threading_Tasks_Task_System_Net_Http_HttpResponseMessage__System_Func_Vulthil_Results_Error___0__System_Threading_CancellationToken__remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>
+An error record that <code class="typeparamref">TError</code> lists comes back as the same record, with its own properties,
+when it has a <a class="xref" href="Vulthil.Results.PublicErrorAttribute.html">PublicErrorAttribute</a> on both sides. The service and the client can share the record, or
+the client can declare a record with the same name and the same properties. A <a class="xref" href="Vulthil.Results.ValidationError.html">ValidationError</a> comes
+back as a <a class="xref" href="Vulthil.Results.ValidationError.html">ValidationError</a>.
+</p>
+<p>
+For every other failure, such as a service that cannot be reached, <code class="paramref">onUnlistedError</code> chooses the
+error.
+</p>
+</div>
+
+
+
+
+  <a id="Vulthil_SharedKernel_Http_HttpResultExtensions_ToOutcomeAsync_" data-uid="Vulthil.SharedKernel.Http.HttpResultExtensions.ToOutcomeAsync*" data-overload></a>
+
+  <h3 id="Vulthil_SharedKernel_Http_HttpResultExtensions_ToOutcomeAsync__2_System_Threading_Tasks_Task_System_Net_Http_HttpResponseMessage__System_Func_Vulthil_Results_Error___1__System_Text_Json_JsonSerializerOptions_System_Threading_CancellationToken_" data-uid="Vulthil.SharedKernel.Http.HttpResultExtensions.ToOutcomeAsync``2(System.Threading.Tasks.Task{System.Net.Http.HttpResponseMessage},System.Func{Vulthil.Results.Error,``1},System.Text.Json.JsonSerializerOptions,System.Threading.CancellationToken)">
+    <span dir="auto">ToOutcomeAsync&lt;TValue, TError&gt;(Task&lt;HttpResponseMessage&gt;, Func&lt;Error, TError&gt;, JsonSerializerOptions, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Http/HttpResultExtensions.cs/#L132"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Turns the answer into an <a class="xref" href="Vulthil.Results.Outcome-2.html">Outcome&lt;TValue, TError&gt;</a>.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static Task&lt;Outcome&lt;TValue, TError&gt;&gt; ToOutcomeAsync&lt;TValue, TError&gt;(this Task&lt;HttpResponseMessage&gt; responseTask, Func&lt;Error, TError&gt; onUnlistedError, JsonSerializerOptions options, CancellationToken cancellationToken) where TValue : notnull where TError : notnull</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>responseTask</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.net.http.httpresponsemessage">HttpResponseMessage</a>&gt;</dt>
+    <dd><p>The task of the request.</p>
+</dd>
+    <dt><code>onUnlistedError</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.func-2">Func</a>&lt;<a class="xref" href="Vulthil.Results.Error.html">Error</a>, TError&gt;</dt>
+    <dd><p>Chooses the error for a failure that is not one of the public records of
+<code class="typeparamref">TError</code>.</p>
+</dd>
+    <dt><code>options</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.text.json.jsonserializeroptions">JsonSerializerOptions</a></dt>
+    <dd><p>The options to read the value and the error record with. Without them, the
+method uses <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.text.json.jsonserializeroptions.web">Web</a>.</p>
+</dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>A token to cancel the reading of the answer.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="Vulthil.Results.Outcome-2.html">Outcome</a>&lt;TValue, TError&gt;&gt;</dt>
+    <dd><p>A success with the value for a successful status code, otherwise a failure.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Type Parameters</h4>
+  <dl class="parameters">
+    <dt><code>TValue</code></dt>
+    <dd><p>The type of the JSON body of a successful answer.</p>
+</dd>
+    <dt><code>TError</code></dt>
+    <dd><p>The type that lists the errors of the operation.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+  <h4 class="section" id="Vulthil_SharedKernel_Http_HttpResultExtensions_ToOutcomeAsync__2_System_Threading_Tasks_Task_System_Net_Http_HttpResponseMessage__System_Func_Vulthil_Results_Error___1__System_Text_Json_JsonSerializerOptions_System_Threading_CancellationToken__remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>
+An error record that <code class="typeparamref">TError</code> lists comes back as the same record, with its own properties,
+when it has a <a class="xref" href="Vulthil.Results.PublicErrorAttribute.html">PublicErrorAttribute</a> on both sides. The service and the client can share the record, or
+the client can declare a record with the same name and the same properties. A <a class="xref" href="Vulthil.Results.ValidationError.html">ValidationError</a> comes
+back as a <a class="xref" href="Vulthil.Results.ValidationError.html">ValidationError</a>.
+</p>
+<p>
+For every other failure, such as a service that cannot be reached, <code class="paramref">onUnlistedError</code> chooses the
+error.
+</p>
+</div>
+
+
+
+
+  <a id="Vulthil_SharedKernel_Http_HttpResultExtensions_ToOutcomeAsync_" data-uid="Vulthil.SharedKernel.Http.HttpResultExtensions.ToOutcomeAsync*" data-overload></a>
+
+  <h3 id="Vulthil_SharedKernel_Http_HttpResultExtensions_ToOutcomeAsync__2_System_Threading_Tasks_Task_System_Net_Http_HttpResponseMessage__System_Func_Vulthil_Results_Error___1__System_Threading_CancellationToken_" data-uid="Vulthil.SharedKernel.Http.HttpResultExtensions.ToOutcomeAsync``2(System.Threading.Tasks.Task{System.Net.Http.HttpResponseMessage},System.Func{Vulthil.Results.Error,``1},System.Threading.CancellationToken)">
+    <span dir="auto">ToOutcomeAsync&lt;TValue, TError&gt;(Task&lt;HttpResponseMessage&gt;, Func&lt;Error, TError&gt;, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Http/HttpResultExtensions.cs/#L100"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Turns the answer into an <a class="xref" href="Vulthil.Results.Outcome-2.html">Outcome&lt;TValue, TError&gt;</a>.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static Task&lt;Outcome&lt;TValue, TError&gt;&gt; ToOutcomeAsync&lt;TValue, TError&gt;(this Task&lt;HttpResponseMessage&gt; responseTask, Func&lt;Error, TError&gt; onUnlistedError, CancellationToken cancellationToken) where TValue : notnull where TError : notnull</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>responseTask</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.net.http.httpresponsemessage">HttpResponseMessage</a>&gt;</dt>
+    <dd><p>The task of the request.</p>
+</dd>
+    <dt><code>onUnlistedError</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.func-2">Func</a>&lt;<a class="xref" href="Vulthil.Results.Error.html">Error</a>, TError&gt;</dt>
+    <dd><p>Chooses the error for a failure that is not one of the public records of
+<code class="typeparamref">TError</code>.</p>
+</dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>A token to cancel the reading of the answer.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="Vulthil.Results.Outcome-2.html">Outcome</a>&lt;TValue, TError&gt;&gt;</dt>
+    <dd><p>A success with the value for a successful status code, otherwise a failure.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Type Parameters</h4>
+  <dl class="parameters">
+    <dt><code>TValue</code></dt>
+    <dd><p>The type of the JSON body of a successful answer.</p>
+</dd>
+    <dt><code>TError</code></dt>
+    <dd><p>The type that lists the errors of the operation.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+  <h4 class="section" id="Vulthil_SharedKernel_Http_HttpResultExtensions_ToOutcomeAsync__2_System_Threading_Tasks_Task_System_Net_Http_HttpResponseMessage__System_Func_Vulthil_Results_Error___1__System_Threading_CancellationToken__remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>
+An error record that <code class="typeparamref">TError</code> lists comes back as the same record, with its own properties,
+when it has a <a class="xref" href="Vulthil.Results.PublicErrorAttribute.html">PublicErrorAttribute</a> on both sides. The service and the client can share the record, or
+the client can declare a record with the same name and the same properties. A <a class="xref" href="Vulthil.Results.ValidationError.html">ValidationError</a> comes
+back as a <a class="xref" href="Vulthil.Results.ValidationError.html">ValidationError</a>.
+</p>
+<p>
+For every other failure, such as a service that cannot be reached, <code class="paramref">onUnlistedError</code> chooses the
+error.
+</p>
+</div>
+
+
+
+
+  <a id="Vulthil_SharedKernel_Http_HttpResultExtensions_ToResultAsync_" data-uid="Vulthil.SharedKernel.Http.HttpResultExtensions.ToResultAsync*" data-overload></a>
+
+  <h3 id="Vulthil_SharedKernel_Http_HttpResultExtensions_ToResultAsync_System_Threading_Tasks_Task_System_Net_Http_HttpResponseMessage__System_Threading_CancellationToken_" data-uid="Vulthil.SharedKernel.Http.HttpResultExtensions.ToResultAsync(System.Threading.Tasks.Task{System.Net.Http.HttpResponseMessage},System.Threading.CancellationToken)">
+    <span dir="auto">ToResultAsync(Task&lt;HttpResponseMessage&gt;, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Http/HttpResultExtensions.cs/#L32"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Turns the answer into a <a class="xref" href="Vulthil.Results.Result.html">Result</a>. The body of a successful answer is not read.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static Task&lt;Result&gt; ToResultAsync(this Task&lt;HttpResponseMessage&gt; responseTask, CancellationToken cancellationToken)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>responseTask</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.net.http.httpresponsemessage">HttpResponseMessage</a>&gt;</dt>
+    <dd><p>The task of the request.</p>
+</dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>A token to cancel the reading of the answer.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="Vulthil.Results.Result.html">Result</a>&gt;</dt>
+    <dd><p>A success for a successful status code, otherwise a failure.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="Vulthil_SharedKernel_Http_HttpResultExtensions_ToResultAsync_" data-uid="Vulthil.SharedKernel.Http.HttpResultExtensions.ToResultAsync*" data-overload></a>
+
+  <h3 id="Vulthil_SharedKernel_Http_HttpResultExtensions_ToResultAsync__1_System_Threading_Tasks_Task_System_Net_Http_HttpResponseMessage__System_Text_Json_JsonSerializerOptions_System_Threading_CancellationToken_" data-uid="Vulthil.SharedKernel.Http.HttpResultExtensions.ToResultAsync``1(System.Threading.Tasks.Task{System.Net.Http.HttpResponseMessage},System.Text.Json.JsonSerializerOptions,System.Threading.CancellationToken)">
+    <span dir="auto">ToResultAsync&lt;TValue&gt;(Task&lt;HttpResponseMessage&gt;, JsonSerializerOptions, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Http/HttpResultExtensions.cs/#L53"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Turns the answer into a <a class="xref" href="Vulthil.Results.Result-1.html">Result&lt;TValue&gt;</a>.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static Task&lt;Result&lt;TValue&gt;&gt; ToResultAsync&lt;TValue&gt;(this Task&lt;HttpResponseMessage&gt; responseTask, JsonSerializerOptions options, CancellationToken cancellationToken) where TValue : notnull</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>responseTask</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.net.http.httpresponsemessage">HttpResponseMessage</a>&gt;</dt>
+    <dd><p>The task of the request.</p>
+</dd>
+    <dt><code>options</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.text.json.jsonserializeroptions">JsonSerializerOptions</a></dt>
+    <dd><p>The options to read the value with. Without them, the method uses
+<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.text.json.jsonserializeroptions.web">Web</a>.</p>
+</dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>A token to cancel the reading of the answer.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="Vulthil.Results.Result-1.html">Result</a>&lt;TValue&gt;&gt;</dt>
+    <dd><p>A success with the value for a successful status code, otherwise a failure.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Type Parameters</h4>
+  <dl class="parameters">
+    <dt><code>TValue</code></dt>
+    <dd><p>The type of the JSON body of a successful answer.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+  <a id="Vulthil_SharedKernel_Http_HttpResultExtensions_ToResultAsync_" data-uid="Vulthil.SharedKernel.Http.HttpResultExtensions.ToResultAsync*" data-overload></a>
+
+  <h3 id="Vulthil_SharedKernel_Http_HttpResultExtensions_ToResultAsync__1_System_Threading_Tasks_Task_System_Net_Http_HttpResponseMessage__System_Threading_CancellationToken_" data-uid="Vulthil.SharedKernel.Http.HttpResultExtensions.ToResultAsync``1(System.Threading.Tasks.Task{System.Net.Http.HttpResponseMessage},System.Threading.CancellationToken)">
+    <span dir="auto">ToResultAsync&lt;TValue&gt;(Task&lt;HttpResponseMessage&gt;, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Http/HttpResultExtensions.cs/#L40"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Turns the answer into a <a class="xref" href="Vulthil.Results.Result-1.html">Result&lt;TValue&gt;</a>.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static Task&lt;Result&lt;TValue&gt;&gt; ToResultAsync&lt;TValue&gt;(this Task&lt;HttpResponseMessage&gt; responseTask, CancellationToken cancellationToken) where TValue : notnull</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>responseTask</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.net.http.httpresponsemessage">HttpResponseMessage</a>&gt;</dt>
+    <dd><p>The task of the request.</p>
+</dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>A token to cancel the reading of the answer.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="Vulthil.Results.Result-1.html">Result</a>&lt;TValue&gt;&gt;</dt>
+    <dd><p>A success with the value for a successful status code, otherwise a failure.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Type Parameters</h4>
+  <dl class="parameters">
+    <dt><code>TValue</code></dt>
+    <dd><p>The type of the JSON body of a successful answer.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Http/HttpResultExtensions.cs/#L24" class="edit-link">Edit this page</a>
+        </div>
+
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          <span>Made with <a href="https://dotnet.github.io/docfx">docfx</a></span>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

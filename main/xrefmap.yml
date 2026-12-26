@@ -7114,6 +7114,12 @@ references:
   fullName.vb: Vulthil.Results.Outcome(Of TValue, TError).<>
   nameWithType: Outcome<TValue, TError>.operator !=
   nameWithType.vb: Outcome(Of TValue, TError).<>
+- uid: Vulthil.Results.PublicErrorAttribute
+  name: PublicErrorAttribute
+  href: api/Vulthil.Results.PublicErrorAttribute.html
+  commentId: T:Vulthil.Results.PublicErrorAttribute
+  fullName: Vulthil.Results.PublicErrorAttribute
+  nameWithType: PublicErrorAttribute
 - uid: Vulthil.Results.Result
   name: Result
   href: api/Vulthil.Results.Result.html
@@ -10192,6 +10198,141 @@ references:
   isSpec: "True"
   fullName: Vulthil.SharedKernel.Exceptions.DomainException.Error
   nameWithType: DomainException.Error
+- uid: Vulthil.SharedKernel.Http
+  name: Vulthil.SharedKernel.Http
+  href: api/Vulthil.SharedKernel.Http.html
+  commentId: N:Vulthil.SharedKernel.Http
+  fullName: Vulthil.SharedKernel.Http
+  nameWithType: Vulthil.SharedKernel.Http
+- uid: Vulthil.SharedKernel.Http.HttpErrors
+  name: HttpErrors
+  href: api/Vulthil.SharedKernel.Http.HttpErrors.html
+  commentId: T:Vulthil.SharedKernel.Http.HttpErrors
+  fullName: Vulthil.SharedKernel.Http.HttpErrors
+  nameWithType: HttpErrors
+- uid: Vulthil.SharedKernel.Http.HttpErrors.EmptyBodyCode
+  name: EmptyBodyCode
+  href: api/Vulthil.SharedKernel.Http.HttpErrors.html#Vulthil_SharedKernel_Http_HttpErrors_EmptyBodyCode
+  commentId: F:Vulthil.SharedKernel.Http.HttpErrors.EmptyBodyCode
+  fullName: Vulthil.SharedKernel.Http.HttpErrors.EmptyBodyCode
+  nameWithType: HttpErrors.EmptyBodyCode
+- uid: Vulthil.SharedKernel.Http.HttpErrors.FromResponse(System.Net.HttpStatusCode,System.String)
+  name: FromResponse(HttpStatusCode, string?)
+  href: api/Vulthil.SharedKernel.Http.HttpErrors.html#Vulthil_SharedKernel_Http_HttpErrors_FromResponse_System_Net_HttpStatusCode_System_String_
+  commentId: M:Vulthil.SharedKernel.Http.HttpErrors.FromResponse(System.Net.HttpStatusCode,System.String)
+  name.vb: FromResponse(HttpStatusCode, String)
+  fullName: Vulthil.SharedKernel.Http.HttpErrors.FromResponse(System.Net.HttpStatusCode, string?)
+  fullName.vb: Vulthil.SharedKernel.Http.HttpErrors.FromResponse(System.Net.HttpStatusCode, String)
+  nameWithType: HttpErrors.FromResponse(HttpStatusCode, string?)
+  nameWithType.vb: HttpErrors.FromResponse(HttpStatusCode, String)
+- uid: Vulthil.SharedKernel.Http.HttpErrors.FromResponse*
+  name: FromResponse
+  href: api/Vulthil.SharedKernel.Http.HttpErrors.html#Vulthil_SharedKernel_Http_HttpErrors_FromResponse_
+  commentId: Overload:Vulthil.SharedKernel.Http.HttpErrors.FromResponse
+  isSpec: "True"
+  fullName: Vulthil.SharedKernel.Http.HttpErrors.FromResponse
+  nameWithType: HttpErrors.FromResponse
+- uid: Vulthil.SharedKernel.Http.HttpErrors.InvalidBodyCode
+  name: InvalidBodyCode
+  href: api/Vulthil.SharedKernel.Http.HttpErrors.html#Vulthil_SharedKernel_Http_HttpErrors_InvalidBodyCode
+  commentId: F:Vulthil.SharedKernel.Http.HttpErrors.InvalidBodyCode
+  fullName: Vulthil.SharedKernel.Http.HttpErrors.InvalidBodyCode
+  nameWithType: HttpErrors.InvalidBodyCode
+- uid: Vulthil.SharedKernel.Http.HttpErrors.TimeoutCode
+  name: TimeoutCode
+  href: api/Vulthil.SharedKernel.Http.HttpErrors.html#Vulthil_SharedKernel_Http_HttpErrors_TimeoutCode
+  commentId: F:Vulthil.SharedKernel.Http.HttpErrors.TimeoutCode
+  fullName: Vulthil.SharedKernel.Http.HttpErrors.TimeoutCode
+  nameWithType: HttpErrors.TimeoutCode
+- uid: Vulthil.SharedKernel.Http.HttpErrors.UnavailableCode
+  name: UnavailableCode
+  href: api/Vulthil.SharedKernel.Http.HttpErrors.html#Vulthil_SharedKernel_Http_HttpErrors_UnavailableCode
+  commentId: F:Vulthil.SharedKernel.Http.HttpErrors.UnavailableCode
+  fullName: Vulthil.SharedKernel.Http.HttpErrors.UnavailableCode
+  nameWithType: HttpErrors.UnavailableCode
+- uid: Vulthil.SharedKernel.Http.HttpResultExtensions
+  name: HttpResultExtensions
+  href: api/Vulthil.SharedKernel.Http.HttpResultExtensions.html
+  commentId: T:Vulthil.SharedKernel.Http.HttpResultExtensions
+  fullName: Vulthil.SharedKernel.Http.HttpResultExtensions
+  nameWithType: HttpResultExtensions
+- uid: Vulthil.SharedKernel.Http.HttpResultExtensions.ToOutcomeAsync*
+  name: ToOutcomeAsync
+  href: api/Vulthil.SharedKernel.Http.HttpResultExtensions.html#Vulthil_SharedKernel_Http_HttpResultExtensions_ToOutcomeAsync_
+  commentId: Overload:Vulthil.SharedKernel.Http.HttpResultExtensions.ToOutcomeAsync
+  isSpec: "True"
+  fullName: Vulthil.SharedKernel.Http.HttpResultExtensions.ToOutcomeAsync
+  nameWithType: HttpResultExtensions.ToOutcomeAsync
+- uid: Vulthil.SharedKernel.Http.HttpResultExtensions.ToOutcomeAsync``1(System.Threading.Tasks.Task{System.Net.Http.HttpResponseMessage},System.Func{Vulthil.Results.Error,``0},System.Text.Json.JsonSerializerOptions,System.Threading.CancellationToken)
+  name: ToOutcomeAsync<TError>(Task<HttpResponseMessage>, Func<Error, TError>, JsonSerializerOptions, CancellationToken)
+  href: api/Vulthil.SharedKernel.Http.HttpResultExtensions.html#Vulthil_SharedKernel_Http_HttpResultExtensions_ToOutcomeAsync__1_System_Threading_Tasks_Task_System_Net_Http_HttpResponseMessage__System_Func_Vulthil_Results_Error___0__System_Text_Json_JsonSerializerOptions_System_Threading_CancellationToken_
+  commentId: M:Vulthil.SharedKernel.Http.HttpResultExtensions.ToOutcomeAsync``1(System.Threading.Tasks.Task{System.Net.Http.HttpResponseMessage},System.Func{Vulthil.Results.Error,``0},System.Text.Json.JsonSerializerOptions,System.Threading.CancellationToken)
+  name.vb: ToOutcomeAsync(Of TError)(Task(Of HttpResponseMessage), Func(Of Error, TError), JsonSerializerOptions, CancellationToken)
+  fullName: Vulthil.SharedKernel.Http.HttpResultExtensions.ToOutcomeAsync<TError>(System.Threading.Tasks.Task<System.Net.Http.HttpResponseMessage>, System.Func<Vulthil.Results.Error, TError>, System.Text.Json.JsonSerializerOptions, System.Threading.CancellationToken)
+  fullName.vb: Vulthil.SharedKernel.Http.HttpResultExtensions.ToOutcomeAsync(Of TError)(System.Threading.Tasks.Task(Of System.Net.Http.HttpResponseMessage), System.Func(Of Vulthil.Results.Error, TError), System.Text.Json.JsonSerializerOptions, System.Threading.CancellationToken)
+  nameWithType: HttpResultExtensions.ToOutcomeAsync<TError>(Task<HttpResponseMessage>, Func<Error, TError>, JsonSerializerOptions, CancellationToken)
+  nameWithType.vb: HttpResultExtensions.ToOutcomeAsync(Of TError)(Task(Of HttpResponseMessage), Func(Of Error, TError), JsonSerializerOptions, CancellationToken)
+- uid: Vulthil.SharedKernel.Http.HttpResultExtensions.ToOutcomeAsync``1(System.Threading.Tasks.Task{System.Net.Http.HttpResponseMessage},System.Func{Vulthil.Results.Error,``0},System.Threading.CancellationToken)
+  name: ToOutcomeAsync<TError>(Task<HttpResponseMessage>, Func<Error, TError>, CancellationToken)
+  href: api/Vulthil.SharedKernel.Http.HttpResultExtensions.html#Vulthil_SharedKernel_Http_HttpResultExtensions_ToOutcomeAsync__1_System_Threading_Tasks_Task_System_Net_Http_HttpResponseMessage__System_Func_Vulthil_Results_Error___0__System_Threading_CancellationToken_
+  commentId: M:Vulthil.SharedKernel.Http.HttpResultExtensions.ToOutcomeAsync``1(System.Threading.Tasks.Task{System.Net.Http.HttpResponseMessage},System.Func{Vulthil.Results.Error,``0},System.Threading.CancellationToken)
+  name.vb: ToOutcomeAsync(Of TError)(Task(Of HttpResponseMessage), Func(Of Error, TError), CancellationToken)
+  fullName: Vulthil.SharedKernel.Http.HttpResultExtensions.ToOutcomeAsync<TError>(System.Threading.Tasks.Task<System.Net.Http.HttpResponseMessage>, System.Func<Vulthil.Results.Error, TError>, System.Threading.CancellationToken)
+  fullName.vb: Vulthil.SharedKernel.Http.HttpResultExtensions.ToOutcomeAsync(Of TError)(System.Threading.Tasks.Task(Of System.Net.Http.HttpResponseMessage), System.Func(Of Vulthil.Results.Error, TError), System.Threading.CancellationToken)
+  nameWithType: HttpResultExtensions.ToOutcomeAsync<TError>(Task<HttpResponseMessage>, Func<Error, TError>, CancellationToken)
+  nameWithType.vb: HttpResultExtensions.ToOutcomeAsync(Of TError)(Task(Of HttpResponseMessage), Func(Of Error, TError), CancellationToken)
+- uid: Vulthil.SharedKernel.Http.HttpResultExtensions.ToOutcomeAsync``2(System.Threading.Tasks.Task{System.Net.Http.HttpResponseMessage},System.Func{Vulthil.Results.Error,``1},System.Text.Json.JsonSerializerOptions,System.Threading.CancellationToken)
+  name: ToOutcomeAsync<TValue, TError>(Task<HttpResponseMessage>, Func<Error, TError>, JsonSerializerOptions, CancellationToken)
+  href: api/Vulthil.SharedKernel.Http.HttpResultExtensions.html#Vulthil_SharedKernel_Http_HttpResultExtensions_ToOutcomeAsync__2_System_Threading_Tasks_Task_System_Net_Http_HttpResponseMessage__System_Func_Vulthil_Results_Error___1__System_Text_Json_JsonSerializerOptions_System_Threading_CancellationToken_
+  commentId: M:Vulthil.SharedKernel.Http.HttpResultExtensions.ToOutcomeAsync``2(System.Threading.Tasks.Task{System.Net.Http.HttpResponseMessage},System.Func{Vulthil.Results.Error,``1},System.Text.Json.JsonSerializerOptions,System.Threading.CancellationToken)
+  name.vb: ToOutcomeAsync(Of TValue, TError)(Task(Of HttpResponseMessage), Func(Of Error, TError), JsonSerializerOptions, CancellationToken)
+  fullName: Vulthil.SharedKernel.Http.HttpResultExtensions.ToOutcomeAsync<TValue, TError>(System.Threading.Tasks.Task<System.Net.Http.HttpResponseMessage>, System.Func<Vulthil.Results.Error, TError>, System.Text.Json.JsonSerializerOptions, System.Threading.CancellationToken)
+  fullName.vb: Vulthil.SharedKernel.Http.HttpResultExtensions.ToOutcomeAsync(Of TValue, TError)(System.Threading.Tasks.Task(Of System.Net.Http.HttpResponseMessage), System.Func(Of Vulthil.Results.Error, TError), System.Text.Json.JsonSerializerOptions, System.Threading.CancellationToken)
+  nameWithType: HttpResultExtensions.ToOutcomeAsync<TValue, TError>(Task<HttpResponseMessage>, Func<Error, TError>, JsonSerializerOptions, CancellationToken)
+  nameWithType.vb: HttpResultExtensions.ToOutcomeAsync(Of TValue, TError)(Task(Of HttpResponseMessage), Func(Of Error, TError), JsonSerializerOptions, CancellationToken)
+- uid: Vulthil.SharedKernel.Http.HttpResultExtensions.ToOutcomeAsync``2(System.Threading.Tasks.Task{System.Net.Http.HttpResponseMessage},System.Func{Vulthil.Results.Error,``1},System.Threading.CancellationToken)
+  name: ToOutcomeAsync<TValue, TError>(Task<HttpResponseMessage>, Func<Error, TError>, CancellationToken)
+  href: api/Vulthil.SharedKernel.Http.HttpResultExtensions.html#Vulthil_SharedKernel_Http_HttpResultExtensions_ToOutcomeAsync__2_System_Threading_Tasks_Task_System_Net_Http_HttpResponseMessage__System_Func_Vulthil_Results_Error___1__System_Threading_CancellationToken_
+  commentId: M:Vulthil.SharedKernel.Http.HttpResultExtensions.ToOutcomeAsync``2(System.Threading.Tasks.Task{System.Net.Http.HttpResponseMessage},System.Func{Vulthil.Results.Error,``1},System.Threading.CancellationToken)
+  name.vb: ToOutcomeAsync(Of TValue, TError)(Task(Of HttpResponseMessage), Func(Of Error, TError), CancellationToken)
+  fullName: Vulthil.SharedKernel.Http.HttpResultExtensions.ToOutcomeAsync<TValue, TError>(System.Threading.Tasks.Task<System.Net.Http.HttpResponseMessage>, System.Func<Vulthil.Results.Error, TError>, System.Threading.CancellationToken)
+  fullName.vb: Vulthil.SharedKernel.Http.HttpResultExtensions.ToOutcomeAsync(Of TValue, TError)(System.Threading.Tasks.Task(Of System.Net.Http.HttpResponseMessage), System.Func(Of Vulthil.Results.Error, TError), System.Threading.CancellationToken)
+  nameWithType: HttpResultExtensions.ToOutcomeAsync<TValue, TError>(Task<HttpResponseMessage>, Func<Error, TError>, CancellationToken)
+  nameWithType.vb: HttpResultExtensions.ToOutcomeAsync(Of TValue, TError)(Task(Of HttpResponseMessage), Func(Of Error, TError), CancellationToken)
+- uid: Vulthil.SharedKernel.Http.HttpResultExtensions.ToResultAsync(System.Threading.Tasks.Task{System.Net.Http.HttpResponseMessage},System.Threading.CancellationToken)
+  name: ToResultAsync(Task<HttpResponseMessage>, CancellationToken)
+  href: api/Vulthil.SharedKernel.Http.HttpResultExtensions.html#Vulthil_SharedKernel_Http_HttpResultExtensions_ToResultAsync_System_Threading_Tasks_Task_System_Net_Http_HttpResponseMessage__System_Threading_CancellationToken_
+  commentId: M:Vulthil.SharedKernel.Http.HttpResultExtensions.ToResultAsync(System.Threading.Tasks.Task{System.Net.Http.HttpResponseMessage},System.Threading.CancellationToken)
+  name.vb: ToResultAsync(Task(Of HttpResponseMessage), CancellationToken)
+  fullName: Vulthil.SharedKernel.Http.HttpResultExtensions.ToResultAsync(System.Threading.Tasks.Task<System.Net.Http.HttpResponseMessage>, System.Threading.CancellationToken)
+  fullName.vb: Vulthil.SharedKernel.Http.HttpResultExtensions.ToResultAsync(System.Threading.Tasks.Task(Of System.Net.Http.HttpResponseMessage), System.Threading.CancellationToken)
+  nameWithType: HttpResultExtensions.ToResultAsync(Task<HttpResponseMessage>, CancellationToken)
+  nameWithType.vb: HttpResultExtensions.ToResultAsync(Task(Of HttpResponseMessage), CancellationToken)
+- uid: Vulthil.SharedKernel.Http.HttpResultExtensions.ToResultAsync*
+  name: ToResultAsync
+  href: api/Vulthil.SharedKernel.Http.HttpResultExtensions.html#Vulthil_SharedKernel_Http_HttpResultExtensions_ToResultAsync_
+  commentId: Overload:Vulthil.SharedKernel.Http.HttpResultExtensions.ToResultAsync
+  isSpec: "True"
+  fullName: Vulthil.SharedKernel.Http.HttpResultExtensions.ToResultAsync
+  nameWithType: HttpResultExtensions.ToResultAsync
+- uid: Vulthil.SharedKernel.Http.HttpResultExtensions.ToResultAsync``1(System.Threading.Tasks.Task{System.Net.Http.HttpResponseMessage},System.Text.Json.JsonSerializerOptions,System.Threading.CancellationToken)
+  name: ToResultAsync<TValue>(Task<HttpResponseMessage>, JsonSerializerOptions, CancellationToken)
+  href: api/Vulthil.SharedKernel.Http.HttpResultExtensions.html#Vulthil_SharedKernel_Http_HttpResultExtensions_ToResultAsync__1_System_Threading_Tasks_Task_System_Net_Http_HttpResponseMessage__System_Text_Json_JsonSerializerOptions_System_Threading_CancellationToken_
+  commentId: M:Vulthil.SharedKernel.Http.HttpResultExtensions.ToResultAsync``1(System.Threading.Tasks.Task{System.Net.Http.HttpResponseMessage},System.Text.Json.JsonSerializerOptions,System.Threading.CancellationToken)
+  name.vb: ToResultAsync(Of TValue)(Task(Of HttpResponseMessage), JsonSerializerOptions, CancellationToken)
+  fullName: Vulthil.SharedKernel.Http.HttpResultExtensions.ToResultAsync<TValue>(System.Threading.Tasks.Task<System.Net.Http.HttpResponseMessage>, System.Text.Json.JsonSerializerOptions, System.Threading.CancellationToken)
+  fullName.vb: Vulthil.SharedKernel.Http.HttpResultExtensions.ToResultAsync(Of TValue)(System.Threading.Tasks.Task(Of System.Net.Http.HttpResponseMessage), System.Text.Json.JsonSerializerOptions, System.Threading.CancellationToken)
+  nameWithType: HttpResultExtensions.ToResultAsync<TValue>(Task<HttpResponseMessage>, JsonSerializerOptions, CancellationToken)
+  nameWithType.vb: HttpResultExtensions.ToResultAsync(Of TValue)(Task(Of HttpResponseMessage), JsonSerializerOptions, CancellationToken)
+- uid: Vulthil.SharedKernel.Http.HttpResultExtensions.ToResultAsync``1(System.Threading.Tasks.Task{System.Net.Http.HttpResponseMessage},System.Threading.CancellationToken)
+  name: ToResultAsync<TValue>(Task<HttpResponseMessage>, CancellationToken)
+  href: api/Vulthil.SharedKernel.Http.HttpResultExtensions.html#Vulthil_SharedKernel_Http_HttpResultExtensions_ToResultAsync__1_System_Threading_Tasks_Task_System_Net_Http_HttpResponseMessage__System_Threading_CancellationToken_
+  commentId: M:Vulthil.SharedKernel.Http.HttpResultExtensions.ToResultAsync``1(System.Threading.Tasks.Task{System.Net.Http.HttpResponseMessage},System.Threading.CancellationToken)
+  name.vb: ToResultAsync(Of TValue)(Task(Of HttpResponseMessage), CancellationToken)
+  fullName: Vulthil.SharedKernel.Http.HttpResultExtensions.ToResultAsync<TValue>(System.Threading.Tasks.Task<System.Net.Http.HttpResponseMessage>, System.Threading.CancellationToken)
+  fullName.vb: Vulthil.SharedKernel.Http.HttpResultExtensions.ToResultAsync(Of TValue)(System.Threading.Tasks.Task(Of System.Net.Http.HttpResponseMessage), System.Threading.CancellationToken)
+  nameWithType: HttpResultExtensions.ToResultAsync<TValue>(Task<HttpResponseMessage>, CancellationToken)
+  nameWithType.vb: HttpResultExtensions.ToResultAsync(Of TValue)(Task(Of HttpResponseMessage), CancellationToken)
 - uid: Vulthil.SharedKernel.Infrastructure
   name: Vulthil.SharedKernel.Infrastructure
   href: api/Vulthil.SharedKernel.Infrastructure.html

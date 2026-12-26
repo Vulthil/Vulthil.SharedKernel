@@ -419,6 +419,7 @@ The problem response then also has an `errorData` member, with the name of the r
   description.
 - Two public records of one error type cannot have the same name. ASP.NET Core then throws `InvalidOperationException`
   when it builds the endpoint.
+- Give the public records of different error types different names too. A generated client finds a record by its name.
 
 ### Exceptions that carry an error
 
@@ -569,29 +570,7 @@ read the error from those two:
 Error error = HttpErrors.FromResponse(statusCode, body);
 ```
 
-A client that NSwag generates has a class for each public error, such as `SkuTakenData`. The exception has it in
-`Result.ErrorData`, so you need this package only to turn the exception into an `Error`:
-
-```csharp
-var client = new ShipmentsClient(httpClient) { ReadResponseAsString = true };
-
-try
-{
-    await client.RescheduleAsync(id, request, cancellationToken);
-}
-catch (ApiException exception)
-{
-    Error error = HttpErrors.FromResponse((HttpStatusCode)exception.StatusCode, exception.Response);
-}
-```
-
-- Without `ReadResponseAsString`, NSwag leaves `Response` empty for every status that the document describes. The error
-  then has only the code of the status, such as `Http.404`.
-- With it, NSwag also loads each success as text first. To load only the failures as text, leave it off, and give NSwag
-  your own copy of its template `Client.Class.ReadObjectResponse.liquid` (`templateDirectory`). Change the condition there
-  to `if (ReadResponseAsString || !response.IsSuccessStatusCode)`.
-- Give the public errors of one API different names. NSwag cannot read each error of a status code when one of them has
-  the name of another record.
+The body is the text of the answer. Without it, the error has only the code of the status, such as `Http.404`.
 
 To give other teams a typed client, put a class such as `ShipmentsClient` in a package together with its contracts and the
 error records. The consumers then get the same records as the service.

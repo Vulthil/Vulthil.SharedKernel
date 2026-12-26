@@ -19,7 +19,8 @@ namespace Vulthil.SharedKernel.Api;
 /// Every error record in <typeparamref name="TError"/> must declare its classification with an
 /// <see cref="ErrorTypeAttribute"/>. An endpoint with an error record that does not declare it fails to build, so a
 /// status code cannot be missing from the document without notice. When <typeparamref name="TError"/> is
-/// <see cref="Error"/> itself, the errors are not known, so only the <c>400</c> is documented.
+/// <see cref="Error"/> itself, the errors are not known, so only the <c>400</c> is documented. The document also
+/// describes the <c>errorData</c> of each error record that has a <see cref="PublicErrorAttribute"/>.
 /// </remarks>
 /// <typeparam name="TError">The type that lists the errors of the operation.</typeparam>
 public sealed class ProblemHttpResult<TError> : IResult, IEndpointMetadataProvider, IStatusCodeHttpResult, IContentTypeHttpResult, IValueHttpResult, IValueHttpResult<ProblemDetails>
@@ -74,7 +75,12 @@ public sealed class ProblemHttpResult<TError> : IResult, IEndpointMetadataProvid
             // controller action needs the plain metadata type.
             builder.Metadata.Add(new ProducesResponseTypeMetadata(declaration.StatusCode, declaration.Type, [ProblemJsonContentType]));
         }
+
+        foreach (var records in ErrorRecords.PublicOf(typeof(TError)).Values.GroupBy(static record => CustomResults.GetStatusCode(DeclaredErrorTypes.DeclaredBy(record))))
+        {
+            builder.Metadata.Add(new PublicErrorsMetadata(records.Key, [.. records]));
+        }
     }
 
-    private const string ProblemJsonContentType = "application/problem+json";
+    internal const string ProblemJsonContentType = "application/problem+json";
 }

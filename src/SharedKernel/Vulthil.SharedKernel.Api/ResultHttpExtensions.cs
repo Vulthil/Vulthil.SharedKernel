@@ -147,13 +147,6 @@ public static class ResultHttpExtensions
 /// </summary>
 public static class CustomResults
 {
-    internal const string ErrorsMember = "errors";
-
-    /// <summary>
-    /// The name of the problem member that lists the codes of a problem's errors, keyed like its <c>errors</c> map.
-    /// </summary>
-    internal const string ErrorCodesMember = "errorCodes";
-
     /// <summary>
     /// Creates the RFC 7807 problem response for an <see cref="Error"/>, with the status code mapped from its
     /// <see cref="ErrorType"/> and the description as <c>detail</c>. Every problem body has an <c>errors</c> map that
@@ -161,7 +154,8 @@ public static class CustomResults
     /// under the same keys, in the same order; an error without a field is listed under the empty key. A
     /// <see cref="ErrorType.Validation"/> error produces the standard <see cref="HttpValidationProblemDetails"/> body,
     /// with one entry per inner error. Every other error type produces a <see cref="ProblemDetails"/> body with the one
-    /// error in both maps, and also carries the error code as a member that holds the description. Every failure path
+    /// error in both maps, and also carries the error code as a member that holds the description. An error record with a
+    /// <see cref="PublicErrorAttribute"/> adds an <c>errorData</c> member with its name and its own properties. Every failure path
     /// of the typed-result and action-result extensions goes through this method, so a failed result and a bare error
     /// yield the same response on the minimal-API and the MVC path.
     /// </summary>
@@ -195,7 +189,8 @@ public static class CustomResults
                 Detail = error.Description,
                 Status = statusCode,
             };
-            validationProblem.Extensions[ErrorCodesMember] = codes;
+            validationProblem.Extensions[ProblemMembers.ErrorCodes] = codes;
+            AddErrorData(validationProblem, error);
 
             return validationProblem;
         }
@@ -205,14 +200,25 @@ public static class CustomResults
             Detail = error.Description,
             Status = statusCode,
         };
-        problemDetails.Extensions[ErrorsMember] = messages;
-        problemDetails.Extensions[ErrorCodesMember] = codes;
+        problemDetails.Extensions[ProblemMembers.Errors] = messages;
+        problemDetails.Extensions[ProblemMembers.ErrorCodes] = codes;
+        AddErrorData(problemDetails, error);
 
-        // Clients can read the code from this member instead of errorCodes, so it stays in the 2.x contract. TryAdd keeps
-        // a code that is named like the errors or errorCodes member from replacing that member.
+        // Clients can read the code from this member instead of errorCodes, so it stays in the 2.x contract. It is also
+        // the only thing that tells a Problem error from a Validation error, which has the same status, and
+        // Vulthil.SharedKernel.Http reads it for that. TryAdd keeps a code that is named like one of the members above
+        // from replacing that member.
         problemDetails.Extensions.TryAdd(error.Code, new[] { error.Description });
 
         return problemDetails;
+    }
+
+    private static void AddErrorData(ProblemDetails problemDetails, Error error)
+    {
+        if (ErrorRecords.IsPublic(error.GetType()))
+        {
+            problemDetails.Extensions[ProblemMembers.ErrorData] = new ErrorData(error);
+        }
     }
 
     /// <summary>

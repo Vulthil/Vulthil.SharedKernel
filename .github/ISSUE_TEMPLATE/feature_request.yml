@@ -21,6 +21,7 @@ body:
         - Vulthil.SharedKernel.Application
         - Vulthil.SharedKernel.Infrastructure
         - Vulthil.SharedKernel.Api
+        - Vulthil.SharedKernel.Http
         - Vulthil.Messaging.Abstractions
         - Vulthil.Messaging
         - Vulthil.Messaging.RabbitMq

@@ -43,6 +43,10 @@ error terms, and OpenAPI documents exactly those problem responses plus a `500` 
 An `Outcome<TValue, TError>` lists its errors in its type, so its `ToIResult()` documents them without `ProducesErrors(...)`.
 See [Result Pattern — An outcome documents itself](../result-pattern.md#an-outcome-documents-itself).
 
+A client gets the code and the description of an error, but not the other properties of its record. Add `[PublicError]`
+to a record to send them too, and to document them in OpenAPI. See
+[Result Pattern — Send the properties of an error](../result-pattern.md#send-the-properties-of-an-error).
+
 ### Registration and mapping
 
 ```csharp

@@ -15,7 +15,10 @@
 
 <h2 class="h5">Add a product</h2>
 <div class="row g-2 mb-4">
-    <div class="col-md-2"><input class="form-control" placeholder="SKU (ABC-1234)" @bind="_sku" @bind:event="oninput" /></div>
+    <div class="col-md-2">
+        <input class="form-control @(_takenSku is null ? null : "is-invalid")" placeholder="SKU (ABC-1234)" @bind="_sku" @bind:event="oninput" />
+        <div class="invalid-feedback">@_takenSku?.Description</div>
+    </div>
     <div class="col-md-4"><input class="form-control" placeholder="Name" @bind="_name" @bind:event="oninput" /></div>
     <div class="col-md-2"><input class="form-control" type="number" step="0.01" placeholder="Price" @bind="_price" /></div>
     <div class="col-auto"><button class="btn btn-primary" @onclick="AddAsync">Add</button></div>
@@ -49,6 +52,7 @@
 
 @code {
     private Error? _error;
+    private SkuTaken? _takenSku;
     private string _sku = string.Empty;
     private string _name = string.Empty;
     private decimal _price = 9.95m;
@@ -58,9 +62,20 @@
 
     private async Task AddAsync()
     {
-        _error = null;
-        var added = await CatalogApi.AddProductAsync(_sku, _name, _price, CancellationToken.None);
-        added.Match(id => { _added = id; }, error => { _error = error; });
+        (_error, _takenSku, _added) = (null, null, null);
+        var outcome = await CatalogApi.AddProductAsync(_sku, _name, _price, CancellationToken.None);
+        if (outcome is CreatedId created)
+        {
+            _added = created.Id;
+        }
+        else if (outcome.Error is SkuTaken taken)
+        {
+            _takenSku = taken;
+        }
+        else
+        {
+            _error = outcome.Error;
+        }
     }
 
     private async Task SearchAsync()

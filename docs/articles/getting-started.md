@@ -19,6 +19,7 @@ The packages are organised into layers so you can adopt only what you need:
 | Infrastructure | `Vulthil.SharedKernel.Infrastructure.MySql` | MySQL provider integration (`UseMySql`) |
 | Infrastructure | `Vulthil.SharedKernel.Infrastructure.Cosmos` | Azure Cosmos DB provider integration (`UseCosmos`) |
 | API | `Vulthil.SharedKernel.Api` | Minimal API endpoint conventions and `Result` and `Outcome` → HTTP mapping |
+| API client | `Vulthil.SharedKernel.Http` | HTTP answer → `Result` and `Outcome` mapping for the callers of an API |
 | Hosting | `Vulthil.Extensions.Hosting` | `IRestartableHostedService` marker and `RestartableBackgroundService` base for cleanly pausable hosted services |
 | Hosting | `Vulthil.Extensions.Retention` | One retention sweep for any store that can delete entries older than a cutoff (opt-in outbox and inbox clean-up) |
 | Messaging | `Vulthil.Messaging.Abstractions` | Transport-agnostic consumer and publisher contracts |

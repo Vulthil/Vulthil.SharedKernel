@@ -22,9 +22,9 @@ internal sealed class ProblemDetailsSchemaTransformer : IOpenApiSchemaTransforme
         }
 
         if (context.JsonTypeInfo.Type == typeof(HttpValidationProblemDetails)
-            && properties.TryGetValue(CustomResults.ErrorsMember, out var errors))
+            && properties.TryGetValue(ProblemMembers.Errors, out var errors))
         {
-            properties[CustomResults.ErrorCodesMember] = errors;
+            properties[ProblemMembers.ErrorCodes] = errors;
         }
         else if (context.JsonTypeInfo.Type == typeof(ProblemDetails))
         {
@@ -36,8 +36,8 @@ internal sealed class ProblemDetailsSchemaTransformer : IOpenApiSchemaTransforme
 
     internal static void AddErrorMaps(IDictionary<string, IOpenApiSchema> properties)
     {
-        properties[CustomResults.ErrorsMember] = CreateErrorMapSchema();
-        properties[CustomResults.ErrorCodesMember] = CreateErrorMapSchema();
+        properties[ProblemMembers.Errors] = CreateErrorMapSchema();
+        properties[ProblemMembers.ErrorCodes] = CreateErrorMapSchema();
     }
 
     private static OpenApiSchema CreateErrorMapSchema() => new()

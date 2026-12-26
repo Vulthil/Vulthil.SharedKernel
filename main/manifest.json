@@ -653,7 +653,7 @@
       "Uid": null,
       "IsMRef": true,
       "Title": "Vulthil.Messaging.Inbox.EntityFrameworkCore.InboxMessage",
-      "Summary": "<p sourcefile=\"api/Vulthil.Messaging.Inbox.EntityFrameworkCore.InboxMessage.yml\" sourcestartlinenumber=\"1\">A persisted idempotency marker recording that a message with a given key has been processed. Shared by the\nrelational and Cosmos idempotency stores.</p>\n"
+      "Summary": "<p sourcefile=\"api/Vulthil.Messaging.Inbox.EntityFrameworkCore.InboxMessage.yml\" sourcestartlinenumber=\"1\">A persisted idempotency marker recording that one consumer has processed a message with a given key. Used by both the\nrelational and Cosmos idempotency stores.</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -1339,7 +1339,7 @@
       "Uid": null,
       "IsMRef": true,
       "Title": "Vulthil.Messaging.Transport.DeliveryHandlerFactory",
-      "Summary": "<p sourcefile=\"api/Vulthil.Messaging.Transport.DeliveryHandlerFactory.yml\" sourcestartlinenumber=\"1\">Builds the <xref href=\"Vulthil.Messaging.Transport.DeliveryHandler\" data-throw-if-not-resolved=\"false\"></xref> for each consumer registration, so a transport's\n<xref href=\"Vulthil.Messaging.Transport.MessageExecutionRegistry%601\" data-throw-if-not-resolved=\"false\"></xref> holds handlers a <xref href=\"Vulthil.Messaging.Transport.DeliveryDispatcher\" data-throw-if-not-resolved=\"false\"></xref> can run. Each\nattempt resolves the consumer from the attempt's scope, builds the receive context through the\n<xref href=\"Vulthil.Messaging.Transport.IDeliveryPort\" data-throw-if-not-resolved=\"false\"></xref>, and runs the consume pipeline; a request consumer's attempt then sends its\n<xref href=\"Vulthil.Messaging.Transport.RpcReply\" data-throw-if-not-resolved=\"false\"></xref> through the port.</p>\n"
+      "Summary": "<p sourcefile=\"api/Vulthil.Messaging.Transport.DeliveryHandlerFactory.yml\" sourcestartlinenumber=\"1\">Builds the <xref href=\"Vulthil.Messaging.Transport.DeliveryHandler\" data-throw-if-not-resolved=\"false\"></xref> for each consumer registration, so a transport's\n<xref href=\"Vulthil.Messaging.Transport.MessageExecutionRegistry%601\" data-throw-if-not-resolved=\"false\"></xref> holds handlers a <xref href=\"Vulthil.Messaging.Transport.DeliveryDispatcher\" data-throw-if-not-resolved=\"false\"></xref> can run. Each\nattempt resolves the consumer from the attempt's scope, builds the receive context through the\n<xref href=\"Vulthil.Messaging.Transport.IDeliveryPort\" data-throw-if-not-resolved=\"false\"></xref>, sets its <xref href=\"Vulthil.Messaging.Transport.MessageContext.ConsumerType\" data-throw-if-not-resolved=\"false\"></xref>, and runs the consume pipeline; a\nrequest consumer's attempt then sends its <xref href=\"Vulthil.Messaging.Transport.RpcReply\" data-throw-if-not-resolved=\"false\"></xref> through the port.</p>\n"
     },
     {
       "type": "ManagedReference",

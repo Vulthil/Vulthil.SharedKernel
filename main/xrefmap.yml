@@ -877,6 +877,19 @@ references:
   isSpec: "True"
   fullName: Vulthil.Messaging.Abstractions.Consumers.IMessageContext.CancellationToken
   nameWithType: IMessageContext.CancellationToken
+- uid: Vulthil.Messaging.Abstractions.Consumers.IMessageContext.ConsumerType
+  name: ConsumerType
+  href: api/Vulthil.Messaging.Abstractions.Consumers.IMessageContext.html#Vulthil_Messaging_Abstractions_Consumers_IMessageContext_ConsumerType
+  commentId: P:Vulthil.Messaging.Abstractions.Consumers.IMessageContext.ConsumerType
+  fullName: Vulthil.Messaging.Abstractions.Consumers.IMessageContext.ConsumerType
+  nameWithType: IMessageContext.ConsumerType
+- uid: Vulthil.Messaging.Abstractions.Consumers.IMessageContext.ConsumerType*
+  name: ConsumerType
+  href: api/Vulthil.Messaging.Abstractions.Consumers.IMessageContext.html#Vulthil_Messaging_Abstractions_Consumers_IMessageContext_ConsumerType_
+  commentId: Overload:Vulthil.Messaging.Abstractions.Consumers.IMessageContext.ConsumerType
+  isSpec: "True"
+  fullName: Vulthil.Messaging.Abstractions.Consumers.IMessageContext.ConsumerType
+  nameWithType: IMessageContext.ConsumerType
 - uid: Vulthil.Messaging.Abstractions.Consumers.IMessageContext.ConversationId
   name: ConversationId
   href: api/Vulthil.Messaging.Abstractions.Consumers.IMessageContext.html#Vulthil_Messaging_Abstractions_Consumers_IMessageContext_ConversationId
@@ -2199,6 +2212,22 @@ references:
   commentId: T:Vulthil.Messaging.Inbox.IIdempotencyStore
   fullName: Vulthil.Messaging.Inbox.IIdempotencyStore
   nameWithType: IIdempotencyStore
+- uid: Vulthil.Messaging.Inbox.IIdempotencyStore.HasProcessedAsync(System.String,System.Threading.CancellationToken)
+  name: HasProcessedAsync(string, CancellationToken)
+  href: api/Vulthil.Messaging.Inbox.IIdempotencyStore.html#Vulthil_Messaging_Inbox_IIdempotencyStore_HasProcessedAsync_System_String_System_Threading_CancellationToken_
+  commentId: M:Vulthil.Messaging.Inbox.IIdempotencyStore.HasProcessedAsync(System.String,System.Threading.CancellationToken)
+  name.vb: HasProcessedAsync(String, CancellationToken)
+  fullName: Vulthil.Messaging.Inbox.IIdempotencyStore.HasProcessedAsync(string, System.Threading.CancellationToken)
+  fullName.vb: Vulthil.Messaging.Inbox.IIdempotencyStore.HasProcessedAsync(String, System.Threading.CancellationToken)
+  nameWithType: IIdempotencyStore.HasProcessedAsync(string, CancellationToken)
+  nameWithType.vb: IIdempotencyStore.HasProcessedAsync(String, CancellationToken)
+- uid: Vulthil.Messaging.Inbox.IIdempotencyStore.HasProcessedAsync*
+  name: HasProcessedAsync
+  href: api/Vulthil.Messaging.Inbox.IIdempotencyStore.html#Vulthil_Messaging_Inbox_IIdempotencyStore_HasProcessedAsync_
+  commentId: Overload:Vulthil.Messaging.Inbox.IIdempotencyStore.HasProcessedAsync
+  isSpec: "True"
+  fullName: Vulthil.Messaging.Inbox.IIdempotencyStore.HasProcessedAsync
+  nameWithType: IIdempotencyStore.HasProcessedAsync
 - uid: Vulthil.Messaging.Inbox.IIdempotencyStore.ProcessAsync(System.String,Vulthil.Messaging.Abstractions.Consumers.IMessageContext,System.Func{System.Threading.Tasks.Task},System.Threading.CancellationToken)
   name: ProcessAsync(string, IMessageContext, Func<Task>, CancellationToken)
   href: api/Vulthil.Messaging.Inbox.IIdempotencyStore.html#Vulthil_Messaging_Inbox_IIdempotencyStore_ProcessAsync_System_String_Vulthil_Messaging_Abstractions_Consumers_IMessageContext_System_Func_System_Threading_Tasks_Task__System_Threading_CancellationToken_
@@ -2327,6 +2356,19 @@ references:
   isSpec: "True"
   fullName: Vulthil.Messaging.Inbox.InboxOptions.EnableMetrics
   nameWithType: InboxOptions.EnableMetrics
+- uid: Vulthil.Messaging.Inbox.InboxOptions.HonorSharedMarkers
+  name: HonorSharedMarkers
+  href: api/Vulthil.Messaging.Inbox.InboxOptions.html#Vulthil_Messaging_Inbox_InboxOptions_HonorSharedMarkers
+  commentId: P:Vulthil.Messaging.Inbox.InboxOptions.HonorSharedMarkers
+  fullName: Vulthil.Messaging.Inbox.InboxOptions.HonorSharedMarkers
+  nameWithType: InboxOptions.HonorSharedMarkers
+- uid: Vulthil.Messaging.Inbox.InboxOptions.HonorSharedMarkers*
+  name: HonorSharedMarkers
+  href: api/Vulthil.Messaging.Inbox.InboxOptions.html#Vulthil_Messaging_Inbox_InboxOptions_HonorSharedMarkers_
+  commentId: Overload:Vulthil.Messaging.Inbox.InboxOptions.HonorSharedMarkers
+  isSpec: "True"
+  fullName: Vulthil.Messaging.Inbox.InboxOptions.HonorSharedMarkers
+  nameWithType: InboxOptions.HonorSharedMarkers
 - uid: Vulthil.Messaging.Inbox.InboxOptions.RejectMessagesWithoutKey
   name: RejectMessagesWithoutKey
   href: api/Vulthil.Messaging.Inbox.InboxOptions.html#Vulthil_Messaging_Inbox_InboxOptions_RejectMessagesWithoutKey
@@ -4859,6 +4901,19 @@ references:
   isSpec: "True"
   fullName: Vulthil.Messaging.Transport.MessageContext.CancellationToken
   nameWithType: MessageContext.CancellationToken
+- uid: Vulthil.Messaging.Transport.MessageContext.ConsumerType
+  name: ConsumerType
+  href: api/Vulthil.Messaging.Transport.MessageContext.html#Vulthil_Messaging_Transport_MessageContext_ConsumerType
+  commentId: P:Vulthil.Messaging.Transport.MessageContext.ConsumerType
+  fullName: Vulthil.Messaging.Transport.MessageContext.ConsumerType
+  nameWithType: MessageContext.ConsumerType
+- uid: Vulthil.Messaging.Transport.MessageContext.ConsumerType*
+  name: ConsumerType
+  href: api/Vulthil.Messaging.Transport.MessageContext.html#Vulthil_Messaging_Transport_MessageContext_ConsumerType_
+  commentId: Overload:Vulthil.Messaging.Transport.MessageContext.ConsumerType
+  isSpec: "True"
+  fullName: Vulthil.Messaging.Transport.MessageContext.ConsumerType
+  nameWithType: MessageContext.ConsumerType
 - uid: Vulthil.Messaging.Transport.MessageContext.ConversationId
   name: ConversationId
   href: api/Vulthil.Messaging.Transport.MessageContext.html#Vulthil_Messaging_Transport_MessageContext_ConversationId

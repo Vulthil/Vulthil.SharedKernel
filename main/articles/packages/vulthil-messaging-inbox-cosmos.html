@@ -105,7 +105,7 @@ deduplication of redeliveries over <strong>idempotent-by-design</strong> consume
 <h2 id="pattern">Pattern</h2>
 <ul>
 <li>Your <code>DbContext</code> implements <code>ISaveInboxMessages</code> and applies the Cosmos inbox mapping via <code>ApplyCosmosInbox()</code></li>
-<li>The marker is a self-contained document keyed + partitioned by <code>MessageId</code> in its own container; a duplicate insert conflicts and is treated as already-processed</li>
+<li>The marker is a self-contained document keyed + partitioned by <code>InboxMessage.MessageId</code> in its own container; a duplicate insert conflicts and is treated as already-processed</li>
 <li>The marker is written after the consumer's own commit (no ambient transaction) — keep consumer writes idempotent</li>
 </ul>
 <h2 id="usage">Usage</h2>

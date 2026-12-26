@@ -133,8 +133,8 @@ fault or a reply for the interrupted attempt (see <a class="xref" href="Vulthil.
       <dd><p>Builds the <a class="xref" href="Vulthil.Messaging.Transport.DeliveryHandler.html">DeliveryHandler</a> for each consumer registration, so a transport's
 <a class="xref" href="Vulthil.Messaging.Transport.MessageExecutionRegistry-1.html">MessageExecutionRegistry&lt;THandler&gt;</a> holds handlers a <a class="xref" href="Vulthil.Messaging.Transport.DeliveryDispatcher.html">DeliveryDispatcher</a> can run. Each
 attempt resolves the consumer from the attempt's scope, builds the receive context through the
-<a class="xref" href="Vulthil.Messaging.Transport.IDeliveryPort.html">IDeliveryPort</a>, and runs the consume pipeline; a request consumer's attempt then sends its
-<a class="xref" href="Vulthil.Messaging.Transport.RpcReply.html">RpcReply</a> through the port.</p>
+<a class="xref" href="Vulthil.Messaging.Transport.IDeliveryPort.html">IDeliveryPort</a>, sets its <a class="xref" href="Vulthil.Messaging.Transport.MessageContext.html#Vulthil_Messaging_Transport_MessageContext_ConsumerType">ConsumerType</a>, and runs the consume pipeline; a
+request consumer's attempt then sends its <a class="xref" href="Vulthil.Messaging.Transport.RpcReply.html">RpcReply</a> through the port.</p>
 </dd>
     </dl>
     <dl class="jumplist">

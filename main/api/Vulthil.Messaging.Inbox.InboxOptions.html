@@ -168,7 +168,7 @@
 
   <h3 id="Vulthil_Messaging_Inbox_InboxOptions_EnableMetrics" data-uid="Vulthil.Messaging.Inbox.InboxOptions.EnableMetrics">
     <span dir="auto">EnableMetrics</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.Inbox/InboxOptions.cs/#L20"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.Inbox/InboxOptions.cs/#L30"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets or sets a value indicating whether inbox metrics (the <code>vulthil.inbox.*</code> counters on the
@@ -178,6 +178,43 @@
 
   <div class="codewrapper">
     <pre><code class="lang-csharp hljs">public bool EnableMetrics { get; set; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="Vulthil_Messaging_Inbox_InboxOptions_HonorSharedMarkers_" data-uid="Vulthil.Messaging.Inbox.InboxOptions.HonorSharedMarkers*" data-overload></a>
+
+  <h3 id="Vulthil_Messaging_Inbox_InboxOptions_HonorSharedMarkers" data-uid="Vulthil.Messaging.Inbox.InboxOptions.HonorSharedMarkers">
+    <span dir="auto">HonorSharedMarkers</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.Inbox/InboxOptions.cs/#L24"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Gets or sets a value indicating whether a shared marker still marks a delivery as a duplicate. A shared marker
+holds the idempotency key alone, as versions before 2.2 record it, so it counts for every consumer and every
+message type that uses the key. When <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool">true</a> (the default), the guard looks for a shared marker
+before it runs the consumer, so a message that an older version processed does not run again. Set it to
+<a href="https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool">false</a> when no such marker is left, which saves one lookup per delivery, or when a shared marker
+must not block another consumer or message type with the same key. Default: <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool">true</a>.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public bool HonorSharedMarkers { get; set; }</code></pre>
   </div>
 
 
@@ -236,7 +273,7 @@ deduplication.</p>
 
   <h3 id="Vulthil_Messaging_Inbox_InboxOptions_Retention" data-uid="Vulthil.Messaging.Inbox.InboxOptions.Retention">
     <span dir="auto">Retention</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.Inbox/InboxOptions.cs/#L26"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.Inbox/InboxOptions.cs/#L36"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets the retention sweep configuration. Set <a class="xref" href="Vulthil.Messaging.Inbox.InboxRetentionOptions.html#Vulthil_Messaging_Inbox_InboxRetentionOptions_Enabled">Enabled</a> to periodically

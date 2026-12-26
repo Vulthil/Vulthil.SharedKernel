@@ -139,7 +139,7 @@
 
   <h3 id="Vulthil_Messaging_Abstractions_Consumers_IMessageContext_CancellationToken" data-uid="Vulthil.Messaging.Abstractions.Consumers.IMessageContext.CancellationToken">
     <span dir="auto">CancellationToken</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.Abstractions/Consumers/IMessageContext.cs/#L95"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.Abstractions/Consumers/IMessageContext.cs/#L102"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets the cancellation token associated with the current delivery. Combines the transport's stop signal
@@ -158,6 +158,40 @@ with the consumer scope, allowing handlers to observe both.</p>
   <h4 class="section">Property Value</h4>
   <dl class="parameters">
     <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="Vulthil_Messaging_Abstractions_Consumers_IMessageContext_ConsumerType_" data-uid="Vulthil.Messaging.Abstractions.Consumers.IMessageContext.ConsumerType*" data-overload></a>
+
+  <h3 id="Vulthil_Messaging_Abstractions_Consumers_IMessageContext_ConsumerType" data-uid="Vulthil.Messaging.Abstractions.Consumers.IMessageContext.ConsumerType">
+    <span dir="auto">ConsumerType</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.Abstractions/Consumers/IMessageContext.cs/#L96"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Gets the type of the consumer that this delivery attempt runs, or <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> when the transport does
+not set it. The consume filters run once for each consumer of a message, so a filter that keeps state for each
+consumer uses this type to tell them apart.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">Type? ConsumerType { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.type">Type</a></dt>
     <dd></dd>
   </dl>
 
@@ -666,7 +700,7 @@ objects have no CLR type on the wire and surface in their JSON form: as a
 
   <h3 id="Vulthil_Messaging_Abstractions_Consumers_IMessageContext_PublishAsync__1___0_System_Func_Vulthil_Messaging_Abstractions_Publishers_IPublishContext_System_Threading_Tasks_ValueTask__" data-uid="Vulthil.Messaging.Abstractions.Consumers.IMessageContext.PublishAsync``1(``0,System.Func{Vulthil.Messaging.Abstractions.Publishers.IPublishContext,System.Threading.Tasks.ValueTask})">
     <span dir="auto">PublishAsync&lt;TMessage&gt;(TMessage, Func&lt;IPublishContext, ValueTask&gt;?)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.Abstractions/Consumers/IMessageContext.cs/#L107"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.Abstractions/Consumers/IMessageContext.cs/#L114"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Publishes a message via the underlying transport, setting the outgoing message's correlation metadata from the
@@ -717,7 +751,7 @@ The caller-supplied <code class="paramref">configure</code> callback runs after 
 
   <h3 id="Vulthil_Messaging_Abstractions_Consumers_IMessageContext_SendAsync__1_System_Uri___0_System_Func_Vulthil_Messaging_Abstractions_Publishers_IPublishContext_System_Threading_Tasks_ValueTask__" data-uid="Vulthil.Messaging.Abstractions.Consumers.IMessageContext.SendAsync``1(System.Uri,``0,System.Func{Vulthil.Messaging.Abstractions.Publishers.IPublishContext,System.Threading.Tasks.ValueTask})">
     <span dir="auto">SendAsync&lt;TMessage&gt;(Uri, TMessage, Func&lt;IPublishContext, ValueTask&gt;?)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.Abstractions/Consumers/IMessageContext.cs/#L124"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.Abstractions/Consumers/IMessageContext.cs/#L131"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Sends a message point-to-point to the specified destination, setting the outgoing message's correlation metadata

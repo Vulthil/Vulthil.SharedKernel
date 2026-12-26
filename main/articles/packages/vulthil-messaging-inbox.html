@@ -108,6 +108,8 @@ giving <strong>exactly-once processing</strong>; without one (e.g. Cosmos) the g
 <ul>
 <li>Opt-in per message type with <code>AddIdempotentInbox&lt;TMessage&gt;()</code></li>
 <li>Dedupes on <code>MessageId</code> by default; pass a key selector to dedupe on a stable business field</li>
+<li>Every consumer has its own marker for each message type, so several consumers of one message all run, and two message types can use the same business key</li>
+<li>Honors the shared markers of versions before 2.2, which hold the key alone; turn this off with <code>HonorSharedMarkers = false</code></li>
 <li>One key per message type: a second <code>AddIdempotentInbox&lt;T&gt;</code> call with a different key selector throws at startup; register your own <code>IInboxKeySelector&lt;T&gt;</code> to compute the key with services from DI</li>
 <li>The store owns the transactional unit (the filter hands it the consumer invocation); the consumer keeps calling <code>SaveChanges</code> as usual</li>
 <li>Deliveries with no resolvable key are rejected (<code>MissingIdempotencyKeyException</code>) unless you opt out</li>

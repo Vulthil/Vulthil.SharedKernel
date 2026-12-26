@@ -254,7 +254,7 @@ under the inbox or transactional filter, opens a transaction.</li>
 rows in that transaction.</li>
 <li>On commit the relay wakes and publishes the rows to the broker, carrying the stable message id.</li>
 <li>On the consumer side the inbox filter checks the id, runs the consumer inside a transaction, and commits the
-marker together with the consumer's writes. A redelivery finds the marker and is skipped.</li>
+marker together with the consumer's writes. Each consumer has its own marker. A redelivery finds the marker and is skipped.</li>
 </ol>
 <p>The <code>samples/Orders</code> service wires exactly this against PostgreSQL and RabbitMQ, and <code>samples/Shipments</code> against MySQL.</p>
 <h2 id="custom-stores">Custom stores</h2>

@@ -6,7 +6,7 @@
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
       <meta name="title" content="Class DeliveryHandlerFactory | Vulthil.SharedKernel ">
       
-      <meta name="description" content="Builds the  for each consumer registration, so a transport&#39;s  holds handlers a  can run. Each attempt resolves the consumer from the attempt&#39;s scope, builds the receive context through the , and runs the consume pipeline; a request consumer&#39;s attempt then sends its  through the port.">
+      <meta name="description" content="Builds the  for each consumer registration, so a transport&#39;s  holds handlers a  can run. Each attempt resolves the consumer from the attempt&#39;s scope, builds the receive context through the , sets its , and runs the consume pipeline; a request consumer&#39;s attempt then sends its  through the port.">
       <link rel="icon" href="../images/favicon.ico">
       <link rel="stylesheet" href="../public/docfx.min.css">
       <link rel="stylesheet" href="../public/main.css">
@@ -107,8 +107,8 @@
   <div class="markdown summary"><p>Builds the <a class="xref" href="Vulthil.Messaging.Transport.DeliveryHandler.html">DeliveryHandler</a> for each consumer registration, so a transport's
 <a class="xref" href="Vulthil.Messaging.Transport.MessageExecutionRegistry-1.html">MessageExecutionRegistry&lt;THandler&gt;</a> holds handlers a <a class="xref" href="Vulthil.Messaging.Transport.DeliveryDispatcher.html">DeliveryDispatcher</a> can run. Each
 attempt resolves the consumer from the attempt's scope, builds the receive context through the
-<a class="xref" href="Vulthil.Messaging.Transport.IDeliveryPort.html">IDeliveryPort</a>, and runs the consume pipeline; a request consumer's attempt then sends its
-<a class="xref" href="Vulthil.Messaging.Transport.RpcReply.html">RpcReply</a> through the port.</p>
+<a class="xref" href="Vulthil.Messaging.Transport.IDeliveryPort.html">IDeliveryPort</a>, sets its <a class="xref" href="Vulthil.Messaging.Transport.MessageContext.html#Vulthil_Messaging_Transport_MessageContext_ConsumerType">ConsumerType</a>, and runs the consume pipeline; a
+request consumer's attempt then sends its <a class="xref" href="Vulthil.Messaging.Transport.RpcReply.html">RpcReply</a> through the port.</p>
 </div>
   <div class="markdown conceptual"></div>
 

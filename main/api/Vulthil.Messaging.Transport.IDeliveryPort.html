@@ -246,10 +246,11 @@ a retry queue with a per-message TTL). When <a href="https://learn.microsoft.com
 
   <h3 id="Vulthil_Messaging_Transport_IDeliveryPort_CreateContext__1___0_System_IServiceProvider_System_Int32_" data-uid="Vulthil.Messaging.Transport.IDeliveryPort.CreateContext``1(``0,System.IServiceProvider,System.Int32)">
     <span dir="auto">CreateContext&lt;TMessage&gt;(TMessage, IServiceProvider, int)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/IDeliveryPort.cs/#L40"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/IDeliveryPort.cs/#L41"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>Builds the receive context for one attempt at <code class="paramref">message</code>. Must not throw.</p>
+  <div class="markdown level1 summary"><p>Builds the receive context for one attempt at <code class="paramref">message</code>. Must not throw. The handler sets
+<a class="xref" href="Vulthil.Messaging.Transport.MessageContext.html#Vulthil_Messaging_Transport_MessageContext_ConsumerType">ConsumerType</a> on the returned context, so an implementation leaves it unset.</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 
@@ -297,7 +298,7 @@ a retry queue with a per-message TTL). When <a href="https://learn.microsoft.com
 
   <h3 id="Vulthil_Messaging_Transport_IDeliveryPort_PublishFaultAsync__1_Vulthil_Messaging_Abstractions_Consumers_Fault___0__" data-uid="Vulthil.Messaging.Transport.IDeliveryPort.PublishFaultAsync``1(Vulthil.Messaging.Abstractions.Consumers.Fault{``0})">
     <span dir="auto">PublishFaultAsync&lt;TMessage&gt;(Fault&lt;TMessage&gt;)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/IDeliveryPort.cs/#L58"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/IDeliveryPort.cs/#L59"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Publishes the fault of a consumer that failed for good. Publishing is best-effort: this must not throw, because
@@ -343,7 +344,7 @@ a failed fault publish never stops the delivery from being settled.</p>
 
   <h3 id="Vulthil_Messaging_Transport_IDeliveryPort_SendReplyAsync_Vulthil_Messaging_Transport_MessageEnvelope_" data-uid="Vulthil.Messaging.Transport.IDeliveryPort.SendReplyAsync(Vulthil.Messaging.Transport.MessageEnvelope)">
     <span dir="auto">SendReplyAsync(MessageEnvelope)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/IDeliveryPort.cs/#L66"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/IDeliveryPort.cs/#L67"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Sends a request consumer's reply — the response, or an <a class="xref" href="Vulthil.Messaging.Transport.RpcFault.html">RpcFault</a> — to the requester.</p>
@@ -382,7 +383,7 @@ a failed fault publish never stops the delivery from being settled.</p>
 
   <h3 id="Vulthil_Messaging_Transport_IDeliveryPort_WaitBeforeRetryAsync_System_TimeSpan_" data-uid="Vulthil.Messaging.Transport.IDeliveryPort.WaitBeforeRetryAsync(System.TimeSpan)">
     <span dir="auto">WaitBeforeRetryAsync(TimeSpan)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/IDeliveryPort.cs/#L49"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/IDeliveryPort.cs/#L50"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Waits <code class="paramref">delay</code> before an in-process retry round.</p>

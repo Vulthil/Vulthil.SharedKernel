@@ -17,6 +17,8 @@ Persistence-agnostic: it defines the `IIdempotencyStore` contract and the filter
 
 - Opt-in per message type with `AddIdempotentInbox<TMessage>()`
 - Dedupes on `MessageId` by default; pass a key selector to dedupe on a stable business field
+- Every consumer has its own marker for each message type, so several consumers of one message all run, and two message types can use the same business key
+- Honors the shared markers of versions before 2.2, which hold the key alone; turn this off with `HonorSharedMarkers = false`
 - One key per message type: a second `AddIdempotentInbox<T>` call with a different key selector throws at startup; register your own `IInboxKeySelector<T>` to compute the key with services from DI
 - The store owns the transactional unit (the filter hands it the consumer invocation); the consumer keeps calling `SaveChanges` as usual
 - Deliveries with no resolvable key are rejected (`MissingIdempotencyKeyException`) unless you opt out

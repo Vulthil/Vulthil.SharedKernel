@@ -1,1 +1,4 @@
 #nullable enable
+Vulthil.Messaging.Inbox.IIdempotencyStore.HasProcessedAsync(string! idempotencyKey, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
+Vulthil.Messaging.Inbox.InboxOptions.HonorSharedMarkers.get -> bool
+Vulthil.Messaging.Inbox.InboxOptions.HonorSharedMarkers.set -> void

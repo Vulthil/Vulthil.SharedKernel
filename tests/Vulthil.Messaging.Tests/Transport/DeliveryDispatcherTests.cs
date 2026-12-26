@@ -392,6 +392,29 @@ public sealed class DeliveryDispatcherTests : BaseUnitTestCase<DeliveryDispatche
     }
 
     [Fact]
+    public async Task TheContextOfEveryAttemptHoldsTheTypeOfTheConsumerThatRuns()
+    {
+        // Arrange
+        var consumerTypes = new List<Type?>();
+        Task RecordConsumerType(IMessageContext context)
+        {
+            consumerTypes.Add(context.ConsumerType);
+            return Task.CompletedTask;
+        }
+
+        _probe.On(FirstConsumer.Name, RecordConsumerType);
+        _probe.On(SecondConsumer.Name, RecordConsumerType);
+        _probe.On(PriceConsumer.Name, RecordConsumerType);
+
+        // Act
+        await Target.DispatchAsync([FirstHandler(), SecondHandler()], Order, CreatePort());
+        await Target.DispatchAsync([PriceHandler()], Request, CreatePort());
+
+        // Assert
+        consumerTypes.ShouldBe([typeof(FirstConsumer), typeof(SecondConsumer), typeof(PriceConsumer)]);
+    }
+
+    [Fact]
     public void AHandlersIdentityJoinsTheConsumerAndMessageFullNames()
     {
         // Act

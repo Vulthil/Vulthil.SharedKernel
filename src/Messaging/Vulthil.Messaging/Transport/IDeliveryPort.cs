@@ -30,7 +30,8 @@ public interface IDeliveryPort
     bool CanRedeliverLater { get; }
 
     /// <summary>
-    /// Builds the receive context for one attempt at <paramref name="message"/>. Must not throw.
+    /// Builds the receive context for one attempt at <paramref name="message"/>. Must not throw. The handler sets
+    /// <see cref="MessageContext.ConsumerType"/> on the returned context, so an implementation leaves it unset.
     /// </summary>
     /// <typeparam name="TMessage">The message type the handler consumes.</typeparam>
     /// <param name="message">The delivered message.</param>

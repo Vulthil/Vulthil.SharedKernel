@@ -3,7 +3,7 @@ using System.ComponentModel.DataAnnotations;
 namespace Vulthil.Messaging.Inbox.EntityFrameworkCore;
 
 /// <summary>
-/// A persisted idempotency marker recording that a message with a given key has been processed. Shared by the
+/// A persisted idempotency marker recording that one consumer has processed a message with a given key. Used by both the
 /// relational and Cosmos idempotency stores.
 /// </summary>
 /// <remarks>
@@ -15,7 +15,9 @@ namespace Vulthil.Messaging.Inbox.EntityFrameworkCore;
 public sealed record InboxMessage
 {
     /// <summary>
-    /// Gets the idempotency key of the processed message. This is the primary key and is unique per processed message.
+    /// Gets the key of the marker, which is the primary key. The inbox guard builds it from a hash of the consumer and
+    /// message types, a colon, and the idempotency key of the message; a key that is too long for the column is stored as
+    /// one hash. A shared marker holds the idempotency key alone.
     /// </summary>
     [Key]
     [MaxLength(256)]

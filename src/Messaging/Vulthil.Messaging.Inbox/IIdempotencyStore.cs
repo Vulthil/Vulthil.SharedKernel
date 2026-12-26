@@ -22,7 +22,10 @@ public interface IIdempotencyStore
     /// business writes on a relational provider. If the key has already been recorded, <paramref name="process"/> is
     /// skipped.
     /// </summary>
-    /// <param name="idempotencyKey">The idempotency key for the current delivery.</param>
+    /// <param name="idempotencyKey">
+    /// The key to record the marker under. The inbox guard passes a key of at most 256 characters that is unique to the
+    /// consumer, the message type, and the delivery's idempotency key, so a store records it as it is.
+    /// </param>
     /// <param name="context">
     /// The message context for the current delivery — optional input for implementations (e.g. to read metadata
     /// or headers); the built-in stores do not require it.
@@ -37,4 +40,17 @@ public interface IIdempotencyStore
     /// if the delivery was a duplicate and was skipped.
     /// </returns>
     Task<bool> ProcessAsync(string idempotencyKey, IMessageContext context, Func<Task> process, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Returns whether a marker is recorded under <paramref name="idempotencyKey"/>. The inbox guard uses it to look for
+    /// a shared marker (see <see cref="InboxOptions.HonorSharedMarkers"/>).
+    /// </summary>
+    /// <remarks>
+    /// The default implementation returns <see langword="false"/>, so a store that does not implement this member ignores
+    /// shared markers.
+    /// </remarks>
+    /// <param name="idempotencyKey">The key to look for: the delivery's idempotency key alone.</param>
+    /// <param name="cancellationToken">A token to observe for cancellation.</param>
+    /// <returns><see langword="true"/> if a marker is recorded under the key; otherwise <see langword="false"/>.</returns>
+    Task<bool> HasProcessedAsync(string idempotencyKey, CancellationToken cancellationToken) => Task.FromResult(false);
 }

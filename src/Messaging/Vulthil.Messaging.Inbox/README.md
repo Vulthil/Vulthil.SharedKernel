@@ -30,6 +30,9 @@ builder.AddMessaging(messaging =>
 });
 ```
 
+Every consumer has its own marker for each message type, so several consumers of one message all run, and two message
+types can use the same business key.
+
 Each message type has one key: calling `AddIdempotentInbox<T>` again with a different key selector throws at startup.
 
 Deliveries with no resolvable key throw `MissingIdempotencyKeyException` by default. To process them without

@@ -269,6 +269,10 @@ may depend on scoped services (e.g. <c>DbContext</c>, scoped <c>ILogger&lt;T&gt;
 Multiple filters compose in registration order — the first registered is the
 outermost.
 
+The filters run once for each consumer of a message. `IMessageContext.ConsumerType` is the
+type of the consumer that the current run is for, so a filter that keeps state for each
+consumer can tell them apart. It is `null` when a transport does not set it.
+
 ### Short-circuiting
 
 A filter may skip calling `next` to reject a message:
@@ -336,7 +340,8 @@ messages on top of at-least-once delivery. The consumer invocation is handed to 
 `IIdempotencyStore`, which owns the unit: with a transactional (relational) store the
 processed-marker and the consumer's writes commit atomically — exactly-once
 processing — while a store without cross-partition transactions (e.g. Cosmos) is
-effectively-once. Opt a message type in with `AddIdempotentInbox<TMessage>()`. See
+effectively-once. Every consumer of a message has its own marker, so a duplicate is
+skipped for each consumer separately. Opt a message type in with `AddIdempotentInbox<TMessage>()`. See
 the [Inbox Pattern](inbox-pattern.md) article for the full design.
 
 ## Publish Filters
@@ -1454,7 +1459,8 @@ that its own queue registered. Register several queues in a single instance only
 each produced message exactly once to all their consumers.
 
 A transport that needs its own handler type can implement `IMessageHandlerFactory<THandler>` instead, but it then owns
-every delivery rule of step 3 itself.
+every delivery rule of step 3 itself. It must also set `MessageContext.ConsumerType` for each consumer that it runs, as
+`DeliveryHandlerFactory` does: the inbox needs it to tell the consumers of one message apart.
 
 ### 2. Produce
 

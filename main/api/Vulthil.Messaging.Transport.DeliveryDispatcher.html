@@ -6,7 +6,7 @@
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
       <meta name="title" content="Class DeliveryDispatcher | Vulthil.SharedKernel ">
       
-      <meta name="description" content="Runs one delivered message through its handlers with the delivery rules every transport shares: Handlers run in rounds, one after another in plan order. The first round runs every handler it is given; each later round runs only the handlers that failed in the round before, so a handler that completed never runs again.Every attempt runs in its own service scope, so one handler&#39;s scoped state never reaches another&#39;s.A failed handler retries under its own policy until its budget runs out or it throws an exception its policy ignores. Then it has failed for good, and its fault is published at once.Handlers retrying in the same round share one wait: the longest back-off any of their policies asks for. The wait runs in-process, unless the port can redeliver later and no retrying policy is in-memory; then the delivery goes back to the broker (see ).A request consumer runs once and answers with its response or an ; it never retries and never publishes a fault.When  ends the delivery, the dispatcher stops without a fault or a reply for the interrupted attempt (see ).">
+      <meta name="description" content="Runs one delivered message through its handlers with the delivery rules every transport shares: Handlers run in rounds, one after another in plan order. The first round runs every handler it is given; each later round runs only the handlers that failed in the round before, so a handler that completed never runs again.Every attempt runs in its own service scope, so one handler&#39;s scoped state never reaches another&#39;s.A failed handler retries under its own policy until its budget runs out or it throws an exception its policy ignores. Then it has failed for good, and its fault is published at once.Handlers retrying in the same round share one wait: the longest back-off any of their policies asks for. The wait runs in-process, unless the port can redeliver later and no retrying policy is in-memory; then the delivery goes back to the broker (see ).A request consumer runs once and answers with its response or an ; it never retries and never publishes a fault.When  ends the delivery, the dispatcher stops without a fault or a reply for the interrupted attempt (see ). It counts every completed, retried, and failed handler on the  meter.">
       <link rel="icon" href="../images/favicon.ico">
       <link rel="stylesheet" href="../public/docfx.min.css">
       <link rel="stylesheet" href="../public/main.css">
@@ -96,7 +96,7 @@
 
   <h1 id="Vulthil_Messaging_Transport_DeliveryDispatcher" data-uid="Vulthil.Messaging.Transport.DeliveryDispatcher" class="text-break">
     <span dir="auto">Class DeliveryDispatcher</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/DeliveryDispatcher.cs/#L25"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/DeliveryDispatcher.cs/#L26"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -114,6 +114,7 @@ for. The wait runs in-process, unless the port can redeliver later and no retryi
 delivery goes back to the broker (see <a class="xref" href="Vulthil.Messaging.Transport.DeliverySettlement.html#Vulthil_Messaging_Transport_DeliverySettlement_RedeliverLater">RedeliverLater</a>).</li><li>A request consumer runs once and answers with its response or an <a class="xref" href="Vulthil.Messaging.Transport.RpcFault.html">RpcFault</a>; it never
 retries and never publishes a fault.</li><li>When <a class="xref" href="Vulthil.Messaging.Transport.IDeliveryPort.html#Vulthil_Messaging_Transport_IDeliveryPort_CancellationToken">CancellationToken</a> ends the delivery, the dispatcher stops without a
 fault or a reply for the interrupted attempt (see <a class="xref" href="Vulthil.Messaging.Transport.DeliverySettlement.html#Vulthil_Messaging_Transport_DeliverySettlement_Abandon">Abandon</a>).</li></ul>
+<p>It counts every completed, retried, and failed handler on the <a class="xref" href="Vulthil.Messaging.MessagingTelemetry.html#Vulthil_Messaging_MessagingTelemetry_MeterName">MeterName</a> meter.</p>
 </div>
   <div class="markdown conceptual"></div>
 
@@ -177,7 +178,7 @@ fault or a reply for the interrupted attempt (see <a class="xref" href="Vulthil.
 
   <h3 id="Vulthil_Messaging_Transport_DeliveryDispatcher__ctor_Microsoft_Extensions_DependencyInjection_IServiceScopeFactory_Microsoft_Extensions_Logging_ILogger_Vulthil_Messaging_Transport_DeliveryDispatcher__" data-uid="Vulthil.Messaging.Transport.DeliveryDispatcher.#ctor(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory,Microsoft.Extensions.Logging.ILogger{Vulthil.Messaging.Transport.DeliveryDispatcher})">
     <span dir="auto">DeliveryDispatcher(IServiceScopeFactory, ILogger&lt;DeliveryDispatcher&gt;)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/DeliveryDispatcher.cs/#L35"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/DeliveryDispatcher.cs/#L36"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Initializes a new instance of the <a class="xref" href="Vulthil.Messaging.Transport.DeliveryDispatcher.html">DeliveryDispatcher</a> class.</p>
@@ -217,7 +218,7 @@ fault or a reply for the interrupted attempt (see <a class="xref" href="Vulthil.
 
   <h3 id="Vulthil_Messaging_Transport_DeliveryDispatcher_DispatchAsync_System_Collections_Generic_IReadOnlyCollection_Vulthil_Messaging_Transport_DeliveryHandler__System_Object_Vulthil_Messaging_Transport_IDeliveryPort_" data-uid="Vulthil.Messaging.Transport.DeliveryDispatcher.DispatchAsync(System.Collections.Generic.IReadOnlyCollection{Vulthil.Messaging.Transport.DeliveryHandler},System.Object,Vulthil.Messaging.Transport.IDeliveryPort)">
     <span dir="auto">DispatchAsync(IReadOnlyCollection&lt;DeliveryHandler&gt;, object, IDeliveryPort)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/DeliveryDispatcher.cs/#L52"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/DeliveryDispatcher.cs/#L53"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Runs <code class="paramref">message</code> through <code class="paramref">handlers</code> and returns how the transport must settle
@@ -263,7 +264,7 @@ the delivery.</p>
 </article>
 
         <div class="contribution d-print-none">
-          <a href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/DeliveryDispatcher.cs/#L25" class="edit-link">Edit this page</a>
+          <a href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/DeliveryDispatcher.cs/#L26" class="edit-link">Edit this page</a>
         </div>
 
 

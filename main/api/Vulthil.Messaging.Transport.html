@@ -119,6 +119,7 @@ for. The wait runs in-process, unless the port can redeliver later and no retryi
 delivery goes back to the broker (see <a class="xref" href="Vulthil.Messaging.Transport.DeliverySettlement.html#Vulthil_Messaging_Transport_DeliverySettlement_RedeliverLater">RedeliverLater</a>).</li><li>A request consumer runs once and answers with its response or an <a class="xref" href="Vulthil.Messaging.Transport.RpcFault.html">RpcFault</a>; it never
 retries and never publishes a fault.</li><li>When <a class="xref" href="Vulthil.Messaging.Transport.IDeliveryPort.html#Vulthil_Messaging_Transport_IDeliveryPort_CancellationToken">CancellationToken</a> ends the delivery, the dispatcher stops without a
 fault or a reply for the interrupted attempt (see <a class="xref" href="Vulthil.Messaging.Transport.DeliverySettlement.html#Vulthil_Messaging_Transport_DeliverySettlement_Abandon">Abandon</a>).</li></ul>
+<p>It counts every completed, retried, and failed handler on the <a class="xref" href="Vulthil.Messaging.MessagingTelemetry.html#Vulthil_Messaging_MessagingTelemetry_MeterName">MeterName</a> meter.</p>
 </dd>
     </dl>
     <dl class="jumplist">

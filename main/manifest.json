@@ -909,6 +909,34 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/Vulthil.Messaging.MessagingTelemetry.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Vulthil.Messaging.MessagingTelemetry.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Vulthil.Messaging.MessagingTelemetry",
+      "Summary": "<p sourcefile=\"api/Vulthil.Messaging.MessagingTelemetry.yml\" sourcestartlinenumber=\"1\">Holds the <xref href=\"System.Diagnostics.Metrics.Meter\" data-throw-if-not-resolved=\"false\"></xref> and instruments for message delivery metrics. The\n<xref href=\"Vulthil.Messaging.Transport.DeliveryDispatcher\" data-throw-if-not-resolved=\"false\"></xref> records them, so every transport that dispatches through it emits them.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Vulthil.Messaging.MeterProviderBuilderExtensions.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Vulthil.Messaging.MeterProviderBuilderExtensions.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Vulthil.Messaging.MeterProviderBuilderExtensions",
+      "Summary": "<p sourcefile=\"api/Vulthil.Messaging.MeterProviderBuilderExtensions.yml\" sourcestartlinenumber=\"1\">Extension methods for subscribing a <xref href=\"OpenTelemetry.Metrics.MeterProviderBuilder\" data-throw-if-not-resolved=\"false\"></xref> to the message delivery metrics.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/Vulthil.Messaging.Outbox.TransactionalOutboxExtensions.yml",
       "output": {
         ".html": {
@@ -1311,7 +1339,7 @@
       "Uid": null,
       "IsMRef": true,
       "Title": "Vulthil.Messaging.Transport.DeliveryDispatcher",
-      "Summary": "<p sourcefile=\"api/Vulthil.Messaging.Transport.DeliveryDispatcher.yml\" sourcestartlinenumber=\"1\">Runs one delivered message through its handlers with the delivery rules every transport shares:</p>\n<ul><li>Handlers run in rounds, one after another in plan order. The first round runs every handler it is\ngiven; each later round runs only the handlers that failed in the round before, so a handler that completed never\nruns again.</li><li>Every attempt runs in its own service scope, so one handler's scoped state never reaches\nanother's.</li><li>A failed handler retries under its own policy until its budget runs out or it throws an exception\nits policy ignores. Then it has failed for good, and its fault is published at once.</li><li>Handlers retrying in the same round share one wait: the longest back-off any of their policies asks\nfor. The wait runs in-process, unless the port can redeliver later and no retrying policy is in-memory; then the\ndelivery goes back to the broker (see <xref href=\"Vulthil.Messaging.Transport.DeliverySettlement.RedeliverLater\" data-throw-if-not-resolved=\"false\"></xref>).</li><li>A request consumer runs once and answers with its response or an <xref href=\"Vulthil.Messaging.Transport.RpcFault\" data-throw-if-not-resolved=\"false\"></xref>; it never\nretries and never publishes a fault.</li><li>When <xref href=\"Vulthil.Messaging.Transport.IDeliveryPort.CancellationToken\" data-throw-if-not-resolved=\"false\"></xref> ends the delivery, the dispatcher stops without a\nfault or a reply for the interrupted attempt (see <xref href=\"Vulthil.Messaging.Transport.DeliverySettlement.Abandon\" data-throw-if-not-resolved=\"false\"></xref>).</li></ul>\n"
+      "Summary": "<p sourcefile=\"api/Vulthil.Messaging.Transport.DeliveryDispatcher.yml\" sourcestartlinenumber=\"1\">Runs one delivered message through its handlers with the delivery rules every transport shares:</p>\n<ul><li>Handlers run in rounds, one after another in plan order. The first round runs every handler it is\ngiven; each later round runs only the handlers that failed in the round before, so a handler that completed never\nruns again.</li><li>Every attempt runs in its own service scope, so one handler's scoped state never reaches\nanother's.</li><li>A failed handler retries under its own policy until its budget runs out or it throws an exception\nits policy ignores. Then it has failed for good, and its fault is published at once.</li><li>Handlers retrying in the same round share one wait: the longest back-off any of their policies asks\nfor. The wait runs in-process, unless the port can redeliver later and no retrying policy is in-memory; then the\ndelivery goes back to the broker (see <xref href=\"Vulthil.Messaging.Transport.DeliverySettlement.RedeliverLater\" data-throw-if-not-resolved=\"false\"></xref>).</li><li>A request consumer runs once and answers with its response or an <xref href=\"Vulthil.Messaging.Transport.RpcFault\" data-throw-if-not-resolved=\"false\"></xref>; it never\nretries and never publishes a fault.</li><li>When <xref href=\"Vulthil.Messaging.Transport.IDeliveryPort.CancellationToken\" data-throw-if-not-resolved=\"false\"></xref> ends the delivery, the dispatcher stops without a\nfault or a reply for the interrupted attempt (see <xref href=\"Vulthil.Messaging.Transport.DeliverySettlement.Abandon\" data-throw-if-not-resolved=\"false\"></xref>).</li></ul>\n<p sourcefile=\"api/Vulthil.Messaging.Transport.DeliveryDispatcher.yml\" sourcestartlinenumber=\"13\">It counts every completed, retried, and failed handler on the <xref href=\"Vulthil.Messaging.MessagingTelemetry.MeterName\" data-throw-if-not-resolved=\"false\"></xref> meter.</p>\n"
     },
     {
       "type": "ManagedReference",

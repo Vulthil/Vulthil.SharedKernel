@@ -124,6 +124,17 @@ Contains exchange declaration settings, the stable wire URN, and optional format
 </dd>
     </dl>
     <dl class="jumplist">
+      <dt><a class="xref" href="Vulthil.Messaging.MessagingTelemetry.html">MessagingTelemetry</a></dt>
+      <dd><p>Holds the <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.diagnostics.metrics.meter">Meter</a> and instruments for message delivery metrics. The
+<a class="xref" href="Vulthil.Messaging.Transport.DeliveryDispatcher.html">DeliveryDispatcher</a> records them, so every transport that dispatches through it emits them.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Vulthil.Messaging.MeterProviderBuilderExtensions.html">MeterProviderBuilderExtensions</a></dt>
+      <dd><p>Extension methods for subscribing a <span class="xref">OpenTelemetry.Metrics.MeterProviderBuilder</span> to the message delivery metrics.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
       <dt><a class="xref" href="Vulthil.Messaging.Partitioner.html">Partitioner</a></dt>
       <dd><p>Distributes work across a fixed number of ordered partitions (&quot;lanes&quot;), selected by a hash of a
 partition key. Work submitted for the same key runs strictly sequentially and in submission order;

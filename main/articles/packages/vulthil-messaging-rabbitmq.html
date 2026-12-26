@@ -182,7 +182,8 @@ lost with the connection — and is retried by your own policy, not the transpor
 client's <code>DisableTracing</code> / <code>DisableHealthChecks</code> flags, so the toggles propagate
 through to the Vulthil instrumentation. See
 <a href="../messaging.html#observability">Messaging — Observability</a> and
-<a href="../messaging.html#health-checks">Messaging — Health Checks</a>.</p>
+<a href="../messaging.html#health-checks">Messaging — Health Checks</a>. The message counters come from
+<code>AddMessaging</code>, not from the transport: see <a href="../messaging.html#metrics">Messaging — Metrics</a>.</p>
 
 </article>
 

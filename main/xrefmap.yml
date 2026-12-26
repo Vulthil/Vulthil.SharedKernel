@@ -2012,6 +2012,19 @@ references:
   isSpec: "True"
   fullName: Vulthil.Messaging.IMessagingOptionsConfigurator.DefaultTimeout
   nameWithType: IMessagingOptionsConfigurator.DefaultTimeout
+- uid: Vulthil.Messaging.IMessagingOptionsConfigurator.EnableMetrics
+  name: EnableMetrics
+  href: api/Vulthil.Messaging.IMessagingOptionsConfigurator.html#Vulthil_Messaging_IMessagingOptionsConfigurator_EnableMetrics
+  commentId: P:Vulthil.Messaging.IMessagingOptionsConfigurator.EnableMetrics
+  fullName: Vulthil.Messaging.IMessagingOptionsConfigurator.EnableMetrics
+  nameWithType: IMessagingOptionsConfigurator.EnableMetrics
+- uid: Vulthil.Messaging.IMessagingOptionsConfigurator.EnableMetrics*
+  name: EnableMetrics
+  href: api/Vulthil.Messaging.IMessagingOptionsConfigurator.html#Vulthil_Messaging_IMessagingOptionsConfigurator_EnableMetrics_
+  commentId: Overload:Vulthil.Messaging.IMessagingOptionsConfigurator.EnableMetrics
+  isSpec: "True"
+  fullName: Vulthil.Messaging.IMessagingOptionsConfigurator.EnableMetrics
+  nameWithType: IMessagingOptionsConfigurator.EnableMetrics
 - uid: Vulthil.Messaging.IMessagingOptionsConfigurator.FaultExchangeName
   name: FaultExchangeName
   href: api/Vulthil.Messaging.IMessagingOptionsConfigurator.html#Vulthil_Messaging_IMessagingOptionsConfigurator_FaultExchangeName
@@ -2801,6 +2814,37 @@ references:
   commentId: F:Vulthil.Messaging.MessagingExchangeType.Topic
   fullName: Vulthil.Messaging.MessagingExchangeType.Topic
   nameWithType: MessagingExchangeType.Topic
+- uid: Vulthil.Messaging.MessagingTelemetry
+  name: MessagingTelemetry
+  href: api/Vulthil.Messaging.MessagingTelemetry.html
+  commentId: T:Vulthil.Messaging.MessagingTelemetry
+  fullName: Vulthil.Messaging.MessagingTelemetry
+  nameWithType: MessagingTelemetry
+- uid: Vulthil.Messaging.MessagingTelemetry.MeterName
+  name: MeterName
+  href: api/Vulthil.Messaging.MessagingTelemetry.html#Vulthil_Messaging_MessagingTelemetry_MeterName
+  commentId: F:Vulthil.Messaging.MessagingTelemetry.MeterName
+  fullName: Vulthil.Messaging.MessagingTelemetry.MeterName
+  nameWithType: MessagingTelemetry.MeterName
+- uid: Vulthil.Messaging.MeterProviderBuilderExtensions
+  name: MeterProviderBuilderExtensions
+  href: api/Vulthil.Messaging.MeterProviderBuilderExtensions.html
+  commentId: T:Vulthil.Messaging.MeterProviderBuilderExtensions
+  fullName: Vulthil.Messaging.MeterProviderBuilderExtensions
+  nameWithType: MeterProviderBuilderExtensions
+- uid: Vulthil.Messaging.MeterProviderBuilderExtensions.AddVulthilMessagingInstrumentation(OpenTelemetry.Metrics.MeterProviderBuilder)
+  name: AddVulthilMessagingInstrumentation(MeterProviderBuilder)
+  href: api/Vulthil.Messaging.MeterProviderBuilderExtensions.html#Vulthil_Messaging_MeterProviderBuilderExtensions_AddVulthilMessagingInstrumentation_OpenTelemetry_Metrics_MeterProviderBuilder_
+  commentId: M:Vulthil.Messaging.MeterProviderBuilderExtensions.AddVulthilMessagingInstrumentation(OpenTelemetry.Metrics.MeterProviderBuilder)
+  fullName: Vulthil.Messaging.MeterProviderBuilderExtensions.AddVulthilMessagingInstrumentation(OpenTelemetry.Metrics.MeterProviderBuilder)
+  nameWithType: MeterProviderBuilderExtensions.AddVulthilMessagingInstrumentation(MeterProviderBuilder)
+- uid: Vulthil.Messaging.MeterProviderBuilderExtensions.AddVulthilMessagingInstrumentation*
+  name: AddVulthilMessagingInstrumentation
+  href: api/Vulthil.Messaging.MeterProviderBuilderExtensions.html#Vulthil_Messaging_MeterProviderBuilderExtensions_AddVulthilMessagingInstrumentation_
+  commentId: Overload:Vulthil.Messaging.MeterProviderBuilderExtensions.AddVulthilMessagingInstrumentation
+  isSpec: "True"
+  fullName: Vulthil.Messaging.MeterProviderBuilderExtensions.AddVulthilMessagingInstrumentation
+  nameWithType: MeterProviderBuilderExtensions.AddVulthilMessagingInstrumentation
 - uid: Vulthil.Messaging.Outbox
   name: Vulthil.Messaging.Outbox
   href: api/Vulthil.Messaging.Outbox.html

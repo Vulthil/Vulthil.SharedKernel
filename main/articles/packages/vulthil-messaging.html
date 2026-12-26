@@ -149,6 +149,11 @@ are loaded from <code>IConfiguration</code> before the configurator action runs,
 can be configured entirely via <code>appsettings.json</code>. Code calls merge on top of the
 loaded values, with code winning on conflict. See
 <a href="../messaging.html#configuration-driven-setup">Messaging — Configuration-driven Setup</a>.</p>
+<h3 id="metrics">Metrics</h3>
+<p><code>AddMessaging</code> registers three counters with OpenTelemetry: <code>vulthil.messaging.consumed</code>, <code>vulthil.messaging.retried</code>
+and <code>vulthil.messaging.faulted</code>, each with the consumer as a tag. Turn them off with
+<code>ConfigureMessagingOptions(options =&gt; options.EnableMetrics = false)</code>. See
+<a href="../messaging.html#metrics">Messaging — Metrics</a>.</p>
 <h3 id="addresses-and-reserved-headers">Addresses and reserved headers</h3>
 <p>Addresses (<code>SendAsync</code> destinations, response and fault addresses) are URIs; a bare name denotes a queue. The rules
 live in <code>Vulthil.Messaging.Transport.MessageAddress</code>, which every producer and consumer path shares:

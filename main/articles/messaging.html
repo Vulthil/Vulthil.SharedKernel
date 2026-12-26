@@ -1245,6 +1245,63 @@ includes scopes. Every failed attempt is also recorded as an exception event on 
 <p>W3C trace context (<code>traceparent</code> / <code>tracestate</code>) propagation is handled by
 <code>RabbitMQ.Client</code> itself, so producer-side activities link to consumer-side
 activities on the receiving service without any extra setup.</p>
+<h3 id="metrics">Metrics</h3>
+<p>The core <code>DeliveryDispatcher</code> counts what happens to each message, on a <code>Meter</code> named
+<code>&quot;Vulthil.Messaging&quot;</code> (<code>MessagingTelemetry.MeterName</code>). Every transport that uses the dispatcher emits
+these counters: RabbitMQ, the test harness and custom transports.</p>
+<table>
+<thead>
+<tr>
+<th>Counter</th>
+<th>Counts</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>vulthil.messaging.consumed</code></td>
+<td>Each message that a consumer completed, and each request that it answered</td>
+</tr>
+<tr>
+<td><code>vulthil.messaging.retried</code></td>
+<td>Each failed attempt that is followed by a retry; a message that fails several times is counted each time</td>
+</tr>
+<tr>
+<td><code>vulthil.messaging.faulted</code></td>
+<td>Each message that a consumer failed for good, so its <code>Fault&lt;T&gt;</code> is published, and each request that it answered with a fault</td>
+</tr>
+</tbody>
+</table>
+<p>Each consumer of a message is counted separately. The tags show which consumer it was and what went wrong:</p>
+<table>
+<thead>
+<tr>
+<th>Tag</th>
+<th>On</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>vulthil.messaging.consumer</code></td>
+<td>All counters</td>
+<td>The class names of the consumer and its message, joined by a colon. The log entries 2200 and 2202 show the same text, so you can search the log for it</td>
+</tr>
+<tr>
+<td><code>error.type</code></td>
+<td><code>retried</code> and <code>faulted</code></td>
+<td>The class name of the exception</td>
+</tr>
+</tbody>
+</table>
+<p>A message that a consume filter skips is not counted. The <a href="inbox-pattern.html#metrics">inbox</a> counts the
+duplicates that it skips on its own meter. A message that no consumer could receive, for example one
+with an unknown type or a body that is not valid, is not counted either.</p>
+<p>Alert on <code>vulthil.messaging.faulted</code>: each increase is a message that a consumer did not process.</p>
+<p><code>AddMessaging</code> registers the meter with OpenTelemetry. Turn that off in code, or with
+<code>Messaging:Options:EnableMetrics</code> in configuration:</p>
+<pre><code class="lang-csharp">m.ConfigureMessagingOptions(opts =&gt; opts.EnableMetrics = false);
+</code></pre>
+<p>If you build a <code>MeterProviderBuilder</code> yourself, use <code>metrics.AddVulthilMessagingInstrumentation()</code>.</p>
 <h2 id="health-checks">Health Checks</h2>
 <p><code>UseRabbitMq</code> also registers a startup health check named
 <code>&quot;vulthil_messaging_rabbitmq_bus&quot;</code> (tagged <code>ready</code>, <code>messaging</code>, <code>rabbitmq</code>). It
@@ -1481,6 +1538,7 @@ so a consumer that completed never runs twice.</li>
 reaches another consumer.</li>
 <li>A failed consumer retries under its own policy until the policy's budget is spent or it throws an exception the
 policy ignores. Then its <code>Fault&lt;T&gt;</code> goes to <code>PublishFaultAsync</code> at once.</li>
+<li>Every completed, retried and failed consumer is counted (see <a href="#metrics">Metrics</a>).</li>
 <li>Consumers that retry in the same round share one wait: the longest back-off their policies ask for. The wait
 runs in-process through <code>WaitBeforeRetryAsync</code>, unless <code>CanRedeliverLater</code> is <code>true</code> and no retrying policy is
 in-memory; then the outcome is <code>RedeliverLater</code>.</li>

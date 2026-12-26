@@ -164,7 +164,7 @@
 
   <h3 id="Vulthil_Messaging_DependencyInjection_AddMessaging_Microsoft_Extensions_Hosting_IHostApplicationBuilder_System_Action_Vulthil_Messaging_IMessagingConfigurator__" data-uid="Vulthil.Messaging.DependencyInjection.AddMessaging(Microsoft.Extensions.Hosting.IHostApplicationBuilder,System.Action{Vulthil.Messaging.IMessagingConfigurator})">
     <span dir="auto">AddMessaging(IHostApplicationBuilder, Action&lt;IMessagingConfigurator&gt;)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/DependencyInjection.cs/#L33"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/DependencyInjection.cs/#L35"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Registers messaging services, queues, and consumers with the host application builder.</p>
@@ -204,6 +204,8 @@ are loaded from <a class="xref" href="https://learn.microsoft.com/dotnet/api/mic
 Code registrations performed inside the configurator action merge onto the loaded values and take precedence.
 Built-in consume filters (see <a class="xref" href="Vulthil.Messaging.ConsumeFilterOptions.html">ConsumeFilterOptions</a>) are registered before the configurator
 action runs, so user-registered filters compose INSIDE the defaults.</p>
+<p>The message delivery metrics (see <a class="xref" href="Vulthil.Messaging.MessagingTelemetry.html">MessagingTelemetry</a>) are registered with OpenTelemetry unless
+<a class="xref" href="Vulthil.Messaging.IMessagingOptionsConfigurator.html#Vulthil_Messaging_IMessagingOptionsConfigurator_EnableMetrics">EnableMetrics</a> is <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool">false</a>.</p>
 <p>A transport must be configured — e.g. <code>UseRabbitMq(...)</code> inside the configurator, or registered
 separately (as <code>ReplaceTransportWithTestHarness</code> does) — otherwise the host fails to start with a clear
 error.</p>

@@ -348,7 +348,8 @@ client can always read the codes from `errorCodes`.
 - For a `Validation` error the body is the standard ASP.NET Core `HttpValidationProblemDetails`, with one entry for
   each inner error.
 - For every other error type the body is a `ProblemDetails` with the one error in both maps. It also has a member
-  named after the error's `Code` that holds the description in a one-element array.
+  named after the error's `Code` that holds the description in a one-element array. Only this member tells a `Problem`
+  error from a `Validation` error, because both have the status `400`.
 
 A failed result, a bare `error.ToIResult()` and a controller's `ToActionResult(this)` all send the same response for
 the same error: one builder creates the body, and the problem-details service completes it with `type`, `title`,
@@ -388,6 +389,36 @@ A not-found problem for an unknown user:
   "User.NotFound": ["User was not found"]
 }
 ```
+
+### Send the properties of an error
+
+An error record can have properties of its own, such as `DeliveredAtUtc` on `AlreadyDelivered`. A problem response leaves
+them out, because an error can hold data that a client must not see. Add `[PublicError]` to a record to send them:
+
+```csharp
+[PublicError]
+[ErrorType(ErrorType.Conflict)]
+public sealed record AlreadyDelivered(DateTimeOffset DeliveredAtUtc)
+    : RescheduleDeliveryError("Shipment.AlreadyDelivered", "A delivered shipment cannot be rescheduled.");
+```
+
+The problem response then also has an `errorData` member, with the name of the record as `$type`:
+
+```json
+"errorData": {
+  "$type": "AlreadyDelivered",
+  "deliveredAtUtc": "2026-05-04T09:30:00+00:00"
+}
+```
+
+- `errorData` has the properties of the record, but not the ones that every `Error` has. Those are in the other members.
+- On a base record, the attribute counts for every record that derives from it.
+- For an endpoint that returns `ToIResult()` or `ToCreatedAtRouteHttpResult(...)` of an `Outcome`, OpenAPI documents the
+  `errorData` of each public record under the status code of its error type.
+- The name of the record is part of the contract. A client that does not know the name still gets the code and the
+  description.
+- Two public records of one error type cannot have the same name. ASP.NET Core then throws `InvalidOperationException`
+  when it builds the endpoint.
 
 ### Exceptions that carry an error
 
@@ -455,3 +486,112 @@ public async Task<Results<Ok<ShipmentDto>, ProblemHttpResult<RescheduleDeliveryE
   `InvalidOperationException` when ASP.NET Core builds the endpoints, and the message names the record.
 - With `Error` itself as `TError`, or with `ToActionResult(this)`, the errors are not in the type of the response, so
   declare them with `ProducesErrors(...)` or `[ProducesError(...)]`.
+
+## Reading HTTP Responses
+
+`Vulthil.SharedKernel.Http` is the other direction: it turns the answer of such an API back into a `Result` or an
+`Outcome`. It works with a plain `HttpClient` and does not need ASP.NET Core. Call the method directly on the request:
+
+```csharp
+public sealed class ShipmentsClient(HttpClient httpClient)
+{
+    public Task<Result<ShipmentDto>> GetAsync(Guid id, CancellationToken cancellationToken) =>
+        httpClient.GetAsync($"shipments/{id}", cancellationToken)
+            .ToResultAsync<ShipmentDto>(cancellationToken);
+
+    public Task<Result> CancelAsync(Guid id, CancellationToken cancellationToken) =>
+        httpClient.DeleteAsync($"shipments/{id}", cancellationToken)
+            .ToResultAsync(cancellationToken);
+}
+```
+
+The error of a failed result is the error that the service answered with: the same `Code`, `Description`, `Field` and
+`Type`, and a `ValidationError` with each inner error.
+
+### Read an outcome
+
+`ToOutcomeAsync` gives each public error back as its own record. In this example, `RescheduleFailed` is one more record of
+`RescheduleDeliveryError`:
+
+```csharp
+public Task<Outcome<Success, RescheduleDeliveryError>> RescheduleAsync(Guid id, RescheduleRequest request, CancellationToken cancellationToken) =>
+    httpClient.PutAsJsonAsync($"shipments/{id}/estimated-delivery", request, cancellationToken)
+        .ToOutcomeAsync<RescheduleDeliveryError>(error => new RescheduleFailed(error.Description), cancellationToken);
+```
+
+- A record needs `[PublicError]` on both sides. The service and the client can share the record in one assembly, or the
+  client can declare a record with the same name and the same properties.
+- The constructor of the record in the client sets the code and the description, so a client with its own record can have
+  its own text.
+- A `ValidationError` comes back as a `ValidationError`.
+- The function gets every other failure, and chooses the error for it. This is a service that does not answer, an error
+  record without `[PublicError]`, or a record that the error type does not list.
+
+On .NET 11, a client that handles only some errors by itself can use a union with `Error`. The function then keeps every
+other error as it is:
+
+```csharp
+public union AddProductError(SkuTaken, Error);
+
+httpClient.PostAsJsonAsync("products", request, cancellationToken)
+    .ToOutcomeAsync<CreatedId, AddProductError>(error => error, cancellationToken);
+```
+
+### When there is no usable answer
+
+A call without a usable answer is a failed result too, with the type `Failure` and one of these codes:
+
+| Code | When |
+|---|---|
+| `Http.Unavailable` | The service cannot be reached, the connection breaks, or a circuit breaker is open |
+| `Http.Timeout` | The service does not answer in time |
+| `Http.EmptyBody` | The answer is a success without a body, and the caller expects a value |
+| `Http.InvalidBody` | The answer is a success, and its body is not the JSON of the value |
+| `Http.` and the status code, such as `Http.502` | The answer is a failure without an error code, for example from a proxy. The type fits the status code |
+
+The descriptions of the first four never contain the address of the service or the text of an exception, so they are safe
+to show. `HttpErrors` has their codes as constants.
+
+- A timeout or an open circuit of the .NET resilience handler (`AddStandardResilienceHandler`) counts as well.
+- A call that the caller cancels throws `OperationCanceledException`. Any other exception, for example for a request
+  without a base address, is a mistake in the calling code and is not caught.
+- A `400` with a Validation error and a `400` with a Problem error come back with their own types. A `422` comes back as a
+  Problem error.
+- A validation problem that ASP.NET Core creates by itself has no codes, so each inner error has the code `Http.400`.
+
+### Use it with other clients
+
+The package does not generate a client. A client that gives you a `Task<HttpResponseMessage>` works directly, for example
+a Refit interface method with that return type. For a client that throws an exception with the status code and the body,
+read the error from those two:
+
+```csharp
+Error error = HttpErrors.FromResponse(statusCode, body);
+```
+
+A client that NSwag generates has a class for each public error, such as `SkuTakenData`. The exception has it in
+`Result.ErrorData`, so you need this package only to turn the exception into an `Error`:
+
+```csharp
+var client = new ShipmentsClient(httpClient) { ReadResponseAsString = true };
+
+try
+{
+    await client.RescheduleAsync(id, request, cancellationToken);
+}
+catch (ApiException exception)
+{
+    Error error = HttpErrors.FromResponse((HttpStatusCode)exception.StatusCode, exception.Response);
+}
+```
+
+- Without `ReadResponseAsString`, NSwag leaves `Response` empty for every status that the document describes. The error
+  then has only the code of the status, such as `Http.404`.
+- With it, NSwag also loads each success as text first. To load only the failures as text, leave it off, and give NSwag
+  your own copy of its template `Client.Class.ReadObjectResponse.liquid` (`templateDirectory`). Change the condition there
+  to `if (ReadResponseAsString || !response.IsSuccessStatusCode)`.
+- Give the public errors of one API different names. NSwag cannot read each error of a status code when one of them has
+  the name of another record.
+
+To give other teams a typed client, put a class such as `ShipmentsClient` in a package together with its contracts and the
+error records. The consumers then get the same records as the service.

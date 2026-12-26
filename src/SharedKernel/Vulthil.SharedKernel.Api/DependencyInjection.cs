@@ -62,6 +62,7 @@ public static class DependencyInjection
         services.AddOpenApi(documentName, options =>
         {
             options.AddOperationTransformer(new ProblemDetailsOperationTransformer());
+            options.AddOperationTransformer(new PublicErrorsOperationTransformer());
             options.AddSchemaTransformer(new ProblemDetailsSchemaTransformer());
             configure(options);
         });

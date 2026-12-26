@@ -59,6 +59,7 @@ public sealed class CatalogTests(CatalogWebApplicationFactory factory, ITestOutp
         second.StatusCode.ShouldBe(HttpStatusCode.Conflict);
         var problem = JsonNode.Parse(await second.Content.ReadAsStringAsync(CancellationToken))!;
         ((string?)problem["detail"]).ShouldBe("A product with SKU MUG-0001 already exists.");
+        problem["errorData"]!.ToJsonString().ShouldBe("""{"$type":"SkuTaken","sku":"MUG-0001"}""");
     }
 
     [Fact]

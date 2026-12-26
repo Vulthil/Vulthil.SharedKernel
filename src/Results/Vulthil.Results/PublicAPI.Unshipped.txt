@@ -1,1 +1,3 @@
 #nullable enable
+Vulthil.Results.PublicErrorAttribute
+Vulthil.Results.PublicErrorAttribute.PublicErrorAttribute() -> void

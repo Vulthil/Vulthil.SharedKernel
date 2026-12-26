@@ -14,5 +14,9 @@ public sealed record ProductNameRequired() : AddProductError("Product.NameRequir
 [ErrorType(ErrorType.Validation)]
 public sealed record PriceMustBePositive() : AddProductError("Product.PriceMustBePositive", "A product needs a price above zero.");
 
+/// <summary>
+/// The error of a SKU that another product has. It is public, so the Storefront gets the SKU and not only the text.
+/// </summary>
+[PublicError]
 [ErrorType(ErrorType.Conflict)]
 public sealed record SkuTaken(string Sku) : AddProductError("Product.SkuTaken", $"A product with SKU {Sku} already exists.");

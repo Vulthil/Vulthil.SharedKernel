@@ -96,6 +96,9 @@ Outcome<Shipment, RescheduleDeliveryError> outcome = new AlreadyDelivered(delive
 it is a struct with `Match`, `Map` and `Bind`. See
 [Result Pattern — Outcome](../result-pattern.md#outcome-the-errors-in-the-type).
 
+`[PublicError]` on an error record makes the record part of the contract of an HTTP API. See
+[Result Pattern — Send the properties of an error](../result-pattern.md#send-the-properties-of-an-error).
+
 ### Converting nullable values
 
 ```csharp

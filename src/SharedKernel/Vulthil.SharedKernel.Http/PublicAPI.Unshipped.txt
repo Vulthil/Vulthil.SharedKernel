@@ -1,0 +1,15 @@
+#nullable enable
+const Vulthil.SharedKernel.Http.HttpErrors.EmptyBodyCode = "Http.EmptyBody" -> string!
+const Vulthil.SharedKernel.Http.HttpErrors.InvalidBodyCode = "Http.InvalidBody" -> string!
+const Vulthil.SharedKernel.Http.HttpErrors.TimeoutCode = "Http.Timeout" -> string!
+const Vulthil.SharedKernel.Http.HttpErrors.UnavailableCode = "Http.Unavailable" -> string!
+static Vulthil.SharedKernel.Http.HttpErrors.FromResponse(System.Net.HttpStatusCode statusCode, string? body) -> Vulthil.Results.Error!
+static Vulthil.SharedKernel.Http.HttpResultExtensions.ToOutcomeAsync<TError>(this System.Threading.Tasks.Task<System.Net.Http.HttpResponseMessage!>! responseTask, System.Func<Vulthil.Results.Error!, TError>! onUnlistedError, System.Text.Json.JsonSerializerOptions! options, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Vulthil.Results.Outcome<Vulthil.Results.Success, TError>>!
+static Vulthil.SharedKernel.Http.HttpResultExtensions.ToOutcomeAsync<TError>(this System.Threading.Tasks.Task<System.Net.Http.HttpResponseMessage!>! responseTask, System.Func<Vulthil.Results.Error!, TError>! onUnlistedError, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Vulthil.Results.Outcome<Vulthil.Results.Success, TError>>!
+static Vulthil.SharedKernel.Http.HttpResultExtensions.ToOutcomeAsync<TValue, TError>(this System.Threading.Tasks.Task<System.Net.Http.HttpResponseMessage!>! responseTask, System.Func<Vulthil.Results.Error!, TError>! onUnlistedError, System.Text.Json.JsonSerializerOptions! options, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Vulthil.Results.Outcome<TValue, TError>>!
+static Vulthil.SharedKernel.Http.HttpResultExtensions.ToOutcomeAsync<TValue, TError>(this System.Threading.Tasks.Task<System.Net.Http.HttpResponseMessage!>! responseTask, System.Func<Vulthil.Results.Error!, TError>! onUnlistedError, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Vulthil.Results.Outcome<TValue, TError>>!
+static Vulthil.SharedKernel.Http.HttpResultExtensions.ToResultAsync(this System.Threading.Tasks.Task<System.Net.Http.HttpResponseMessage!>! responseTask, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Vulthil.Results.Result!>!
+static Vulthil.SharedKernel.Http.HttpResultExtensions.ToResultAsync<TValue>(this System.Threading.Tasks.Task<System.Net.Http.HttpResponseMessage!>! responseTask, System.Text.Json.JsonSerializerOptions! options, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Vulthil.Results.Result<TValue>!>!
+static Vulthil.SharedKernel.Http.HttpResultExtensions.ToResultAsync<TValue>(this System.Threading.Tasks.Task<System.Net.Http.HttpResponseMessage!>! responseTask, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Vulthil.Results.Result<TValue>!>!
+Vulthil.SharedKernel.Http.HttpErrors
+Vulthil.SharedKernel.Http.HttpResultExtensions

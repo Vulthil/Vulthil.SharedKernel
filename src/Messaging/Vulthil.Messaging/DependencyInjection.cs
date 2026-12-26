@@ -23,6 +23,8 @@ public static class DependencyInjection
     /// Code registrations performed inside the configurator action merge onto the loaded values and take precedence.
     /// Built-in consume filters (see <see cref="ConsumeFilterOptions"/>) are registered before the configurator
     /// action runs, so user-registered filters compose INSIDE the defaults.
+    /// <para>The message delivery metrics (see <see cref="MessagingTelemetry"/>) are registered with OpenTelemetry unless
+    /// <see cref="IMessagingOptionsConfigurator.EnableMetrics"/> is <see langword="false"/>.</para>
     /// <para>A transport must be configured — e.g. <c>UseRabbitMq(...)</c> inside the configurator, or registered
     /// separately (as <c>ReplaceTransportWithTestHarness</c> does) — otherwise the host fails to start with a clear
     /// error.</para>
@@ -46,6 +48,13 @@ public static class DependencyInjection
         messagingConfiguratorAction(messagingConfigurator);
 
         RegisterDefaultConsumeFilters(builder.Services, messagingOptions);
+
+        if (messagingOptions.EnableMetrics)
+        {
+            builder.Services
+                .AddOpenTelemetry()
+                .WithMetrics(metrics => metrics.AddVulthilMessagingInstrumentation());
+        }
 
         return builder;
     }

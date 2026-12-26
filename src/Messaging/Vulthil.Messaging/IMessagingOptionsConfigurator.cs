@@ -35,4 +35,16 @@ public interface IMessagingOptionsConfigurator
     /// Gets the options that control which built-in consume filters are active.
     /// </summary>
     ConsumeFilterOptions ConsumeFilters { get; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether <c>AddMessaging</c> registers the message delivery metrics (the
+    /// <c>vulthil.messaging.*</c> counters on the <see cref="MessagingTelemetry.MeterName"/> meter) with OpenTelemetry.
+    /// Read once, after the configurator action has run. Default: <see langword="true"/>.
+    /// </summary>
+    /// <exception cref="NotSupportedException">The value is set on an implementation that does not support it.</exception>
+    bool EnableMetrics
+    {
+        get => true;
+        set => throw new NotSupportedException($"This {nameof(IMessagingOptionsConfigurator)} does not support {nameof(EnableMetrics)}.");
+    }
 }

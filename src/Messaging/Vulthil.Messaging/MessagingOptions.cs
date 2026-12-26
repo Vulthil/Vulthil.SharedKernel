@@ -28,6 +28,7 @@ internal sealed class MessagingOptions : IMessagingOptionsConfigurator, IMessage
     public TimeSpan DefaultTimeout { get; set; } = TimeSpan.FromSeconds(30);
     public string FaultExchangeName { get; set; } = "Fault.Exchange";
     public ConsumeFilterOptions ConsumeFilters { get; } = new();
+    public bool EnableMetrics { get; set; } = true;
 
     /// <inheritdoc />
     public MessageConfiguration GetMessageConfiguration(Type messageType)

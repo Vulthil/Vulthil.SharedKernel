@@ -132,7 +132,7 @@ public sealed class DeliveryHandlerFactory : IMessageHandlerFactory<DeliveryHand
             }
             catch (Exception exception) when (!EndsTheDelivery(exception, port))
             {
-                (reply, attempt) = (RpcReply.Fault(exception, provider, context.RequestId, context.CorrelationId), DeliveryAttempt.NotConsumed);
+                (reply, attempt) = (RpcReply.Fault(exception, provider, context.RequestId, context.CorrelationId), DeliveryAttempt.FaultReplied(exception));
             }
 
             await port.SendReplyAsync(reply).ConfigureAwait(false);

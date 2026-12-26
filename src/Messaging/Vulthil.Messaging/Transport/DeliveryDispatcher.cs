@@ -21,6 +21,7 @@ namespace Vulthil.Messaging.Transport;
 /// <item><description>When <see cref="IDeliveryPort.CancellationToken"/> ends the delivery, the dispatcher stops without a
 /// fault or a reply for the interrupted attempt (see <see cref="DeliverySettlement.Abandon"/>).</description></item>
 /// </list>
+/// It counts every completed, retried, and failed handler on the <see cref="MessagingTelemetry.MeterName"/> meter.
 /// </summary>
 public sealed partial class DeliveryDispatcher
 {
@@ -122,11 +123,16 @@ public sealed partial class DeliveryDispatcher
             if (attempt.IsConsumed)
             {
                 progress.Consumed.Add(handler);
+                MessagingTelemetry.RecordConsumed(handler);
             }
             else if (attempt.Failure is { } failure)
             {
                 progress.Failures.Add(failure.Exception);
                 failures.Add(new HandlerFailure(handler, failure));
+            }
+            else if (attempt.RepliedFault is { } repliedFault)
+            {
+                MessagingTelemetry.RecordFaulted(handler, repliedFault);
             }
         }
 
@@ -155,9 +161,11 @@ public sealed partial class DeliveryDispatcher
                 && !policy.GetIgnoredExceptionTypes().Contains(exception.GetType()))
             {
                 retrying.Add(failure);
+                MessagingTelemetry.RecordRetried(failure.Handler, exception);
                 continue;
             }
 
+            MessagingTelemetry.RecordFaulted(failure.Handler, exception);
             LogConsumerFailed(_logger, exception, failure.Handler.Identity, round);
             await failure.Failure.PublishFault(port).ConfigureAwait(false);
         }

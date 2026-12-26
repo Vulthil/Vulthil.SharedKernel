@@ -71,6 +71,13 @@ can be configured entirely via `appsettings.json`. Code calls merge on top of th
 loaded values, with code winning on conflict. See
 [Messaging — Configuration-driven Setup](../messaging.md#configuration-driven-setup).
 
+### Metrics
+
+`AddMessaging` registers three counters with OpenTelemetry: `vulthil.messaging.consumed`, `vulthil.messaging.retried`
+and `vulthil.messaging.faulted`, each with the consumer as a tag. Turn them off with
+`ConfigureMessagingOptions(options => options.EnableMetrics = false)`. See
+[Messaging — Metrics](../messaging.md#metrics).
+
 ### Addresses and reserved headers
 
 Addresses (`SendAsync` destinations, response and fault addresses) are URIs; a bare name denotes a queue. The rules

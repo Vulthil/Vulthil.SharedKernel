@@ -580,6 +580,7 @@ public sealed record AlreadyDelivered(DateTimeOffset DeliveredAtUtc)
 description.</li>
 <li>Two public records of one error type cannot have the same name. ASP.NET Core then throws <code>InvalidOperationException</code>
 when it builds the endpoint.</li>
+<li>Give the public records of different error types different names too. A generated client finds a record by its name.</li>
 </ul>
 <h3 id="exceptions-that-carry-an-error">Exceptions that carry an error</h3>
 <p><code>AddProblemDetailsHandling()</code> registers an exception handler for exceptions nothing else caught, and
@@ -725,28 +726,7 @@ a Refit interface method with that return type. For a client that throws an exce
 read the error from those two:</p>
 <pre><code class="lang-csharp">Error error = HttpErrors.FromResponse(statusCode, body);
 </code></pre>
-<p>A client that NSwag generates has a class for each public error, such as <code>SkuTakenData</code>. The exception has it in
-<code>Result.ErrorData</code>, so you need this package only to turn the exception into an <code>Error</code>:</p>
-<pre><code class="lang-csharp">var client = new ShipmentsClient(httpClient) { ReadResponseAsString = true };
-
-try
-{
-    await client.RescheduleAsync(id, request, cancellationToken);
-}
-catch (ApiException exception)
-{
-    Error error = HttpErrors.FromResponse((HttpStatusCode)exception.StatusCode, exception.Response);
-}
-</code></pre>
-<ul>
-<li>Without <code>ReadResponseAsString</code>, NSwag leaves <code>Response</code> empty for every status that the document describes. The error
-then has only the code of the status, such as <code>Http.404</code>.</li>
-<li>With it, NSwag also loads each success as text first. To load only the failures as text, leave it off, and give NSwag
-your own copy of its template <code>Client.Class.ReadObjectResponse.liquid</code> (<code>templateDirectory</code>). Change the condition there
-to <code>if (ReadResponseAsString || !response.IsSuccessStatusCode)</code>.</li>
-<li>Give the public errors of one API different names. NSwag cannot read each error of a status code when one of them has
-the name of another record.</li>
-</ul>
+<p>The body is the text of the answer. Without it, the error has only the code of the status, such as <code>Http.404</code>.</p>
 <p>To give other teams a typed client, put a class such as <code>ShipmentsClient</code> in a package together with its contracts and the
 error records. The consumers then get the same records as the service.</p>
 

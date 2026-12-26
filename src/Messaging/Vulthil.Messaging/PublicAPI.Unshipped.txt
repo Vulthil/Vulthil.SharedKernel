@@ -1,3 +1,9 @@
 #nullable enable
+const Vulthil.Messaging.MessagingTelemetry.MeterName = "Vulthil.Messaging" -> string!
+static Vulthil.Messaging.MeterProviderBuilderExtensions.AddVulthilMessagingInstrumentation(this OpenTelemetry.Metrics.MeterProviderBuilder! builder) -> OpenTelemetry.Metrics.MeterProviderBuilder!
+Vulthil.Messaging.IMessagingOptionsConfigurator.EnableMetrics.get -> bool
+Vulthil.Messaging.IMessagingOptionsConfigurator.EnableMetrics.set -> void
+Vulthil.Messaging.MessagingTelemetry
+Vulthil.Messaging.MeterProviderBuilderExtensions
 Vulthil.Messaging.Transport.MessageContext.ConsumerType.get -> System.Type?
 Vulthil.Messaging.Transport.MessageContext.ConsumerType.init -> void

@@ -1305,6 +1305,40 @@ W3C trace context (`traceparent` / `tracestate`) propagation is handled by
 `RabbitMQ.Client` itself, so producer-side activities link to consumer-side
 activities on the receiving service without any extra setup.
 
+### Metrics
+
+The core `DeliveryDispatcher` counts what happens to each message, on a `Meter` named
+`"Vulthil.Messaging"` (`MessagingTelemetry.MeterName`). Every transport that uses the dispatcher emits
+these counters: RabbitMQ, the test harness and custom transports.
+
+| Counter | Counts |
+|---|---|
+| `vulthil.messaging.consumed` | Each message that a consumer completed, and each request that it answered |
+| `vulthil.messaging.retried` | Each failed attempt that is followed by a retry; a message that fails several times is counted each time |
+| `vulthil.messaging.faulted` | Each message that a consumer failed for good, so its `Fault<T>` is published, and each request that it answered with a fault |
+
+Each consumer of a message is counted separately. The tags show which consumer it was and what went wrong:
+
+| Tag | On | Value |
+|---|---|---|
+| `vulthil.messaging.consumer` | All counters | The class names of the consumer and its message, joined by a colon. The log entries 2200 and 2202 show the same text, so you can search the log for it |
+| `error.type` | `retried` and `faulted` | The class name of the exception |
+
+A message that a consume filter skips is not counted. The [inbox](inbox-pattern.md#metrics) counts the
+duplicates that it skips on its own meter. A message that no consumer could receive, for example one
+with an unknown type or a body that is not valid, is not counted either.
+
+Alert on `vulthil.messaging.faulted`: each increase is a message that a consumer did not process.
+
+`AddMessaging` registers the meter with OpenTelemetry. Turn that off in code, or with
+`Messaging:Options:EnableMetrics` in configuration:
+
+```csharp
+m.ConfigureMessagingOptions(opts => opts.EnableMetrics = false);
+```
+
+If you build a `MeterProviderBuilder` yourself, use `metrics.AddVulthilMessagingInstrumentation()`.
+
 ## Health Checks
 
 `UseRabbitMq` also registers a startup health check named
@@ -1556,6 +1590,7 @@ transport and the test harness run on it too):
   reaches another consumer.
 - A failed consumer retries under its own policy until the policy's budget is spent or it throws an exception the
   policy ignores. Then its `Fault<T>` goes to `PublishFaultAsync` at once.
+- Every completed, retried and failed consumer is counted (see [Metrics](#metrics)).
 - Consumers that retry in the same round share one wait: the longest back-off their policies ask for. The wait
   runs in-process through `WaitBeforeRetryAsync`, unless `CanRedeliverLater` is `true` and no retrying policy is
   in-memory; then the outcome is `RedeliverLater`.

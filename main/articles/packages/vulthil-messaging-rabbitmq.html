@@ -170,6 +170,10 @@ each leased channel awaits its own publisher confirm — so <code>PublishChannel
     options.PublishChannelPoolSize = 32;
 });
 </code></pre>
+<h3 id="delayed-messages">Delayed messages</h3>
+<p>A message with a delivery time (<code>context.SetDeliveryTime(...)</code>) waits in the broker until then. This needs RabbitMQ 4.4
+or later on every node, and a quorum queue. The publish throws <code>NotSupportedException</code> on an older broker and on
+LavinMQ. See <a href="../messaging.html#delayed-messages">Messaging — Delayed Messages</a>.</p>
 <h3 id="replay-dead-lettered-messages">Replay dead-lettered messages</h3>
 <p><code>UseRabbitMq</code> registers an <code>IDeadLetterReplayer</code>. It moves the messages of a queue's dead-letter queue back to that
 queue, each one after the broker confirmed the new copy:</p>

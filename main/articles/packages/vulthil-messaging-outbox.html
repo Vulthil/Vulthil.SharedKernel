@@ -111,6 +111,8 @@ transaction comes from <code>ITransactionalCommand</code>, the inbox, <code>AddT
 <code>ExecuteInTransactionAsync</code>.</li>
 <li>A commit-time trigger relays freshly-committed messages promptly; the periodic poll is the backstop.</li>
 <li>Built on the general publish/send filter pipeline (<code>IPublishFilter</code> / <code>AddPublishFilter&lt;T&gt;()</code>).</li>
+<li>A message with a delivery time keeps it: the relay publishes the message after the commit, and the broker holds it
+until the time that the publish call set.</li>
 </ul>
 <h2 id="usage">Usage</h2>
 <pre><code class="lang-csharp">builder.AddDbContext&lt;AppDbContext&gt;(config =&gt; config

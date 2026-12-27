@@ -1423,6 +1423,19 @@ references:
   isSpec: "True"
   fullName: Vulthil.Messaging.Abstractions.Publishers.IPublishContext.SetCorrelationId
   nameWithType: IPublishContext.SetCorrelationId
+- uid: Vulthil.Messaging.Abstractions.Publishers.IPublishContext.SetDeliveryTime(System.DateTimeOffset)
+  name: SetDeliveryTime(DateTimeOffset)
+  href: api/Vulthil.Messaging.Abstractions.Publishers.IPublishContext.html#Vulthil_Messaging_Abstractions_Publishers_IPublishContext_SetDeliveryTime_System_DateTimeOffset_
+  commentId: M:Vulthil.Messaging.Abstractions.Publishers.IPublishContext.SetDeliveryTime(System.DateTimeOffset)
+  fullName: Vulthil.Messaging.Abstractions.Publishers.IPublishContext.SetDeliveryTime(System.DateTimeOffset)
+  nameWithType: IPublishContext.SetDeliveryTime(DateTimeOffset)
+- uid: Vulthil.Messaging.Abstractions.Publishers.IPublishContext.SetDeliveryTime*
+  name: SetDeliveryTime
+  href: api/Vulthil.Messaging.Abstractions.Publishers.IPublishContext.html#Vulthil_Messaging_Abstractions_Publishers_IPublishContext_SetDeliveryTime_
+  commentId: Overload:Vulthil.Messaging.Abstractions.Publishers.IPublishContext.SetDeliveryTime
+  isSpec: "True"
+  fullName: Vulthil.Messaging.Abstractions.Publishers.IPublishContext.SetDeliveryTime
+  nameWithType: IPublishContext.SetDeliveryTime
 - uid: Vulthil.Messaging.Abstractions.Publishers.IPublishContext.SetFaultAddress(System.Uri)
   name: SetFaultAddress(Uri)
   href: api/Vulthil.Messaging.Abstractions.Publishers.IPublishContext.html#Vulthil_Messaging_Abstractions_Publishers_IPublishContext_SetFaultAddress_System_Uri_
@@ -4163,6 +4176,23 @@ references:
   fullName.vb: Vulthil.Messaging.TestHarness.CapturedMessage(Of TMessage).New
   nameWithType: CapturedMessage<TMessage>.CapturedMessage
   nameWithType.vb: CapturedMessage(Of TMessage).New
+- uid: Vulthil.Messaging.TestHarness.CapturedMessage`1.DeliveryTime
+  name: DeliveryTime
+  href: api/Vulthil.Messaging.TestHarness.CapturedMessage-1.html#Vulthil_Messaging_TestHarness_CapturedMessage_1_DeliveryTime
+  commentId: P:Vulthil.Messaging.TestHarness.CapturedMessage`1.DeliveryTime
+  fullName: Vulthil.Messaging.TestHarness.CapturedMessage<TMessage>.DeliveryTime
+  fullName.vb: Vulthil.Messaging.TestHarness.CapturedMessage(Of TMessage).DeliveryTime
+  nameWithType: CapturedMessage<TMessage>.DeliveryTime
+  nameWithType.vb: CapturedMessage(Of TMessage).DeliveryTime
+- uid: Vulthil.Messaging.TestHarness.CapturedMessage`1.DeliveryTime*
+  name: DeliveryTime
+  href: api/Vulthil.Messaging.TestHarness.CapturedMessage-1.html#Vulthil_Messaging_TestHarness_CapturedMessage_1_DeliveryTime_
+  commentId: Overload:Vulthil.Messaging.TestHarness.CapturedMessage`1.DeliveryTime
+  isSpec: "True"
+  fullName: Vulthil.Messaging.TestHarness.CapturedMessage<TMessage>.DeliveryTime
+  fullName.vb: Vulthil.Messaging.TestHarness.CapturedMessage(Of TMessage).DeliveryTime
+  nameWithType: CapturedMessage<TMessage>.DeliveryTime
+  nameWithType.vb: CapturedMessage(Of TMessage).DeliveryTime
 - uid: Vulthil.Messaging.TestHarness.CapturedMessage`1.DestinationAddress
   name: DestinationAddress
   href: api/Vulthil.Messaging.TestHarness.CapturedMessage-1.html#Vulthil_Messaging_TestHarness_CapturedMessage_1_DestinationAddress
@@ -4329,6 +4359,19 @@ references:
   fullName.vb: Vulthil.Messaging.TestHarness.ITestHarness.Sent(Of TMessage)()
   nameWithType: ITestHarness.Sent<TMessage>()
   nameWithType.vb: ITestHarness.Sent(Of TMessage)()
+- uid: Vulthil.Messaging.TestHarness.ITestHarness.WaitForDueMessagesAsync(System.Threading.CancellationToken)
+  name: WaitForDueMessagesAsync(CancellationToken)
+  href: api/Vulthil.Messaging.TestHarness.ITestHarness.html#Vulthil_Messaging_TestHarness_ITestHarness_WaitForDueMessagesAsync_System_Threading_CancellationToken_
+  commentId: M:Vulthil.Messaging.TestHarness.ITestHarness.WaitForDueMessagesAsync(System.Threading.CancellationToken)
+  fullName: Vulthil.Messaging.TestHarness.ITestHarness.WaitForDueMessagesAsync(System.Threading.CancellationToken)
+  nameWithType: ITestHarness.WaitForDueMessagesAsync(CancellationToken)
+- uid: Vulthil.Messaging.TestHarness.ITestHarness.WaitForDueMessagesAsync*
+  name: WaitForDueMessagesAsync
+  href: api/Vulthil.Messaging.TestHarness.ITestHarness.html#Vulthil_Messaging_TestHarness_ITestHarness_WaitForDueMessagesAsync_
+  commentId: Overload:Vulthil.Messaging.TestHarness.ITestHarness.WaitForDueMessagesAsync
+  isSpec: "True"
+  fullName: Vulthil.Messaging.TestHarness.ITestHarness.WaitForDueMessagesAsync
+  nameWithType: ITestHarness.WaitForDueMessagesAsync
 - uid: Vulthil.Messaging.TestHarness.TestHarnessExtensions
   name: TestHarnessExtensions
   href: api/Vulthil.Messaging.TestHarness.TestHarnessExtensions.html
@@ -5742,6 +5785,12 @@ references:
   commentId: F:Vulthil.Messaging.Transport.MessageHeaders.ConversationId
   fullName: Vulthil.Messaging.Transport.MessageHeaders.ConversationId
   nameWithType: MessageHeaders.ConversationId
+- uid: Vulthil.Messaging.Transport.MessageHeaders.DeliveryTime
+  name: DeliveryTime
+  href: api/Vulthil.Messaging.Transport.MessageHeaders.html#Vulthil_Messaging_Transport_MessageHeaders_DeliveryTime
+  commentId: F:Vulthil.Messaging.Transport.MessageHeaders.DeliveryTime
+  fullName: Vulthil.Messaging.Transport.MessageHeaders.DeliveryTime
+  nameWithType: MessageHeaders.DeliveryTime
 - uid: Vulthil.Messaging.Transport.MessageHeaders.DestinationAddress
   name: DestinationAddress
   href: api/Vulthil.Messaging.Transport.MessageHeaders.html#Vulthil_Messaging_Transport_MessageHeaders_DestinationAddress
@@ -5852,6 +5901,19 @@ references:
   isSpec: "True"
   fullName: Vulthil.Messaging.Transport.PublishContext.CorrelationId
   nameWithType: PublishContext.CorrelationId
+- uid: Vulthil.Messaging.Transport.PublishContext.DeliveryTime
+  name: DeliveryTime
+  href: api/Vulthil.Messaging.Transport.PublishContext.html#Vulthil_Messaging_Transport_PublishContext_DeliveryTime
+  commentId: P:Vulthil.Messaging.Transport.PublishContext.DeliveryTime
+  fullName: Vulthil.Messaging.Transport.PublishContext.DeliveryTime
+  nameWithType: PublishContext.DeliveryTime
+- uid: Vulthil.Messaging.Transport.PublishContext.DeliveryTime*
+  name: DeliveryTime
+  href: api/Vulthil.Messaging.Transport.PublishContext.html#Vulthil_Messaging_Transport_PublishContext_DeliveryTime_
+  commentId: Overload:Vulthil.Messaging.Transport.PublishContext.DeliveryTime
+  isSpec: "True"
+  fullName: Vulthil.Messaging.Transport.PublishContext.DeliveryTime
+  nameWithType: PublishContext.DeliveryTime
 - uid: Vulthil.Messaging.Transport.PublishContext.DestinationAddress
   name: DestinationAddress
   href: api/Vulthil.Messaging.Transport.PublishContext.html#Vulthil_Messaging_Transport_PublishContext_DestinationAddress
@@ -5975,6 +6037,19 @@ references:
   isSpec: "True"
   fullName: Vulthil.Messaging.Transport.PublishContext.SetCorrelationId
   nameWithType: PublishContext.SetCorrelationId
+- uid: Vulthil.Messaging.Transport.PublishContext.SetDeliveryTime(System.DateTimeOffset)
+  name: SetDeliveryTime(DateTimeOffset)
+  href: api/Vulthil.Messaging.Transport.PublishContext.html#Vulthil_Messaging_Transport_PublishContext_SetDeliveryTime_System_DateTimeOffset_
+  commentId: M:Vulthil.Messaging.Transport.PublishContext.SetDeliveryTime(System.DateTimeOffset)
+  fullName: Vulthil.Messaging.Transport.PublishContext.SetDeliveryTime(System.DateTimeOffset)
+  nameWithType: PublishContext.SetDeliveryTime(DateTimeOffset)
+- uid: Vulthil.Messaging.Transport.PublishContext.SetDeliveryTime*
+  name: SetDeliveryTime
+  href: api/Vulthil.Messaging.Transport.PublishContext.html#Vulthil_Messaging_Transport_PublishContext_SetDeliveryTime_
+  commentId: Overload:Vulthil.Messaging.Transport.PublishContext.SetDeliveryTime
+  isSpec: "True"
+  fullName: Vulthil.Messaging.Transport.PublishContext.SetDeliveryTime
+  nameWithType: PublishContext.SetDeliveryTime
 - uid: Vulthil.Messaging.Transport.PublishContext.SetFaultAddress(System.Uri)
   name: SetFaultAddress(Uri)
   href: api/Vulthil.Messaging.Transport.PublishContext.html#Vulthil_Messaging_Transport_PublishContext_SetFaultAddress_System_Uri_
@@ -6195,6 +6270,19 @@ references:
   commentId: T:Vulthil.Messaging.Transport.RequestContext
   fullName: Vulthil.Messaging.Transport.RequestContext
   nameWithType: RequestContext
+- uid: Vulthil.Messaging.Transport.RequestContext.SetDeliveryTime(System.DateTimeOffset)
+  name: SetDeliveryTime(DateTimeOffset)
+  href: api/Vulthil.Messaging.Transport.RequestContext.html#Vulthil_Messaging_Transport_RequestContext_SetDeliveryTime_System_DateTimeOffset_
+  commentId: M:Vulthil.Messaging.Transport.RequestContext.SetDeliveryTime(System.DateTimeOffset)
+  fullName: Vulthil.Messaging.Transport.RequestContext.SetDeliveryTime(System.DateTimeOffset)
+  nameWithType: RequestContext.SetDeliveryTime(DateTimeOffset)
+- uid: Vulthil.Messaging.Transport.RequestContext.SetDeliveryTime*
+  name: SetDeliveryTime
+  href: api/Vulthil.Messaging.Transport.RequestContext.html#Vulthil_Messaging_Transport_RequestContext_SetDeliveryTime_
+  commentId: Overload:Vulthil.Messaging.Transport.RequestContext.SetDeliveryTime
+  isSpec: "True"
+  fullName: Vulthil.Messaging.Transport.RequestContext.SetDeliveryTime
+  nameWithType: RequestContext.SetDeliveryTime
 - uid: Vulthil.Messaging.Transport.RequestContext.SetTimeout(System.TimeSpan)
   name: SetTimeout(TimeSpan)
   href: api/Vulthil.Messaging.Transport.RequestContext.html#Vulthil_Messaging_Transport_RequestContext_SetTimeout_System_TimeSpan_

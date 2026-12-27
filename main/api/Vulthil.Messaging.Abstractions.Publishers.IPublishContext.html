@@ -140,7 +140,7 @@ message being published; nothing is read back through this interface.</p>
 
   <h3 id="Vulthil_Messaging_Abstractions_Publishers_IPublishContext_AddHeader_System_String_System_Object_" data-uid="Vulthil.Messaging.Abstractions.Publishers.IPublishContext.AddHeader(System.String,System.Object)">
     <span dir="auto">AddHeader(string, object?)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.Abstractions/Publishers/IPublishContext.cs/#L49"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.Abstractions/Publishers/IPublishContext.cs/#L72"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Adds a custom header to the published message.</p>
@@ -176,7 +176,7 @@ message being published; nothing is read back through this interface.</p>
 
   <h3 id="Vulthil_Messaging_Abstractions_Publishers_IPublishContext_AddHeaders_System_Collections_Generic_IEnumerable_System_Collections_Generic_KeyValuePair_System_String_System_Object___" data-uid="Vulthil.Messaging.Abstractions.Publishers.IPublishContext.AddHeaders(System.Collections.Generic.IEnumerable{System.Collections.Generic.KeyValuePair{System.String,System.Object}})">
     <span dir="auto">AddHeaders(IEnumerable&lt;KeyValuePair&lt;string, object?&gt;&gt;)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.Abstractions/Publishers/IPublishContext.cs/#L55"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.Abstractions/Publishers/IPublishContext.cs/#L78"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Adds multiple custom headers to the published message. Any header collection fits, including the read-only
@@ -269,6 +269,59 @@ message being published; nothing is read back through this interface.</p>
 
 
 
+
+
+
+  <a id="Vulthil_Messaging_Abstractions_Publishers_IPublishContext_SetDeliveryTime_" data-uid="Vulthil.Messaging.Abstractions.Publishers.IPublishContext.SetDeliveryTime*" data-overload></a>
+
+  <h3 id="Vulthil_Messaging_Abstractions_Publishers_IPublishContext_SetDeliveryTime_System_DateTimeOffset_" data-uid="Vulthil.Messaging.Abstractions.Publishers.IPublishContext.SetDeliveryTime(System.DateTimeOffset)">
+    <span dir="auto">SetDeliveryTime(DateTimeOffset)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.Abstractions/Publishers/IPublishContext.cs/#L65"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Sets the time at which the broker delivers the message. The broker takes the message at once and holds it until
+then, so no consumer gets it earlier; a time that is not in the future delivers it at once.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">void SetDeliveryTime(DateTimeOffset deliveryTime)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>deliveryTime</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.datetimeoffset">DateTimeOffset</a></dt>
+    <dd><p>The time at which the broker delivers the message.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <h4 class="section" id="Vulthil_Messaging_Abstractions_Publishers_IPublishContext_SetDeliveryTime_System_DateTimeOffset__remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>
+The time is absolute, so it does not move when the message leaves later than the call, for example through the
+transactional outbox. It counts in whole milliseconds, and a finer value rounds up. A message that waits cannot be
+canceled, and it arrives after a message without a delivery time that is published later.
+</p>
+<p>
+RabbitMQ holds a message only from version 4.4, and only in a quorum queue. The RabbitMQ transport refuses to
+publish the message to an older version or to another broker, but it cannot see the type of the target queue: a
+classic queue delivers the message at once.
+</p>
+</div>
+
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.notsupportedexception">NotSupportedException</a></dt>
+    <dd><p>The context does not support a delivery time: the context of a request never does, and neither does an
+implementation of this interface that does not define this member.</p>
+</dd>
+  </dl>
 
 
 

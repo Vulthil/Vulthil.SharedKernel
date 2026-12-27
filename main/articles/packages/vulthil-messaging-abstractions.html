@@ -134,6 +134,14 @@
 <h3 id="publishing-messages">Publishing messages</h3>
 <pre><code class="lang-csharp">await publisher.PublishAsync(new OrderCreatedEvent(orderId), cancellationToken: ct);
 </code></pre>
+<p>Set a delivery time to let consumers get the message only later (RabbitMQ 4.4 or later and a quorum queue, see
+<a href="../messaging.html#delayed-messages">Messaging — Delayed Messages</a>):</p>
+<pre><code class="lang-csharp">await publisher.PublishAsync(new PaymentReminder(orderId), context =&gt;
+{
+    context.SetDeliveryTime(DateTimeOffset.UtcNow.AddHours(24));
+    return ValueTask.CompletedTask;
+}, ct);
+</code></pre>
 <h3 id="requestreply">Request/reply</h3>
 <pre><code class="lang-csharp">Result&lt;OrderDto&gt; result = await requester.RequestAsync&lt;GetOrderRequest, OrderDto&gt;(
     new GetOrderRequest(orderId), cancellationToken: ct);

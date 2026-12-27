@@ -6,7 +6,7 @@
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
       <meta name="title" content="Class MessageHeaders | Vulthil.SharedKernel ">
       
-      <meta name="description" content="The reserved header keys under which a  carries the metadata that  promotes to typed  fields and that a transport reads back on the consume side. A custom header must not use one of these keys.">
+      <meta name="description" content="The reserved header keys under which a  carries message metadata.  promotes them to typed  fields, and a transport reads them back on the consume side; only  is an instruction to the broker and has no envelope field. A custom header must not use one of these keys, and a consumer never sees them in its headers.">
       <link rel="icon" href="../images/favicon.ico">
       <link rel="stylesheet" href="../public/docfx.min.css">
       <link rel="stylesheet" href="../public/main.css">
@@ -96,7 +96,7 @@
 
   <h1 id="Vulthil_Messaging_Transport_MessageHeaders" data-uid="Vulthil.Messaging.Transport.MessageHeaders" class="text-break">
     <span dir="auto">Class MessageHeaders</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/MessageHeaders.cs/#L8"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/MessageHeaders.cs/#L9"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -104,9 +104,10 @@
   <dl><dt>Assembly</dt><dd>Vulthil.Messaging.dll</dd></dl>
   </div>
 
-  <div class="markdown summary"><p>The reserved header keys under which a <a class="xref" href="Vulthil.Messaging.Transport.PublishContext.html">PublishContext</a> carries the metadata that
-<a class="xref" href="Vulthil.Messaging.Transport.MessageEnvelopeFactory.html">MessageEnvelopeFactory</a> promotes to typed <a class="xref" href="Vulthil.Messaging.Transport.MessageEnvelope.html">MessageEnvelope</a> fields and that a transport
-reads back on the consume side. A custom header must not use one of these keys.</p>
+  <div class="markdown summary"><p>The reserved header keys under which a <a class="xref" href="Vulthil.Messaging.Transport.PublishContext.html">PublishContext</a> carries message metadata.
+<a class="xref" href="Vulthil.Messaging.Transport.MessageEnvelopeFactory.html">MessageEnvelopeFactory</a> promotes them to typed <a class="xref" href="Vulthil.Messaging.Transport.MessageEnvelope.html">MessageEnvelope</a> fields, and a transport reads
+them back on the consume side; only <a class="xref" href="Vulthil.Messaging.Transport.MessageHeaders.html#Vulthil_Messaging_Transport_MessageHeaders_DeliveryTime">DeliveryTime</a> is an instruction to the broker and has no envelope
+field. A custom header must not use one of these keys, and a consumer never sees them in its headers.</p>
 </div>
   <div class="markdown conceptual"></div>
 
@@ -165,7 +166,7 @@ reads back on the consume side. A custom header must not use one of these keys.<
 
   <h3 id="Vulthil_Messaging_Transport_MessageHeaders_ConversationId" data-uid="Vulthil.Messaging.Transport.MessageHeaders.ConversationId">
     <span dir="auto">ConversationId</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/MessageHeaders.cs/#L11"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/MessageHeaders.cs/#L12"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>The identifier shared by every message in the same conversation.</p>
@@ -194,9 +195,41 @@ reads back on the consume side. A custom header must not use one of these keys.<
 
 
 
+  <h3 id="Vulthil_Messaging_Transport_MessageHeaders_DeliveryTime" data-uid="Vulthil.Messaging.Transport.MessageHeaders.DeliveryTime">
+    <span dir="auto">DeliveryTime</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/MessageHeaders.cs/#L33"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>The time at which the broker delivers the message, in milliseconds since the Unix epoch as a <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int64">long</a>.
+RabbitMQ 4.4 and newer read this key and hold the message in a quorum queue until then.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public const string DeliveryTime = &quot;x-opt-delivery-time&quot;</code></pre>
+  </div>
+
+
+
+
+  <h4 class="section">Field Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
   <h3 id="Vulthil_Messaging_Transport_MessageHeaders_DestinationAddress" data-uid="Vulthil.Messaging.Transport.MessageHeaders.DestinationAddress">
     <span dir="auto">DestinationAddress</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/MessageHeaders.cs/#L20"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/MessageHeaders.cs/#L21"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>The address the message was sent to.</p>
@@ -227,7 +260,7 @@ reads back on the consume side. A custom header must not use one of these keys.<
 
   <h3 id="Vulthil_Messaging_Transport_MessageHeaders_FaultAddress" data-uid="Vulthil.Messaging.Transport.MessageHeaders.FaultAddress">
     <span dir="auto">FaultAddress</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/MessageHeaders.cs/#L26"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/MessageHeaders.cs/#L27"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>The address fault notifications should be sent to.</p>
@@ -258,7 +291,7 @@ reads back on the consume side. A custom header must not use one of these keys.<
 
   <h3 id="Vulthil_Messaging_Transport_MessageHeaders_InitiatorId" data-uid="Vulthil.Messaging.Transport.MessageHeaders.InitiatorId">
     <span dir="auto">InitiatorId</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/MessageHeaders.cs/#L14"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/MessageHeaders.cs/#L15"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>The identifier of the message that initiated the chain.</p>
@@ -289,7 +322,7 @@ reads back on the consume side. A custom header must not use one of these keys.<
 
   <h3 id="Vulthil_Messaging_Transport_MessageHeaders_ResponseAddress" data-uid="Vulthil.Messaging.Transport.MessageHeaders.ResponseAddress">
     <span dir="auto">ResponseAddress</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/MessageHeaders.cs/#L23"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/MessageHeaders.cs/#L24"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>The address replies should be sent to.</p>
@@ -320,7 +353,7 @@ reads back on the consume side. A custom header must not use one of these keys.<
 
   <h3 id="Vulthil_Messaging_Transport_MessageHeaders_SourceAddress" data-uid="Vulthil.Messaging.Transport.MessageHeaders.SourceAddress">
     <span dir="auto">SourceAddress</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/MessageHeaders.cs/#L17"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/MessageHeaders.cs/#L18"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>The address of the endpoint that produced the message.</p>
@@ -356,7 +389,7 @@ reads back on the consume side. A custom header must not use one of these keys.<
 
   <h3 id="Vulthil_Messaging_Transport_MessageHeaders_IsReserved_System_String_" data-uid="Vulthil.Messaging.Transport.MessageHeaders.IsReserved(System.String)">
     <span dir="auto">IsReserved(string)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/MessageHeaders.cs/#L43"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/MessageHeaders.cs/#L51"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Returns whether <code class="paramref">key</code> is one of the reserved header keys. The comparison is ordinal.</p>
@@ -395,7 +428,7 @@ reads back on the consume side. A custom header must not use one of these keys.<
 </article>
 
         <div class="contribution d-print-none">
-          <a href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/MessageHeaders.cs/#L8" class="edit-link">Edit this page</a>
+          <a href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/MessageHeaders.cs/#L9" class="edit-link">Edit this page</a>
         </div>
 
 

@@ -1619,7 +1619,7 @@
       "Uid": null,
       "IsMRef": true,
       "Title": "Vulthil.Messaging.Transport.MessageHeaders",
-      "Summary": "<p sourcefile=\"api/Vulthil.Messaging.Transport.MessageHeaders.yml\" sourcestartlinenumber=\"1\">The reserved header keys under which a <xref href=\"Vulthil.Messaging.Transport.PublishContext\" data-throw-if-not-resolved=\"false\"></xref> carries the metadata that\n<xref href=\"Vulthil.Messaging.Transport.MessageEnvelopeFactory\" data-throw-if-not-resolved=\"false\"></xref> promotes to typed <xref href=\"Vulthil.Messaging.Transport.MessageEnvelope\" data-throw-if-not-resolved=\"false\"></xref> fields and that a transport\nreads back on the consume side. A custom header must not use one of these keys.</p>\n"
+      "Summary": "<p sourcefile=\"api/Vulthil.Messaging.Transport.MessageHeaders.yml\" sourcestartlinenumber=\"1\">The reserved header keys under which a <xref href=\"Vulthil.Messaging.Transport.PublishContext\" data-throw-if-not-resolved=\"false\"></xref> carries message metadata.\n<xref href=\"Vulthil.Messaging.Transport.MessageEnvelopeFactory\" data-throw-if-not-resolved=\"false\"></xref> promotes them to typed <xref href=\"Vulthil.Messaging.Transport.MessageEnvelope\" data-throw-if-not-resolved=\"false\"></xref> fields, and a transport reads\nthem back on the consume side; only <xref href=\"Vulthil.Messaging.Transport.MessageHeaders.DeliveryTime\" data-throw-if-not-resolved=\"false\"></xref> is an instruction to the broker and has no envelope\nfield. A custom header must not use one of these keys, and a consumer never sees them in its headers.</p>\n"
     },
     {
       "type": "ManagedReference",

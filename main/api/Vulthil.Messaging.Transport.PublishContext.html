@@ -96,7 +96,7 @@
 
   <h1 id="Vulthil_Messaging_Transport_PublishContext" data-uid="Vulthil.Messaging.Transport.PublishContext" class="text-break">
     <span dir="auto">Class PublishContext</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/PublishContext.cs/#L13"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/PublishContext.cs/#L14"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -188,7 +188,7 @@ properties.</p>
 
   <h3 id="Vulthil_Messaging_Transport_PublishContext_ConversationId" data-uid="Vulthil.Messaging.Transport.PublishContext.ConversationId">
     <span dir="auto">ConversationId</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/PublishContext.cs/#L26"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/PublishContext.cs/#L30"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets the conversation identifier, or <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> if none was set.</p>
@@ -220,7 +220,7 @@ properties.</p>
 
   <h3 id="Vulthil_Messaging_Transport_PublishContext_CorrelationId" data-uid="Vulthil.Messaging.Transport.PublishContext.CorrelationId">
     <span dir="auto">CorrelationId</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/PublishContext.cs/#L22"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/PublishContext.cs/#L26"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets the correlation identifier, or <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> if none was set.</p>
@@ -248,11 +248,44 @@ properties.</p>
 
 
 
+  <a id="Vulthil_Messaging_Transport_PublishContext_DeliveryTime_" data-uid="Vulthil.Messaging.Transport.PublishContext.DeliveryTime*" data-overload></a>
+
+  <h3 id="Vulthil_Messaging_Transport_PublishContext_DeliveryTime" data-uid="Vulthil.Messaging.Transport.PublishContext.DeliveryTime">
+    <span dir="auto">DeliveryTime</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/PublishContext.cs/#L45"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Gets the time at which the broker delivers the message, or <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> to deliver it at once. A
+transport that cannot hold a message until then must refuse to publish it.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public DateTimeOffset? DeliveryTime { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.datetimeoffset">DateTimeOffset</a>?</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
   <a id="Vulthil_Messaging_Transport_PublishContext_DestinationAddress_" data-uid="Vulthil.Messaging.Transport.PublishContext.DestinationAddress*" data-overload></a>
 
   <h3 id="Vulthil_Messaging_Transport_PublishContext_DestinationAddress" data-uid="Vulthil.Messaging.Transport.PublishContext.DestinationAddress">
     <span dir="auto">DestinationAddress</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/PublishContext.cs/#L32"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/PublishContext.cs/#L36"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets or sets the address of the endpoint the message is sent to; stamped by the transport.</p>
@@ -284,7 +317,7 @@ properties.</p>
 
   <h3 id="Vulthil_Messaging_Transport_PublishContext_FaultAddress" data-uid="Vulthil.Messaging.Transport.PublishContext.FaultAddress">
     <span dir="auto">FaultAddress</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/PublishContext.cs/#L36"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/PublishContext.cs/#L40"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets the address where fault notifications should be sent, or <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> if none was set.</p>
@@ -316,7 +349,7 @@ properties.</p>
 
   <h3 id="Vulthil_Messaging_Transport_PublishContext_Headers" data-uid="Vulthil.Messaging.Transport.PublishContext.Headers">
     <span dir="auto">Headers</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/PublishContext.cs/#L18"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/PublishContext.cs/#L22"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets the custom and reserved headers accumulated for the message.</p>
@@ -348,7 +381,7 @@ properties.</p>
 
   <h3 id="Vulthil_Messaging_Transport_PublishContext_InitiatorId" data-uid="Vulthil.Messaging.Transport.PublishContext.InitiatorId">
     <span dir="auto">InitiatorId</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/PublishContext.cs/#L28"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/PublishContext.cs/#L32"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets the identifier of the message that initiated this chain, or <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> if none was set.</p>
@@ -380,7 +413,7 @@ properties.</p>
 
   <h3 id="Vulthil_Messaging_Transport_PublishContext_MessageId" data-uid="Vulthil.Messaging.Transport.PublishContext.MessageId">
     <span dir="auto">MessageId</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/PublishContext.cs/#L24"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/PublishContext.cs/#L28"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets the message identifier, or <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> if none was set.</p>
@@ -412,7 +445,7 @@ properties.</p>
 
   <h3 id="Vulthil_Messaging_Transport_PublishContext_ResponseAddress" data-uid="Vulthil.Messaging.Transport.PublishContext.ResponseAddress">
     <span dir="auto">ResponseAddress</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/PublishContext.cs/#L34"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/PublishContext.cs/#L38"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets the address where replies should be sent, or <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> if none was set.</p>
@@ -444,7 +477,7 @@ properties.</p>
 
   <h3 id="Vulthil_Messaging_Transport_PublishContext_RoutingKey" data-uid="Vulthil.Messaging.Transport.PublishContext.RoutingKey">
     <span dir="auto">RoutingKey</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/PublishContext.cs/#L20"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/PublishContext.cs/#L24"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets the routing key, or <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> if none was set.</p>
@@ -476,7 +509,7 @@ properties.</p>
 
   <h3 id="Vulthil_Messaging_Transport_PublishContext_SourceAddress" data-uid="Vulthil.Messaging.Transport.PublishContext.SourceAddress">
     <span dir="auto">SourceAddress</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/PublishContext.cs/#L30"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/PublishContext.cs/#L34"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets or sets the address of the endpoint that produced the message; stamped by the transport.</p>
@@ -512,7 +545,7 @@ properties.</p>
 
   <h3 id="Vulthil_Messaging_Transport_PublishContext_AddHeader_System_String_System_Object_" data-uid="Vulthil.Messaging.Transport.PublishContext.AddHeader(System.String,System.Object)">
     <span dir="auto">AddHeader(string, object?)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/PublishContext.cs/#L39"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/PublishContext.cs/#L48"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Adds a custom header to the published message.</p>
@@ -548,7 +581,7 @@ properties.</p>
 
   <h3 id="Vulthil_Messaging_Transport_PublishContext_AddHeaders_System_Collections_Generic_IEnumerable_System_Collections_Generic_KeyValuePair_System_String_System_Object___" data-uid="Vulthil.Messaging.Transport.PublishContext.AddHeaders(System.Collections.Generic.IEnumerable{System.Collections.Generic.KeyValuePair{System.String,System.Object}})">
     <span dir="auto">AddHeaders(IEnumerable&lt;KeyValuePair&lt;string, object?&gt;&gt;)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/PublishContext.cs/#L41"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/PublishContext.cs/#L50"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Adds multiple custom headers to the published message. Any header collection fits, including the read-only
@@ -582,7 +615,7 @@ properties.</p>
 
   <h3 id="Vulthil_Messaging_Transport_PublishContext_SetConversationId_System_String_" data-uid="Vulthil.Messaging.Transport.PublishContext.SetConversationId(System.String)">
     <span dir="auto">SetConversationId(string)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/PublishContext.cs/#L57"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/PublishContext.cs/#L66"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Sets the conversation identifier that groups related messages across services.</p>
@@ -615,7 +648,7 @@ properties.</p>
 
   <h3 id="Vulthil_Messaging_Transport_PublishContext_SetCorrelationId_System_String_" data-uid="Vulthil.Messaging.Transport.PublishContext.SetCorrelationId(System.String)">
     <span dir="auto">SetCorrelationId(string)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/PublishContext.cs/#L53"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/PublishContext.cs/#L62"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Sets the correlation identifier for the published message.</p>
@@ -644,11 +677,64 @@ properties.</p>
 
 
 
+  <a id="Vulthil_Messaging_Transport_PublishContext_SetDeliveryTime_" data-uid="Vulthil.Messaging.Transport.PublishContext.SetDeliveryTime*" data-overload></a>
+
+  <h3 id="Vulthil_Messaging_Transport_PublishContext_SetDeliveryTime_System_DateTimeOffset_" data-uid="Vulthil.Messaging.Transport.PublishContext.SetDeliveryTime(System.DateTimeOffset)">
+    <span dir="auto">SetDeliveryTime(DateTimeOffset)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/PublishContext.cs/#L74"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Sets the time at which the broker delivers the message. The broker takes the message at once and holds it until
+then, so no consumer gets it earlier; a time that is not in the future delivers it at once.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public virtual void SetDeliveryTime(DateTimeOffset deliveryTime)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>deliveryTime</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.datetimeoffset">DateTimeOffset</a></dt>
+    <dd><p>The time at which the broker delivers the message.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <h4 class="section" id="Vulthil_Messaging_Transport_PublishContext_SetDeliveryTime_System_DateTimeOffset__remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>
+The time is absolute, so it does not move when the message leaves later than the call, for example through the
+transactional outbox. It counts in whole milliseconds, and a finer value rounds up. A message that waits cannot be
+canceled, and it arrives after a message without a delivery time that is published later.
+</p>
+<p>
+RabbitMQ holds a message only from version 4.4, and only in a quorum queue. The RabbitMQ transport refuses to
+publish the message to an older version or to another broker, but it cannot see the type of the target queue: a
+classic queue delivers the message at once.
+</p>
+</div>
+
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.notsupportedexception">NotSupportedException</a></dt>
+    <dd><p>The context does not support a delivery time: the context of a request never does, and neither does an
+implementation of this interface that does not define this member.</p>
+</dd>
+  </dl>
+
+
+
   <a id="Vulthil_Messaging_Transport_PublishContext_SetFaultAddress_" data-uid="Vulthil.Messaging.Transport.PublishContext.SetFaultAddress*" data-overload></a>
 
   <h3 id="Vulthil_Messaging_Transport_PublishContext_SetFaultAddress_System_Uri_" data-uid="Vulthil.Messaging.Transport.PublishContext.SetFaultAddress(System.Uri)">
     <span dir="auto">SetFaultAddress(Uri)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/PublishContext.cs/#L63"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/PublishContext.cs/#L72"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Sets the address where fault notifications for this message should be sent.</p>
@@ -681,7 +767,7 @@ properties.</p>
 
   <h3 id="Vulthil_Messaging_Transport_PublishContext_SetInitiatorId_System_String_" data-uid="Vulthil.Messaging.Transport.PublishContext.SetInitiatorId(System.String)">
     <span dir="auto">SetInitiatorId(string)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/PublishContext.cs/#L59"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/PublishContext.cs/#L68"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Sets the identifier of the message that initiated this chain.</p>
@@ -714,7 +800,7 @@ properties.</p>
 
   <h3 id="Vulthil_Messaging_Transport_PublishContext_SetMessageId_System_String_" data-uid="Vulthil.Messaging.Transport.PublishContext.SetMessageId(System.String)">
     <span dir="auto">SetMessageId(string)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/PublishContext.cs/#L55"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/PublishContext.cs/#L64"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Sets the unique message identifier assigned to the outgoing message.</p>
@@ -747,7 +833,7 @@ properties.</p>
 
   <h3 id="Vulthil_Messaging_Transport_PublishContext_SetResponseAddress_System_Uri_" data-uid="Vulthil.Messaging.Transport.PublishContext.SetResponseAddress(System.Uri)">
     <span dir="auto">SetResponseAddress(Uri)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/PublishContext.cs/#L61"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/PublishContext.cs/#L70"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Sets the address where replies to this message should be sent.</p>
@@ -780,7 +866,7 @@ properties.</p>
 
   <h3 id="Vulthil_Messaging_Transport_PublishContext_SetRoutingKey_System_String_" data-uid="Vulthil.Messaging.Transport.PublishContext.SetRoutingKey(System.String)">
     <span dir="auto">SetRoutingKey(string)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/PublishContext.cs/#L51"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/PublishContext.cs/#L60"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Sets the routing key for the published message.</p>
@@ -813,7 +899,7 @@ properties.</p>
 </article>
 
         <div class="contribution d-print-none">
-          <a href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/PublishContext.cs/#L13" class="edit-link">Edit this page</a>
+          <a href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/PublishContext.cs/#L14" class="edit-link">Edit this page</a>
         </div>
 
 

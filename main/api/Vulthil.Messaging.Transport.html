@@ -199,9 +199,10 @@ drives it by supplying an <a class="xref" href="Vulthil.Messaging.Transport.IMes
     </dl>
     <dl class="jumplist">
       <dt><a class="xref" href="Vulthil.Messaging.Transport.MessageHeaders.html">MessageHeaders</a></dt>
-      <dd><p>The reserved header keys under which a <a class="xref" href="Vulthil.Messaging.Transport.PublishContext.html">PublishContext</a> carries the metadata that
-<a class="xref" href="Vulthil.Messaging.Transport.MessageEnvelopeFactory.html">MessageEnvelopeFactory</a> promotes to typed <a class="xref" href="Vulthil.Messaging.Transport.MessageEnvelope.html">MessageEnvelope</a> fields and that a transport
-reads back on the consume side. A custom header must not use one of these keys.</p>
+      <dd><p>The reserved header keys under which a <a class="xref" href="Vulthil.Messaging.Transport.PublishContext.html">PublishContext</a> carries message metadata.
+<a class="xref" href="Vulthil.Messaging.Transport.MessageEnvelopeFactory.html">MessageEnvelopeFactory</a> promotes them to typed <a class="xref" href="Vulthil.Messaging.Transport.MessageEnvelope.html">MessageEnvelope</a> fields, and a transport reads
+them back on the consume side; only <a class="xref" href="Vulthil.Messaging.Transport.MessageHeaders.html#Vulthil_Messaging_Transport_MessageHeaders_DeliveryTime">DeliveryTime</a> is an instruction to the broker and has no envelope
+field. A custom header must not use one of these keys, and a consumer never sees them in its headers.</p>
 </dd>
     </dl>
     <dl class="jumplist">

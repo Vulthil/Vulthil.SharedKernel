@@ -106,6 +106,8 @@ queue configuration that a real transport would.</p>
 <h2 id="pattern">Pattern</h2>
 <ul>
 <li>Dispatch is synchronous: when a publish/send/request call returns, every consumer it triggered has run — no polling</li>
+<li>A message with a delivery time waits for the registered <code>TimeProvider</code>: move a fake clock, then await
+<code>WaitForDueMessagesAsync()</code> (see <a href="../testing.html#messages-with-a-delivery-time">Messages with a delivery time</a>)</li>
 <li>Routing follows the broker: a publish reaches every queue that consumes the message, each with its own copy; a send
 reaches only the queue that its address names, and a send to a queue that the application does not configure runs
 none of its consumers. <code>Sent&lt;T&gt;()</code> captures every send with its <code>DestinationAddress</code></li>

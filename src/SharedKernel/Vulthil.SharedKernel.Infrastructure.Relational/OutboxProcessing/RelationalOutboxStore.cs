@@ -14,14 +14,16 @@ namespace Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing;
 /// <c>ExecuteUpdate</c> calls instead of materializing rows, and composes the row-locking fetch statement that
 /// provider packages (e.g. Npgsql, MySQL) opt into by overriding
 /// <see cref="EntityFrameworkOutboxStore{TContext}.FetchMessagesAsync"/> with a call to
-/// <see cref="FetchMessagesWithRowLockAsync"/> and their dialect's lock clause.
+/// <see cref="FetchMessagesWithRowLockAsync"/> and their dialect's lock clause, or to
+/// <see cref="FetchMessagesWithSqlAsync"/> when their dialect (e.g. SQL Server) writes the row limit or the lock in
+/// another place.
 /// </summary>
 /// <typeparam name="TContext">The application's <see cref="DbContext"/>, which maps the <see cref="OutboxMessage"/> entity.</typeparam>
 public class RelationalOutboxStore<TContext>(TContext dbContext, TimeProvider timeProvider)
     : EntityFrameworkOutboxStore<TContext>(dbContext, timeProvider)
     where TContext : DbContext
 {
-    private OutboxSqlIdentifiers? _identifiers;
+    private OutboxFetchSql? _fetchSql;
 
     /// <summary>
     /// Fetches a batch of unprocessed messages with a raw <c>SELECT</c> that ends in <paramref name="rowLockClause"/>
@@ -41,21 +43,50 @@ public class RelationalOutboxStore<TContext>(TContext dbContext, TimeProvider ti
     /// <exception cref="InvalidOperationException">
     /// <typeparamref name="TContext"/> does not map the outbox entity, or one of the relay's columns, to a table.
     /// </exception>
-    protected async Task<IReadOnlyList<OutboxMessageData>> FetchMessagesWithRowLockAsync(string rowLockClause, int batchSize, int maxRetries, CancellationToken cancellationToken)
+    protected Task<IReadOnlyList<OutboxMessageData>> FetchMessagesWithRowLockAsync(string rowLockClause, int batchSize, int maxRetries, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(rowLockClause);
-        _identifiers ??= OutboxSqlIdentifiers.Resolve(DbContext);
 
-        var fetchSqlFormat = $$"""
-            SELECT * FROM {{_identifiers.Table}}
-            WHERE {{_identifiers.ProcessedOnUtc}} IS NULL AND {{_identifiers.FailedOnUtc}} IS NULL AND {{_identifiers.RetryCount}} < {0}
-            ORDER BY {{_identifiers.OccurredOnUtc}}, {{_identifiers.Id}}
-            LIMIT {1}
-            {{rowLockClause}}
-            """;
+        return FetchMessagesWithSqlAsync(
+            sql => $"""
+                SELECT * FROM {sql.Table}
+                WHERE {sql.PendingFilter}
+                ORDER BY {sql.OrderBy}
+                LIMIT {sql.BatchSize}
+                {rowLockClause}
+                """,
+            batchSize,
+            maxRetries,
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// Fetches a batch of unprocessed messages with the raw <c>SELECT</c> that <paramref name="composeSql"/> writes in
+    /// the provider's dialect. The parts it gets are composed from the model's mapped table and column names, so custom
+    /// identifiers (a naming convention, <c>ToTable</c>, or <c>HasColumnName</c>) are supported, and the statement is
+    /// wrapped in an explicit outer <c>ORDER BY</c> so dispatch order is deterministic. Provider stores call this from
+    /// their <see cref="EntityFrameworkOutboxStore{TContext}.FetchMessagesAsync"/> override when
+    /// <see cref="FetchMessagesWithRowLockAsync"/>, which ends the statement with <c>LIMIT</c> and a lock clause, does
+    /// not fit their dialect.
+    /// </summary>
+    /// <param name="composeSql">
+    /// Writes the statement from the parts it gets. The statement must select every column of the table, and use
+    /// <see cref="OutboxFetchSql.BatchSize"/> as its row limit.
+    /// </param>
+    /// <param name="batchSize">The maximum number of messages to fetch.</param>
+    /// <param name="maxRetries">Messages at or above this retry count are excluded.</param>
+    /// <param name="cancellationToken">A token to observe for cancellation.</param>
+    /// <returns>The fetched message data, oldest first.</returns>
+    /// <exception cref="InvalidOperationException">
+    /// <typeparamref name="TContext"/> does not map the outbox entity, or one of the relay's columns, to a table.
+    /// </exception>
+    protected async Task<IReadOnlyList<OutboxMessageData>> FetchMessagesWithSqlAsync(Func<OutboxFetchSql, string> composeSql, int batchSize, int maxRetries, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(composeSql);
+        _fetchSql ??= OutboxSqlIdentifiers.Resolve(DbContext).ToFetchSql();
 
         return await OutboxMessages
-            .FromSql(FormattableStringFactory.Create(fetchSqlFormat, maxRetries, batchSize))
+            .FromSql(FormattableStringFactory.Create(composeSql(_fetchSql), maxRetries, batchSize))
             .OrderBy(x => x.OccurredOnUtc)
             .ThenBy(x => x.Id)
             .Select(x => new OutboxMessageData(x.Id, x.Type, x.Content, x.TraceParent, x.TraceState, x.Destination, x.Metadata))
@@ -143,6 +174,13 @@ public class RelationalOutboxStore<TContext>(TContext dbContext, TimeProvider ti
 
     private sealed record OutboxSqlIdentifiers(string Table, string Id, string OccurredOnUtc, string ProcessedOnUtc, string FailedOnUtc, string RetryCount)
     {
+        // {0} and {1} are the composite-format positions of the maxRetries and batchSize arguments of FromSql.
+        public OutboxFetchSql ToFetchSql() => new(
+            Table,
+            $"{ProcessedOnUtc} IS NULL AND {FailedOnUtc} IS NULL AND {RetryCount} < {{0}}",
+            $"{OccurredOnUtc}, {Id}",
+            "{1}");
+
         public static OutboxSqlIdentifiers Resolve(TContext dbContext)
         {
             var entityType = dbContext.Model.FindEntityType(typeof(OutboxMessage))

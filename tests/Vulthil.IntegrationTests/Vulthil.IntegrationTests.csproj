@@ -6,6 +6,7 @@
 		<PackageReference Include="EFCore.NamingConventions" />
 		<PackageReference Include="Microsoft.EntityFrameworkCore.Cosmos" />
 		<PackageReference Include="Testcontainers.CosmosDb" />
+		<PackageReference Include="Testcontainers.MsSql" />
 		<PackageReference Include="Testcontainers.MySql" />
 		<PackageReference Include="Testcontainers.PostgreSql" />
 		<PackageReference Include="Testcontainers.RabbitMq" />
@@ -17,6 +18,7 @@
 		<ProjectReference Include="..\..\src\Messaging\Vulthil.Messaging.TestHarness\Vulthil.Messaging.TestHarness.csproj" />
 		<ProjectReference Include="..\..\src\SharedKernel\Vulthil.SharedKernel.Infrastructure.Cosmos\Vulthil.SharedKernel.Infrastructure.Cosmos.csproj" />
 		<ProjectReference Include="..\..\src\SharedKernel\Vulthil.SharedKernel.Infrastructure.MySql\Vulthil.SharedKernel.Infrastructure.MySql.csproj" />
+		<ProjectReference Include="..\..\src\SharedKernel\Vulthil.SharedKernel.Infrastructure.SqlServer\Vulthil.SharedKernel.Infrastructure.SqlServer.csproj" />
 		<ProjectReference Include="..\..\src\Testing\Vulthil.xUnit.Cosmos\Vulthil.xUnit.Cosmos.csproj" />
 		<ProjectReference Include="..\Vulthil.TestHost\Vulthil.TestHost.csproj" />
 	</ItemGroup>

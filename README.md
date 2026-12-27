@@ -35,7 +35,7 @@ infrastructure — so you can adopt only what you need.
 - **Explicit errors.** Handlers return `Result` and `Result<T>`; the API turns each error type into the
   matching HTTP status and ProblemDetails response. `Outcome<TValue, TError>` also lists the errors in its
   type: OpenAPI documents them, and on .NET 11 it is a C# union, so the compiler warns about a missed error.
-- **Your database.** PostgreSQL, MySQL, and Azure Cosmos DB through EF Core.
+- **Your database.** PostgreSQL, MySQL, SQL Server, and Azure Cosmos DB through EF Core.
 - **Testable.** xUnit base classes with Testcontainers, Respawn, and AutoMocker, plus an in-memory messaging
   test harness.
 - **Free.** MIT-licensed, also for commercial use. Targets .NET 10 and .NET 11.
@@ -150,6 +150,7 @@ every package in a family shares the family's version.
 | **Vulthil.SharedKernel.Infrastructure.Relational** | [![NuGet](https://img.shields.io/nuget/v/Vulthil.SharedKernel.Infrastructure.Relational)](https://www.nuget.org/packages/Vulthil.SharedKernel.Infrastructure.Relational) | Shared relational helpers for the provider packages. |
 | **Vulthil.SharedKernel.Infrastructure.Npgsql** | [![NuGet](https://img.shields.io/nuget/v/Vulthil.SharedKernel.Infrastructure.Npgsql)](https://www.nuget.org/packages/Vulthil.SharedKernel.Infrastructure.Npgsql) | PostgreSQL/Npgsql EF Core mappings and optimizations. |
 | **Vulthil.SharedKernel.Infrastructure.MySql** | [![NuGet](https://img.shields.io/nuget/v/Vulthil.SharedKernel.Infrastructure.MySql)](https://www.nuget.org/packages/Vulthil.SharedKernel.Infrastructure.MySql) | MySQL EF Core mappings and optimizations. |
+| **Vulthil.SharedKernel.Infrastructure.SqlServer** | [![NuGet](https://img.shields.io/nuget/v/Vulthil.SharedKernel.Infrastructure.SqlServer)](https://www.nuget.org/packages/Vulthil.SharedKernel.Infrastructure.SqlServer) | SQL Server EF Core mappings and optimizations. |
 | **Vulthil.SharedKernel.Infrastructure.Cosmos** | [![NuGet](https://img.shields.io/nuget/v/Vulthil.SharedKernel.Infrastructure.Cosmos)](https://www.nuget.org/packages/Vulthil.SharedKernel.Infrastructure.Cosmos) | Azure Cosmos DB EF Core mappings and optimizations. |
 
 **Messaging**

@@ -92,6 +92,34 @@ public sealed class RelationalOutboxStoreTests : BaseUnitTestCase
     }
 
     [Fact]
+    public async Task AFailedStepThatEndedTheTransactionReportsItsOwnErrorTogetherWithTheFailedRollback()
+    {
+        // Arrange
+        await using var context = NewPlainContext();
+        var store = NewPlainStore(context);
+        var stepException = new InvalidOperationException("The handler failed.");
+        AggregateException? reported = null;
+
+        // Act
+        await Should.ThrowAsync<InvalidOperationException>(() => store.RunRelayUnitAsync(async (unit, token) =>
+        {
+            reported = await Should.ThrowAsync<AggregateException>(() => unit.RunStepAsync(async stepToken =>
+            {
+                await context.Database.ExecuteSqlRawAsync("ROLLBACK", stepToken);
+                throw stepException;
+            }, token));
+
+            return 0;
+        }, CancellationToken));
+
+        // Assert
+        var aggregate = reported.ShouldNotBeNull();
+        aggregate.Message.ShouldContain("The handler failed.");
+        aggregate.InnerExceptions.Count.ShouldBe(2);
+        aggregate.InnerExceptions[0].ShouldBeSameAs(stepException);
+    }
+
+    [Fact]
     public async Task AFailedSaveInOneStepDoesNotFailTheNextStep()
     {
         // Arrange

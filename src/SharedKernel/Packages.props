@@ -2,10 +2,15 @@
   <!-- Imported by the root Directory.Packages.props. Packages that only the SharedKernel family's src projects use. -->
   <ItemGroup>
     <PackageVersion Include="Aspire.Microsoft.EntityFrameworkCore.Cosmos" Version="$(AspireEfCoreVersion)" />
+    <PackageVersion Include="Aspire.Microsoft.EntityFrameworkCore.SqlServer" Version="$(AspireEfCoreVersion)" />
     <PackageVersion Include="Aspire.Npgsql.EntityFrameworkCore.PostgreSQL" Version="$(AspireEfCoreVersion)" />
     <PackageVersion Include="FluentValidation" Version="12.2.0" />
     <PackageVersion Include="FluentValidation.DependencyInjectionExtensions" Version="12.2.0" />
     <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="$(FrameworkVersion)" />
+    <!-- Transitive only, through Aspire.Microsoft.EntityFrameworkCore.SqlServer: 13.6.5 asks for 10.0.14, which has the
+         high severity advisory GHSA-jhxf-6qff-p2jg. The pin, and the direct reference in
+         Vulthil.SharedKernel.Infrastructure.SqlServer, can go when that package asks for 10.0.16 or later. -->
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
     <!-- Each Microting.EntityFrameworkCore.MySql major requires the matching EF Core major, so it moves with $(EfCoreVersion). -->
     <PackageVersion Include="Microting.EntityFrameworkCore.MySql" Version="10.0.14" />
   </ItemGroup>

@@ -16,6 +16,7 @@ Use `Vulthil.SharedKernel.Infrastructure.SqlServer` to wire a SQL Server-backed 
 - The relay's locking fetch SQL is composed from the model's mapped identifiers, so custom outbox table or column names (a naming convention, `ToTable`, or `HasColumnName`) are supported
 - The filter of the pending-message index names the mapped columns too. Through `UseSqlServer`, a model convention writes it from the final mapping, so `HasColumnName` renames can come before or after `ApplySqlServerOutbox`. A context registered another way gets the names mapped when `ApplySqlServerOutbox` runs, so put `HasColumnName` renames first. A filter you set on that index yourself is kept
 - Retrying execution strategies are fully supported – the Aspire integration turns one on by default, and the outbox processor runs its transactional unit inside it (`Database.CreateExecutionStrategy().ExecuteAsync`), so there is no need to set `DisableRetry`
+- The package brings EF Core 10. On .NET 11 the application can use EF Core 11 instead: reference `Microsoft.EntityFrameworkCore.SqlServer` 11, see [Choosing the EF Core version](vulthil-sharedkernel-infrastructure.md#choosing-the-ef-core-version)
 
 ## Usage
 

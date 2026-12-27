@@ -64,6 +64,32 @@ Only one outbox-enabled `DbContext` is supported per host: the relay and retenti
 single `IOutboxStore`, so a second `EnableOutboxProcessing()` call (on a different `DbContext`) throws an
 `InvalidOperationException` at startup instead of silently leaving the first context's messages unrelayed.
 
+### Choosing the EF Core version
+
+The packages bring EF Core 10 on .NET 10 and on .NET 11. On .NET 11 an application can use EF Core 11 instead: it
+references the EF Core 11 version of its database provider, and the packages then run on EF Core 11 too. The inbox
+packages and `Vulthil.xUnit` run on both versions as well.
+
+| Package | Reference for EF Core 11 |
+| --- | --- |
+| `Vulthil.SharedKernel.Infrastructure.Npgsql` | `Npgsql.EntityFrameworkCore.PostgreSQL` 11 |
+| `Vulthil.SharedKernel.Infrastructure.MySql` | `Microting.EntityFrameworkCore.MySql` 11 |
+| `Vulthil.SharedKernel.Infrastructure.SqlServer` | `Microsoft.EntityFrameworkCore.SqlServer` 11 |
+| `Vulthil.SharedKernel.Infrastructure.Cosmos` | `Microsoft.EntityFrameworkCore.Cosmos` 11 |
+
+```xml
+<PackageReference Include="Vulthil.SharedKernel.Infrastructure.Npgsql" Version="..." />
+<PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />
+```
+
+- Keep every EF Core package of the application on the same major, `Microsoft.EntityFrameworkCore.Design` too. With
+  only `Microsoft.EntityFrameworkCore.Design` 11, the provider stays on EF Core 10 and fails at run time. For Npgsql
+  and MySQL, NuGet reports this with the warning `NU1608`.
+- EF Core 11 needs .NET 11, so an application on .NET 10 stays on EF Core 10.
+- EF Core 11 has breaking changes of its own, for example for Cosmos DB. Read
+  [Breaking changes in EF Core 11](https://learn.microsoft.com/ef/core/what-is-new/ef-core-11.0/breaking-changes)
+  before you change.
+
 ### Several DbContexts
 
 Each context registered with `AddDbContext` is part of the host's `IUnitOfWork`. With one context, `IUnitOfWork` is

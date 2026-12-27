@@ -15,6 +15,7 @@ Use `Vulthil.SharedKernel.Infrastructure.Npgsql` to wire a PostgreSQL-backed `Db
 - The relay's locking fetch SQL is composed from the model's mapped identifiers, so custom outbox table or column names (a naming convention such as `UseSnakeCaseNamingConvention`, `ToTable`, or `HasColumnName`) are supported, and the relay dispatches strictly in `(OccurredOnUtc, Id)` order
 - The filter of the pending-message index that `ApplyNpgsqlOutbox` adds names the mapped columns too. Through `UseNpgsql`, a model convention writes it from the final mapping, so `HasColumnName` renames can come before or after `ApplyNpgsqlOutbox`. A context registered another way gets the names mapped when `ApplyNpgsqlOutbox` runs (a naming convention has renamed them by then), so put `HasColumnName` renames first. A filter you set on that index yourself is kept
 - Retrying execution strategies are fully supported – the outbox processor runs its transactional unit inside the context's execution strategy (`Database.CreateExecutionStrategy().ExecuteAsync`), so there is no need to force `DisableRetry`
+- The package brings EF Core 10. On .NET 11 the application can use EF Core 11 instead: reference `Npgsql.EntityFrameworkCore.PostgreSQL` 11, see [Choosing the EF Core version](vulthil-sharedkernel-infrastructure.md#choosing-the-ef-core-version)
 
 ## Usage
 

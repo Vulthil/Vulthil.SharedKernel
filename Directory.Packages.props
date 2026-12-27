@@ -17,23 +17,25 @@
     <Net10FrameworkVersion>10.0.16</Net10FrameworkVersion>
     <FrameworkVersion>$(Net10FrameworkVersion)</FrameworkVersion>
     <FrameworkVersion Condition="'$(TargetFramework)' == 'net11.0'">11.0.0</FrameworkVersion>
-    <!-- EF Core is on the 10.x line on every TFM; EF Core 10 runs on .NET 11. The Npgsql provider has no EF Core 11
-         release (its 11.0.0 release candidate requires exactly the matching EF Core release candidate), and a provider
-         package, a test project, and EFCore.NamingConventions each need one EF Core major per TFM. -->
+    <!-- An application on .NET 11 chooses its EF Core major: the packages bring EF Core 10, and an application that
+         references an EF Core 11 provider runs them on EF Core 11. So the src projects compile against EF Core 10 on
+         every TFM, and the compiled assemblies must run on both majors. The tests cover this: the projects in tests/ set
+         UseNewestEfCore and run on EF Core 11 on net11.0, and the samples keep the default, EF Core 10 on net11.0. The
+         EF Core 11 providers of the tests are in eng/Packages.props. -->
     <EfCoreVersion>$(Net10FrameworkVersion)</EfCoreVersion>
-    <!-- Consumer opt-up EF floor for the non-provider src packages, applied via VersionOverride on their EF Core
-         PackageReference items: they compile against the EF line of the oldest TFM and their published dependency
-         groups floor there, so consumers on a newer TFM can keep that EF line or opt up to a newer EF themselves. The
+    <EfCoreVersion Condition="'$(UseNewestEfCore)' == 'true'">$(FrameworkVersion)</EfCoreVersion>
+    <!-- EF floor of the non-provider src packages, applied via VersionOverride on their EF Core PackageReference items:
+         they compile against the EF line of the oldest TFM and their published dependency groups floor there. The
          floor must equal the compile version AND the compiled assembly must run on every EF version the floor admits.
-         Not every non-provider package qualifies: Vulthil.SharedKernel.Infrastructure.Relational tracks
-         $(EfCoreVersion) because its compiled ExecuteUpdate setter calls are EF-major-coupled. Provider packages also
-         track $(EfCoreVersion) because their EF Core providers are EF-major-locked. -->
+         Vulthil.SharedKernel.Infrastructure.Relational and the provider packages take $(EfCoreVersion) instead, which
+         is the same line in a src project: the compiled ExecuteUpdate setter calls of Relational can break in a new
+         EF major (see its project file), and each EF Core provider requires one EF major. -->
     <EfCoreMinimumVersion>$(Net10FrameworkVersion)</EfCoreMinimumVersion>
     <!-- .github/actions/setup-build reads AspireVersion to prepare the matching Aspire CLI bundle. -->
     <AspireVersion>17.0.2</AspireVersion>
-    <!-- The Aspire EF Core client integrations follow EF Core, not Aspire: from Aspire 17.0.0 the Cosmos integration
-         takes EF Core 11 on net11.0 and the Npgsql one is only a preview, and EF Core is on the 10.x line on every
-         TFM. -->
+    <!-- The Aspire EF Core client integrations follow EF Core, not Aspire: from Aspire 17.0.0 they require EF Core 11
+         on net11.0, and the packages leave that choice to the application. The 13.6 integrations bring EF Core 10 and
+         run on EF Core 11 too. -->
     <AspireEfCoreVersion>13.6.5</AspireEfCoreVersion>
   </PropertyGroup>
   <!-- The PackageVersion items are split by the projects that use them, so that a version bump changes only the

@@ -107,6 +107,7 @@
 <li>The relay's locking fetch SQL is composed from the model's mapped identifiers, so custom outbox table or column names (a naming convention such as <code>UseSnakeCaseNamingConvention</code>, <code>ToTable</code>, or <code>HasColumnName</code>) are supported, and the relay dispatches strictly in <code>(OccurredOnUtc, Id)</code> order</li>
 <li>The filter of the pending-message index that <code>ApplyNpgsqlOutbox</code> adds names the mapped columns too. Through <code>UseNpgsql</code>, a model convention writes it from the final mapping, so <code>HasColumnName</code> renames can come before or after <code>ApplyNpgsqlOutbox</code>. A context registered another way gets the names mapped when <code>ApplyNpgsqlOutbox</code> runs (a naming convention has renamed them by then), so put <code>HasColumnName</code> renames first. A filter you set on that index yourself is kept</li>
 <li>Retrying execution strategies are fully supported – the outbox processor runs its transactional unit inside the context's execution strategy (<code>Database.CreateExecutionStrategy().ExecuteAsync</code>), so there is no need to force <code>DisableRetry</code></li>
+<li>The package brings EF Core 10. On .NET 11 the application can use EF Core 11 instead: reference <code>Npgsql.EntityFrameworkCore.PostgreSQL</code> 11, see <a href="vulthil-sharedkernel-infrastructure.html#choosing-the-ef-core-version">Choosing the EF Core version</a></li>
 </ul>
 <h2 id="usage">Usage</h2>
 <h3 id="minimal-registration">Minimal registration</h3>

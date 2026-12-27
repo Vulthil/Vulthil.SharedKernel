@@ -106,6 +106,7 @@
 <li>Order between <code>UseMySql</code>, <code>EnableOutboxProcessing</code>, and <code>UseOutboxStore</code> does not matter; the configurator defers the underlying registrations until the full chain has executed, and the MySQL outbox store is applied only as a default – a custom store selected via <code>UseOutboxStore</code> is always preserved</li>
 <li>The relay's locking fetch SQL is composed from the model's mapped identifiers, so custom outbox table or column names (a naming convention, <code>ToTable</code>, or <code>HasColumnName</code>) are supported, and the relay dispatches strictly in <code>(OccurredOnUtc, Id)</code> order</li>
 <li>Retrying execution strategies are fully supported – the outbox processor runs its transactional unit inside the context's execution strategy (<code>Database.CreateExecutionStrategy().ExecuteAsync</code>)</li>
+<li>The package brings EF Core 10. On .NET 11 the application can use EF Core 11 instead: reference <code>Microting.EntityFrameworkCore.MySql</code> 11, see <a href="vulthil-sharedkernel-infrastructure.html#choosing-the-ef-core-version">Choosing the EF Core version</a></li>
 </ul>
 <h2 id="provider">Provider</h2>
 <p>The MySQL EF Core provider is <a href="https://www.nuget.org/packages/Microting.EntityFrameworkCore.MySql"><code>Microting.EntityFrameworkCore.MySql</code></a>, registered directly.</p>

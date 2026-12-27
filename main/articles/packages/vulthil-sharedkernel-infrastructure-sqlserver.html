@@ -108,6 +108,7 @@
 <li>The relay's locking fetch SQL is composed from the model's mapped identifiers, so custom outbox table or column names (a naming convention, <code>ToTable</code>, or <code>HasColumnName</code>) are supported</li>
 <li>The filter of the pending-message index names the mapped columns too. Through <code>UseSqlServer</code>, a model convention writes it from the final mapping, so <code>HasColumnName</code> renames can come before or after <code>ApplySqlServerOutbox</code>. A context registered another way gets the names mapped when <code>ApplySqlServerOutbox</code> runs, so put <code>HasColumnName</code> renames first. A filter you set on that index yourself is kept</li>
 <li>Retrying execution strategies are fully supported – the Aspire integration turns one on by default, and the outbox processor runs its transactional unit inside it (<code>Database.CreateExecutionStrategy().ExecuteAsync</code>), so there is no need to set <code>DisableRetry</code></li>
+<li>The package brings EF Core 10. On .NET 11 the application can use EF Core 11 instead: reference <code>Microsoft.EntityFrameworkCore.SqlServer</code> 11, see <a href="vulthil-sharedkernel-infrastructure.html#choosing-the-ef-core-version">Choosing the EF Core version</a></li>
 </ul>
 <h2 id="usage">Usage</h2>
 <h3 id="minimal-registration">Minimal registration</h3>

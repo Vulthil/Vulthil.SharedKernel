@@ -393,6 +393,10 @@ and any custom transport use (see [Writing a Custom Transport](messaging.md#writ
 - A one-way consumer that has failed for good publishes a `Fault<T>`, while the publish call itself completes
   normally. The fault is observable via `Published<Fault<TMessage>>()` and runs any `Handle<Fault<TMessage>>`
   stub, but, as on the broker, it never reaches a registered `IConsumer<Fault<TMessage>>`.
+- When the queue has a dead-letter queue (`UseDeadLetterQueue()`), the harness keeps the message that failed for good.
+  The application's `IDeadLetterReplayer` then delivers it to that queue again, by the same rules as on the broker:
+  every consumer of the queue runs, and a message that fails again is kept again. The consumers have run when the
+  replay call completes. A shared dead-letter queue is not simulated: the harness keeps the messages for each queue.
 - When the caller's cancellation token ends a delivery, a publish or send throws `OperationCanceledException` and
   a request returns a `Messaging.Request.Cancelled` failure. A consumer's own `OperationCanceledException` is an
   ordinary failure and is retried.
@@ -438,7 +442,7 @@ harness.Sent<ChargeOrderCommand>().ShouldHaveSingleItem().DestinationAddress.Sho
 
 `ITestHarness` is registered as a singleton, so one host keeps one harness for every test it serves. The harness is
 also registered as an `IResettableTestState`, so `BaseIntegrationTestCase` resets it after each test: it clears the
-captured messages and removes the `Handle`/`Respond` stubs (see
+captured and the dead-lettered messages and removes the `Handle`/`Respond` stubs (see
 [Resetting your own test doubles](#resetting-your-own-test-doubles)). A test needs no setup code for this.
 
 The reset runs after each test, so messages that the host publishes while it starts are visible to the first test
@@ -446,7 +450,8 @@ that uses the host. To ignore them, assert on the ids the test used, or call `Cl
 test registers its doubles. Do not call it from `InitializeAsyncCore()`: resolving the harness there builds the host before
 the test can register its doubles.
 
-`Clear()` empties only the captured messages and keeps the stubs, for a test that asserts in phases. A host that you
+`Clear()` empties only the captured messages and keeps the stubs and the dead-lettered messages, for a test that
+asserts in phases. A host that you
 build yourself and keep across tests is not reset for you; reset it from your per-test teardown:
 
 ```csharp

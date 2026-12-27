@@ -130,6 +130,34 @@ public sealed class CosmosOutboxIntegrationTests(CosmosWebApplicationFactory fac
         remaining.ShouldHaveSingleItem().Id.ShouldBe(pending.Id);
     }
 
+    [Fact]
+    public async Task ResetDeadLetteredMakesDeadLetteredRowsPendingInBatchesAndById()
+    {
+        // Arrange
+        var failedOnUtc = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        var deadLettered = Enumerable.Range(0, 4).Select(offset => NewDeadLetter(failedOnUtc.AddSeconds(offset), failedOnUtc)).ToList();
+        var processed = NewMessage(failedOnUtc);
+        processed.ProcessedOnUtc = failedOnUtc;
+        await SeedAsync([.. deadLettered, processed]);
+        await using var replayScope = Factory.Services.CreateAsyncScope();
+        var store = NewStore(replayScope.ServiceProvider.GetRequiredService<CosmosProbeDbContext>());
+
+        // Act
+        var resetById = await store.ResetDeadLetteredAsync([deadLettered[3].Id, processed.Id, Guid.NewGuid()], CancellationToken);
+        var beforeTheFailures = await store.ResetDeadLetteredAsync(failedOnUtc.AddSeconds(-1), 2, CancellationToken);
+        var firstBatch = await store.ResetDeadLetteredAsync(failedOnUtc, 2, CancellationToken);
+        var secondBatch = await store.ResetDeadLetteredAsync(failedOnUtc, 2, CancellationToken);
+        var thirdBatch = await store.ResetDeadLetteredAsync(failedOnUtc, 2, CancellationToken);
+
+        // Assert
+        resetById.ShouldBe(1);
+        beforeTheFailures.ShouldBe(0);
+        new[] { firstBatch, secondBatch, thirdBatch }.ShouldBe([2, 1, 0]);
+        var rows = await QueryMessagesAsync();
+        rows.Count(row => row.ProcessedOnUtc == null && row.FailedOnUtc == null && row.RetryCount == 0).ShouldBe(4);
+        rows.Single(row => row.Id == processed.Id).ProcessedOnUtc.ShouldNotBeNull();
+    }
+
     private async Task SeedAsync(IEnumerable<OutboxMessage> messages)
     {
         await using var scope = Factory.Services.CreateAsyncScope();
@@ -165,6 +193,14 @@ public sealed class CosmosOutboxIntegrationTests(CosmosWebApplicationFactory fac
         OccurredOnUtc = occurredOnUtc,
         Destination = OutboxDestination.DomainEvent,
     };
+
+    private static OutboxMessage NewDeadLetter(DateTimeOffset occurredOnUtc, DateTimeOffset failedOnUtc)
+    {
+        var message = NewMessage(occurredOnUtc);
+        message.FailedOnUtc = failedOnUtc;
+        message.RetryCount = 5;
+        return message;
+    }
 
     private static Func<OutboxMessageData, CancellationToken, Task<string?>> RecordingDispatch(List<OutboxMessageData> dispatched) =>
         (message, _) =>

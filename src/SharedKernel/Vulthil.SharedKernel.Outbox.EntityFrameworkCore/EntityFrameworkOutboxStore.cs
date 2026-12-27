@@ -15,7 +15,7 @@ namespace Vulthil.SharedKernel.Outbox.EntityFrameworkCore;
 /// (<see cref="UpdateMessagesAsync"/>), or a no-op transaction (<see cref="BeginTransactionAsync"/>).
 /// </summary>
 /// <typeparam name="TContext">The application's <see cref="DbContext"/>, which maps the <see cref="OutboxMessage"/> entity.</typeparam>
-public class EntityFrameworkOutboxStore<TContext> : IOutboxStore, IOutboxRetentionStore
+public class EntityFrameworkOutboxStore<TContext> : IOutboxStore, IOutboxRetentionStore, IOutboxDeadLetterStore
     where TContext : DbContext
 {
     private const string RelayStepSavepoint = "vulthil_outbox_relay_step";
@@ -253,6 +253,32 @@ public class EntityFrameworkOutboxStore<TContext> : IOutboxStore, IOutboxRetenti
         }
 
         OutboxMessages.RemoveRange(rows);
+        await DbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return rows.Count;
+    }
+
+    /// <inheritdoc />
+    public virtual Task<int> ResetDeadLetteredAsync(DateTimeOffset deadLetteredUntilUtc, int batchSize, CancellationToken cancellationToken) =>
+        ResetAndSaveAsync(
+            OutboxMessages
+                .Where(o => o.FailedOnUtc != null && o.FailedOnUtc <= deadLetteredUntilUtc)
+                .OrderBy(o => o.OccurredOnUtc)
+                .Take(batchSize),
+            cancellationToken);
+
+    /// <inheritdoc />
+    public virtual Task<int> ResetDeadLetteredAsync(IReadOnlyCollection<Guid> messageIds, CancellationToken cancellationToken) =>
+        ResetAndSaveAsync(OutboxMessages.Where(o => messageIds.Contains(o.Id) && o.FailedOnUtc != null), cancellationToken);
+
+    private async Task<int> ResetAndSaveAsync(IQueryable<OutboxMessage> deadLettered, CancellationToken cancellationToken)
+    {
+        var rows = await deadLettered.ToListAsync(cancellationToken).ConfigureAwait(false);
+        foreach (var row in rows)
+        {
+            row.FailedOnUtc = null;
+            row.RetryCount = 0;
+        }
+
         await DbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return rows.Count;
     }

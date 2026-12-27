@@ -2,6 +2,7 @@ using System.Text.Json;
 using RabbitMQ.Client;
 using RabbitMQ.Client.Events;
 using Vulthil.Messaging.Abstractions.Consumers;
+using Vulthil.Messaging.RabbitMq.DeadLetters;
 using Vulthil.Messaging.Transport;
 
 namespace Vulthil.Messaging.RabbitMq;
@@ -12,15 +13,15 @@ namespace Vulthil.Messaging.RabbitMq;
 /// <list type="bullet">
 /// <item><description>A message the transport creates carries its message type as <c>Type</c>, a <c>MessageId</c>,
 /// the JSON <c>ContentType</c> and a <c>Timestamp</c>. A retry re-publish keeps the properties of the delivery it
-/// re-publishes.</description></item>
+/// re-publishes, and a replay those of the dead-lettered message.</description></item>
 /// <item><description>A publish or a request is routed by the context's routing key, else the message type's
 /// routing-key formatter, else the empty key. A send goes to its queue through the broker's default
 /// exchange.</description></item>
 /// <item><description>Publishes and sends are persistent. Requests and replies are not, because they live only as
 /// long as the requester waits, and neither are faults, which are a best-effort broadcast.</description></item>
 /// <item><description>A message that must reach a queue is mandatory, so the broker returns it when no queue takes
-/// it: sends, retry re-publishes and replies. Publishes, requests and faults go to exchanges, where no bound queue is
-/// normal.</description></item>
+/// it: sends, retry re-publishes, replays and replies. Publishes, requests and faults go to exchanges, where no bound
+/// queue is normal.</description></item>
 /// </list>
 /// </summary>
 internal static class RabbitMqOutgoingMessages
@@ -156,18 +157,62 @@ internal static class RabbitMqOutgoingMessages
         TimeSpan delay)
     {
         // Properties copied from a delivery share its header dictionary, so the re-publish gets its own copy: setting a
-        // header on the shared one would change the delivery itself.
+        // header on the shared one would change the delivery itself. The redelivery comes through the queue's own exchange,
+        // so a delivery without a type, which is resolved by the exchange it came through, gets that exchange as its type.
         var headers = delivery.BasicProperties.Headers is { } deliveryHeaders ? new Dictionary<string, object?>(deliveryHeaders) : [];
         headers[RabbitMqConstants.RetryCountHeader] = retryCount;
         headers[RabbitMqConstants.RetryHandlersHeader] = RabbitMqConstants.SerializeRetryHandlerIdentities(handlerIdentities);
         var properties = new BasicProperties(delivery.BasicProperties)
         {
+            Type = delivery.BasicProperties.Type ?? delivery.Exchange,
             Headers = headers,
             Expiration = RabbitMqConstants.FormatExpiration(delay),
         };
 
         return new RabbitMqOutgoingMessage($"{queueName}.Retry", delivery.RoutingKey, Mandatory: true, properties, delivery.Body);
     }
+
+    /// <summary>
+    /// Builds the replay of a dead-lettered message to its queue's own exchange, which every delivery of the queue passes.
+    /// That exchange is a fanout exchange, so the message keeps the routing key it had. A message without a <c>Type</c> is
+    /// resolved by the exchange it came through, so the replay writes that exchange's name as the type.
+    /// </summary>
+    /// <remarks>
+    /// The message starts as a new delivery. Without the retry headers every consumer of the queue runs, with its full
+    /// retry budget: they name only the consumers that failed in the last round, so a consumer that failed for good in an
+    /// earlier round would not run. Without the death headers the next death writes the only entry; some brokers add to
+    /// the old ones and some replace them.
+    /// </remarks>
+    /// <param name="deadLetter">The dead-lettered message.</param>
+    /// <param name="queueName">The queue the message died in.</param>
+    /// <returns>The replay.</returns>
+    public static RabbitMqOutgoingMessage Replay(RabbitMqDeadLetter deadLetter, string queueName)
+    {
+        var properties = CopyWithoutHeaders(
+            deadLetter,
+            [RabbitMqConstants.RetryCountHeader, RabbitMqConstants.RetryHandlersHeader, .. RabbitMqConstants.QueueCountHeaders, .. RabbitMqConstants.DeathHeaders]);
+        if (string.IsNullOrEmpty(properties.Type) && !string.IsNullOrEmpty(deadLetter.Exchange))
+        {
+            properties.Type = deadLetter.Exchange;
+        }
+
+        // A time to live would count again from the replay, and the message could expire before a consumer takes it.
+        properties.ClearExpiration();
+        properties.Persistent = true;
+
+        return new RabbitMqOutgoingMessage(queueName, deadLetter.RoutingKey, Mandatory: true, properties, deadLetter.Message.Body);
+    }
+
+    /// <summary>
+    /// Builds the copy that replaces a message of another queue in a shared dead-letter queue, sent straight to that queue
+    /// through the broker's default exchange. The copy keeps its death headers, which name the queue it belongs to and the
+    /// routing key that a later replay needs.
+    /// </summary>
+    /// <param name="deadLetter">The dead-lettered message.</param>
+    /// <param name="deadLetterQueue">The dead-letter queue that holds the message.</param>
+    /// <returns>The copy.</returns>
+    public static RabbitMqOutgoingMessage KeepDeadLettered(RabbitMqDeadLetter deadLetter, string deadLetterQueue) =>
+        new(string.Empty, deadLetterQueue, Mandatory: true, CopyWithoutHeaders(deadLetter, RabbitMqConstants.QueueCountHeaders), deadLetter.Message.Body);
 
     /// <summary>
     /// Builds the fault of a consumer that failed for good, routed by <see cref="ResolveFaultRoute"/> from the fault
@@ -282,6 +327,22 @@ internal static class RabbitMqOutgoingMessages
         Headers = headers is null ? null : new Dictionary<string, object?>(headers),
         Timestamp = new AmqpTimestamp(DateTimeOffset.UtcNow.ToUnixTimeSeconds()),
     };
+
+    /// <remarks>
+    /// The broker refuses a message whose user id is not the user of the connection, and the original publisher can be
+    /// another user, so the copy has no user id.
+    /// </remarks>
+    private static BasicProperties CopyWithoutHeaders(RabbitMqDeadLetter deadLetter, IReadOnlyCollection<string> removedHeaders)
+    {
+        var properties = new BasicProperties(deadLetter.Message.BasicProperties)
+        {
+            Headers = deadLetter.Message.BasicProperties.Headers?
+                .Where(header => !removedHeaders.Contains(header.Key))
+                .ToDictionary(StringComparer.Ordinal),
+        };
+        properties.ClearUserId();
+        return properties;
+    }
 
     private static byte[] SerializeEnvelope<TMessage>(TMessage message, PublishContext context, RabbitMqMessageIds ids, JsonSerializerOptions jsonOptions, string? requestId)
         where TMessage : notnull

@@ -118,7 +118,8 @@ public class RelationalOutboxStore<TContext>(TContext dbContext, TimeProvider ti
     /// <remarks>
     /// Selects the keys of the oldest eligible rows first and deletes by key, so a single call never removes more
     /// than <paramref name="batchSize"/> rows — a large backlog is drained in bounded, short-lived deletes instead
-    /// of one long-locking statement.
+    /// of one long-locking statement. The delete checks again that a row is not pending, because a dead-lettered row can
+    /// become pending between the two statements (see <see cref="IOutboxDeadLetterStore"/>).
     /// </remarks>
     public override async Task<int> DeleteProcessedAsync(DateTimeOffset processedOlderThanUtc, DateTimeOffset deadLetteredOlderThanUtc, int batchSize, CancellationToken cancellationToken)
     {
@@ -136,9 +137,36 @@ public class RelationalOutboxStore<TContext>(TContext dbContext, TimeProvider ti
         }
 
         return await OutboxMessages
-            .Where(o => ids.Contains(o.Id))
+            .Where(o => ids.Contains(o.Id) && (o.ProcessedOnUtc != null || o.FailedOnUtc != null))
             .ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
     }
+
+    /// <inheritdoc />
+    /// <remarks>
+    /// Selects the keys of the oldest dead-lettered rows first and updates by key, so a single call never changes more than
+    /// <paramref name="batchSize"/> rows.
+    /// </remarks>
+    public override async Task<int> ResetDeadLetteredAsync(DateTimeOffset deadLetteredUntilUtc, int batchSize, CancellationToken cancellationToken)
+    {
+        var ids = await OutboxMessages
+            .Where(o => o.FailedOnUtc != null && o.FailedOnUtc <= deadLetteredUntilUtc)
+            .OrderBy(o => o.OccurredOnUtc)
+            .Take(batchSize)
+            .Select(o => o.Id)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+
+        return ids.Count == 0 ? 0 : await ResetDeadLetteredAsync(ids, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public override Task<int> ResetDeadLetteredAsync(IReadOnlyCollection<Guid> messageIds, CancellationToken cancellationToken) =>
+        OutboxMessages
+            .Where(o => messageIds.Contains(o.Id) && o.FailedOnUtc != null)
+            .ExecuteUpdateAsync(
+                setter => setter
+                    .SetProperty(o => o.FailedOnUtc, (DateTimeOffset?)null)
+                    .SetProperty(o => o.RetryCount, 0),
+                cancellationToken);
 
     private sealed record OutboxSqlIdentifiers(string Table, string Id, string OccurredOnUtc, string ProcessedOnUtc, string FailedOnUtc, string RetryCount)
     {

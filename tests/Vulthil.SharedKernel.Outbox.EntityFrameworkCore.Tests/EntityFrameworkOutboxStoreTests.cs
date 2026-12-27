@@ -108,6 +108,32 @@ public sealed class EntityFrameworkOutboxStoreTests : BaseUnitTestCase
     }
 
     [Fact]
+    public async Task RecordingAFailureOfAMessageThatIsNoLongerPendingChangesNothing()
+    {
+        // Arrange
+        var now = DateTimeOffset.UtcNow;
+        var processed = NewMessage(Guid.CreateVersion7(), now, processedOnUtc: now);
+        var deadLettered = NewMessage(Guid.CreateVersion7(), now, failedOnUtc: now);
+        await using var seed = NewContext();
+        seed.OutboxMessages.AddRange(processed, deadLettered);
+        await seed.SaveChangesAsync(CancellationToken);
+        await using var context = NewContext();
+        var store = NewStore(context);
+
+        // Act
+        var deadLetteredIds = await store.RunRelayUnitAsync(
+            (unit, token) => unit.RecordAsync([], [new(processed.Id, "late"), new(deadLettered.Id, "late")], maxRetries: 1, token),
+            CancellationToken);
+
+        // Assert
+        deadLetteredIds.ShouldBeEmpty();
+        await using var verify = NewContext();
+        var rows = await verify.OutboxMessages.ToListAsync(CancellationToken);
+        rows.ShouldAllBe(row => row.RetryCount == 0 && row.Error == null);
+        rows.Single(row => row.Id == processed.Id).FailedOnUtc.ShouldBeNull();
+    }
+
+    [Fact]
     public async Task AFailedStepForgetsTheChangesItLeftPendingWhileASucceededStepSavesThem()
     {
         // Arrange

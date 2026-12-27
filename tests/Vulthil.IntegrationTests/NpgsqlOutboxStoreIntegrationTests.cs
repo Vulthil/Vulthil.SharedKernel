@@ -11,8 +11,9 @@ namespace Vulthil.IntegrationTests;
 /// <summary>
 /// Exercises the relational outbox store overrides directly on PostgreSQL, the reference dialect: two concurrent
 /// stores must claim disjoint batches through <c>FOR UPDATE SKIP LOCKED</c>, successes and failures are recorded
-/// set-based, dead-lettering kicks in at the retry limit, dispatch follows the occurred-on order, and the retention
-/// delete honors its batch-size contract and its separate cutoff for dead-lettered rows.
+/// set-based, dead-lettering kicks in at the retry limit, dispatch follows the occurred-on order, a failed statement or
+/// a deadlock in one dispatch leaves the batch recordable, a lost connection ends the relay transaction, and the
+/// retention delete honors its batch-size contract and its separate cutoff for dead-lettered rows.
 /// </summary>
 public sealed class NpgsqlOutboxStoreIntegrationTests(NpgsqlOutboxHostFixture fixture) : BaseUnitTestCase, IClassFixture<NpgsqlOutboxHostFixture>
 {
@@ -238,6 +239,89 @@ public sealed class NpgsqlOutboxStoreIntegrationTests(NpgsqlOutboxHostFixture fi
     }
 
     [Fact]
+    public async Task ADeadlockInOneDispatchStillLetsTheBatchBeRecorded()
+    {
+        // Arrange
+        var baseTime = DateTimeOffset.UtcNow;
+        var before = NewMessage(baseTime);
+        var deadlocked = NewMessage(baseTime.AddSeconds(1));
+        var after = NewMessage(baseTime.AddSeconds(2));
+        await SeedAsync([before, deadlocked, after]);
+        var firstProbeId = await SeedProbeAsync();
+        var secondProbeId = await SeedProbeAsync();
+        await using var relayScope = fixture.Services.CreateAsyncScope();
+        var context = relayScope.ServiceProvider.GetRequiredService<NpgsqlOutboxDbContext>();
+        var store = NewStore(context);
+
+        // Act
+        var relayed = await store.RelayBatchAsync(async (message, cancellationToken) =>
+        {
+            context.Probes.Add(new OutboxProbe(message.Id));
+            await context.SaveChangesAsync(cancellationToken);
+            if (message.Id == deadlocked.Id)
+            {
+                await LoseADeadlockAsync(context, firstProbeId, secondProbeId, cancellationToken);
+            }
+
+            return null;
+        }, CancellationToken);
+
+        // Assert
+        relayed.ShouldBe(2);
+        var rows = await QueryMessagesAsync();
+        var failed = rows.Single(row => row.Id == deadlocked.Id);
+        failed.ProcessedOnUtc.ShouldBeNull();
+        failed.RetryCount.ShouldBe(1);
+        failed.Error.ShouldNotBeNull().ShouldContain("deadlock detected");
+        rows.Where(row => row.Id != deadlocked.Id).ShouldAllBe(row => row.ProcessedOnUtc != null && row.RetryCount == 0);
+        (await QueryProbeIdsAsync()).ShouldBe([firstProbeId, secondProbeId, before.Id, after.Id], ignoreOrder: true);
+    }
+
+    [Fact]
+    public async Task ALostConnectionInOneDispatchLosesAndRepeatsNoWriteAndCountsOnlyAgainstItsOwnMessage()
+    {
+        // Arrange
+        var baseTime = DateTimeOffset.UtcNow;
+        var before = NewMessage(baseTime);
+        var disconnected = NewMessage(baseTime.AddSeconds(1));
+        var after = NewMessage(baseTime.AddSeconds(2));
+        await SeedAsync([before, disconnected, after]);
+        var hasDisconnected = false;
+
+        // Act
+        var relayedWithTheLostConnection = await RelayAsync();
+        var rowsAfterTheLostConnection = await QueryMessagesAsync();
+        var probesAfterTheLostConnection = await QueryProbeIdsAsync();
+        var relayedAfterTheLostConnection = await RelayAsync();
+
+        // Assert
+        relayedWithTheLostConnection.ShouldBe(0);
+        rowsAfterTheLostConnection.ShouldAllBe(row => row.ProcessedOnUtc == null && row.FailedOnUtc == null);
+        rowsAfterTheLostConnection.Where(row => row.Id != disconnected.Id).ShouldAllBe(row => row.RetryCount == 0 && row.Error == null);
+        rowsAfterTheLostConnection.Single(row => row.Id == disconnected.Id).RetryCount.ShouldBe(1);
+        probesAfterTheLostConnection.ShouldBeEmpty();
+        relayedAfterTheLostConnection.ShouldBe(3);
+        (await QueryProbeIdsAsync()).ShouldBe([before.Id, disconnected.Id, after.Id], ignoreOrder: true);
+
+        async Task<int> RelayAsync()
+        {
+            await using var relayScope = fixture.Services.CreateAsyncScope();
+            var context = relayScope.ServiceProvider.GetRequiredService<NpgsqlOutboxDbContext>();
+            return await NewStore(context).RelayBatchAsync(async (message, cancellationToken) =>
+            {
+                if (message.Id == disconnected.Id && !hasDisconnected)
+                {
+                    hasDisconnected = true;
+                    await context.Database.ExecuteSqlRawAsync("SELECT pg_terminate_backend(pg_backend_pid())", cancellationToken);
+                }
+
+                context.Probes.Add(new OutboxProbe(message.Id));
+                return null;
+            }, CancellationToken);
+        }
+    }
+
+    [Fact]
     public async Task AFailedSaveInOneDispatchDoesNotFailTheNextDispatch()
     {
         // Arrange
@@ -266,6 +350,28 @@ public sealed class NpgsqlOutboxStoreIntegrationTests(NpgsqlOutboxHostFixture fi
         rows.Single(row => row.Id == succeeding.Id).ProcessedOnUtc.ShouldNotBeNull();
         (await QueryProbeIdsAsync()).ShouldBe([existingProbeId, newProbeId], ignoreOrder: true);
     }
+
+    /// <summary>
+    /// Makes a real deadlock between the relay's transaction and a rival one, and lets the relay lose it: PostgreSQL
+    /// cancels the transaction that looks for a deadlock first, and the rival waits a minute before it looks.
+    /// </summary>
+    private async Task LoseADeadlockAsync(NpgsqlOutboxDbContext relay, Guid rivalProbeId, Guid relayProbeId, CancellationToken cancellationToken)
+    {
+        await using var rivalScope = fixture.Services.CreateAsyncScope();
+        var rival = rivalScope.ServiceProvider.GetRequiredService<NpgsqlOutboxDbContext>();
+        var strategy = rival.Database.CreateExecutionStrategy();
+        await strategy.ExecuteAsync(async token =>
+        {
+            await using var rivalTransaction = await rival.Database.BeginTransactionAsync(token);
+            await rival.Database.ExecuteSqlRawAsync("SET LOCAL deadlock_timeout = '1min'", token);
+            await LockProbeAsync(rival, rivalProbeId, token);
+            await LockProbeAsync(relay, relayProbeId, token);
+            await Task.WhenAll(LockProbeAsync(rival, relayProbeId, token), LockProbeAsync(relay, rivalProbeId, token));
+        }, cancellationToken);
+    }
+
+    private static Task<int> LockProbeAsync(NpgsqlOutboxDbContext context, Guid probeId, CancellationToken cancellationToken) =>
+        context.Database.ExecuteSqlAsync($"""SELECT "Id" FROM "Probes" WHERE "Id" = {probeId} FOR UPDATE""", cancellationToken);
 
     private async Task<Guid> SeedProbeAsync()
     {

@@ -1,1 +1,2 @@
 #nullable enable
+virtual Vulthil.SharedKernel.Outbox.EntityFrameworkCore.EntityFrameworkOutboxStore<TContext>.HasTransactionEnded(Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction! transaction) -> bool

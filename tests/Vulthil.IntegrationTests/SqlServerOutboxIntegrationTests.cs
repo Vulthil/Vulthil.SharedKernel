@@ -220,12 +220,13 @@ public sealed class SqlServerOutboxIntegrationTests(SqlServerOutboxHostFixture f
         await SeedAsync([before, failing, after]);
 
         // Act
-        await Should.ThrowAsync<InvalidOperationException>(() => RelayAsync());
+        var processedWithTheError = await RelayAsync();
         var rowsAfterTheError = await QueryMessagesAsync();
         var probesAfterTheError = await QueryProbeIdsAsync();
         var processed = await RelayAsync();
 
         // Assert
+        processedWithTheError.ShouldBe(0);
         rowsAfterTheError.ShouldAllBe(row => row.ProcessedOnUtc == null);
         rowsAfterTheError.Where(row => row.Id != failing.Id).ShouldAllBe(row => row.RetryCount == 0 && row.Error == null);
         var failed = rowsAfterTheError.Single(row => row.Id == failing.Id);
@@ -251,6 +252,40 @@ public sealed class SqlServerOutboxIntegrationTests(SqlServerOutboxHostFixture f
                 return null;
             }, CancellationToken, maxRetries: 1);
         }
+    }
+
+    [Fact]
+    public async Task AnErrorThatEndsTheTransactionCountsAgainstItsMessageWhenTheHandlerCatchesIt()
+    {
+        // Arrange
+        var baseTime = DateTimeOffset.UtcNow;
+        var before = NewMessage(baseTime);
+        var failing = NewMessage(baseTime.AddSeconds(1));
+        await SeedAsync([before, failing]);
+        await using var relayScope = fixture.Services.CreateAsyncScope();
+        var context = relayScope.ServiceProvider.GetRequiredService<SqlServerOutboxDbContext>();
+
+        // Act
+        var processed = await NewStore(context).RelayBatchAsync(async (message, cancellationToken) =>
+        {
+            if (message.Id == before.Id)
+            {
+                context.Probes.Add(new OutboxProbe(message.Id));
+                return null;
+            }
+
+            await Should.ThrowAsync<SqlException>(() =>
+                context.Database.ExecuteSqlRawAsync("DECLARE @number int = CAST('not a number' AS int)", cancellationToken));
+            return null;
+        }, CancellationToken);
+
+        // Assert
+        processed.ShouldBe(0);
+        var rows = await QueryMessagesAsync();
+        rows.ShouldAllBe(row => row.ProcessedOnUtc == null);
+        rows.Single(row => row.Id == before.Id).RetryCount.ShouldBe(0);
+        rows.Single(row => row.Id == failing.Id).RetryCount.ShouldBe(1);
+        (await QueryProbeIdsAsync()).ShouldBeEmpty();
     }
 
     [Fact]

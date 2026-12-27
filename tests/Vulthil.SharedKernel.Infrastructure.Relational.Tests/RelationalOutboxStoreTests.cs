@@ -90,31 +90,123 @@ public sealed class RelationalOutboxStoreTests : BaseUnitTestCase
     }
 
     [Fact]
-    public async Task AFailedStepThatEndedTheTransactionReportsItsOwnErrorTogetherWithTheFailedRollback()
+    public async Task AStepThatEndedTheTransactionReportsItsOwnErrorFirst()
     {
         // Arrange
         await using var context = NewPlainContext();
         var store = NewPlainStore(context);
         var stepException = new InvalidOperationException("The handler failed.");
-        AggregateException? reported = null;
 
         // Act
-        await Should.ThrowAsync<InvalidOperationException>(() => store.RunRelayUnitAsync(async (unit, token) =>
+        var reported = await Should.ThrowAsync<OutboxTransactionEndedException>(() => store.RunRelayUnitAsync(async (unit, token) =>
         {
-            reported = await Should.ThrowAsync<AggregateException>(() => unit.RunStepAsync(async stepToken =>
+            await unit.RunStepAsync(async stepToken =>
             {
                 await context.Database.ExecuteSqlRawAsync("ROLLBACK", stepToken);
                 throw stepException;
-            }, token));
+            }, token);
 
             return 0;
         }, CancellationToken));
 
         // Assert
-        var aggregate = reported.ShouldNotBeNull();
-        aggregate.Message.ShouldContain("The handler failed.");
+        var aggregate = reported.InnerException.ShouldBeOfType<AggregateException>();
         aggregate.InnerExceptions.Count.ShouldBe(2);
         aggregate.InnerExceptions[0].ShouldBeSameAs(stepException);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AStepThatEndedTheTransactionStopsTheBatchAndCountsOnlyAgainstItsOwnMessage(bool stepFails)
+    {
+        // Arrange
+        var before = NewMessage();
+        var ending = NewMessage();
+        var after = NewMessage();
+        await SeedAsync(before, ending, after);
+        await using var context = NewPlainContext();
+        var store = NewPlainStore(context);
+        var savedBeforeTheEnd = NewMessage();
+        var dispatched = new List<Guid>();
+
+        // Act
+        var relayed = await store.RelayBatchAsync(async (data, token) =>
+        {
+            dispatched.Add(data.Id);
+            if (data.Id != ending.Id)
+            {
+                context.OutboxMessages.Add(savedBeforeTheEnd);
+                return null;
+            }
+
+            await context.Database.ExecuteSqlRawAsync("ROLLBACK", token);
+            return stepFails ? "boom" : null;
+        }, CancellationToken);
+
+        // Assert
+        relayed.ShouldBe(0);
+        dispatched.ShouldBe([before.Id, ending.Id]);
+        await using var verify = NewPlainContext();
+        var rows = await verify.OutboxMessages.AsNoTracking().ToListAsync(CancellationToken);
+        rows.Select(row => row.Id).ShouldBe([before.Id, ending.Id, after.Id], ignoreOrder: true);
+        rows.ShouldAllBe(row => row.ProcessedOnUtc == null);
+        rows.Single(row => row.Id == ending.Id).RetryCount.ShouldBe(1);
+        rows.Where(row => row.Id != ending.Id).ShouldAllBe(row => row.RetryCount == 0 && row.Error == null);
+    }
+
+    [Fact]
+    public async Task AStepThatCompletedTheTransactionThroughEfCoreStopsTheBatch()
+    {
+        // Arrange
+        var completing = NewMessage();
+        var after = NewMessage();
+        await SeedAsync(completing, after);
+        await using var context = NewPlainContext();
+        var store = NewPlainStore(context);
+        var dispatched = new List<Guid>();
+
+        // Act
+        var relayed = await store.RelayBatchAsync(async (data, token) =>
+        {
+            dispatched.Add(data.Id);
+            await context.Database.CommitTransactionAsync(token);
+            return null;
+        }, CancellationToken);
+
+        // Assert
+        relayed.ShouldBe(0);
+        dispatched.ShouldBe([completing.Id]);
+        await using var verify = NewPlainContext();
+        var rows = await verify.OutboxMessages.AsNoTracking().ToListAsync(CancellationToken);
+        rows.ShouldAllBe(row => row.ProcessedOnUtc == null);
+        rows.Single(row => row.Id == completing.Id).RetryCount.ShouldBe(1);
+        rows.Single(row => row.Id == after.Id).RetryCount.ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task RecordingAFailureOfAMessageThatIsNoLongerPendingChangesNothing()
+    {
+        // Arrange
+        var processed = NewMessage();
+        processed.ProcessedOnUtc = DateTimeOffset.UtcNow;
+        var deadLettered = NewMessage();
+        deadLettered.FailedOnUtc = DateTimeOffset.UtcNow;
+        await SeedAsync(processed, deadLettered);
+        await using var context = NewPlainContext();
+        var store = NewPlainStore(context);
+
+        // Act
+        var deadLetteredIds = await store.RunRelayUnitAsync(
+            (unit, token) => unit.RecordAsync([], [new(processed.Id, "late"), new(deadLettered.Id, "late")], maxRetries: 1, token),
+            CancellationToken);
+
+        // Assert
+        deadLetteredIds.ShouldBeEmpty();
+        await using var verify = NewPlainContext();
+        var rows = await verify.OutboxMessages.AsNoTracking().ToListAsync(CancellationToken);
+        rows.ShouldAllBe(row => row.RetryCount == 0 && row.Error == null);
+        rows.Single(row => row.Id == processed.Id).FailedOnUtc.ShouldBeNull();
     }
 
     [Fact]
@@ -236,6 +328,13 @@ public sealed class RelationalOutboxStoreTests : BaseUnitTestCase
         await using var verify = NewPlainContext();
         var remaining = await verify.OutboxMessages.AsNoTracking().ToListAsync(CancellationToken);
         remaining.ShouldHaveSingleItem().Id.ShouldBe(processed.Id);
+    }
+
+    private async Task SeedAsync(params OutboxMessage[] messages)
+    {
+        await using var seed = NewPlainContext();
+        seed.OutboxMessages.AddRange(messages);
+        await seed.SaveChangesAsync(CancellationToken);
     }
 
     private static OutboxMessage NewMessage(Guid id) => new()

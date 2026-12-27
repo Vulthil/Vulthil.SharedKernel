@@ -104,14 +104,33 @@ Each relay cycle runs in its own DI scope, and the store opens the relay transac
   them and the message is relayed again. When a handler fails, the relay rolls the transaction back to the savepoint it
   set before the handler ran and clears the change tracker: the failed handler's writes and publishes are undone, the
   next handler starts clean, and the failure is recorded and retried like any other. On PostgreSQL this also keeps the
-  transaction usable after a failed statement, so one failing handler cannot stop the batch from being recorded. On SQL
-  Server some errors end the whole transaction; the batch is then relayed again, and only the failing message counts a
-  retry (see [Errors in a relayed handler](packages/vulthil-sharedkernel-infrastructure-sqlserver.md#errors-in-a-relayed-handler)). A
+  transaction usable after a failed statement, so one failing handler cannot stop the batch from being recorded. Some
+  errors end the whole transaction instead, see
+  [Errors that end the relay transaction](#errors-that-end-the-relay-transaction). A
   store without transactions (Cosmos DB) only clears the change tracker, so it cannot undo what a failed handler saved
   before it failed; keep relayed handlers idempotent.
 - **In parallel** (`EnableParallelPublishing`), every message is dispatched in its own scope, so concurrent handlers
   never share the relay's `DbContext`. Their work is not part of the relay transaction: a handler saves its own
   changes, and a publish with no open transaction in its scope is sent directly.
+
+### Errors that end the relay transaction
+
+When messages are dispatched in sequence, an error in one handler can end the whole relay transaction, so no savepoint
+is left to roll back to. A deadlock does this on
+[MySQL](packages/vulthil-sharedkernel-infrastructure-mysql.md#errors-in-a-relayed-handler) and
+[SQL Server](packages/vulthil-sharedkernel-infrastructure-sqlserver.md#errors-in-a-relayed-handler), and a lost
+connection does it on every database. The writes of the messages before it in the batch are then gone too. The relay
+handles this as follows:
+
+- It stops the batch. The messages after the failed one are not dispatched, because their writes would be saved outside
+  a transaction.
+- It marks no message of the batch as processed, so no write is lost.
+- It records the error and one more retry only for the message whose handler was running. That message is dead-lettered
+  at `MaxRetries` as usual.
+- It relays the other messages again in a later cycle.
+
+Let such an error leave the handler. A handler that catches it and goes on writes outside the transaction: those writes
+are saved at once, and the handler runs again later.
 
 ## Observability
 
@@ -193,18 +212,20 @@ The store owns the relay's transactional boundary; the engine owns the relay cyc
    message that shares the relay's scope (dispatched in sequence): when the step completes, it saves the changes the
    step left pending, so they commit with the batch; when the step or that save throws, it undoes the step's work
    without ending the transaction (a rollback to a savepoint where the provider has one, and the step's tracked
-   changes forgotten) and rethrows. A store without a relay transaction (Cosmos DB) saves each step's changes at once
+   changes forgotten) and rethrows. When the transaction itself is over, it throws `OutboxTransactionEndedException`;
+   the engine lets that exception leave the unit and records the failure in a unit of its own. A store without a relay transaction (Cosmos DB) saves each step's changes at once
    and, when a step throws, only forgets the tracked changes. Its `RecordAsync` marks the relayed messages
    processed, records each failure, dead-letters a message that reaches the retry limit, and returns the ids of the
-   messages it dead-lettered. The engine counts them on `vulthil.outbox.dead_lettered` once the unit commits.
-3. Commit when the unit returns.
+   messages it dead-lettered. It ignores a failure of a message that is no longer pending. The engine counts them on `vulthil.outbox.dead_lettered` once the unit commits.
+3. Commit when the unit returns, and roll back when it throws.
 
 The engine decides the batch size, the dispatch (in sequence or in parallel, see [Dispatch scope](#dispatch-scope)),
 the retry limit, and when the next cycle runs. A retrying execution strategy can run the unit more than once, so start
 each run from a clean state. Messages that an abandoned run already dispatched are dispatched again, which
 at-least-once delivery allows. Deriving from `EntityFrameworkOutboxStore<TContext>` gives you all of this; override
 `FetchMessagesAsync` for row locking, `UpdateMessagesAsync` for set-based marking (it returns the ids of the messages
-it dead-lettered), or `BeginTransactionAsync` for a provider without transactions.
+it dead-lettered), `BeginTransactionAsync` for a provider without transactions, or `HasTransactionEnded` for a provider
+that ends a transaction without a sign that EF Core, the ADO.NET transaction or a savepoint shows.
 
 ## One outbox, multiple sinks
 

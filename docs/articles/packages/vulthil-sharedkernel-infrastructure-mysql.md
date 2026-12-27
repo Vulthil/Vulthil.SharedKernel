@@ -57,3 +57,16 @@ var app = builder.Build();
 await app.MigrateAsync<AppDbContext>();
 app.Run();
 ```
+
+## Errors in a relayed handler
+
+When a handler fails, the relay rolls the transaction back to the savepoint it set before the handler ran, and goes on
+with the next message (see [Dispatch scope](../outbox-pattern.md#dispatch-scope)). MySQL has two lock errors, and they
+act differently:
+
+- **Deadlock** (error 1213): InnoDB rolls back the whole transaction, and no savepoint survives that. The relay stops
+  the batch, marks no message as processed, and counts a retry only for the failed message (see
+  [Errors that end the relay transaction](../outbox-pattern.md#errors-that-end-the-relay-transaction))
+- **Lock wait timeout** (error 1205): InnoDB rolls back only the statement, so the batch goes on like after any other
+  error. With the server option `innodb_rollback_on_timeout` on (off is the default), it rolls back the whole
+  transaction, and the relay acts as after a deadlock

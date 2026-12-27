@@ -12,7 +12,8 @@ namespace Vulthil.Messaging.TestHarness;
 /// queue that consumes the message, each queue with its own copy and its own retry rounds, and a send reaches only the
 /// queue its address names. A send to a queue that is not configured here runs no consumer, because on a broker that
 /// queue can belong to another service. Dispatch is synchronous: a publish/send/request completes only after every
-/// triggered consumer and stub has run.
+/// triggered consumer and stub has run. Only a message with a delivery time runs later (see
+/// <see cref="DelayedDeliveries"/>), and a stopped transport holds it until the next start.
 /// </summary>
 internal sealed class InMemoryTransport : ITransport
 {
@@ -20,6 +21,7 @@ internal sealed class InMemoryTransport : ITransport
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly DeliveryDispatcher _dispatcher;
     private readonly TestHarness _harness;
+    private readonly DelayedDeliveries _delayedDeliveries;
 
     // A broker matches a send's queue name exactly, so the names compare ordinally; the order is the configuration's,
     // so a publish runs the queues in the same order on every run.
@@ -29,12 +31,14 @@ internal sealed class InMemoryTransport : ITransport
         IMessageConfigurationProvider provider,
         IServiceScopeFactory scopeFactory,
         DeliveryDispatcher dispatcher,
-        TestHarness harness)
+        TestHarness harness,
+        DelayedDeliveries delayedDeliveries)
     {
         _provider = provider;
         _scopeFactory = scopeFactory;
         _dispatcher = dispatcher;
         _harness = harness;
+        _delayedDeliveries = delayedDeliveries;
 
         // The plans are built eagerly from the configured queues so the harness works whether or not the host's
         // hosted services are started — a unit test can resolve IPublisher/ITestHarness and assert immediately.
@@ -47,7 +51,13 @@ internal sealed class InMemoryTransport : ITransport
         }
     }
 
-    public Task StartAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+    public Task StartAsync(CancellationToken cancellationToken = default)
+    {
+        _delayedDeliveries.Resume();
+        return Task.CompletedTask;
+    }
+
+    public Task StopAsync(CancellationToken cancellationToken = default) => _delayedDeliveries.PauseAsync(cancellationToken);
 
     /// <summary>
     /// Delivers a published message: runs the one-way consumers of every queue that consumes the message URN through

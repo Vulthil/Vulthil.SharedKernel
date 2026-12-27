@@ -21,6 +21,9 @@ namespace Vulthil.Messaging.RabbitMq;
 /// <item><description>A message that must reach a queue is mandatory, so the broker returns it when no queue takes
 /// it: sends, retry re-publishes and replies. Publishes, requests and faults go to exchanges, where no bound queue is
 /// normal.</description></item>
+/// <item><description>A publish or a send with a delivery time carries it in the
+/// <see cref="MessageHeaders.DeliveryTime"/> header, as the 64-bit number the broker reads. A retry re-publish drops
+/// the header, so only the retry delay counts.</description></item>
 /// </list>
 /// </summary>
 internal static class RabbitMqOutgoingMessages
@@ -158,6 +161,9 @@ internal static class RabbitMqOutgoingMessages
         // Properties copied from a delivery share its header dictionary, so the re-publish gets its own copy: setting a
         // header on the shared one would change the delivery itself.
         var headers = delivery.BasicProperties.Headers is { } deliveryHeaders ? new Dictionary<string, object?>(deliveryHeaders) : [];
+        // A classic queue delivers a message before its delivery time, and the retry queue, a quorum queue, would then
+        // hold the re-publish until that time instead of for the retry delay.
+        headers.Remove(MessageHeaders.DeliveryTime);
         headers[RabbitMqConstants.RetryCountHeader] = retryCount;
         headers[RabbitMqConstants.RetryHandlersHeader] = RabbitMqConstants.SerializeRetryHandlerIdentities(handlerIdentities);
         var properties = new BasicProperties(delivery.BasicProperties)
@@ -264,6 +270,12 @@ internal static class RabbitMqOutgoingMessages
         properties.ReplyTo = RabbitMqAddress.ResolveRoutingKey(context.ResponseAddress);
         properties.CorrelationId = ids.CorrelationId;
         properties.Persistent = true;
+        if (context.DeliveryTime is { } deliveryTime)
+        {
+            // The broker ignores the header unless it is a 64-bit number, and a time that the outbox restored from JSON
+            // can be a smaller number or text.
+            properties.Headers![MessageHeaders.DeliveryTime] = deliveryTime.ToUnixTimeMilliseconds();
+        }
 
         return (ids, properties, SerializeEnvelope(message, context, ids, jsonOptions, requestId: null));
     }

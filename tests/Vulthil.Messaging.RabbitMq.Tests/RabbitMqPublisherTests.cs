@@ -1,3 +1,5 @@
+using System.Text;
+using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using RabbitMQ.Client;
@@ -149,6 +151,87 @@ public sealed class RabbitMqPublisherTests : BaseUnitTestCase
         // Assert
         VerifyExchangeDeclared(Times.Exactly(2));
     }
+
+    [Theory]
+    [InlineData("RabbitMQ", "4.4.0")]
+    [InlineData("RabbitMQ", "4.4.0-rc.1")]
+    [InlineData("RabbitMQ", "4.10.2+build")]
+    [InlineData("RabbitMQ", "5.0.0")]
+    public async Task AMessageWithADeliveryTimeIsPublishedToABrokerThatHoldsIt(string product, string version)
+    {
+        // Arrange
+        UseBroker(product, version);
+
+        // Act
+        await Target.PublishAsync(new TestMessage(), DelayedContext(), CancellationToken);
+
+        // Assert
+        VerifyPublished(Times.Once());
+    }
+
+    [Theory]
+    [InlineData("RabbitMQ", "4.3.9")]
+    [InlineData("RabbitMQ", "3.13.7")]
+    [InlineData("RabbitMQ", "unknown")]
+    [InlineData("LavinMQ", "4.4.0")]
+    [InlineData(null, null)]
+    public async Task AMessageWithADeliveryTimeIsRefusedForABrokerThatWouldDeliverItAtOnce(string? product, string? version)
+    {
+        // Arrange
+        UseBroker(product, version);
+
+        // Act
+        var exception = await Should.ThrowAsync<NotSupportedException>(() => Target.PublishAsync(new TestMessage(), DelayedContext(), CancellationToken));
+
+        // Assert
+        exception.Message.ShouldContain(product ?? "unknown");
+        exception.Message.ShouldContain("RabbitMQ 4.4");
+        VerifyPublished(Times.Never());
+    }
+
+    [Fact]
+    public async Task ASendWithADeliveryTimeIsRefusedForABrokerThatWouldDeliverItAtOnce()
+    {
+        // Arrange
+        UseBroker("RabbitMQ", "4.2.9");
+        var send = RabbitMqOutgoingMessages.Send(
+            new TestMessage(), DelayedContext(), new MessageConfiguration("orders"), "billing", new JsonSerializerOptions());
+
+        // Act & Assert
+        await Should.ThrowAsync<NotSupportedException>(() => Target.InternalSendAsync(send.Message, CancellationToken));
+        VerifyPublished(Times.Never());
+    }
+
+    [Fact]
+    public async Task TheBrokerIsCheckedAtEachPublishBecauseARecoveredConnectionCanReachAnotherOne()
+    {
+        // Arrange
+        UseBroker("RabbitMQ", "4.4.0");
+        await Target.PublishAsync(new TestMessage(), DelayedContext(), CancellationToken);
+        UseBroker("RabbitMQ", "4.2.9");
+
+        // Act & Assert
+        await Should.ThrowAsync<NotSupportedException>(() => Target.PublishAsync(new TestMessage(), DelayedContext(), CancellationToken));
+        VerifyPublished(Times.Once());
+    }
+
+    private void UseBroker(string? product, string? version)
+        => GetMock<IConnection>()
+            .SetupGet(connection => connection.ServerProperties)
+            .Returns(product is null || version is null
+                ? null
+                : new Dictionary<string, object?> { ["product"] = Encoding.UTF8.GetBytes(product), ["version"] = Encoding.UTF8.GetBytes(version) });
+
+    private static PublishContext DelayedContext()
+    {
+        var context = new PublishContext();
+        context.SetDeliveryTime(DateTimeOffset.UnixEpoch);
+        return context;
+    }
+
+    private void VerifyPublished(Times times)
+        => _channelMock.Verify(x => x.BasicPublishAsync(
+            It.IsAny<string>(), It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<BasicProperties>(), It.IsAny<ReadOnlyMemory<byte>>(), It.IsAny<CancellationToken>()), times);
 
     private void VerifyExchangeDeclared(Times times)
         => _channelMock.Verify(x => x.ExchangeDeclareAsync(

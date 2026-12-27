@@ -1,2 +1,3 @@
 #nullable enable
 Vulthil.Messaging.Abstractions.Consumers.IMessageContext.ConsumerType.get -> System.Type?
+Vulthil.Messaging.Abstractions.Publishers.IPublishContext.SetDeliveryTime(System.DateTimeOffset deliveryTime) -> void

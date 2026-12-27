@@ -2,18 +2,23 @@ using Vulthil.Messaging.Transport;
 
 namespace Vulthil.Messaging.TestHarness;
 
-/// <summary>In-memory transport publisher: captures every published message, then dispatches it to consumers in-process.</summary>
+/// <summary>
+/// In-memory transport publisher: captures every published message, then dispatches it to consumers in-process, at once or
+/// at its delivery time.
+/// </summary>
 internal sealed class InMemoryPublisher : ITransportPublisher
 {
     private readonly IMessageConfigurationProvider _provider;
     private readonly InMemoryTransport _transport;
     private readonly TestHarness _harness;
+    private readonly DelayedDeliveries _delayedDeliveries;
 
-    public InMemoryPublisher(IMessageConfigurationProvider provider, InMemoryTransport transport, TestHarness harness)
+    public InMemoryPublisher(IMessageConfigurationProvider provider, InMemoryTransport transport, TestHarness harness, DelayedDeliveries delayedDeliveries)
     {
         _provider = provider;
         _transport = transport;
         _harness = harness;
+        _delayedDeliveries = delayedDeliveries;
     }
 
     public async Task PublishAsync(object message, PublishContext context, CancellationToken cancellationToken)
@@ -22,7 +27,10 @@ internal sealed class InMemoryPublisher : ITransportPublisher
         ArgumentNullException.ThrowIfNull(context);
 
         var envelope = OutgoingEnvelope.Build(_provider, message, context);
-        _harness.RecordPublished(message, envelope);
-        await _transport.DeliverPublishedAsync(envelope, cancellationToken).ConfigureAwait(false);
+        _harness.RecordPublished(message, envelope, context.DeliveryTime);
+        await _delayedDeliveries.DeliverAsync(
+            context.DeliveryTime,
+            deliveryEnd => _transport.DeliverPublishedAsync(envelope, deliveryEnd),
+            cancellationToken).ConfigureAwait(false);
     }
 }

@@ -11,6 +11,11 @@ namespace Vulthil.Messaging.TestHarness;
 /// <para>The harness dispatches synchronously: by the time a publish, send, or request call completes, every
 /// consumer (and registered <see cref="Handle{TMessage}"/>/<see cref="Respond{TRequest, TResponse}"/> stub)
 /// it triggered has run, so assertions need no polling.</para>
+/// <para>A message with a delivery time (<c>IPublishContext.SetDeliveryTime</c>) is captured at once, but it runs its
+/// consumers and stubs only when the registered <see cref="TimeProvider"/> reaches that time, in every queue: the
+/// harness does not check that the queue is a quorum queue, which the broker needs. Register a fake clock to move the
+/// time in a test, and call <see cref="WaitForDueMessagesAsync"/> before the assertions. While the host is stopped or
+/// paused, the messages wait, and the ones that became due are delivered when it starts again.</para>
 /// <para>Messages are routed as the broker routes them. A publish reaches every queue that consumes the message, and
 /// each queue gets its own copy, with its own retry rounds. A send reaches only the queue that its address names: the
 /// name of a <c>queue:</c> address, or the path of an <c>amqp:</c>, <c>amqps:</c>, or <c>rabbitmq:</c> address,
@@ -27,7 +32,8 @@ namespace Vulthil.Messaging.TestHarness;
 /// result.</para>
 /// <para>The harness is a singleton per host. It is also registered as a
 /// <see cref="Vulthil.Extensions.Testing.IResettableTestState"/>, so <c>Vulthil.xUnit</c> clears its captured messages
-/// and removes its stubs after each test. <see cref="Clear"/> clears only the captured messages.</para>
+/// and removes its stubs after each test, and drops the messages that still wait for their delivery time.
+/// <see cref="Clear"/> clears only the captured messages.</para>
 /// </remarks>
 public interface ITestHarness
 {
@@ -71,6 +77,25 @@ public interface ITestHarness
         where TRequest : notnull
         where TResponse : notnull;
 
-    /// <summary>Clears all captured published, sent, consumed, and requested messages. Registered stubs are retained.</summary>
+    /// <summary>
+    /// Waits until every message whose delivery time has come has run its consumers and stubs. Call it after the test
+    /// moves the clock and before it asserts, because a delivery that the clock starts can still run when the clock call
+    /// returns. A message whose delivery time is still in the future does not hold up the call.
+    /// </summary>
+    /// <param name="cancellationToken">Ends the wait; the deliveries go on.</param>
+    /// <returns>A task that completes when no due message is left to deliver.</returns>
+    /// <remarks>
+    /// The publish of such a message is complete long before its delivery, so the call also throws what the publish
+    /// would throw without a delivery time, such as the exception of a <see cref="Handle{TMessage}"/> stub. Several
+    /// failures come in one <see cref="AggregateException"/>.
+    /// </remarks>
+    /// <exception cref="NotSupportedException">This implementation of the harness does not define this member.</exception>
+    Task WaitForDueMessagesAsync(CancellationToken cancellationToken = default)
+        => throw new NotSupportedException($"The test harness '{GetType().FullName}' does not support messages with a delivery time.");
+
+    /// <summary>
+    /// Clears all captured published, sent, consumed, and requested messages. Registered stubs are retained, and so are the
+    /// messages that wait for their delivery time.
+    /// </summary>
     void Clear();
 }

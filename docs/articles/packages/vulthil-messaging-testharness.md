@@ -14,6 +14,8 @@ queue configuration that a real transport would.
 ## Pattern
 
 - Dispatch is synchronous: when a publish/send/request call returns, every consumer it triggered has run — no polling
+- A message with a delivery time waits for the registered `TimeProvider`: move a fake clock, then await
+  `WaitForDueMessagesAsync()` (see [Messages with a delivery time](../testing.md#messages-with-a-delivery-time))
 - Routing follows the broker: a publish reaches every queue that consumes the message, each with its own copy; a send
   reaches only the queue that its address names, and a send to a queue that the application does not configure runs
   none of its consumers. `Sent<T>()` captures every send with its `DestinationAddress`

@@ -134,6 +134,41 @@ public sealed class RabbitMqOutgoingMessagesTests : BaseUnitTestCase
         send.Destination.ShouldBe("billing");
     }
 
+    [Theory]
+    [InlineData(1_893_456_000_000L)]
+    [InlineData("1893456000000")]
+    public void ADeliveryTimeGoesOnTheWireAsA64BitNumberBecauseTheBrokerReadsNoOtherType(object header)
+    {
+        // Arrange
+        var context = new PublishContext();
+        context.AddHeader(MessageHeaders.DeliveryTime, header);
+
+        // Act
+        var publish = RabbitMqOutgoingMessages.Publish(new OrderPlaced("A-1"), context, NewConfiguration(), JsonOptions);
+        var send = RabbitMqOutgoingMessages.Send(new OrderPlaced("A-1"), context, NewConfiguration(), "billing", JsonOptions);
+
+        // Assert
+        publish.Message.Properties.Headers.ShouldNotBeNull()[MessageHeaders.DeliveryTime].ShouldBeOfType<long>().ShouldBe(1_893_456_000_000L);
+        send.Message.Properties.Headers.ShouldNotBeNull()[MessageHeaders.DeliveryTime].ShouldBeOfType<long>().ShouldBe(1_893_456_000_000L);
+    }
+
+    [Fact]
+    public void ARetryDropsTheDeliveryTimeSoOnlyTheRetryDelayCounts()
+    {
+        // Arrange
+        var delivery = Delivery(new BasicProperties
+        {
+            Headers = new Dictionary<string, object?> { [MessageHeaders.DeliveryTime] = 1_893_456_000_000L },
+        });
+
+        // Act
+        var retry = RabbitMqOutgoingMessages.Retry(delivery, "orders", retryCount: 1, ["orders:OrderPlaced"], TimeSpan.FromSeconds(3));
+
+        // Assert
+        retry.Properties.Headers.ShouldNotBeNull().ShouldNotContainKey(MessageHeaders.DeliveryTime);
+        delivery.BasicProperties.Headers.ShouldNotBeNull().ShouldContainKey(MessageHeaders.DeliveryTime);
+    }
+
     [Fact]
     public void ARequestCarriesItsRequestIdAsTheCorrelationIdAndExpiresAfterTheTimeout()
     {

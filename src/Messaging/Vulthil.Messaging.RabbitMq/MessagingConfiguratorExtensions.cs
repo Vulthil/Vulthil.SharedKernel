@@ -5,7 +5,9 @@ using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using RabbitMQ.Client;
+using Vulthil.Messaging.Abstractions.Consumers;
 using Vulthil.Messaging.Abstractions.Publishers;
+using Vulthil.Messaging.RabbitMq.DeadLetters;
 using Vulthil.Messaging.RabbitMq.HealthChecks;
 using Vulthil.Messaging.RabbitMq.Publishing;
 using Vulthil.Messaging.RabbitMq.Requests;
@@ -101,6 +103,8 @@ public static class MessagingConfiguratorExtensions
         // Services that never make request/reply calls do not pay the cost of declaring a reply queue.
         services.AddSingleton<ResponseListener>();
         services.AddSingleton<IRequester, RabbitMqRequester>();
+
+        services.AddSingleton<IDeadLetterReplayer, RabbitMqDeadLetterReplayer>();
 
         if (tracingEnabled)
         {

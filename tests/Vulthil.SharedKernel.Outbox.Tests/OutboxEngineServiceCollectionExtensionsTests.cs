@@ -45,6 +45,23 @@ public sealed class OutboxEngineServiceCollectionExtensionsTests : BaseUnitTestC
     }
 
     [Fact]
+    public void TheEngineRegistersOneDeadLetterReplayerThatASingletonServiceCanUse()
+    {
+        // Arrange
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddOutboxEngine();
+        services.AddOutboxEngine();
+        using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
+
+        // Act
+        var replayers = provider.GetServices<IOutboxDeadLetterReplayer>();
+
+        // Assert
+        replayers.ShouldHaveSingleItem();
+    }
+
+    [Fact]
     public void SingleOutboxStoreRegistrationIsUnaffected()
     {
         // Arrange

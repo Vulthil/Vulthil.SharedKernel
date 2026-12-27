@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Vulthil.IntegrationTests.Fixtures;
 using Vulthil.SharedKernel.Infrastructure.Cosmos.OutboxProcessing;
@@ -130,6 +131,105 @@ public sealed class CosmosOutboxIntegrationTests(CosmosWebApplicationFactory fac
         remaining.ShouldHaveSingleItem().Id.ShouldBe(pending.Id);
     }
 
+    [Fact]
+    public async Task RetentionDeleteKeepsADeadLetteredRowThatBecomesPendingBeforeTheDelete()
+    {
+        // Arrange
+        var failedOnUtc = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        var replayed = NewDeadLetter(failedOnUtc, failedOnUtc);
+        var deadLettered = NewDeadLetter(failedOnUtc.AddSeconds(1), failedOnUtc);
+        await SeedAsync([replayed, deadLettered]);
+        await using var context = NewContext(new BeforeFirstSaveInterceptor(async () =>
+        {
+            await using var other = NewContext();
+            await NewStore(other).ResetDeadLetteredAsync([replayed.Id], CancellationToken);
+        }));
+        var store = NewStore(context);
+        var cutoff = failedOnUtc.AddDays(1);
+
+        // Act
+        var deleted = await store.DeleteProcessedAsync(cutoff, cutoff, 10, CancellationToken);
+
+        // Assert
+        deleted.ShouldBe(1);
+        var remaining = await QuerySingleMessageAsync();
+        remaining.Id.ShouldBe(replayed.Id);
+        remaining.FailedOnUtc.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task RetentionDeleteSkipsARowThatAnotherSweepDeleted()
+    {
+        // Arrange
+        var failedOnUtc = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        var cutoff = failedOnUtc.AddDays(1);
+        await SeedAsync([NewDeadLetter(failedOnUtc, failedOnUtc), NewDeadLetter(failedOnUtc.AddSeconds(1), failedOnUtc)]);
+        await using var context = NewContext(new BeforeFirstSaveInterceptor(async () =>
+        {
+            await using var other = NewContext();
+            await NewStore(other).DeleteProcessedAsync(cutoff, cutoff, 1, CancellationToken);
+        }));
+        var store = NewStore(context);
+
+        // Act
+        var deleted = await store.DeleteProcessedAsync(cutoff, cutoff, 10, CancellationToken);
+
+        // Assert
+        deleted.ShouldBe(1);
+        (await QueryMessagesAsync()).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task RelayRecordsARowThatAnotherRelayRecordedAtTheSameTime()
+    {
+        // Arrange
+        var baseTime = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        await SeedAsync([NewMessage(baseTime), NewMessage(baseTime.AddSeconds(1))]);
+        var dispatched = new List<OutboxMessageData>();
+        await using var context = NewContext(new BeforeFirstSaveInterceptor(async () =>
+        {
+            await using var other = NewContext();
+            await NewStore(other).RelayBatchAsync(RecordingDispatch(dispatched), CancellationToken);
+        }));
+        var store = NewStore(context);
+
+        // Act
+        var processed = await store.RelayBatchAsync(RecordingDispatch(dispatched), CancellationToken);
+
+        // Assert
+        processed.ShouldBe(2);
+        dispatched.Count.ShouldBe(4);
+        (await QueryMessagesAsync()).ShouldAllBe(row => row.ProcessedOnUtc != null);
+    }
+
+    [Fact]
+    public async Task ResetDeadLetteredMakesDeadLetteredRowsPendingInBatchesAndById()
+    {
+        // Arrange
+        var failedOnUtc = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        var deadLettered = Enumerable.Range(0, 4).Select(offset => NewDeadLetter(failedOnUtc.AddSeconds(offset), failedOnUtc)).ToList();
+        var processed = NewMessage(failedOnUtc);
+        processed.ProcessedOnUtc = failedOnUtc;
+        await SeedAsync([.. deadLettered, processed]);
+        await using var replayScope = Factory.Services.CreateAsyncScope();
+        var store = NewStore(replayScope.ServiceProvider.GetRequiredService<CosmosProbeDbContext>());
+
+        // Act
+        var resetById = await store.ResetDeadLetteredAsync([deadLettered[3].Id, processed.Id, Guid.NewGuid()], CancellationToken);
+        var beforeTheFailures = await store.ResetDeadLetteredAsync(failedOnUtc.AddSeconds(-1), 2, CancellationToken);
+        var firstBatch = await store.ResetDeadLetteredAsync(failedOnUtc, 2, CancellationToken);
+        var secondBatch = await store.ResetDeadLetteredAsync(failedOnUtc, 2, CancellationToken);
+        var thirdBatch = await store.ResetDeadLetteredAsync(failedOnUtc, 2, CancellationToken);
+
+        // Assert
+        resetById.ShouldBe(1);
+        beforeTheFailures.ShouldBe(0);
+        new[] { firstBatch, secondBatch, thirdBatch }.ShouldBe([2, 1, 0]);
+        var rows = await QueryMessagesAsync();
+        rows.Count(row => row.ProcessedOnUtc == null && row.FailedOnUtc == null && row.RetryCount == 0).ShouldBe(4);
+        rows.Single(row => row.Id == processed.Id).ProcessedOnUtc.ShouldNotBeNull();
+    }
+
     private async Task SeedAsync(IEnumerable<OutboxMessage> messages)
     {
         await using var scope = Factory.Services.CreateAsyncScope();
@@ -155,6 +255,12 @@ public sealed class CosmosOutboxIntegrationTests(CosmosWebApplicationFactory fac
         return await context.OutboxMessages.AsNoTracking().ToListAsync(CancellationToken);
     }
 
+    private CosmosProbeDbContext NewContext(params IInterceptor[] interceptors)
+    {
+        var options = ScopedServices.GetRequiredService<DbContextOptions<CosmosProbeDbContext>>();
+        return new(new DbContextOptionsBuilder<CosmosProbeDbContext>(options).AddInterceptors(interceptors).Options);
+    }
+
     private static CosmosOutboxStore<CosmosProbeDbContext> NewStore(CosmosProbeDbContext context) =>
         new(context, TimeProvider.System);
 
@@ -166,6 +272,14 @@ public sealed class CosmosOutboxIntegrationTests(CosmosWebApplicationFactory fac
         Destination = OutboxDestination.DomainEvent,
     };
 
+    private static OutboxMessage NewDeadLetter(DateTimeOffset occurredOnUtc, DateTimeOffset failedOnUtc)
+    {
+        var message = NewMessage(occurredOnUtc);
+        message.FailedOnUtc = failedOnUtc;
+        message.RetryCount = 5;
+        return message;
+    }
+
     private static Func<OutboxMessageData, CancellationToken, Task<string?>> RecordingDispatch(List<OutboxMessageData> dispatched) =>
         (message, _) =>
         {
@@ -175,4 +289,21 @@ public sealed class CosmosOutboxIntegrationTests(CosmosWebApplicationFactory fac
 
     private static Func<OutboxMessageData, CancellationToken, Task<string?>> FailingDispatch(string error) =>
         (_, _) => Task.FromResult<string?>(error);
+
+    private sealed class BeforeFirstSaveInterceptor(Func<Task> beforeSave) : SaveChangesInterceptor
+    {
+        private bool _hasRun;
+
+        public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(
+            DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
+        {
+            if (!_hasRun && eventData.Context!.ChangeTracker.HasChanges())
+            {
+                _hasRun = true;
+                await beforeSave();
+            }
+
+            return result;
+        }
+    }
 }

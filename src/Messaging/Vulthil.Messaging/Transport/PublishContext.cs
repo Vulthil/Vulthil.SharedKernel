@@ -1,3 +1,4 @@
+using System.Globalization;
 using Vulthil.Messaging.Abstractions.Publishers;
 
 namespace Vulthil.Messaging.Transport;
@@ -12,6 +13,9 @@ namespace Vulthil.Messaging.Transport;
 /// </summary>
 public class PublishContext : IPublishContext
 {
+    private static readonly long MinUnixMilliseconds = DateTimeOffset.MinValue.ToUnixTimeMilliseconds();
+    private static readonly long MaxUnixMilliseconds = DateTimeOffset.MaxValue.ToUnixTimeMilliseconds();
+
     private readonly Dictionary<string, object?> _headers = [];
 
     /// <summary>Gets the custom and reserved headers accumulated for the message.</summary>
@@ -34,6 +38,11 @@ public class PublishContext : IPublishContext
     public Uri? ResponseAddress { get => GetAddress(MessageHeaders.ResponseAddress); private set => SetAddress(MessageHeaders.ResponseAddress, value); }
     /// <summary>Gets the address where fault notifications should be sent, or <see langword="null"/> if none was set.</summary>
     public Uri? FaultAddress { get => GetAddress(MessageHeaders.FaultAddress); private set => SetAddress(MessageHeaders.FaultAddress, value); }
+    /// <summary>
+    /// Gets the time at which the broker delivers the message, or <see langword="null"/> to deliver it at once. A
+    /// transport that cannot hold a message until then must refuse to publish it.
+    /// </summary>
+    public DateTimeOffset? DeliveryTime => _headers.TryGetValue(MessageHeaders.DeliveryTime, out var value) ? ToTime(value) : null;
 
     /// <inheritdoc />
     public void AddHeader(string key, object? value) => _headers[key] = value;
@@ -61,10 +70,39 @@ public class PublishContext : IPublishContext
     public void SetResponseAddress(Uri responseAddress) => ResponseAddress = responseAddress;
     /// <inheritdoc />
     public void SetFaultAddress(Uri faultAddress) => FaultAddress = faultAddress;
+    /// <inheritdoc />
+    public virtual void SetDeliveryTime(DateTimeOffset deliveryTime) => _headers[MessageHeaders.DeliveryTime] = ToUnixMillisecondsRoundedUp(deliveryTime);
 
     private string? GetString(string key) => _headers.TryGetValue(key, out var value) && value is string stored ? stored : null;
 
     private Uri? GetAddress(string key) => MessageAddress.Parse(GetString(key));
 
     private void SetAddress(string key, Uri? address) => _headers[key] = address is null ? null : MessageAddress.ToHeaderValue(address);
+
+    private static long ToUnixMillisecondsRoundedUp(DateTimeOffset time)
+    {
+        var milliseconds = time.ToUnixTimeMilliseconds();
+        var isRoundedDown = DateTimeOffset.FromUnixTimeMilliseconds(milliseconds) < time;
+        return isRoundedDown && milliseconds < MaxUnixMilliseconds ? milliseconds + 1 : milliseconds;
+    }
+
+    /// <summary>
+    /// Reads the delivery time back from its header. The transactional outbox restores the headers from JSON, which
+    /// gives a small number as an <see cref="int"/>, and gives text when the application's serializer options write
+    /// numbers as strings.
+    /// </summary>
+    private static DateTimeOffset? ToTime(object? value)
+    {
+        long? milliseconds = value switch
+        {
+            long number => number,
+            int number => number,
+            string text when long.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var number) => number,
+            _ => null,
+        };
+
+        return milliseconds >= MinUnixMilliseconds && milliseconds <= MaxUnixMilliseconds
+            ? DateTimeOffset.FromUnixTimeMilliseconds(milliseconds.Value)
+            : null;
+    }
 }

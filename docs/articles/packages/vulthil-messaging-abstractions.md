@@ -52,6 +52,17 @@ public sealed class GetOrderConsumer : IRequestConsumer<GetOrderRequest, OrderDt
 await publisher.PublishAsync(new OrderCreatedEvent(orderId), cancellationToken: ct);
 ```
 
+Set a delivery time to let consumers get the message only later (RabbitMQ 4.4 or later and a quorum queue, see
+[Messaging — Delayed Messages](../messaging.md#delayed-messages)):
+
+```csharp
+await publisher.PublishAsync(new PaymentReminder(orderId), context =>
+{
+    context.SetDeliveryTime(DateTimeOffset.UtcNow.AddHours(24));
+    return ValueTask.CompletedTask;
+}, ct);
+```
+
 ### Request/reply
 
 ```csharp
@@ -92,3 +103,14 @@ await ctx.PublishAsync(new InventoryReserveRequested(ctx.Message.OrderId));
 ```
 
 See [Messaging](../messaging.md#publishing-from-inside-a-consumer) for details.
+
+### Replaying dead-lettered messages
+
+`IDeadLetterReplayer` sends the messages of a queue's dead-letter queue to that queue again. The transport registers
+it:
+
+```csharp
+var replayed = await replayer.ReplayAsync("orders", cancellationToken: ct);
+```
+
+See [Messaging](../messaging.md#replaying-dead-lettered-messages) for details.

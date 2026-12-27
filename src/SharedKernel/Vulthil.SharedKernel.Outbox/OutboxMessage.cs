@@ -31,9 +31,9 @@ public sealed class OutboxMessage
     public DateTimeOffset? ProcessedOnUtc { get; set; }
     /// <summary>
     /// Gets or sets the UTC timestamp when the message was dead-lettered after exhausting its retries, or
-    /// <see langword="null"/> if it has not permanently failed. A dead-lettered message is never relayed again and is
-    /// distinct from a successfully processed one (<see cref="ProcessedOnUtc"/>); inspect <see cref="Error"/> for the
-    /// last failure.
+    /// <see langword="null"/> if it has not permanently failed. A dead-lettered message is not relayed again until
+    /// <see cref="IOutboxDeadLetterReplayer"/> makes it pending, and is distinct from a successfully processed one
+    /// (<see cref="ProcessedOnUtc"/>); inspect <see cref="Error"/> for the last failure.
     /// </summary>
     public DateTimeOffset? FailedOnUtc { get; set; }
     /// <summary>

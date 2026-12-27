@@ -1,3 +1,9 @@
 #nullable enable
+Vulthil.SharedKernel.Outbox.IOutboxDeadLetterReplayer
+Vulthil.SharedKernel.Outbox.IOutboxDeadLetterReplayer.ReplayAllAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+Vulthil.SharedKernel.Outbox.IOutboxDeadLetterReplayer.ReplayAsync(System.Collections.Generic.IReadOnlyCollection<System.Guid>! messageIds, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+Vulthil.SharedKernel.Outbox.IOutboxDeadLetterStore
+Vulthil.SharedKernel.Outbox.IOutboxDeadLetterStore.ResetDeadLetteredAsync(System.DateTimeOffset deadLetteredUntilUtc, int batchSize, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
+Vulthil.SharedKernel.Outbox.IOutboxDeadLetterStore.ResetDeadLetteredAsync(System.Collections.Generic.IReadOnlyCollection<System.Guid>! messageIds, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
 Vulthil.SharedKernel.Outbox.OutboxTransactionEndedException
 Vulthil.SharedKernel.Outbox.OutboxTransactionEndedException.OutboxTransactionEndedException(System.Exception? innerException) -> void

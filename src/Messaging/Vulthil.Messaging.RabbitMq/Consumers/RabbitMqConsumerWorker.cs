@@ -20,6 +20,9 @@ internal sealed class RabbitMqConsumerWorker : IAsyncDisposable
     private static readonly TimeSpan InitialResumeDelay = TimeSpan.FromSeconds(1);
     private static readonly TimeSpan MaxResumeDelay = TimeSpan.FromSeconds(30);
 
+    // The broker's clock decides when a message is due, so a delivery can look early when this process's clock is behind.
+    private static readonly TimeSpan ClockTolerance = TimeSpan.FromSeconds(5);
+
     private readonly DeliveryDispatcher _dispatcher;
     private readonly QueueDefinition _queueDefinition;
     private readonly IChannel _channel;
@@ -34,6 +37,7 @@ internal sealed class RabbitMqConsumerWorker : IAsyncDisposable
     private readonly DeliveryDrain _drain = new();
     private readonly Lock _resumeGate = new();
     private Task _resuming = Task.CompletedTask;
+    private int _earlyDeliveryLogged;
 
     // RabbitMQ channels must not be used concurrently. Concurrent dispatch (and, on a partitioned queue, the
     // lanes completing in parallel) settles deliveries (ack/nack/retry-republish/fault) and publishes RPC
@@ -333,6 +337,7 @@ internal sealed class RabbitMqConsumerWorker : IAsyncDisposable
             return Task.CompletedTask;
         }
 
+        WarnWhenDeliveredEarly(ea);
         if (!_plans.IsPartitioned)
         {
             await ProcessAsync(prepared).ConfigureAwait(false);
@@ -347,6 +352,24 @@ internal sealed class RabbitMqConsumerWorker : IAsyncDisposable
         {
             await RejectUnprocessableAsync(ea, prepared.DiagnosticTypeName, exception).ConfigureAwait(false);
             return Task.CompletedTask;
+        }
+    }
+
+    /// <remarks>
+    /// The publisher does not know the type of the queue, so only the consumer can see that a message came too early. The
+    /// queue would deliver it early again after a requeue, so the worker processes it and logs one warning.
+    /// </remarks>
+    private void WarnWhenDeliveredEarly(BasicDeliverEventArgs ea)
+    {
+        if (RabbitMqConstants.GetDeliveryTime(ea.BasicProperties.Headers) is not { } deliveryTime)
+        {
+            return;
+        }
+
+        var early = deliveryTime - _timeProvider.GetUtcNow();
+        if (early > ClockTolerance && Interlocked.Exchange(ref _earlyDeliveryLogged, 1) == 0)
+        {
+            MessagingLog.DeliveredBeforeDeliveryTime(_logger, _queueDefinition.Name, early.TotalSeconds, _channelIndex);
         }
     }
 

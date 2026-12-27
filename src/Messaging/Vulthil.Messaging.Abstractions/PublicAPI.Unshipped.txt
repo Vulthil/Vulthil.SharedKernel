@@ -1,2 +1,5 @@
 #nullable enable
 Vulthil.Messaging.Abstractions.Consumers.IMessageContext.ConsumerType.get -> System.Type?
+Vulthil.Messaging.Abstractions.Consumers.IDeadLetterReplayer
+Vulthil.Messaging.Abstractions.Consumers.IDeadLetterReplayer.ReplayAsync(string! queueName, int? maximum = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+Vulthil.Messaging.Abstractions.Publishers.IPublishContext.SetDeliveryTime(System.DateTimeOffset deliveryTime) -> void

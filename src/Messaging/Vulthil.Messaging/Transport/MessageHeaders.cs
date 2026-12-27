@@ -1,9 +1,10 @@
 namespace Vulthil.Messaging.Transport;
 
 /// <summary>
-/// The reserved header keys under which a <see cref="PublishContext"/> carries the metadata that
-/// <see cref="MessageEnvelopeFactory"/> promotes to typed <see cref="MessageEnvelope"/> fields and that a transport
-/// reads back on the consume side. A custom header must not use one of these keys.
+/// The reserved header keys under which a <see cref="PublishContext"/> carries message metadata.
+/// <see cref="MessageEnvelopeFactory"/> promotes them to typed <see cref="MessageEnvelope"/> fields, and a transport reads
+/// them back on the consume side; only <see cref="DeliveryTime"/> is an instruction to the broker and has no envelope
+/// field. A custom header must not use one of these keys, and a consumer never sees them in its headers.
 /// </summary>
 public static class MessageHeaders
 {
@@ -25,6 +26,12 @@ public static class MessageHeaders
     /// <summary>The address fault notifications should be sent to.</summary>
     public const string FaultAddress = "FaultAddress";
 
+    /// <summary>
+    /// The time at which the broker delivers the message, in milliseconds since the Unix epoch as a <see cref="long"/>.
+    /// RabbitMQ 4.4 and newer read this key and hold the message in a quorum queue until then.
+    /// </summary>
+    public const string DeliveryTime = "x-opt-delivery-time";
+
     private static readonly HashSet<string> Reserved = new(StringComparer.Ordinal)
     {
         ConversationId,
@@ -33,6 +40,7 @@ public static class MessageHeaders
         DestinationAddress,
         ResponseAddress,
         FaultAddress,
+        DeliveryTime,
     };
 
     /// <summary>

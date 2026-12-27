@@ -15,7 +15,7 @@ namespace Vulthil.SharedKernel.Outbox.EntityFrameworkCore;
 /// (<see cref="UpdateMessagesAsync"/>), or a no-op transaction (<see cref="BeginTransactionAsync"/>).
 /// </summary>
 /// <typeparam name="TContext">The application's <see cref="DbContext"/>, which maps the <see cref="OutboxMessage"/> entity.</typeparam>
-public class EntityFrameworkOutboxStore<TContext> : IOutboxStore, IOutboxRetentionStore
+public class EntityFrameworkOutboxStore<TContext> : IOutboxStore, IOutboxRetentionStore, IOutboxDeadLetterStore
     where TContext : DbContext
 {
     private const string RelayStepSavepoint = "vulthil_outbox_relay_step";
@@ -257,11 +257,19 @@ public class EntityFrameworkOutboxStore<TContext> : IOutboxStore, IOutboxRetenti
             }
         }
 
-        await DbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        await SaveUpdatedMessagesAsync(cancellationToken).ConfigureAwait(false);
         return deadLetteredIds;
     }
 
     private static bool IsPending(OutboxMessage message) => message is { ProcessedOnUtc: null, FailedOnUtc: null };
+
+    /// <summary>
+    /// Saves the tracked rows that <see cref="UpdateMessagesAsync"/> or a reset of dead-lettered rows changed.
+    /// </summary>
+    /// <param name="cancellationToken">A token to observe for cancellation.</param>
+    /// <returns>A task that represents the asynchronous save.</returns>
+    protected virtual Task SaveUpdatedMessagesAsync(CancellationToken cancellationToken) =>
+        DbContext.SaveChangesAsync(cancellationToken);
 
     /// <summary>
     /// Records a failed delivery of <paramref name="message"/> and dead-letters it when its retry count reaches
@@ -284,22 +292,56 @@ public class EntityFrameworkOutboxStore<TContext> : IOutboxStore, IOutboxRetenti
     }
 
     /// <inheritdoc />
+    /// <remarks>
+    /// Selects the keys of the oldest eligible rows first and deletes by key, so a single call never removes more
+    /// than <paramref name="batchSize"/> rows — a large backlog is drained in bounded, short-lived deletes instead
+    /// of one long-locking statement. The delete checks again that a row is not pending, because a dead-lettered row can
+    /// become pending between the two statements (see <see cref="IOutboxDeadLetterStore"/>). A store for a provider
+    /// without <c>ExecuteDelete</c> (e.g. Cosmos DB) overrides this and needs its own check.
+    /// </remarks>
     public virtual async Task<int> DeleteProcessedAsync(DateTimeOffset processedOlderThanUtc, DateTimeOffset deadLetteredOlderThanUtc, int batchSize, CancellationToken cancellationToken)
     {
-        var rows = await OutboxMessages
+        var ids = await OutboxMessages
             .Where(o => o.ProcessedOnUtc != null && o.ProcessedOnUtc < processedOlderThanUtc
                 || o.FailedOnUtc != null && o.FailedOnUtc < deadLetteredOlderThanUtc)
             .OrderBy(o => o.OccurredOnUtc)
             .Take(batchSize)
+            .Select(o => o.Id)
             .ToListAsync(cancellationToken).ConfigureAwait(false);
 
-        if (rows.Count == 0)
+        if (ids.Count == 0)
         {
             return 0;
         }
 
-        OutboxMessages.RemoveRange(rows);
-        await DbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return await OutboxMessages
+            .Where(o => ids.Contains(o.Id) && (o.ProcessedOnUtc != null || o.FailedOnUtc != null))
+            .ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public virtual Task<int> ResetDeadLetteredAsync(DateTimeOffset deadLetteredUntilUtc, int batchSize, CancellationToken cancellationToken) =>
+        ResetAndSaveAsync(
+            OutboxMessages
+                .Where(o => o.FailedOnUtc != null && o.FailedOnUtc <= deadLetteredUntilUtc)
+                .OrderBy(o => o.OccurredOnUtc)
+                .Take(batchSize),
+            cancellationToken);
+
+    /// <inheritdoc />
+    public virtual Task<int> ResetDeadLetteredAsync(IReadOnlyCollection<Guid> messageIds, CancellationToken cancellationToken) =>
+        ResetAndSaveAsync(OutboxMessages.Where(o => messageIds.Contains(o.Id) && o.FailedOnUtc != null), cancellationToken);
+
+    private async Task<int> ResetAndSaveAsync(IQueryable<OutboxMessage> deadLettered, CancellationToken cancellationToken)
+    {
+        var rows = await deadLettered.ToListAsync(cancellationToken).ConfigureAwait(false);
+        foreach (var row in rows)
+        {
+            row.FailedOnUtc = null;
+            row.RetryCount = 0;
+        }
+
+        await SaveUpdatedMessagesAsync(cancellationToken).ConfigureAwait(false);
         return rows.Count;
     }
 

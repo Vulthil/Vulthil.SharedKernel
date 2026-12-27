@@ -1,9 +1,10 @@
 namespace Vulthil.SharedKernel.Outbox;
 
 /// <summary>
-/// Wakes the outbox background service when newly inserted outbox messages become durable, so they are relayed
-/// promptly instead of waiting for the next poll. Signals coalesce (at most one pending wake), and the periodic
-/// poll remains the correctness backstop for retries, other instances, and missed signals.
+/// Wakes the outbox background service when newly inserted outbox messages become durable, or dead-lettered ones become
+/// pending again, so they are relayed promptly instead of waiting for the next poll. Signals coalesce (at most one
+/// pending wake), and the periodic poll remains the correctness backstop for retries, other instances, and missed
+/// signals.
 /// </summary>
 public interface IOutboxSignal
 {

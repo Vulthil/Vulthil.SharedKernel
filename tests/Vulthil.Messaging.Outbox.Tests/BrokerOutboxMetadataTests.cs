@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Vulthil.Messaging.Transport;
 using Vulthil.xUnit;
 
@@ -81,6 +82,7 @@ public sealed class BrokerOutboxMetadataTests : BaseUnitTestCase
         var source = new PublishContext();
         source.SetResponseAddress(new Uri("queue:order-replies"));
         source.SetConversationId("conv-1");
+        source.SetDeliveryTime(DateTimeOffset.UnixEpoch.AddYears(60));
         var metadata = new BrokerOutboxMetadata
         {
             Headers = BrokerOutboxMetadata.CaptureHeaders(source.Headers, JsonSerializerOptions.Default),
@@ -94,6 +96,25 @@ public sealed class BrokerOutboxMetadataTests : BaseUnitTestCase
         // Assert
         target.ResponseAddress.ShouldBe(new Uri("queue:order-replies"));
         target.ConversationId.ShouldBe("conv-1");
+        target.DeliveryTime.ShouldBe(DateTimeOffset.UnixEpoch.AddYears(60));
+    }
+
+    [Fact]
+    public void ADeliveryTimeIsRestoredAlsoWhenTheSerializerOptionsWriteNumbersAsText()
+    {
+        // Arrange
+        var options = new JsonSerializerOptions { NumberHandling = JsonNumberHandling.WriteAsString };
+        var source = new PublishContext();
+        source.SetDeliveryTime(DateTimeOffset.UnixEpoch.AddYears(60));
+        var metadata = new BrokerOutboxMetadata { Headers = BrokerOutboxMetadata.CaptureHeaders(source.Headers, options) };
+        var relayed = JsonSerializer.Deserialize<BrokerOutboxMetadata>(JsonSerializer.Serialize(metadata, options), options)!;
+        var target = new PublishContext();
+
+        // Act
+        target.AddHeaders(relayed.RestoreHeaders()!);
+
+        // Assert
+        target.DeliveryTime.ShouldBe(DateTimeOffset.UnixEpoch.AddYears(60));
     }
 
     [Fact]

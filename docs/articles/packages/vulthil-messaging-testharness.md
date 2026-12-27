@@ -14,6 +14,8 @@ queue configuration that a real transport would.
 ## Pattern
 
 - Dispatch is synchronous: when a publish/send/request call returns, every consumer it triggered has run — no polling
+- A message with a delivery time waits for the registered `TimeProvider`: move a fake clock, then await
+  `WaitForDueMessagesAsync()` (see [Messages with a delivery time](../testing.md#messages-with-a-delivery-time))
 - Routing follows the broker: a publish reaches every queue that consumes the message, each with its own copy; a send
   reaches only the queue that its address names, and a send to a queue that the application does not configure runs
   none of its consumers. `Sent<T>()` captures every send with its `DestinationAddress`
@@ -22,8 +24,10 @@ queue configuration that a real transport would.
   the configured delays), then a `Fault<T>` is published and captured — assert it via
   `Published<Fault<TMessage>>()`. As on the broker, the fault never reaches an `IConsumer<Fault<TMessage>>`. A
   request consumer's exception becomes a failed `Result<TResponse>` on the requesting side
+- The harness registers an `IDeadLetterReplayer`: a message that failed for good on a queue with a dead-letter queue is
+  kept, and a replay delivers it to that queue again
 - Keep assertions on `ITestHarness` deterministic and explicit; `Clear()` between phases
-- `Vulthil.xUnit` resets the harness after each test: it clears the captured messages and removes the stubs (see
+- `Vulthil.xUnit` resets the harness after each test: it clears the captured and the dead-lettered messages and removes the stubs (see
   [Resetting between tests](../testing.md#resetting-between-tests))
 
 ## Usage

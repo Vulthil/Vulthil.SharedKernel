@@ -17,7 +17,7 @@ namespace Vulthil.IntegrationTests;
 /// <c>SaveChangesAsync</c>, the row-locking relay fetch with <c>READ_COMMITTED_SNAPSHOT</c> on and off, success and
 /// failure recording, dead-lettering at the retry limit, handler errors that end only their statement or the whole
 /// transaction, the retrying execution strategy, the retention-sweep batch contract and its separate cutoff for
-/// dead-lettered rows, and a domain event whose type name is longer than 256 characters.
+/// dead-lettered rows, a replay next to a running relay, and a domain event whose type name is longer than 256 characters.
 /// </summary>
 public sealed class SqlServerOutboxIntegrationTests(SqlServerOutboxHostFixture fixture) : BaseUnitTestCase, IClassFixture<SqlServerOutboxHostFixture>
 {
@@ -321,6 +321,50 @@ public sealed class SqlServerOutboxIntegrationTests(SqlServerOutboxHostFixture f
         dispatchedAfterDeadLetter.ShouldBeEmpty();
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AReplayDoesNotWaitForTheRowsThatARunningRelayClaimed(bool readCommittedSnapshot)
+    {
+        // Arrange
+        await SetReadCommittedSnapshotAsync(readCommittedSnapshot);
+        var now = DateTimeOffset.UtcNow;
+        var pending = Enumerable.Range(0, 2).Select(offset => NewMessage(now.AddSeconds(offset)));
+        var deadLettered = Enumerable.Range(0, 3).Select(offset => NewDeadLetter(now.AddMinutes(-offset))).ToList();
+        await SeedAsync([.. pending, .. deadLettered]);
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(CancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(20));
+        await using var relayScope = fixture.Services.CreateAsyncScope();
+        await using var replayScope = fixture.Services.CreateAsyncScope();
+        var relayStore = NewStore(relayScope.ServiceProvider.GetRequiredService<SqlServerOutboxDbContext>());
+        var replayStore = NewStore(replayScope.ServiceProvider.GetRequiredService<SqlServerOutboxDbContext>());
+        var dispatchStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var releaseDispatch = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var relay = relayStore.RelayBatchAsync(async (_, cancellationToken) =>
+        {
+            dispatchStarted.TrySetResult();
+            await releaseDispatch.Task.WaitAsync(cancellationToken);
+            return null;
+        }, CancellationToken);
+        await dispatchStarted.Task.WaitAsync(timeout.Token);
+
+        // Act
+        int reset;
+        try
+        {
+            reset = await replayStore.ResetDeadLetteredAsync(now, batchSize: 10, timeout.Token);
+        }
+        finally
+        {
+            releaseDispatch.SetResult();
+            await relay;
+        }
+
+        // Assert
+        reset.ShouldBe(deadLettered.Count);
+        (await QueryMessagesAsync()).ShouldAllBe(row => row.FailedOnUtc == null);
+    }
+
     [Fact]
     public async Task RetentionDeleteRemovesAtMostBatchSizeRowsPerCall()
     {
@@ -468,6 +512,14 @@ public sealed class SqlServerOutboxIntegrationTests(SqlServerOutboxHostFixture f
         OccurredOnUtc = occurredOnUtc,
         Destination = OutboxDestination.DomainEvent,
     };
+
+    private static OutboxMessage NewDeadLetter(DateTimeOffset failedOnUtc)
+    {
+        var message = NewMessage(failedOnUtc);
+        message.FailedOnUtc = failedOnUtc;
+        message.RetryCount = 5;
+        return message;
+    }
 
     private static Func<OutboxMessageData, CancellationToken, Task<string?>> RecordingDispatch(List<OutboxMessageData> dispatched) =>
         (message, _) =>

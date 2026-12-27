@@ -10,7 +10,7 @@ engine. It keeps all EF Core coupling out of the engine package:
 - `EntityFrameworkOutboxStore<TContext>` — the `IOutboxStore` implementation: the relay's transactional boundary
   (execution strategy, transaction, claim, record, commit; the engine dispatches) plus the capture surface (`AddOutboxMessage` /
   `SaveChangesAsync` / `IsInTransaction`). Provider packages override fetch/mark/transaction for row-level locking
-  and best-effort (Cosmos) behaviour.
+  and best-effort (Cosmos) behaviour. It also implements the retention sweep and the replay of dead-lettered rows.
 - `DomainEventsToOutboxMessageSaveChangesInterceptor` / `IOutboxInterceptor` — capture of aggregate domain events.
 - `OutboxRelayWakeup` — wakes the relay once when the outbox rows a save inserted are durable (after the save, or at
   the commit of its transaction).

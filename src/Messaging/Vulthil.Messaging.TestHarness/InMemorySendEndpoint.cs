@@ -9,13 +9,15 @@ internal sealed class InMemorySendEndpointProvider : ITransportSendEndpointProvi
     private readonly IMessageConfigurationProvider _provider;
     private readonly InMemoryTransport _transport;
     private readonly TestHarness _harness;
+    private readonly DelayedDeliveries _delayedDeliveries;
     private readonly ConcurrentDictionary<Uri, ITransportSendEndpoint> _endpoints = new();
 
-    public InMemorySendEndpointProvider(IMessageConfigurationProvider provider, InMemoryTransport transport, TestHarness harness)
+    public InMemorySendEndpointProvider(IMessageConfigurationProvider provider, InMemoryTransport transport, TestHarness harness, DelayedDeliveries delayedDeliveries)
     {
         _provider = provider;
         _transport = transport;
         _harness = harness;
+        _delayedDeliveries = delayedDeliveries;
     }
 
     public ValueTask<ITransportSendEndpoint> GetSendEndpointAsync(Uri address, CancellationToken cancellationToken = default)
@@ -39,13 +41,13 @@ internal sealed class InMemorySendEndpointProvider : ITransportSendEndpointProvi
                 nameof(address));
         }
 
-        return new InMemorySendEndpoint(address, queueName, _provider, _transport, _harness);
+        return new InMemorySendEndpoint(address, queueName, _provider, _transport, _harness, _delayedDeliveries);
     }
 }
 
 /// <summary>
 /// In-memory <see cref="ITransportSendEndpoint"/>: captures every sent message with its address, then dispatches it
-/// in-process to the consumers of the queue that the address names.
+/// in-process to the consumers of the queue that the address names, at once or at its delivery time.
 /// </summary>
 internal sealed class InMemorySendEndpoint : ITransportSendEndpoint
 {
@@ -53,14 +55,16 @@ internal sealed class InMemorySendEndpoint : ITransportSendEndpoint
     private readonly IMessageConfigurationProvider _provider;
     private readonly InMemoryTransport _transport;
     private readonly TestHarness _harness;
+    private readonly DelayedDeliveries _delayedDeliveries;
 
-    public InMemorySendEndpoint(Uri address, string queueName, IMessageConfigurationProvider provider, InMemoryTransport transport, TestHarness harness)
+    public InMemorySendEndpoint(Uri address, string queueName, IMessageConfigurationProvider provider, InMemoryTransport transport, TestHarness harness, DelayedDeliveries delayedDeliveries)
     {
         Address = address;
         _queueName = queueName;
         _provider = provider;
         _transport = transport;
         _harness = harness;
+        _delayedDeliveries = delayedDeliveries;
     }
 
     public Uri Address { get; }
@@ -71,7 +75,10 @@ internal sealed class InMemorySendEndpoint : ITransportSendEndpoint
         ArgumentNullException.ThrowIfNull(context);
 
         var envelope = OutgoingEnvelope.Build(_provider, message, context);
-        _harness.RecordSent(message, envelope, Address);
-        await _transport.DeliverSentAsync(envelope, _queueName, cancellationToken).ConfigureAwait(false);
+        _harness.RecordSent(message, envelope, Address, context.DeliveryTime);
+        await _delayedDeliveries.DeliverAsync(
+            context.DeliveryTime,
+            deliveryEnd => _transport.DeliverSentAsync(envelope, _queueName, deliveryEnd),
+            cancellationToken).ConfigureAwait(false);
     }
 }

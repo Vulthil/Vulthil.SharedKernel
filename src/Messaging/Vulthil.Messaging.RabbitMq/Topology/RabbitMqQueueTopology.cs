@@ -108,10 +108,7 @@ internal sealed class RabbitMqQueueTopology
             })
             .ToList();
 
-        (string Exchange, string Queue)? deadLetter = queue.DeadLetter is { Enabled: true } definition
-            ? (definition.ExchangeName ?? $"{queue.Name}.Error", definition.QueueName ?? $"{queue.Name}.Error")
-            : null;
-
+        var deadLetter = ResolveDeadLetter(queue);
         var exchange = new RabbitMqExchangeSettings(
             queue.ExchangeType.ToRabbitExchangeType(),
             queue.ExchangeDurable,
@@ -126,6 +123,14 @@ internal sealed class RabbitMqQueueTopology
             NeedsRetryTopology(queue, plans),
             subscriptionBindings);
     }
+
+    /// <summary>
+    /// Gets the names of the queue's dead-letter exchange and queue, or <see langword="null"/> when it has none.
+    /// </summary>
+    public static (string Exchange, string Queue)? ResolveDeadLetter(QueueDefinition queue) =>
+        queue.DeadLetter is { Enabled: true } definition
+            ? (definition.ExchangeName ?? $"{queue.Name}.Error", definition.QueueName ?? $"{queue.Name}.Error")
+            : null;
 
     /// <summary>
     /// Declares the queue's own exchange. The broker refuses the declare with <c>406 PRECONDITION_FAILED</c> when the

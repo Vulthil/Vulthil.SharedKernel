@@ -14,7 +14,12 @@ namespace Vulthil.Messaging.TestHarness.Tests;
 /// </summary>
 public sealed class HarnessDeadLetterReplayTests : BaseUnitTestCase
 {
+    private const int LastRetry = 1;
+
+    private static readonly TimeSpan Delay = TimeSpan.FromMinutes(1);
+
     private readonly IHost _host;
+    private readonly FakeTimeProvider _timeProvider = new();
     private readonly ConsumerSwitch _switch = new();
 
     private ITestHarness Harness => _host.Services.GetRequiredService<ITestHarness>();
@@ -29,12 +34,13 @@ public sealed class HarnessDeadLetterReplayTests : BaseUnitTestCase
             messaging.ConfigureQueue("orders", queue =>
             {
                 queue.AddConsumer<SteadyConsumer>();
-                queue.AddConsumer<SwitchedConsumer>(consumer => consumer.UseRetry(retry => retry.Immediate(1)));
+                queue.AddConsumer<SwitchedConsumer>(consumer => consumer.UseRetry(retry => retry.Immediate(LastRetry)));
                 queue.UseDeadLetterQueue();
             });
             messaging.ConfigureQueue("audit", queue => queue.AddConsumer<AuditConsumer>());
             messaging.UseTestHarness();
         });
+        builder.Services.AddSingleton<TimeProvider>(_timeProvider);
         builder.Services.AddSingleton(_switch);
         _host = builder.Build();
     }
@@ -97,6 +103,46 @@ public sealed class HarnessDeadLetterReplayTests : BaseUnitTestCase
     }
 
     [Fact]
+    public async Task ADelayedMessageThatFailsForGoodIsKeptAndItsReplayDoesNotWait()
+    {
+        // Arrange
+        await PublishForLaterAsync(new OrderPlaced("A-1"));
+        var keptBeforeTheTime = await Replayer.ReplayAsync("orders", cancellationToken: CancellationToken);
+        _timeProvider.Advance(Delay);
+        await Harness.WaitForDueMessagesAsync(CancellationToken);
+        _switch.Runs.Clear();
+        _switch.Fails = false;
+
+        // Act
+        var replayed = await Replayer.ReplayAsync("orders", cancellationToken: CancellationToken);
+
+        // Assert
+        keptBeforeTheTime.ShouldBe(0);
+        replayed.ShouldBe(1);
+        _switch.Runs.ShouldBe(["steady:0", "switched:0"]);
+    }
+
+    [Fact]
+    public async Task ResettingTheTestStateAlsoRemovesTheMessageOfADelayedDeliveryThatFailsDuringTheReset()
+    {
+        // Arrange
+        var lastAttempt = _switch.HoldLastAttempt();
+        await PublishForLaterAsync(new OrderPlaced("A-1"));
+        _timeProvider.Advance(Delay);
+
+        // Act
+        var reset = _host.Services.GetRequiredService<IResettableTestState>().ResetAsync(CancellationToken).AsTask();
+        var resetWaitedForTheDelivery = !reset.IsCompleted;
+        lastAttempt.SetResult();
+        await reset;
+
+        // Assert
+        resetWaitedForTheDelivery.ShouldBeTrue();
+        _switch.Runs.ShouldContain("switched:1");
+        (await Replayer.ReplayAsync("orders", cancellationToken: CancellationToken)).ShouldBe(0);
+    }
+
+    [Fact]
     public async Task ResettingTheTestStateRemovesTheDeadLetteredMessages()
     {
         // Arrange
@@ -137,13 +183,25 @@ public sealed class HarnessDeadLetterReplayTests : BaseUnitTestCase
         host.Services.GetServices<IDeadLetterReplayer>().ShouldHaveSingleItem().ShouldBeOfType<InMemoryTransport>();
     }
 
+    private Task PublishForLaterAsync(OrderPlaced message) => Publisher.PublishAsync(message, context =>
+    {
+        context.SetDeliveryTime(_timeProvider.GetUtcNow() + Delay);
+        return ValueTask.CompletedTask;
+    }, CancellationToken);
+
     public sealed record OrderPlaced(string OrderId);
 
     public sealed class ConsumerSwitch
     {
+        private TaskCompletionSource? _lastAttempt;
+
         public bool Fails { get; set; } = true;
 
         public Collection<string> Runs { get; } = [];
+
+        public TaskCompletionSource HoldLastAttempt() => _lastAttempt = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public Task WaitForLastAttemptAsync(int retryCount) => retryCount == LastRetry && _lastAttempt is { } lastAttempt ? lastAttempt.Task : Task.CompletedTask;
     }
 
     public sealed class SteadyConsumer(ConsumerSwitch consumerSwitch) : IConsumer<OrderPlaced>
@@ -157,10 +215,14 @@ public sealed class HarnessDeadLetterReplayTests : BaseUnitTestCase
 
     public sealed class SwitchedConsumer(ConsumerSwitch consumerSwitch) : IConsumer<OrderPlaced>
     {
-        public Task ConsumeAsync(IMessageContext<OrderPlaced> messageContext, CancellationToken cancellationToken = default)
+        public async Task ConsumeAsync(IMessageContext<OrderPlaced> messageContext, CancellationToken cancellationToken = default)
         {
             consumerSwitch.Runs.Add($"switched:{messageContext.RetryCount}");
-            return consumerSwitch.Fails ? throw new InvalidOperationException("The consumer is switched to fail.") : Task.CompletedTask;
+            await consumerSwitch.WaitForLastAttemptAsync(messageContext.RetryCount);
+            if (consumerSwitch.Fails)
+            {
+                throw new InvalidOperationException("The consumer is switched to fail.");
+            }
         }
     }
 

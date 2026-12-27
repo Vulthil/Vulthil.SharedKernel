@@ -286,6 +286,11 @@ as JSON, so a relayed message and a directly-published one carry identical heade
 identically to consumers; only CLR types with no JSON primitive form (e.g. a `Guid` header value) are re-published
 in their JSON-serialized form rather than as the original CLR type.
 
+A [delivery time](messaging.md#delayed-messages) is stored with the row too. It is absolute, so it does not move when
+the commit or the relay is late, and the relay publishes the message right after the commit: the broker holds it, not
+the outbox table. A broker that cannot hold the message is a failure at the relay, not at the publish call. The row is
+retried and then dead-lettered like any other failed row.
+
 On startup the relay waits for the broker transport to finish declaring its subscriber topology (exchanges, queues,
 and bindings) before its first publish — otherwise the commit-time trigger could relay a message before the
 subscriber queues exist, and a pub/sub message with no bound queue is silently dropped. This is wired automatically

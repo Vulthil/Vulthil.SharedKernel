@@ -70,7 +70,7 @@ internal sealed class RabbitMqManagementClient : IDisposable
     /// </summary>
     /// <remarks>
     /// The API updates its message counts some seconds late, and lists none for a queue that it has no statistics for
-    /// yet; <see cref="ManagementQueue.MessagesUnacknowledged"/> is then <see langword="null"/>.
+    /// yet; the counts of the <see cref="ManagementQueue"/> are then <see langword="null"/>.
     /// </remarks>
     public async Task<ManagementQueue?> GetQueueAsync(string queue, CancellationToken cancellationToken)
     {
@@ -82,14 +82,16 @@ internal sealed class RabbitMqManagementClient : IDisposable
 
         var root = document.RootElement;
         return new ManagementQueue(
-            root.TryGetProperty("messages_unacknowledged", out var unacknowledged) && unacknowledged.ValueKind == JsonValueKind.Number
-                ? unacknowledged.GetInt64()
-                : null,
+            GetCount(root, "messages"),
+            GetCount(root, "messages_delayed"),
             root.TryGetProperty("arguments", out var arguments)
                 && arguments.ValueKind == JsonValueKind.Object
                 && arguments.TryGetProperty(RabbitMqQueueTopology.SingleActiveConsumerArgument, out var singleActiveConsumer)
                 && singleActiveConsumer.ValueKind == JsonValueKind.True);
     }
+
+    private static long? GetCount(JsonElement queue, string name)
+        => queue.TryGetProperty(name, out var count) && count.ValueKind == JsonValueKind.Number ? count.GetInt64() : null;
 
     /// <summary>
     /// Returns the arguments that the queue was declared with, or <see langword="null"/> when the queue does not exist.

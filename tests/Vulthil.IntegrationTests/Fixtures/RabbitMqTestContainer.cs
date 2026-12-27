@@ -21,5 +21,7 @@ internal sealed class RabbitMqTestContainer : RabbitMqTestContainerFixture<Rabbi
 
     public Uri ManagementUri => new UriBuilder(Uri.UriSchemeHttp, Container.Hostname, Container.GetMappedPublicPort(ManagementPort)).Uri;
 
+    public bool HoldsMessagesForLater => true;
+
     public Task RunBrokerCommandAsync(params string[] arguments) => BrokerCommand.RunAsync(Container, arguments);
 }

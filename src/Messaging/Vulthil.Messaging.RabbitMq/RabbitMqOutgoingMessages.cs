@@ -22,6 +22,10 @@ namespace Vulthil.Messaging.RabbitMq;
 /// <item><description>A message that must reach a queue is mandatory, so the broker returns it when no queue takes
 /// it: sends, retry re-publishes, replays and replies. Publishes, requests and faults go to exchanges, where no bound
 /// queue is normal.</description></item>
+/// <item><description>A publish or a send with a delivery time carries it in the
+/// <see cref="MessageHeaders.DeliveryTime"/> header, as the 64-bit number the broker reads. A retry re-publish drops
+/// the header, so only the retry delay counts. A replay and a copy for a dead-letter queue drop it too, so the broker
+/// does not hold them.</description></item>
 /// </list>
 /// </summary>
 internal static class RabbitMqOutgoingMessages
@@ -160,6 +164,9 @@ internal static class RabbitMqOutgoingMessages
         // header on the shared one would change the delivery itself. The redelivery comes through the queue's own exchange,
         // so a delivery without a type, which is resolved by the exchange it came through, gets that exchange as its type.
         var headers = delivery.BasicProperties.Headers is { } deliveryHeaders ? new Dictionary<string, object?>(deliveryHeaders) : [];
+        // A classic queue delivers a message before its delivery time, and the retry queue, a quorum queue, would then
+        // hold the re-publish until that time instead of for the retry delay.
+        headers.Remove(MessageHeaders.DeliveryTime);
         headers[RabbitMqConstants.RetryCountHeader] = retryCount;
         headers[RabbitMqConstants.RetryHandlersHeader] = RabbitMqConstants.SerializeRetryHandlerIdentities(handlerIdentities);
         var properties = new BasicProperties(delivery.BasicProperties)
@@ -181,7 +188,9 @@ internal static class RabbitMqOutgoingMessages
     /// The message starts as a new delivery. Without the retry headers every consumer of the queue runs, with its full
     /// retry budget: they name only the consumers that failed in the last round, so a consumer that failed for good in an
     /// earlier round would not run. Without the death headers the next death writes the only entry; some brokers add to
-    /// the old ones and some replace them.
+    /// the old ones and some replace them. The delivery time can still be in the future, because a cluster with a node older
+    /// than RabbitMQ 4.4 delivers the message at once; when every node is upgraded, the broker would hold the replay until
+    /// that time.
     /// </remarks>
     /// <param name="deadLetter">The dead-lettered message.</param>
     /// <param name="queueName">The queue the message died in.</param>
@@ -190,7 +199,13 @@ internal static class RabbitMqOutgoingMessages
     {
         var properties = CopyWithoutHeaders(
             deadLetter,
-            [RabbitMqConstants.RetryCountHeader, RabbitMqConstants.RetryHandlersHeader, .. RabbitMqConstants.QueueCountHeaders, .. RabbitMqConstants.DeathHeaders]);
+            [
+                MessageHeaders.DeliveryTime,
+                RabbitMqConstants.RetryCountHeader,
+                RabbitMqConstants.RetryHandlersHeader,
+                .. RabbitMqConstants.QueueCountHeaders,
+                .. RabbitMqConstants.DeathHeaders,
+            ]);
         if (string.IsNullOrEmpty(properties.Type) && !string.IsNullOrEmpty(deadLetter.Exchange))
         {
             properties.Type = deadLetter.Exchange;
@@ -206,13 +221,19 @@ internal static class RabbitMqOutgoingMessages
     /// <summary>
     /// Builds the copy that replaces a message of another queue in a shared dead-letter queue, sent straight to that queue
     /// through the broker's default exchange. The copy keeps its death headers, which name the queue it belongs to and the
-    /// routing key that a later replay needs.
+    /// routing key that a later replay needs. It loses its delivery time, because no replay sees a message that the broker
+    /// holds.
     /// </summary>
     /// <param name="deadLetter">The dead-lettered message.</param>
     /// <param name="deadLetterQueue">The dead-letter queue that holds the message.</param>
     /// <returns>The copy.</returns>
     public static RabbitMqOutgoingMessage KeepDeadLettered(RabbitMqDeadLetter deadLetter, string deadLetterQueue) =>
-        new(string.Empty, deadLetterQueue, Mandatory: true, CopyWithoutHeaders(deadLetter, RabbitMqConstants.QueueCountHeaders), deadLetter.Message.Body);
+        new(
+            string.Empty,
+            deadLetterQueue,
+            Mandatory: true,
+            CopyWithoutHeaders(deadLetter, [MessageHeaders.DeliveryTime, .. RabbitMqConstants.QueueCountHeaders]),
+            deadLetter.Message.Body);
 
     /// <summary>
     /// Builds the fault of a consumer that failed for good, routed by <see cref="ResolveFaultRoute"/> from the fault
@@ -309,6 +330,12 @@ internal static class RabbitMqOutgoingMessages
         properties.ReplyTo = RabbitMqAddress.ResolveRoutingKey(context.ResponseAddress);
         properties.CorrelationId = ids.CorrelationId;
         properties.Persistent = true;
+        if (context.DeliveryTime is { } deliveryTime)
+        {
+            // The broker ignores the header unless it is a 64-bit number, and a time that the outbox restored from JSON
+            // can be a smaller number or text.
+            properties.Headers![MessageHeaders.DeliveryTime] = deliveryTime.ToUnixTimeMilliseconds();
+        }
 
         return (ids, properties, SerializeEnvelope(message, context, ids, jsonOptions, requestId: null));
     }

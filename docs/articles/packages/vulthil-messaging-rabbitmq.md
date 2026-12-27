@@ -94,6 +94,12 @@ messaging.UseRabbitMq(configureTransport: options =>
 });
 ```
 
+### Delayed messages
+
+A message with a delivery time (`context.SetDeliveryTime(...)`) waits in the broker until then. This needs RabbitMQ 4.4
+or later on every node, and a quorum queue. The publish throws `NotSupportedException` on an older broker and on
+LavinMQ. See [Messaging — Delayed Messages](../messaging.md#delayed-messages).
+
 ### Replay dead-lettered messages
 
 `UseRabbitMq` registers an `IDeadLetterReplayer`. It moves the messages of a queue's dead-letter queue back to that

@@ -87,6 +87,10 @@ internal static partial class MessagingLog
         Message = "Consuming queue='{Queue}' again on channel={ChannelIndex} waits: the channel is closed ({Reason}). The client opens the channel again only after a connection recovery, and the channel consumes nothing until then. The bus health check reports Unhealthy until the channel is open again; restart the process if this channel does not consume again.")]
     public static partial void ConsumerResumeWaitsForChannel(ILogger logger, string queue, int channelIndex, string? reason);
 
+    [LoggerMessage(EventId = 1115, Level = LogLevel.Warning,
+        Message = "Queue '{Queue}' delivered a message {EarlySeconds:F0}s before its delivery time; the message is processed now. Only a quorum queue holds a message until its delivery time, and only when every node of the cluster runs RabbitMQ 4.4 or later. This warning is logged once for channel={ChannelIndex}.")]
+    public static partial void DeliveredBeforeDeliveryTime(ILogger logger, string queue, double earlySeconds, int channelIndex);
+
     [LoggerMessage(EventId = 1200, Level = LogLevel.Debug,
         Message = "Publishing {MessageType} to exchange '{Exchange}' (routingKey='{RoutingKey}', messageId='{MessageId}')")]
     public static partial void Publishing(ILogger logger, string messageType, string exchange, string routingKey, string messageId);
@@ -206,6 +210,10 @@ internal static partial class MessagingLog
     [LoggerMessage(EventId = 1521, Level = LogLevel.Warning,
         Message = "Queue '{Queue}' did not become idle within {DrainSeconds}s, so it is not re-created yet. The messages that waited in the holding queue go into the queue. No process drains the queue again for {RetryMinutes} minutes, while queue '{BackoffQueue}' holds the back-off; until then the bus re-creates it only at a check that finds it idle. Delete that queue to let the next check drain again.")]
     public static partial void QueueDrainTimedOut(ILogger logger, string queue, double drainSeconds, double retryMinutes, string backoffQueue);
+
+    [LoggerMessage(EventId = 1522, Level = LogLevel.Debug,
+        Message = "The holding queue '{HoldingQueue}' of queue '{Queue}' stays: it still holds messages, for example ones that wait for their delivery time. The next check moves the messages that are due.")]
+    public static partial void HoldingQueueKept(ILogger logger, string queue, string holdingQueue);
 
     [LoggerMessage(EventId = 1600, Level = LogLevel.Information,
         Message = "Replayed {MessageCount} messages from dead-letter queue '{DeadLetterQueue}' to queue '{Queue}'.")]

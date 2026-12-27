@@ -18,11 +18,12 @@ internal delegate MessageEnvelope AdHocResponder(IServiceProvider scope, Message
 /// ad-hoc stubs registered through <see cref="Handle{TMessage}"/> and <see cref="Respond{TRequest, TResponse}"/>.
 /// Stubs are keyed by the message wire URN so the in-memory transport can match a delivery without a CLR type. As an
 /// <see cref="IResettableTestState"/>, a reset clears the log, the stubs and the dead-lettered messages, which are kept per
-/// queue for a replay.
+/// queue for a replay, and drops the messages that wait for their delivery time.
 /// </summary>
 internal sealed class TestHarness : ITestHarness, IResettableTestState
 {
     private readonly IMessageConfigurationProvider _provider;
+    private readonly DelayedDeliveries _delayedDeliveries;
 
     private readonly ConcurrentQueue<RecordedMessage> _published = new();
     private readonly ConcurrentQueue<RecordedMessage> _sent = new();
@@ -33,7 +34,11 @@ internal sealed class TestHarness : ITestHarness, IResettableTestState
     private readonly ConcurrentDictionary<Uri, AdHocResponder> _responders = new();
     private readonly ConcurrentDictionary<string, ImmutableList<MessageEnvelope>> _deadLettered = new(StringComparer.Ordinal);
 
-    public TestHarness(IMessageConfigurationProvider provider) => _provider = provider;
+    public TestHarness(IMessageConfigurationProvider provider, DelayedDeliveries delayedDeliveries)
+    {
+        _provider = provider;
+        _delayedDeliveries = delayedDeliveries;
+    }
 
     public IReadOnlyList<CapturedMessage<TMessage>> Published<TMessage>() where TMessage : notnull => Project<TMessage>(_published);
     public IReadOnlyList<CapturedMessage<TMessage>> Sent<TMessage>() where TMessage : notnull => Project<TMessage>(_sent);
@@ -56,6 +61,8 @@ internal sealed class TestHarness : ITestHarness, IResettableTestState
         _responders[_provider.GetUrn(typeof(TRequest))] = BuildResponder(responder);
     }
 
+    public Task WaitForDueMessagesAsync(CancellationToken cancellationToken = default) => _delayedDeliveries.WaitForDueAsync(cancellationToken);
+
     public void Clear()
     {
         _published.Clear();
@@ -64,18 +71,22 @@ internal sealed class TestHarness : ITestHarness, IResettableTestState
         _requested.Clear();
     }
 
-    public ValueTask ResetAsync(CancellationToken cancellationToken = default)
+    /// <remarks>
+    /// The delayed deliveries end first, so none of them records or dead-letters a message after the logs are cleared.
+    /// </remarks>
+    public async ValueTask ResetAsync(CancellationToken cancellationToken = default)
     {
+        await _delayedDeliveries.ResetAsync(cancellationToken).ConfigureAwait(false);
         Clear();
         _handlers.Clear();
         _responders.Clear();
         _deadLettered.Clear();
-        return ValueTask.CompletedTask;
     }
 
-    internal void RecordPublished(object message, MessageEnvelope envelope) => _published.Enqueue(new RecordedMessage(message, envelope));
-    internal void RecordSent(object message, MessageEnvelope envelope, Uri destinationAddress)
-        => _sent.Enqueue(new RecordedMessage(message, envelope, destinationAddress));
+    internal void RecordPublished(object message, MessageEnvelope envelope, DateTimeOffset? deliveryTime = null)
+        => _published.Enqueue(new RecordedMessage(message, envelope, DeliveryTime: deliveryTime));
+    internal void RecordSent(object message, MessageEnvelope envelope, Uri destinationAddress, DateTimeOffset? deliveryTime)
+        => _sent.Enqueue(new RecordedMessage(message, envelope, destinationAddress, deliveryTime));
     internal void RecordConsumed(object message, MessageEnvelope envelope) => _consumed.Enqueue(new RecordedMessage(message, envelope));
     internal void RecordRequested(object message, MessageEnvelope envelope) => _requested.Enqueue(new RecordedMessage(message, envelope));
 
@@ -118,8 +129,12 @@ internal sealed class TestHarness : ITestHarness, IResettableTestState
 
     private static List<CapturedMessage<TMessage>> Project<TMessage>(ConcurrentQueue<RecordedMessage> log) where TMessage : notnull
         => log.Where(entry => entry.Message is TMessage)
-            .Select(entry => new CapturedMessage<TMessage>((TMessage)entry.Message, entry.Envelope) { DestinationAddress = entry.DestinationAddress })
+            .Select(entry => new CapturedMessage<TMessage>((TMessage)entry.Message, entry.Envelope)
+            {
+                DestinationAddress = entry.DestinationAddress,
+                DeliveryTime = entry.DeliveryTime,
+            })
             .ToList();
 
-    private sealed record RecordedMessage(object Message, MessageEnvelope Envelope, Uri? DestinationAddress = null);
+    private sealed record RecordedMessage(object Message, MessageEnvelope Envelope, Uri? DestinationAddress = null, DateTimeOffset? DeliveryTime = null);
 }

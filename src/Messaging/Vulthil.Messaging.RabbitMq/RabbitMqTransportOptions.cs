@@ -72,6 +72,11 @@ public sealed class RabbitMqTransportOptions
     /// re-creates an exclusive queue, a retry queue, or a dead-letter queue.
     /// </para>
     /// <para>
+    /// A message that waits for its delivery time cannot be moved, so the bus neither drains nor re-creates a queue that
+    /// holds one until the broker delivers it. One that is published during a re-create waits in the holding queue, and
+    /// it can arrive one <see cref="TopologyCheckInterval"/> late.
+    /// </para>
+    /// <para>
     /// Until the re-create, the queue keeps its old settings. A queue that the code now declares with a single active
     /// consumer, as every partitioned queue is, has none on the broker until then, so several instances consume it and
     /// the order across instances does not hold. The bus logs an error for such a queue at start.

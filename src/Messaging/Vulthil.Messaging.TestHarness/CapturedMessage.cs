@@ -20,4 +20,12 @@ public sealed record CapturedMessage<TMessage>(TMessage Message, MessageEnvelope
     /// another service.
     /// </summary>
     public Uri? DestinationAddress { get; init; }
+
+    /// <summary>
+    /// Gets the delivery time that the message was published or sent with, or <see langword="null"/> when it had none.
+    /// <see cref="ITestHarness.Published{TMessage}"/> and <see cref="ITestHarness.Sent{TMessage}"/> return the message
+    /// at once, also while it waits, so a test can check the time without moving the clock. The value is always
+    /// <see langword="null"/> for a consumed or requested message.
+    /// </summary>
+    public DateTimeOffset? DeliveryTime { get; init; }
 }

@@ -75,6 +75,19 @@ internal static class RabbitMqConstants
     }
 
     /// <summary>
+    /// Reads the time until which the broker holds a message from its <see cref="MessageHeaders.DeliveryTime"/> header,
+    /// or returns <see langword="null"/> when the header holds no time that the broker reads.
+    /// </summary>
+    public static DateTimeOffset? GetDeliveryTime(IDictionary<string, object?>? headers)
+        => headers is not null
+            && headers.TryGetValue(MessageHeaders.DeliveryTime, out var value)
+            && value is long milliseconds
+            && milliseconds >= 0
+            && milliseconds <= DateTimeOffset.MaxValue.ToUnixTimeMilliseconds()
+                ? DateTimeOffset.FromUnixTimeMilliseconds(milliseconds)
+                : null;
+
+    /// <summary>
     /// Reads the handler identities stamped on a delayed-retry re-delivery by
     /// <see cref="SerializeRetryHandlerIdentities"/>. Returns <see langword="null"/> when the delivery carries
     /// none (a first delivery, an external producer, or an unparsable value) — the caller then dispatches the

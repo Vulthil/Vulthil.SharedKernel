@@ -26,10 +26,14 @@ harness.Consumed<OrderCreatedEvent>().ShouldHaveSingleItem();
 For an integration test that keeps the production composition, swap the transport instead:
 `services.ReplaceTransportWithTestHarness()`.
 
+A message with a delivery time waits for the registered `TimeProvider`. Move a fake clock, then await
+`harness.WaitForDueMessagesAsync()` before the assertions.
+
 The harness also registers an `IDeadLetterReplayer`, so a test can replay a message that failed for good.
 
 `ITestHarness` is a singleton per host. `Vulthil.xUnit` resets it after each test (captured messages, dead-lettered
-messages and stubs) — see the "Resetting between tests" section of the testing article linked below.
+messages, messages with a delivery time and stubs) — see the "Resetting between tests" section of the testing article
+linked below.
 
 ## Docs
 

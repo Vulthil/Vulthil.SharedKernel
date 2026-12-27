@@ -159,7 +159,8 @@ back into a `string`. Every other value keeps the type the client gives it (for 
 `IMessageContext.Headers` holds custom headers only. The reserved metadata keys of `MessageHeaders`
 (`ConversationId`, `InitiatorId`, `SourceAddress`, `DestinationAddress`, `ResponseAddress` and
 `FaultAddress`) surface as the typed context properties instead, on every path — also when a
-bare-AMQP producer sends them as AMQP headers.
+bare-AMQP producer sends them as AMQP headers. The key of a [delivery time](#delayed-messages) is
+reserved too, and a consumer does not see it at all.
 
 ## Point-to-point Send
 
@@ -209,6 +210,60 @@ public sealed class OrderCreatedConsumer : IConsumer<OrderCreatedEvent>
     }
 }
 ```
+
+## Delayed Messages
+
+Set a delivery time to let consumers get a message only later. The broker takes the message at once and holds it
+until then:
+
+```csharp
+await publisher.PublishAsync(
+    new PaymentReminder(order.Id),
+    context =>
+    {
+        context.SetDeliveryTime(DateTimeOffset.UtcNow.AddHours(24));
+        return ValueTask.CompletedTask;
+    },
+    ct);
+```
+
+`ISendEndpoint.SendAsync` and the `PublishAsync` and `SendAsync` of a consumer's `IMessageContext` take the same
+setting.
+
+**What the broker needs:**
+
+- **RabbitMQ 4.4 or later.** The transport reads the product and the version that the broker reports, and a publish
+  with a delivery time throws `NotSupportedException` on an older version and on another broker, such as LavinMQ. These
+  brokers ignore the setting and would deliver the message at once. In an Aspire AppHost, `AddRabbitMQ` starts
+  RabbitMQ 4.4 from `Aspire.Hosting.RabbitMQ` 17.0; with an older package, set the version with `WithImageTag`.
+- **The same version on every node of a cluster.** The transport sees only the version of the node that it is connected
+  to. Upgrade every node before you set a delivery time: until then the cluster can deliver the message at once.
+- **A quorum queue**, which is the default type of a queue here (`IsQuorum`). A classic queue delivers the message at
+  once. The publisher cannot see the type of the queues that get the message, so the consumer reports it: the bus logs
+  warning 1115 when a message arrives more than five seconds before its delivery time, once for each channel. The
+  message is processed.
+
+**What to know:**
+
+- A message that waits cannot be canceled. Let the consumer check that the message is still needed, for example that
+  the order is still not paid.
+- The order holds only between messages without a delivery time. Such a message passes the ones that wait, also in a
+  queue with a single active consumer and in a partitioned queue.
+- The delivery time is the earliest moment. The clock of the broker decides, and a message that is due still waits for
+  the messages ahead of it and for a free consumer.
+- The time is absolute and counts in whole milliseconds; a finer value rounds up. A time that is not in the future
+  delivers the message at once.
+- The [transactional outbox](outbox-pattern.md#transactional-bus-publish-outbox) keeps the time, so it counts from the
+  publish call and not from the commit.
+- A retry waits only for the retry delay. Fault messages carry no delivery time.
+- A message that waits counts toward a queue length limit, but not as a ready message. The management API lists it
+  under `messages_delayed`.
+- A request cannot have a delivery time: `SetDeliveryTime` throws in the callback of `RequestAsync`, because the
+  requester waits for the reply.
+- The bus does not [re-create a changed queue](#re-creating-changed-queues) while the queue holds such a message.
+
+In a test, the [test harness](testing.md#messages-with-a-delivery-time) holds the message on the registered
+`TimeProvider`, so a fake clock can move the time.
 
 ## Consume Filters
 
@@ -738,7 +793,8 @@ messages that it sent again. Without `maximum` it sends all of them.
 
 A replayed message is a new delivery of the same message. It keeps its message ID, its correlation ID,
 its own headers, its type, and its routing key. It loses its retry count, so each consumer gets its full
-retry budget again. It also loses the broker's `x-death` header and a time to live that the publisher set.
+retry budget again. It also loses the broker's `x-death` header, and a time to live or a
+[delivery time](#delayed-messages) that the publisher set.
 
 What to know:
 
@@ -761,6 +817,9 @@ What to know:
   again to get those.
 - **Some messages stay.** A message without an `x-death` header did not come from a queue, for example
   because someone put it there by hand. The call cannot know its queue, so it leaves the message there.
+- **A call does not see a message that still waits for its [delivery time](#delayed-messages).** This happens
+  only when the message came to the dead-letter queue before that time, for example because a classic queue
+  delivered it at once and a consumer failed. The broker holds it in the dead-letter queue until that time.
 
 The call logs event id 1600 with the number of messages. The transactional outbox has its own dead
 letters, which are rows in the database: see
@@ -1222,6 +1281,16 @@ by hand and delete it, or turn one of the options on again.
   fault message is still published.
 - The bus never re-creates an exclusive queue, a retry queue, or a dead-letter
   queue.
+- A message that waits for its delivery time (see [Delayed Messages](#delayed-messages))
+  cannot be moved, and a delete would lose it. The bus does not drain or
+  re-create a queue that holds one until the broker delivers it, so a queue that
+  always holds such messages keeps its old settings. One that is published
+  during a re-create waits in the holding queue. That queue then stays, and each
+  check moves the messages that are due, so they can arrive one
+  `TopologyCheckInterval` late.
+- The management API counts these messages some seconds late too. A message with
+  a delivery time that is sent straight to the queue (point-to-point) in the last
+  seconds before the delete can be lost.
 - Until the re-create, the queue keeps its old settings. A queue that the code
   now declares with a single active consumer (every partitioned queue is one)
   has none on the broker, so every instance gets deliveries and the order across
@@ -1452,6 +1521,8 @@ var result = await requester.RequestAsync<GetOrderRequest, OrderDto>(
     cancellationToken: ct);
 ```
 
+A request cannot have a [delivery time](#delayed-messages): `SetDeliveryTime` throws `NotSupportedException`.
+
 When no timeout is set on the context, the request falls back to
 `Messaging:Options:DefaultTimeout` (see
 [Configuration-driven Setup](#configuration-driven-setup)). A request that exceeds
@@ -1579,6 +1650,10 @@ public async Task PublishAsync(object message, PublishContext context, Cancellat
 
 Select the message configuration by the runtime type too (`message.GetType()`), so the URN and the body describe
 the same type even when the caller holds the message as a base type or an interface.
+
+`context.DeliveryTime` holds the time that the caller set with `SetDeliveryTime`. Hold the message until then, or throw
+`NotSupportedException` when the broker cannot: a message that arrives at once can do harm that the caller does not
+expect.
 
 A requester creates its own `RequestContext` (step 4). It implements the `IRequestContext` that the caller's
 `configure` callback writes to; read its resolved properties the same way.

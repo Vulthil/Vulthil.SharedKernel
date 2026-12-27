@@ -56,6 +56,7 @@ public static class TestHarnessExtensions
         services.AddSingleton<TestHarness>();
         services.AddSingleton<ITestHarness>(sp => sp.GetRequiredService<TestHarness>());
         services.AddSingleton<IResettableTestState>(sp => sp.GetRequiredService<TestHarness>());
+        services.AddSingleton<DelayedDeliveries>();
         services.AddSingleton<InMemoryTransport>();
         services.AddSingleton<ITransport>(sp => sp.GetRequiredService<InMemoryTransport>());
         services.AddSingleton<ITransportPublisher, InMemoryPublisher>();

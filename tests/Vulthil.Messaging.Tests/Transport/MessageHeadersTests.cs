@@ -13,6 +13,7 @@ public sealed class MessageHeadersTests : BaseUnitTestCase
     [InlineData(MessageHeaders.DestinationAddress)]
     [InlineData(MessageHeaders.ResponseAddress)]
     [InlineData(MessageHeaders.FaultAddress)]
+    [InlineData(MessageHeaders.DeliveryTime)]
     public void IsReservedRecognisesEveryReservedKey(string key)
     {
         // Act & Assert
@@ -49,6 +50,7 @@ public sealed class MessageHeadersTests : BaseUnitTestCase
         publishContext.SetInitiatorId("msg-0");
         publishContext.SetResponseAddress(new Uri("queue:order-replies"));
         publishContext.SetFaultAddress(new Uri("amqp://broker/order-faults"));
+        publishContext.SetDeliveryTime(DateTimeOffset.UnixEpoch);
         publishContext.AddHeader("x-tenant", "acme");
 
         // Act

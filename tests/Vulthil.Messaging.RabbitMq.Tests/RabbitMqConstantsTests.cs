@@ -1,4 +1,5 @@
 using System.Text;
+using Vulthil.Messaging.Transport;
 using Vulthil.xUnit;
 
 namespace Vulthil.Messaging.RabbitMq.Tests;
@@ -26,6 +27,25 @@ public sealed class RabbitMqConstantsTests : BaseUnitTestCase
 
         // Assert
         retryCount.ShouldBe(expected);
+    }
+
+    [Theory]
+    [InlineData(1_893_456_000_000L, 1_893_456_000_000L)]
+    [InlineData(-1L, null)]
+    [InlineData(long.MaxValue, null)]
+    [InlineData(1_000, null)]
+    [InlineData("1893456000000", null)]
+    [InlineData(null, null)]
+    public void ADeliveryTimeCountsOnlyInTheFormThatTheBrokerReads(object? header, long? expectedMilliseconds)
+    {
+        // Arrange
+        var headers = new Dictionary<string, object?> { [MessageHeaders.DeliveryTime] = header };
+
+        // Act
+        var deliveryTime = RabbitMqConstants.GetDeliveryTime(headers);
+
+        // Assert
+        (deliveryTime?.ToUnixTimeMilliseconds()).ShouldBe(expectedMilliseconds);
     }
 
     [Theory]

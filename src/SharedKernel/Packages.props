@@ -10,7 +10,7 @@
     <!-- Transitive only, through Aspire.Microsoft.EntityFrameworkCore.SqlServer: 13.6.5 asks for 10.0.14, which has the
          high severity advisory GHSA-jhxf-6qff-p2jg. The pin, and the direct reference in
          Vulthil.SharedKernel.Infrastructure.SqlServer, can go when that package asks for 10.0.16 or later. -->
-    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="11.0.1" />
     <!-- Each Microting.EntityFrameworkCore.MySql major requires the matching EF Core major, so it moves with $(EfCoreVersion). -->
     <PackageVersion Include="Microting.EntityFrameworkCore.MySql" Version="10.0.14" />
   </ItemGroup>

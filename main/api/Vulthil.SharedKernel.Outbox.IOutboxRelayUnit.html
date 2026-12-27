@@ -187,12 +187,13 @@ rows that no concurrent relay unit can claim until this unit's transaction ends.
 
   <h3 id="Vulthil_SharedKernel_Outbox_IOutboxRelayUnit_RecordAsync_System_Collections_Generic_IReadOnlyList_System_Guid__System_Collections_Generic_IReadOnlyList_Vulthil_SharedKernel_Outbox_OutboxMessageFailure__System_Int32_System_Threading_CancellationToken_" data-uid="Vulthil.SharedKernel.Outbox.IOutboxRelayUnit.RecordAsync(System.Collections.Generic.IReadOnlyList{System.Guid},System.Collections.Generic.IReadOnlyList{Vulthil.SharedKernel.Outbox.OutboxMessageFailure},System.Int32,System.Threading.CancellationToken)">
     <span dir="auto">RecordAsync(IReadOnlyList&lt;Guid&gt;, IReadOnlyList&lt;OutboxMessageFailure&gt;, int, CancellationToken)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Outbox/IOutboxRelayUnit.cs/#L45"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Outbox/IOutboxRelayUnit.cs/#L50"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Records the outcomes of claimed messages: each message in <code class="paramref">relayedIds</code> is marked processed, and
 each failure records its error and increments the message's retry count. A failure that brings the retry count
-to <code class="paramref">maxRetries</code> dead-letters the message.</p>
+to <code class="paramref">maxRetries</code> dead-letters the message. A failure of a message that is already processed or
+dead-lettered changes nothing: after a transaction that ended early, another relay can finish the message first.</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 
@@ -238,7 +239,7 @@ counts them on the <code>vulthil.outbox.dead_lettered</code> counter once the un
 
   <h3 id="Vulthil_SharedKernel_Outbox_IOutboxRelayUnit_RunStepAsync_System_Func_System_Threading_CancellationToken_System_Threading_Tasks_Task__System_Threading_CancellationToken_" data-uid="Vulthil.SharedKernel.Outbox.IOutboxRelayUnit.RunStepAsync(System.Func{System.Threading.CancellationToken,System.Threading.Tasks.Task},System.Threading.CancellationToken)">
     <span dir="auto">RunStepAsync(Func&lt;CancellationToken, Task&gt;, CancellationToken)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Outbox/IOutboxRelayUnit.cs/#L30"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Outbox/IOutboxRelayUnit.cs/#L34"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Runs the dispatch of one claimed message as a step of this unit, for a dispatch that shares the relay's scope and
@@ -277,6 +278,13 @@ the step's tracked changes — and then rethrows, so the unit can still record t
 
 
 
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="Vulthil.SharedKernel.Outbox.OutboxTransactionEndedException.html">OutboxTransactionEndedException</a></dt>
+    <dd><p>The unit's transaction ended before its commit, so the step cannot be undone alone. The unit must let this
+exception leave it and record nothing, so the store abandons it.</p>
+</dd>
+  </dl>
 
 
 

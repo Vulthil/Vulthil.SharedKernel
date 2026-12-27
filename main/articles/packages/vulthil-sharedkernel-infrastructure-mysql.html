@@ -135,6 +135,18 @@ add interceptors or a naming convention; it runs after the MySQL provider is sel
 await app.MigrateAsync&lt;AppDbContext&gt;();
 app.Run();
 </code></pre>
+<h2 id="errors-in-a-relayed-handler">Errors in a relayed handler</h2>
+<p>When a handler fails, the relay rolls the transaction back to the savepoint it set before the handler ran, and goes on
+with the next message (see <a href="../outbox-pattern.html#dispatch-scope">Dispatch scope</a>). MySQL has two lock errors, and they
+act differently:</p>
+<ul>
+<li><strong>Deadlock</strong> (error 1213): InnoDB rolls back the whole transaction, and no savepoint survives that. The relay stops
+the batch, marks no message as processed, and counts a retry only for the failed message (see
+<a href="../outbox-pattern.html#errors-that-end-the-relay-transaction">Errors that end the relay transaction</a>)</li>
+<li><strong>Lock wait timeout</strong> (error 1205): InnoDB rolls back only the statement, so the batch goes on like after any other
+error. With the server option <code>innodb_rollback_on_timeout</code> on (off is the default), it rolls back the whole
+transaction, and the relay acts as after a deadlock</li>
+</ul>
 
 </article>
 

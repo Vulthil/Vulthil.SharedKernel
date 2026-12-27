@@ -158,12 +158,9 @@ statement, so it does not wait for the rows that a running relay holds.</p>
 <p>When a handler fails, the relay rolls the transaction back to the savepoint it set before the handler ran, and goes on
 with the next message (see <a href="../outbox-pattern.html#dispatch-scope">Dispatch scope</a>). On SQL Server some errors in a
 handler's statement end the whole transaction, and no savepoint survives that: a failed conversion, a deadlock, and any
-error after <code>SET XACT_ABORT ON</code>. The work of the messages before it in the batch is then gone too. In that case:</p>
-<ul>
-<li>No message of the batch is marked as processed, so nothing is lost</li>
-<li>Only the failed message gets the error and one more retry, and it is dead-lettered at <code>MaxRetries</code> as usual</li>
-<li>The relay cycle logs an error, waits for its back-off, and relays the other messages again</li>
-</ul>
+error after <code>SET XACT_ABORT ON</code>. The relay then stops the batch, marks no message as processed, and counts a retry only
+for the failed message (see
+<a href="../outbox-pattern.html#errors-that-end-the-relay-transaction">Errors that end the relay transaction</a>).</p>
 <p>Keep <code>MultipleActiveResultSets</code> off in the connection string of an outbox-enabled context (off is the default). EF Core
 does not use savepoints when it is on, so the relay cannot undo what a failed handler saved.</p>
 <h2 id="order-of-messages">Order of messages</h2>

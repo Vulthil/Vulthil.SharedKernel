@@ -3513,6 +3513,20 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/Vulthil.SharedKernel.Outbox.OutboxTransactionEndedException.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Vulthil.SharedKernel.Outbox.OutboxTransactionEndedException.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Vulthil.SharedKernel.Outbox.OutboxTransactionEndedException",
+      "Summary": "<p sourcefile=\"api/Vulthil.SharedKernel.Outbox.OutboxTransactionEndedException.yml\" sourcestartlinenumber=\"1\">Thrown by <xref href=\"Vulthil.SharedKernel.Outbox.IOutboxRelayUnit.RunStepAsync(System.Func%7bSystem.Threading.CancellationToken%2cSystem.Threading.Tasks.Task%7d%2cSystem.Threading.CancellationToken)\" data-throw-if-not-resolved=\"false\"></xref> when the relay unit's transaction ended before its commit, so\nthe unit cannot go on: the work of the steps before this one is gone, and later statements would run outside a\ntransaction.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/Vulthil.SharedKernel.Outbox.TracerProviderBuilderExtensions.yml",
       "output": {
         ".html": {

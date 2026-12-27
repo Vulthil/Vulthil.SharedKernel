@@ -142,6 +142,13 @@ so the outbox table does not grow unbounded.</p>
 </dd>
     </dl>
     <dl class="jumplist">
+      <dt><a class="xref" href="Vulthil.SharedKernel.Outbox.OutboxTransactionEndedException.html">OutboxTransactionEndedException</a></dt>
+      <dd><p>Thrown by <a class="xref" href="Vulthil.SharedKernel.Outbox.IOutboxRelayUnit.html#Vulthil_SharedKernel_Outbox_IOutboxRelayUnit_RunStepAsync_System_Func_System_Threading_CancellationToken_System_Threading_Tasks_Task__System_Threading_CancellationToken_">RunStepAsync(Func&lt;CancellationToken, Task&gt;, CancellationToken)</a> when the relay unit's transaction ended before its commit, so
+the unit cannot go on: the work of the steps before this one is gone, and later statements would run outside a
+transaction.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
       <dt><a class="xref" href="Vulthil.SharedKernel.Outbox.TracerProviderBuilderExtensions.html">TracerProviderBuilderExtensions</a></dt>
       <dd><p>OpenTelemetry registration helpers for the Vulthil outbox processing telemetry.</p>
 </dd>

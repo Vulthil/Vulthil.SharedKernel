@@ -96,7 +96,7 @@
 
   <h1 id="Vulthil_SharedKernel_Infrastructure_SqlServer_OutboxProcessing_SqlServerOutboxStore_1" data-uid="Vulthil.SharedKernel.Infrastructure.SqlServer.OutboxProcessing.SqlServerOutboxStore`1" class="text-break">
     <span dir="auto">Class SqlServerOutboxStore&lt;TContext&gt;</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure.SqlServer/OutboxProcessing/SqlServerOutboxStore.cs/#L22"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure.SqlServer/OutboxProcessing/SqlServerOutboxStore.cs/#L21"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -152,6 +152,9 @@ column names, so custom identifiers (a naming convention, <code>ToTable</code>, 
     </div>
     <div>
       <a class="xref" href="Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.RelationalOutboxStore-1.html#Vulthil_SharedKernel_Infrastructure_Relational_OutboxProcessing_RelationalOutboxStore_1_FetchMessagesWithSqlAsync_System_Func_Vulthil_SharedKernel_Infrastructure_Relational_OutboxProcessing_OutboxFetchSql_System_String__System_Int32_System_Int32_System_Threading_CancellationToken_">RelationalOutboxStore&lt;TContext&gt;.FetchMessagesWithSqlAsync(Func&lt;OutboxFetchSql, string&gt;, int, int, CancellationToken)</a>
+    </div>
+    <div>
+      <a class="xref" href="Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.RelationalOutboxStore-1.html#Vulthil_SharedKernel_Infrastructure_Relational_OutboxProcessing_RelationalOutboxStore_1_HasTransactionEnded_Microsoft_EntityFrameworkCore_Storage_IDbContextTransaction_">RelationalOutboxStore&lt;TContext&gt;.HasTransactionEnded(IDbContextTransaction)</a>
     </div>
     <div>
       <a class="xref" href="Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.RelationalOutboxStore-1.html#Vulthil_SharedKernel_Infrastructure_Relational_OutboxProcessing_RelationalOutboxStore_1_ResetDeadLetteredAsync_System_DateTimeOffset_System_Int32_System_Threading_CancellationToken_">RelationalOutboxStore&lt;TContext&gt;.ResetDeadLetteredAsync(DateTimeOffset, int, CancellationToken)</a>
@@ -236,7 +239,7 @@ because SQL Server compares the last bytes of a <code>uniqueidentifier</code> fi
 
   <h3 id="Vulthil_SharedKernel_Infrastructure_SqlServer_OutboxProcessing_SqlServerOutboxStore_1__ctor__0_System_TimeProvider_" data-uid="Vulthil.SharedKernel.Infrastructure.SqlServer.OutboxProcessing.SqlServerOutboxStore`1.#ctor(`0,System.TimeProvider)">
     <span dir="auto">SqlServerOutboxStore(TContext, TimeProvider)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure.SqlServer/OutboxProcessing/SqlServerOutboxStore.cs/#L22"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure.SqlServer/OutboxProcessing/SqlServerOutboxStore.cs/#L21"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>SQL Server-optimized outbox store that fetches messages with <code>SELECT TOP (n) ... WITH (UPDLOCK, READPAST, ROWLOCK,
@@ -284,7 +287,7 @@ because SQL Server compares the last bytes of a <code>uniqueidentifier</code> fi
 
   <h3 id="Vulthil_SharedKernel_Infrastructure_SqlServer_OutboxProcessing_SqlServerOutboxStore_1_FetchMessagesAsync_System_Int32_System_Int32_System_Threading_CancellationToken_" data-uid="Vulthil.SharedKernel.Infrastructure.SqlServer.OutboxProcessing.SqlServerOutboxStore`1.FetchMessagesAsync(System.Int32,System.Int32,System.Threading.CancellationToken)">
     <span dir="auto">FetchMessagesAsync(int, int, CancellationToken)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure.SqlServer/OutboxProcessing/SqlServerOutboxStore.cs/#L41"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure.SqlServer/OutboxProcessing/SqlServerOutboxStore.cs/#L31"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Fetches a batch of unprocessed messages for a relay unit's claim. Providers override this to add row-level
@@ -330,7 +333,7 @@ locking (e.g. <code>FOR UPDATE SKIP LOCKED</code>).</p>
 
   <h3 id="Vulthil_SharedKernel_Infrastructure_SqlServer_OutboxProcessing_SqlServerOutboxStore_1_ResetDeadLetteredAsync_System_Collections_Generic_IReadOnlyCollection_System_Guid__System_Threading_CancellationToken_" data-uid="Vulthil.SharedKernel.Infrastructure.SqlServer.OutboxProcessing.SqlServerOutboxStore`1.ResetDeadLetteredAsync(System.Collections.Generic.IReadOnlyCollection{System.Guid},System.Threading.CancellationToken)">
     <span dir="auto">ResetDeadLetteredAsync(IReadOnlyCollection&lt;Guid&gt;, CancellationToken)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure.SqlServer/OutboxProcessing/SqlServerOutboxStore.cs/#L97"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure.SqlServer/OutboxProcessing/SqlServerOutboxStore.cs/#L68"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Makes the dead-lettered rows with the given ids pending again: <code>FailedOnUtc</code> becomes <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> and
@@ -377,7 +380,7 @@ a running relay claimed until that relay commits; an update of one key always se
 
   <h3 id="Vulthil_SharedKernel_Infrastructure_SqlServer_OutboxProcessing_SqlServerOutboxStore_1_UpdateMessagesAsync_System_Collections_Generic_IReadOnlyList_System_Guid__System_Collections_Generic_IReadOnlyList_Vulthil_SharedKernel_Outbox_OutboxMessageFailure__System_Int32_System_DateTimeOffset_System_Threading_CancellationToken_" data-uid="Vulthil.SharedKernel.Infrastructure.SqlServer.OutboxProcessing.SqlServerOutboxStore`1.UpdateMessagesAsync(System.Collections.Generic.IReadOnlyList{System.Guid},System.Collections.Generic.IReadOnlyList{Vulthil.SharedKernel.Outbox.OutboxMessageFailure},System.Int32,System.DateTimeOffset,System.Threading.CancellationToken)">
     <span dir="auto">UpdateMessagesAsync(IReadOnlyList&lt;Guid&gt;, IReadOnlyList&lt;OutboxMessageFailure&gt;, int, DateTimeOffset, CancellationToken)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure.SqlServer/OutboxProcessing/SqlServerOutboxStore.cs/#L68"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure.SqlServer/OutboxProcessing/SqlServerOutboxStore.cs/#L47"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Records processed and failed messages, dead-lettering any that reach <code class="paramref">maxRetries</code>. The default
@@ -425,20 +428,8 @@ providers override this with set-based <code>ExecuteUpdate</code> calls.</p>
   <h4 class="section" id="Vulthil_SharedKernel_Infrastructure_SqlServer_OutboxProcessing_SqlServerOutboxStore_1_UpdateMessagesAsync_System_Collections_Generic_IReadOnlyList_System_Guid__System_Collections_Generic_IReadOnlyList_Vulthil_SharedKernel_Outbox_OutboxMessageFailure__System_Int32_System_DateTimeOffset_System_Threading_CancellationToken__remarks">Remarks</h4>
   <div class="markdown level1 remarks"><p>Records one message per statement. SQL Server can run an update of several keys as a scan, which waits for the
 rows that other relays claimed, so two relays deadlock; an update of one key always seeks that key.</p>
-<p>
-Some errors in a handler's statement (for example a failed conversion, a deadlock, or any error under
-<code>SET XACT_ABORT ON</code>) make SQL Server roll back the whole relay transaction, and no savepoint survives. The
-writes of the messages dispatched before it are then gone, so nothing is marked processed: only the failed
-message gets its retry count and error, and the others are relayed again.
-</p>
 </div>
 
-  <h4 class="section">Exceptions</h4>
-  <dl class="parameters">
-    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.invalidoperationexception">InvalidOperationException</a></dt>
-    <dd><p>SQL Server ended the relay transaction before its commit.</p>
-</dd>
-  </dl>
 
 
 
@@ -446,7 +437,7 @@ message gets its retry count and error, and the others are relayed again.
 </article>
 
         <div class="contribution d-print-none">
-          <a href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure.SqlServer/OutboxProcessing/SqlServerOutboxStore.cs/#L22" class="edit-link">Edit this page</a>
+          <a href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure.SqlServer/OutboxProcessing/SqlServerOutboxStore.cs/#L21" class="edit-link">Edit this page</a>
         </div>
 
 

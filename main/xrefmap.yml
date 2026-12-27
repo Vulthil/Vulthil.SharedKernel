@@ -11358,6 +11358,23 @@ references:
   fullName.vb: Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.RelationalOutboxStore(Of TContext).FetchMessagesWithSqlAsync
   nameWithType: RelationalOutboxStore<TContext>.FetchMessagesWithSqlAsync
   nameWithType.vb: RelationalOutboxStore(Of TContext).FetchMessagesWithSqlAsync
+- uid: Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.RelationalOutboxStore`1.HasTransactionEnded(Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction)
+  name: HasTransactionEnded(IDbContextTransaction)
+  href: api/Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.RelationalOutboxStore-1.html#Vulthil_SharedKernel_Infrastructure_Relational_OutboxProcessing_RelationalOutboxStore_1_HasTransactionEnded_Microsoft_EntityFrameworkCore_Storage_IDbContextTransaction_
+  commentId: M:Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.RelationalOutboxStore`1.HasTransactionEnded(Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction)
+  fullName: Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.RelationalOutboxStore<TContext>.HasTransactionEnded(Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction)
+  fullName.vb: Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.RelationalOutboxStore(Of TContext).HasTransactionEnded(Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction)
+  nameWithType: RelationalOutboxStore<TContext>.HasTransactionEnded(IDbContextTransaction)
+  nameWithType.vb: RelationalOutboxStore(Of TContext).HasTransactionEnded(IDbContextTransaction)
+- uid: Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.RelationalOutboxStore`1.HasTransactionEnded*
+  name: HasTransactionEnded
+  href: api/Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.RelationalOutboxStore-1.html#Vulthil_SharedKernel_Infrastructure_Relational_OutboxProcessing_RelationalOutboxStore_1_HasTransactionEnded_
+  commentId: Overload:Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.RelationalOutboxStore`1.HasTransactionEnded
+  isSpec: "True"
+  fullName: Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.RelationalOutboxStore<TContext>.HasTransactionEnded
+  fullName.vb: Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.RelationalOutboxStore(Of TContext).HasTransactionEnded
+  nameWithType: RelationalOutboxStore<TContext>.HasTransactionEnded
+  nameWithType.vb: RelationalOutboxStore(Of TContext).HasTransactionEnded
 - uid: Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.RelationalOutboxStore`1.ResetDeadLetteredAsync(System.Collections.Generic.IReadOnlyCollection{System.Guid},System.Threading.CancellationToken)
   name: ResetDeadLetteredAsync(IReadOnlyCollection<Guid>, CancellationToken)
   href: api/Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.RelationalOutboxStore-1.html#Vulthil_SharedKernel_Infrastructure_Relational_OutboxProcessing_RelationalOutboxStore_1_ResetDeadLetteredAsync_System_Collections_Generic_IReadOnlyCollection_System_Guid__System_Threading_CancellationToken_
@@ -11773,6 +11790,23 @@ references:
   fullName.vb: Vulthil.SharedKernel.Outbox.EntityFrameworkCore.EntityFrameworkOutboxStore(Of TContext).FetchMessagesAsync
   nameWithType: EntityFrameworkOutboxStore<TContext>.FetchMessagesAsync
   nameWithType.vb: EntityFrameworkOutboxStore(Of TContext).FetchMessagesAsync
+- uid: Vulthil.SharedKernel.Outbox.EntityFrameworkCore.EntityFrameworkOutboxStore`1.HasTransactionEnded(Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction)
+  name: HasTransactionEnded(IDbContextTransaction)
+  href: api/Vulthil.SharedKernel.Outbox.EntityFrameworkCore.EntityFrameworkOutboxStore-1.html#Vulthil_SharedKernel_Outbox_EntityFrameworkCore_EntityFrameworkOutboxStore_1_HasTransactionEnded_Microsoft_EntityFrameworkCore_Storage_IDbContextTransaction_
+  commentId: M:Vulthil.SharedKernel.Outbox.EntityFrameworkCore.EntityFrameworkOutboxStore`1.HasTransactionEnded(Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction)
+  fullName: Vulthil.SharedKernel.Outbox.EntityFrameworkCore.EntityFrameworkOutboxStore<TContext>.HasTransactionEnded(Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction)
+  fullName.vb: Vulthil.SharedKernel.Outbox.EntityFrameworkCore.EntityFrameworkOutboxStore(Of TContext).HasTransactionEnded(Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction)
+  nameWithType: EntityFrameworkOutboxStore<TContext>.HasTransactionEnded(IDbContextTransaction)
+  nameWithType.vb: EntityFrameworkOutboxStore(Of TContext).HasTransactionEnded(IDbContextTransaction)
+- uid: Vulthil.SharedKernel.Outbox.EntityFrameworkCore.EntityFrameworkOutboxStore`1.HasTransactionEnded*
+  name: HasTransactionEnded
+  href: api/Vulthil.SharedKernel.Outbox.EntityFrameworkCore.EntityFrameworkOutboxStore-1.html#Vulthil_SharedKernel_Outbox_EntityFrameworkCore_EntityFrameworkOutboxStore_1_HasTransactionEnded_
+  commentId: Overload:Vulthil.SharedKernel.Outbox.EntityFrameworkCore.EntityFrameworkOutboxStore`1.HasTransactionEnded
+  isSpec: "True"
+  fullName: Vulthil.SharedKernel.Outbox.EntityFrameworkCore.EntityFrameworkOutboxStore<TContext>.HasTransactionEnded
+  fullName.vb: Vulthil.SharedKernel.Outbox.EntityFrameworkCore.EntityFrameworkOutboxStore(Of TContext).HasTransactionEnded
+  nameWithType: EntityFrameworkOutboxStore<TContext>.HasTransactionEnded
+  nameWithType.vb: EntityFrameworkOutboxStore(Of TContext).HasTransactionEnded
 - uid: Vulthil.SharedKernel.Outbox.EntityFrameworkCore.EntityFrameworkOutboxStore`1.IsInTransaction
   name: IsInTransaction
   href: api/Vulthil.SharedKernel.Outbox.EntityFrameworkCore.EntityFrameworkOutboxStore-1.html#Vulthil_SharedKernel_Outbox_EntityFrameworkCore_EntityFrameworkOutboxStore_1_IsInTransaction
@@ -12969,6 +13003,31 @@ references:
   commentId: F:Vulthil.SharedKernel.Outbox.OutboxTelemetry.MeterName
   fullName: Vulthil.SharedKernel.Outbox.OutboxTelemetry.MeterName
   nameWithType: OutboxTelemetry.MeterName
+- uid: Vulthil.SharedKernel.Outbox.OutboxTransactionEndedException
+  name: OutboxTransactionEndedException
+  href: api/Vulthil.SharedKernel.Outbox.OutboxTransactionEndedException.html
+  commentId: T:Vulthil.SharedKernel.Outbox.OutboxTransactionEndedException
+  fullName: Vulthil.SharedKernel.Outbox.OutboxTransactionEndedException
+  nameWithType: OutboxTransactionEndedException
+- uid: Vulthil.SharedKernel.Outbox.OutboxTransactionEndedException.#ctor(System.Exception)
+  name: OutboxTransactionEndedException(Exception?)
+  href: api/Vulthil.SharedKernel.Outbox.OutboxTransactionEndedException.html#Vulthil_SharedKernel_Outbox_OutboxTransactionEndedException__ctor_System_Exception_
+  commentId: M:Vulthil.SharedKernel.Outbox.OutboxTransactionEndedException.#ctor(System.Exception)
+  name.vb: New(Exception)
+  fullName: Vulthil.SharedKernel.Outbox.OutboxTransactionEndedException.OutboxTransactionEndedException(System.Exception?)
+  fullName.vb: Vulthil.SharedKernel.Outbox.OutboxTransactionEndedException.New(System.Exception)
+  nameWithType: OutboxTransactionEndedException.OutboxTransactionEndedException(Exception?)
+  nameWithType.vb: OutboxTransactionEndedException.New(Exception)
+- uid: Vulthil.SharedKernel.Outbox.OutboxTransactionEndedException.#ctor*
+  name: OutboxTransactionEndedException
+  href: api/Vulthil.SharedKernel.Outbox.OutboxTransactionEndedException.html#Vulthil_SharedKernel_Outbox_OutboxTransactionEndedException__ctor_
+  commentId: Overload:Vulthil.SharedKernel.Outbox.OutboxTransactionEndedException.#ctor
+  isSpec: "True"
+  name.vb: New
+  fullName: Vulthil.SharedKernel.Outbox.OutboxTransactionEndedException.OutboxTransactionEndedException
+  fullName.vb: Vulthil.SharedKernel.Outbox.OutboxTransactionEndedException.New
+  nameWithType: OutboxTransactionEndedException.OutboxTransactionEndedException
+  nameWithType.vb: OutboxTransactionEndedException.New
 - uid: Vulthil.SharedKernel.Outbox.TracerProviderBuilderExtensions
   name: TracerProviderBuilderExtensions
   href: api/Vulthil.SharedKernel.Outbox.TracerProviderBuilderExtensions.html

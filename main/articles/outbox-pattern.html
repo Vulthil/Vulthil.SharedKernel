@@ -214,15 +214,32 @@ and the messages it publishes transactionally commit together with the batch's p
 them and the message is relayed again. When a handler fails, the relay rolls the transaction back to the savepoint it
 set before the handler ran and clears the change tracker: the failed handler's writes and publishes are undone, the
 next handler starts clean, and the failure is recorded and retried like any other. On PostgreSQL this also keeps the
-transaction usable after a failed statement, so one failing handler cannot stop the batch from being recorded. On SQL
-Server some errors end the whole transaction; the batch is then relayed again, and only the failing message counts a
-retry (see <a href="packages/vulthil-sharedkernel-infrastructure-sqlserver.html#errors-in-a-relayed-handler">Errors in a relayed handler</a>). A
+transaction usable after a failed statement, so one failing handler cannot stop the batch from being recorded. Some
+errors end the whole transaction instead, see
+<a href="#errors-that-end-the-relay-transaction">Errors that end the relay transaction</a>. A
 store without transactions (Cosmos DB) only clears the change tracker, so it cannot undo what a failed handler saved
 before it failed; keep relayed handlers idempotent.</li>
 <li><strong>In parallel</strong> (<code>EnableParallelPublishing</code>), every message is dispatched in its own scope, so concurrent handlers
 never share the relay's <code>DbContext</code>. Their work is not part of the relay transaction: a handler saves its own
 changes, and a publish with no open transaction in its scope is sent directly.</li>
 </ul>
+<h3 id="errors-that-end-the-relay-transaction">Errors that end the relay transaction</h3>
+<p>When messages are dispatched in sequence, an error in one handler can end the whole relay transaction, so no savepoint
+is left to roll back to. A deadlock does this on
+<a href="packages/vulthil-sharedkernel-infrastructure-mysql.html#errors-in-a-relayed-handler">MySQL</a> and
+<a href="packages/vulthil-sharedkernel-infrastructure-sqlserver.html#errors-in-a-relayed-handler">SQL Server</a>, and a lost
+connection does it on every database. The writes of the messages before it in the batch are then gone too. The relay
+handles this as follows:</p>
+<ul>
+<li>It stops the batch. The messages after the failed one are not dispatched, because their writes would be saved outside
+a transaction.</li>
+<li>It marks no message of the batch as processed, so no write is lost.</li>
+<li>It records the error and one more retry only for the message whose handler was running. That message is dead-lettered
+at <code>MaxRetries</code> as usual.</li>
+<li>It relays the other messages again in a later cycle.</li>
+</ul>
+<p>Let such an error leave the handler. A handler that catches it and goes on writes outside the transaction: those writes
+are saved at once, and the handler runs again later.</p>
 <h2 id="observability">Observability</h2>
 <p>The relay emits an <code>ActivitySource</code> named <code>&quot;Vulthil.SharedKernel.Outbox&quot;</code> (exposed as <code>OutboxTelemetry.ActivitySourceName</code>). When <code>EnableTracing</code> is on (the default), each relayed message starts an <code>OutboxPublishing</code> span parented on the trace that captured the row — the originating trace is carried forward through the <code>OutboxMessage.TraceParent</code>/<code>TraceState</code> columns stamped at capture — so the relay, which runs later on its own background service, still correlates back to the request that produced the message. A stored trace parent that is not a W3C trace context (an old hierarchical activity ID, or a value that other code wrote) never fails the delivery: the relay span then starts a new trace.</p>
 <p><code>AddOutboxEngine</code> (called by <code>EnableOutboxProcessing</code>) registers the source with OpenTelemetry automatically when <code>EnableTracing</code> is on (the default), so the spans reach whatever tracer the application has configured without extra wiring. If you build a <code>TracerProviderBuilder</code> yourself, the same registration is available as <code>tracing.AddVulthilOutboxInstrumentation()</code> — sugar for <code>AddSource(OutboxTelemetry.ActivitySourceName)</code>.</p>
@@ -347,19 +364,21 @@ below the retry limit, and locks them where the provider can. Its <code>RunStepA
 message that shares the relay's scope (dispatched in sequence): when the step completes, it saves the changes the
 step left pending, so they commit with the batch; when the step or that save throws, it undoes the step's work
 without ending the transaction (a rollback to a savepoint where the provider has one, and the step's tracked
-changes forgotten) and rethrows. A store without a relay transaction (Cosmos DB) saves each step's changes at once
+changes forgotten) and rethrows. When the transaction itself is over, it throws <code>OutboxTransactionEndedException</code>;
+the engine lets that exception leave the unit and records the failure in a unit of its own. A store without a relay transaction (Cosmos DB) saves each step's changes at once
 and, when a step throws, only forgets the tracked changes. Its <code>RecordAsync</code> marks the relayed messages
 processed, records each failure, dead-letters a message that reaches the retry limit, and returns the ids of the
-messages it dead-lettered. The engine counts them on <code>vulthil.outbox.dead_lettered</code> once the unit commits.</li>
-<li>Commit when the unit returns.</li>
+messages it dead-lettered. It ignores a failure of a message that is no longer pending. The engine counts them on <code>vulthil.outbox.dead_lettered</code> once the unit commits.</li>
+<li>Commit when the unit returns, and roll back when it throws.</li>
 </ol>
 <p>The engine decides the batch size, the dispatch (in sequence or in parallel, see <a href="#dispatch-scope">Dispatch scope</a>),
 the retry limit, and when the next cycle runs. A retrying execution strategy can run the unit more than once, so start
 each run from a clean state. Messages that an abandoned run already dispatched are dispatched again, which
 at-least-once delivery allows. Deriving from <code>EntityFrameworkOutboxStore&lt;TContext&gt;</code> gives you all of this; override
 <code>FetchMessagesAsync</code> for row locking, <code>UpdateMessagesAsync</code> for set-based marking (it returns the ids of the messages
-it dead-lettered), <code>BeginTransactionAsync</code> for a provider without transactions, or <code>DeleteProcessedAsync</code> for a
-provider without <code>ExecuteDelete</code>.</p>
+it dead-lettered), <code>BeginTransactionAsync</code> for a provider without transactions, <code>DeleteProcessedAsync</code> for a provider
+without <code>ExecuteDelete</code>, or <code>HasTransactionEnded</code> for a provider that ends a transaction without a sign that EF Core,
+the ADO.NET transaction or a savepoint shows.</p>
 <p>Two features use an interface of their own next to <code>IOutboxStore</code>, so a store can leave them out:
 <code>IOutboxRetentionStore</code> for the <a href="#retention">retention sweep</a> and <code>IOutboxDeadLetterStore</code> for the
 <a href="#replaying-dead-lettered-messages">replay of dead-lettered messages</a>. The EF base implements both.</p>

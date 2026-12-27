@@ -817,6 +817,9 @@ What to know:
   again to get those.
 - **Some messages stay.** A message without an `x-death` header did not come from a queue, for example
   because someone put it there by hand. The call cannot know its queue, so it leaves the message there.
+- **A call does not see a message that still waits for its [delivery time](#delayed-messages).** This happens
+  only when the message came to the dead-letter queue before that time, for example because a classic queue
+  delivered it at once and a consumer failed. The broker holds it in the dead-letter queue until that time.
 
 The call logs event id 1600 with the number of messages. The transactional outbox has its own dead
 letters, which are rows in the database: see

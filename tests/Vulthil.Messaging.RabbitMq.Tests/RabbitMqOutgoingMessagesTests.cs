@@ -310,7 +310,7 @@ public sealed class RabbitMqOutgoingMessagesTests : BaseUnitTestCase
     }
 
     [Fact]
-    public void ACopyForTheDeadLetterQueueKeepsEveryHeaderExceptTheQueuesOwnCounts()
+    public void ACopyForTheDeadLetterQueueKeepsEveryHeaderExceptTheDeliveryTimeAndTheQueuesOwnCounts()
     {
         // Arrange
         var deadLetter = DeadLetter(new BasicProperties
@@ -320,6 +320,7 @@ public sealed class RabbitMqOutgoingMessagesTests : BaseUnitTestCase
             Persistent = true,
             Headers = new Dictionary<string, object?>
             {
+                [MessageHeaders.DeliveryTime] = 1_893_456_000_000L,
                 [RabbitMqConstants.RetryCountHeader] = 3,
                 ["x-death"] = new List<object?>(),
                 ["x-first-death-queue"] = "invoices",

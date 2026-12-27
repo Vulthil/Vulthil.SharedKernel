@@ -1,3 +1,4 @@
 #nullable enable
 override Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.RelationalOutboxStore<TContext>.ResetDeadLetteredAsync(System.Collections.Generic.IReadOnlyCollection<System.Guid>! messageIds, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
 override Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.RelationalOutboxStore<TContext>.ResetDeadLetteredAsync(System.DateTimeOffset deadLetteredUntilUtc, int batchSize, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
+*REMOVED*override Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.RelationalOutboxStore<TContext>.DeleteProcessedAsync(System.DateTimeOffset processedOlderThanUtc, System.DateTimeOffset deadLetteredOlderThanUtc, int batchSize, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!

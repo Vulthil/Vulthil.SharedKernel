@@ -116,33 +116,6 @@ public class RelationalOutboxStore<TContext>(TContext dbContext, TimeProvider ti
 
     /// <inheritdoc />
     /// <remarks>
-    /// Selects the keys of the oldest eligible rows first and deletes by key, so a single call never removes more
-    /// than <paramref name="batchSize"/> rows — a large backlog is drained in bounded, short-lived deletes instead
-    /// of one long-locking statement. The delete checks again that a row is not pending, because a dead-lettered row can
-    /// become pending between the two statements (see <see cref="IOutboxDeadLetterStore"/>).
-    /// </remarks>
-    public override async Task<int> DeleteProcessedAsync(DateTimeOffset processedOlderThanUtc, DateTimeOffset deadLetteredOlderThanUtc, int batchSize, CancellationToken cancellationToken)
-    {
-        var ids = await OutboxMessages
-            .Where(o => o.ProcessedOnUtc != null && o.ProcessedOnUtc < processedOlderThanUtc
-                || o.FailedOnUtc != null && o.FailedOnUtc < deadLetteredOlderThanUtc)
-            .OrderBy(o => o.OccurredOnUtc)
-            .Take(batchSize)
-            .Select(o => o.Id)
-            .ToListAsync(cancellationToken).ConfigureAwait(false);
-
-        if (ids.Count == 0)
-        {
-            return 0;
-        }
-
-        return await OutboxMessages
-            .Where(o => ids.Contains(o.Id) && (o.ProcessedOnUtc != null || o.FailedOnUtc != null))
-            .ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
-    }
-
-    /// <inheritdoc />
-    /// <remarks>
     /// Selects the keys of the oldest dead-lettered rows first and updates by key, so a single call never changes more than
     /// <paramref name="batchSize"/> rows.
     /// </remarks>

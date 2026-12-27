@@ -1,5 +1,7 @@
+using System.Data.Common;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Vulthil.SharedKernel.Outbox.Testing;
 using Vulthil.xUnit;
@@ -324,6 +326,34 @@ public sealed class EntityFrameworkOutboxStoreTests : BaseUnitTestCase
     }
 
     [Fact]
+    public async Task DeleteProcessedKeepsADeadLetteredRowThatBecomesPendingBeforeTheDelete()
+    {
+        // Arrange
+        var now = DateTimeOffset.UtcNow;
+        var replayed = NewDeadLetter(now.AddDays(-10), failedOnUtc: now.AddDays(-10));
+        var deadLettered = NewDeadLetter(now.AddDays(-10), failedOnUtc: now.AddDays(-10));
+        await using var seed = NewContext();
+        seed.OutboxMessages.AddRange(replayed, deadLettered);
+        await seed.SaveChangesAsync(CancellationToken);
+        var replayBeforeDelete = new BeforeDeleteInterceptor(async () =>
+        {
+            await using var other = NewContext();
+            await NewStore(other).ResetDeadLetteredAsync([replayed.Id], CancellationToken);
+        });
+        await using var context = NewContext(replayBeforeDelete);
+        var store = NewStore(context);
+
+        // Act
+        var deleted = await store.DeleteProcessedAsync(now.AddDays(-7), now.AddDays(-7), batchSize: 100, CancellationToken);
+
+        // Assert
+        deleted.ShouldBe(1);
+        await using var verify = NewContext();
+        var remaining = await verify.OutboxMessages.AsNoTracking().ToListAsync(CancellationToken);
+        remaining.ShouldHaveSingleItem().Id.ShouldBe(replayed.Id);
+    }
+
+    [Fact]
     public async Task ResetDeadLetteredMakesTheOldestDeadLetteredRowsUpToTheCutoffPendingAgain()
     {
         // Arrange
@@ -405,7 +435,22 @@ public sealed class EntityFrameworkOutboxStoreTests : BaseUnitTestCase
         ProcessedOnUtc = processedOnUtc,
     };
 
-    private TestDbContext NewContext() => new(new DbContextOptionsBuilder<TestDbContext>().UseSqlite(_connection).Options);
+    private TestDbContext NewContext(params IInterceptor[] interceptors) =>
+        new(new DbContextOptionsBuilder<TestDbContext>().UseSqlite(_connection).AddInterceptors(interceptors).Options);
+
+    private sealed class BeforeDeleteInterceptor(Func<Task> beforeDelete) : DbCommandInterceptor
+    {
+        public override async ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(
+            DbCommand command, CommandEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
+        {
+            if (command.CommandText.StartsWith("DELETE", StringComparison.Ordinal))
+            {
+                await beforeDelete();
+            }
+
+            return result;
+        }
+    }
 
     public sealed class TestDbContext(DbContextOptions<TestDbContext> options) : DbContext(options), ISaveOutboxMessages
     {

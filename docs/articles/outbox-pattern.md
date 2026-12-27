@@ -176,7 +176,7 @@ Processed and dead-lettered rows remain in the `OutboxMessages` table after rela
 
 A dead-lettered row is the only copy of a message the outbox gave up on, so set `DeadLetterRetentionPeriod` longer than the time your team needs to act on the `vulthil.outbox.dead_lettered` alert; processed rows can still go after the shorter `RetentionPeriod`.
 
-The sweep deletes rows whose `ProcessedOnUtc` is older than `RetentionPeriod` and rows whose `FailedOnUtc` is older than `DeadLetterRetentionPeriod` (or `RetentionPeriod` when it is not set); **pending rows are never touched**. It runs through the registered `IOutboxStore` when it implements `IOutboxRetentionStore` (the EF Core store does; a custom store that doesn't gets a one-time warning and the sweep is skipped) — every store deletes at most `BatchSize` rows per call (relational providers select the oldest eligible keys and delete them set-based with `ExecuteDelete`), so a large backlog is drained in bounded, short-lived batches, and the **same sweep covers Cosmos** (a Cosmos container TTL is not used, because it cannot tell a pending row from a relayed one and could expire an undelivered message).
+The sweep deletes rows whose `ProcessedOnUtc` is older than `RetentionPeriod` and rows whose `FailedOnUtc` is older than `DeadLetterRetentionPeriod` (or `RetentionPeriod` when it is not set); **pending rows are never touched**, and a dead-lettered row that a [replay](#replaying-dead-lettered-messages) makes pending while the sweep runs is kept. It runs through the registered `IOutboxStore` when it implements `IOutboxRetentionStore` (the EF Core store does; a custom store that doesn't gets a one-time warning and the sweep is skipped) — every store deletes at most `BatchSize` rows per call (relational providers select the oldest eligible keys and delete them set-based with `ExecuteDelete`; the Cosmos store deletes them one by one), so a large backlog is drained in bounded, short-lived batches, and the **same sweep covers Cosmos** (a Cosmos container TTL is not used, because it cannot tell a pending row from a relayed one and could expire an undelivered message).
 
 ## Custom Outbox Store
 
@@ -223,7 +223,8 @@ the retry limit, and when the next cycle runs. A retrying execution strategy can
 each run from a clean state. Messages that an abandoned run already dispatched are dispatched again, which
 at-least-once delivery allows. Deriving from `EntityFrameworkOutboxStore<TContext>` gives you all of this; override
 `FetchMessagesAsync` for row locking, `UpdateMessagesAsync` for set-based marking (it returns the ids of the messages
-it dead-lettered), or `BeginTransactionAsync` for a provider without transactions.
+it dead-lettered), `BeginTransactionAsync` for a provider without transactions, or `DeleteProcessedAsync` for a
+provider without `ExecuteDelete`.
 
 Two features use an interface of their own next to `IOutboxStore`, so a store can leave them out:
 `IOutboxRetentionStore` for the [retention sweep](#retention) and `IOutboxDeadLetterStore` for the

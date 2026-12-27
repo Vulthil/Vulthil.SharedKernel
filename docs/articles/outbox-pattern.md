@@ -147,7 +147,7 @@ What to know:
 
 - **The message gets its full number of attempts again** (`MaxRetries`). A message that fails again is dead-lettered again, and the next call can replay it.
 - **The message keeps its id.** A bus message keeps its broker message id too, so a consumer with an [inbox](inbox-pattern.md) skips it when it handled the message before. A domain event runs all of its handlers again.
-- **The call is not part of your transaction.** It uses its own service scope and saves the rows in batches. A call that stops early keeps the batches that it saved; call it again for the rest.
+- **The call is not part of your transaction.** It uses its own service scope and saves the rows in small steps. A call that stops early keeps the rows that it changed; call it again for the rest.
 - **Replayed messages go first.** The relay takes the oldest messages first, so newer messages wait behind them. When you have many dead-lettered rows, replay them by id in smaller groups.
 - **A custom store needs `IOutboxDeadLetterStore`.** The EF Core store implements it. For a store that does not, the call throws a `NotSupportedException`.
 

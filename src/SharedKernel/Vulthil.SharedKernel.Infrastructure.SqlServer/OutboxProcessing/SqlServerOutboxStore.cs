@@ -89,6 +89,24 @@ public class SqlServerOutboxStore<TContext>(TContext dbContext, TimeProvider tim
         return deadLetteredIds;
     }
 
+    /// <inheritdoc />
+    /// <remarks>
+    /// Resets one row per statement. SQL Server can run an update of several keys as a scan, which waits for the rows that
+    /// a running relay claimed until that relay commits; an update of one key always seeks that key.
+    /// </remarks>
+    public override async Task<int> ResetDeadLetteredAsync(IReadOnlyCollection<Guid> messageIds, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(messageIds);
+
+        var reset = 0;
+        foreach (var id in messageIds)
+        {
+            reset += await base.ResetDeadLetteredAsync([id], cancellationToken).ConfigureAwait(false);
+        }
+
+        return reset;
+    }
+
     /// <summary>
     /// Finds the message to blame for the end of the transaction: the first one of the last unbroken run of failures,
     /// in dispatch order. Every message after the one that ended the transaction fails too, because its savepoint

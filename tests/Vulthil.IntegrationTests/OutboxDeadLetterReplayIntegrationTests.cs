@@ -154,3 +154,9 @@ public sealed class NpgsqlOutboxDeadLetterReplayIntegrationTests(NpgsqlOutboxHos
 /// </summary>
 public sealed class MySqlOutboxDeadLetterReplayIntegrationTests(MySqlOutboxHostFixture fixture)
     : OutboxDeadLetterReplayIntegrationTests<MySqlOutboxHostFixture, MySqlOutboxDbContext>(fixture), IClassFixture<MySqlOutboxHostFixture>;
+
+/// <summary>
+/// Runs the outbox replay cases on SQL Server through <c>UseSqlServer</c>.
+/// </summary>
+public sealed class SqlServerOutboxDeadLetterReplayIntegrationTests(SqlServerOutboxHostFixture fixture)
+    : OutboxDeadLetterReplayIntegrationTests<SqlServerOutboxHostFixture, SqlServerOutboxDbContext>(fixture), IClassFixture<SqlServerOutboxHostFixture>;

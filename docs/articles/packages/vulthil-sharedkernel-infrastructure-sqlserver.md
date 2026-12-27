@@ -77,6 +77,9 @@ SQL Server locks each row that it reads for the claim, not only the rows that it
 one relay holds them all and the others get nothing until it commits. No message is relayed twice, but the relays
 cannot share the work.
 
+A [replay of dead-lettered messages](../outbox-pattern.md#replaying-dead-lettered-messages) resets one row per
+statement, so it does not wait for the rows that a running relay holds.
+
 Do not run the relay under the `SERIALIZABLE` isolation level: SQL Server refuses `READPAST` there.
 
 ## Errors in a relayed handler

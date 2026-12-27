@@ -96,7 +96,7 @@
 
   <h1 id="Vulthil_SharedKernel_Infrastructure_Cosmos_OutboxProcessing_CosmosOutboxStore_1" data-uid="Vulthil.SharedKernel.Infrastructure.Cosmos.OutboxProcessing.CosmosOutboxStore`1" class="text-break">
     <span dir="auto">Class CosmosOutboxStore&lt;TContext&gt;</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure.Cosmos/OutboxProcessing/CosmosOutboxStore.cs/#L14"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure.Cosmos/OutboxProcessing/CosmosOutboxStore.cs/#L16"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -111,7 +111,7 @@ scale should supply an SDK-backed store.</p>
   <div class="markdown conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public class CosmosOutboxStore&lt;TContext&gt; : EntityFrameworkOutboxStore&lt;TContext&gt;, IOutboxStore, IOutboxRetentionStore where TContext : DbContext</code></pre>
+    <pre><code class="lang-csharp hljs">public class CosmosOutboxStore&lt;TContext&gt; : EntityFrameworkOutboxStore&lt;TContext&gt;, IOutboxStore, IOutboxRetentionStore, IOutboxDeadLetterStore where TContext : DbContext</code></pre>
   </div>
 
 
@@ -137,6 +137,7 @@ scale should supply an SDK-backed store.</p>
     <dd>
       <div><a class="xref" href="Vulthil.SharedKernel.Outbox.IOutboxStore.html">IOutboxStore</a></div>
       <div><a class="xref" href="Vulthil.SharedKernel.Outbox.IOutboxRetentionStore.html">IOutboxRetentionStore</a></div>
+      <div><a class="xref" href="Vulthil.SharedKernel.Outbox.IOutboxDeadLetterStore.html">IOutboxDeadLetterStore</a></div>
     </dd>
   </dl>
 
@@ -172,7 +173,10 @@ scale should supply an SDK-backed store.</p>
       <a class="xref" href="Vulthil.SharedKernel.Outbox.EntityFrameworkCore.EntityFrameworkOutboxStore-1.html#Vulthil_SharedKernel_Outbox_EntityFrameworkCore_EntityFrameworkOutboxStore_1_UpdateMessagesAsync_System_Collections_Generic_IReadOnlyList_System_Guid__System_Collections_Generic_IReadOnlyList_Vulthil_SharedKernel_Outbox_OutboxMessageFailure__System_Int32_System_DateTimeOffset_System_Threading_CancellationToken_">EntityFrameworkOutboxStore&lt;TContext&gt;.UpdateMessagesAsync(IReadOnlyList&lt;Guid&gt;, IReadOnlyList&lt;OutboxMessageFailure&gt;, int, DateTimeOffset, CancellationToken)</a>
     </div>
     <div>
-      <a class="xref" href="Vulthil.SharedKernel.Outbox.EntityFrameworkCore.EntityFrameworkOutboxStore-1.html#Vulthil_SharedKernel_Outbox_EntityFrameworkCore_EntityFrameworkOutboxStore_1_DeleteProcessedAsync_System_DateTimeOffset_System_DateTimeOffset_System_Int32_System_Threading_CancellationToken_">EntityFrameworkOutboxStore&lt;TContext&gt;.DeleteProcessedAsync(DateTimeOffset, DateTimeOffset, int, CancellationToken)</a>
+      <a class="xref" href="Vulthil.SharedKernel.Outbox.EntityFrameworkCore.EntityFrameworkOutboxStore-1.html#Vulthil_SharedKernel_Outbox_EntityFrameworkCore_EntityFrameworkOutboxStore_1_ResetDeadLetteredAsync_System_DateTimeOffset_System_Int32_System_Threading_CancellationToken_">EntityFrameworkOutboxStore&lt;TContext&gt;.ResetDeadLetteredAsync(DateTimeOffset, int, CancellationToken)</a>
+    </div>
+    <div>
+      <a class="xref" href="Vulthil.SharedKernel.Outbox.EntityFrameworkCore.EntityFrameworkOutboxStore-1.html#Vulthil_SharedKernel_Outbox_EntityFrameworkCore_EntityFrameworkOutboxStore_1_ResetDeadLetteredAsync_System_Collections_Generic_IReadOnlyCollection_System_Guid__System_Threading_CancellationToken_">EntityFrameworkOutboxStore&lt;TContext&gt;.ResetDeadLetteredAsync(IReadOnlyCollection&lt;Guid&gt;, CancellationToken)</a>
     </div>
     <div>
       <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.equals#system-object-equals(system-object)">object.Equals(object)</a>
@@ -217,7 +221,7 @@ scale should supply an SDK-backed store.</p>
 
   <h3 id="Vulthil_SharedKernel_Infrastructure_Cosmos_OutboxProcessing_CosmosOutboxStore_1__ctor__0_System_TimeProvider_" data-uid="Vulthil.SharedKernel.Infrastructure.Cosmos.OutboxProcessing.CosmosOutboxStore`1.#ctor(`0,System.TimeProvider)">
     <span dir="auto">CosmosOutboxStore(TContext, TimeProvider)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure.Cosmos/OutboxProcessing/CosmosOutboxStore.cs/#L14"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure.Cosmos/OutboxProcessing/CosmosOutboxStore.cs/#L16"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Cosmos outbox store. Cosmos DB has no cross-partition transaction, so the relay runs without an ambient
@@ -257,7 +261,7 @@ scale should supply an SDK-backed store.</p>
 
   <h3 id="Vulthil_SharedKernel_Infrastructure_Cosmos_OutboxProcessing_CosmosOutboxStore_1_BeginTransactionAsync_System_Threading_CancellationToken_" data-uid="Vulthil.SharedKernel.Infrastructure.Cosmos.OutboxProcessing.CosmosOutboxStore`1.BeginTransactionAsync(System.Threading.CancellationToken)">
     <span dir="auto">BeginTransactionAsync(CancellationToken)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure.Cosmos/OutboxProcessing/CosmosOutboxStore.cs/#L24"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure.Cosmos/OutboxProcessing/CosmosOutboxStore.cs/#L26"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Returns <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a>: Cosmos DB has no relay-wide transaction, and the base relay unit treats a
@@ -293,11 +297,111 @@ scale should supply an SDK-backed store.</p>
 
 
 
+  <a id="Vulthil_SharedKernel_Infrastructure_Cosmos_OutboxProcessing_CosmosOutboxStore_1_DeleteProcessedAsync_" data-uid="Vulthil.SharedKernel.Infrastructure.Cosmos.OutboxProcessing.CosmosOutboxStore`1.DeleteProcessedAsync*" data-overload></a>
+
+  <h3 id="Vulthil_SharedKernel_Infrastructure_Cosmos_OutboxProcessing_CosmosOutboxStore_1_DeleteProcessedAsync_System_DateTimeOffset_System_DateTimeOffset_System_Int32_System_Threading_CancellationToken_" data-uid="Vulthil.SharedKernel.Infrastructure.Cosmos.OutboxProcessing.CosmosOutboxStore`1.DeleteProcessedAsync(System.DateTimeOffset,System.DateTimeOffset,System.Int32,System.Threading.CancellationToken)">
+    <span dir="auto">DeleteProcessedAsync(DateTimeOffset, DateTimeOffset, int, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure.Cosmos/OutboxProcessing/CosmosOutboxStore.cs/#L35"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Deletes up to <code class="paramref">batchSize</code> outbox rows that were processed before
+<code class="paramref">processedOlderThanUtc</code> or dead-lettered before <code class="paramref">deadLetteredOlderThanUtc</code>.
+Pending rows are never deleted.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public override Task&lt;int&gt; DeleteProcessedAsync(DateTimeOffset processedOlderThanUtc, DateTimeOffset deadLetteredOlderThanUtc, int batchSize, CancellationToken cancellationToken)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>processedOlderThanUtc</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.datetimeoffset">DateTimeOffset</a></dt>
+    <dd><p>The cutoff for processed rows; only a row whose <code>ProcessedOnUtc</code> is older than this is deleted.</p>
+</dd>
+    <dt><code>deadLetteredOlderThanUtc</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.datetimeoffset">DateTimeOffset</a></dt>
+    <dd><p>The cutoff for dead-lettered rows; only a row whose <code>FailedOnUtc</code> is older than this is deleted. Pass
+<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.datetimeoffset.minvalue">MinValue</a> to keep every dead-lettered row.</p>
+</dd>
+    <dt><code>batchSize</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd><p>The maximum number of rows to delete in this call.</p>
+</dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>A token to observe for cancellation.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a>&gt;</dt>
+    <dd><p>The number of rows deleted.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+  <h4 class="section" id="Vulthil_SharedKernel_Infrastructure_Cosmos_OutboxProcessing_CosmosOutboxStore_1_DeleteProcessedAsync_System_DateTimeOffset_System_DateTimeOffset_System_Int32_System_Threading_CancellationToken__remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>Selects the keys of the oldest eligible rows first and deletes by key, so a single call never removes more
+than <code class="paramref">batchSize</code> rows — a large backlog is drained in bounded, short-lived deletes instead
+of one long-locking statement. The delete checks again that a row is not pending, because a dead-lettered row can
+become pending between the two statements (see <a class="xref" href="Vulthil.SharedKernel.Outbox.IOutboxDeadLetterStore.html">IOutboxDeadLetterStore</a>). A store for a provider
+without <code>ExecuteDelete</code> (e.g. Cosmos DB) overrides this and needs its own check.</p>
+</div>
+
+
+
+
+  <a id="Vulthil_SharedKernel_Infrastructure_Cosmos_OutboxProcessing_CosmosOutboxStore_1_SaveUpdatedMessagesAsync_" data-uid="Vulthil.SharedKernel.Infrastructure.Cosmos.OutboxProcessing.CosmosOutboxStore`1.SaveUpdatedMessagesAsync*" data-overload></a>
+
+  <h3 id="Vulthil_SharedKernel_Infrastructure_Cosmos_OutboxProcessing_CosmosOutboxStore_1_SaveUpdatedMessagesAsync_System_Threading_CancellationToken_" data-uid="Vulthil.SharedKernel.Infrastructure.Cosmos.OutboxProcessing.CosmosOutboxStore`1.SaveUpdatedMessagesAsync(System.Threading.CancellationToken)">
+    <span dir="auto">SaveUpdatedMessagesAsync(CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure.Cosmos/OutboxProcessing/CosmosOutboxStore.cs/#L77"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Saves the tracked rows that <a class="xref" href="Vulthil.SharedKernel.Outbox.EntityFrameworkCore.EntityFrameworkOutboxStore-1.html#Vulthil_SharedKernel_Outbox_EntityFrameworkCore_EntityFrameworkOutboxStore_1_UpdateMessagesAsync_System_Collections_Generic_IReadOnlyList_System_Guid__System_Collections_Generic_IReadOnlyList_Vulthil_SharedKernel_Outbox_OutboxMessageFailure__System_Int32_System_DateTimeOffset_System_Threading_CancellationToken_">UpdateMessagesAsync(IReadOnlyList&lt;Guid&gt;, IReadOnlyList&lt;OutboxMessageFailure&gt;, int, DateTimeOffset, CancellationToken)</a> or a reset of dead-lettered rows changed.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">protected override Task SaveUpdatedMessagesAsync(CancellationToken cancellationToken)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>A token to observe for cancellation.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task">Task</a></dt>
+    <dd><p>A task that represents the asynchronous save.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+  <h4 class="section" id="Vulthil_SharedKernel_Infrastructure_Cosmos_OutboxProcessing_CosmosOutboxStore_1_SaveUpdatedMessagesAsync_System_Threading_CancellationToken__remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>Saves without the ETag check, so the last writer of a row wins.</p>
+</div>
+
+
+
+
 
 </article>
 
         <div class="contribution d-print-none">
-          <a href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure.Cosmos/OutboxProcessing/CosmosOutboxStore.cs/#L14" class="edit-link">Edit this page</a>
+          <a href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure.Cosmos/OutboxProcessing/CosmosOutboxStore.cs/#L16" class="edit-link">Edit this page</a>
         </div>
 
 

@@ -123,6 +123,9 @@ auto-registered with OpenTelemetry by <code>AddOutboxEngine</code> (manual: <cod
 <li>Relay metrics (counters <code>vulthil.outbox.relayed</code>, <code>vulthil.outbox.failed</code> and <code>vulthil.outbox.dead_lettered</code>) are emitted on a <code>Meter</code> (<code>OutboxTelemetry.MeterName</code>),
 auto-registered by <code>AddOutboxEngine</code> when <code>EnableMetrics</code> is on (manual: <code>metrics.AddVulthilOutboxInstrumentation()</code>).
 Alert on <code>vulthil.outbox.dead_lettered</code>: it counts each message the relay gave up on.</li>
+<li><code>IOutboxDeadLetterReplayer</code> makes dead-lettered rows pending again, all of them or by id, and wakes the relay (see
+<a href="../outbox-pattern.html#replaying-dead-lettered-messages">Replaying dead-lettered messages</a>). The store does the work
+through <code>IOutboxDeadLetterStore</code>, which the EF implementation has.</li>
 <li>Opt into a retention sweep via <code>EnableOutboxProcessing(o =&gt; o.Retention.Enabled = true)</code> to periodically delete processed and dead-lettered rows
 older than a window (relational set-based <code>ExecuteDelete</code>; the same sweep covers Cosmos). <code>Retention.DeadLetterRetentionPeriod</code>
 can keep dead-lettered rows longer than processed ones.</li>

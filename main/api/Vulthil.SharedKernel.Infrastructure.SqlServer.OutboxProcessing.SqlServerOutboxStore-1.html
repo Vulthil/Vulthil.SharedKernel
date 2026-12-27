@@ -112,7 +112,7 @@ column names, so custom identifiers (a naming convention, <code>ToTable</code>, 
   <div class="markdown conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public class SqlServerOutboxStore&lt;TContext&gt; : RelationalOutboxStore&lt;TContext&gt;, IOutboxStore, IOutboxRetentionStore where TContext : DbContext</code></pre>
+    <pre><code class="lang-csharp hljs">public class SqlServerOutboxStore&lt;TContext&gt; : RelationalOutboxStore&lt;TContext&gt;, IOutboxStore, IOutboxRetentionStore, IOutboxDeadLetterStore where TContext : DbContext</code></pre>
   </div>
 
 
@@ -139,6 +139,7 @@ column names, so custom identifiers (a naming convention, <code>ToTable</code>, 
     <dd>
       <div><a class="xref" href="Vulthil.SharedKernel.Outbox.IOutboxStore.html">IOutboxStore</a></div>
       <div><a class="xref" href="Vulthil.SharedKernel.Outbox.IOutboxRetentionStore.html">IOutboxRetentionStore</a></div>
+      <div><a class="xref" href="Vulthil.SharedKernel.Outbox.IOutboxDeadLetterStore.html">IOutboxDeadLetterStore</a></div>
     </dd>
   </dl>
 
@@ -153,7 +154,7 @@ column names, so custom identifiers (a naming convention, <code>ToTable</code>, 
       <a class="xref" href="Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.RelationalOutboxStore-1.html#Vulthil_SharedKernel_Infrastructure_Relational_OutboxProcessing_RelationalOutboxStore_1_FetchMessagesWithSqlAsync_System_Func_Vulthil_SharedKernel_Infrastructure_Relational_OutboxProcessing_OutboxFetchSql_System_String__System_Int32_System_Int32_System_Threading_CancellationToken_">RelationalOutboxStore&lt;TContext&gt;.FetchMessagesWithSqlAsync(Func&lt;OutboxFetchSql, string&gt;, int, int, CancellationToken)</a>
     </div>
     <div>
-      <a class="xref" href="Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.RelationalOutboxStore-1.html#Vulthil_SharedKernel_Infrastructure_Relational_OutboxProcessing_RelationalOutboxStore_1_DeleteProcessedAsync_System_DateTimeOffset_System_DateTimeOffset_System_Int32_System_Threading_CancellationToken_">RelationalOutboxStore&lt;TContext&gt;.DeleteProcessedAsync(DateTimeOffset, DateTimeOffset, int, CancellationToken)</a>
+      <a class="xref" href="Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.RelationalOutboxStore-1.html#Vulthil_SharedKernel_Infrastructure_Relational_OutboxProcessing_RelationalOutboxStore_1_ResetDeadLetteredAsync_System_DateTimeOffset_System_Int32_System_Threading_CancellationToken_">RelationalOutboxStore&lt;TContext&gt;.ResetDeadLetteredAsync(DateTimeOffset, int, CancellationToken)</a>
     </div>
     <div>
       <a class="xref" href="Vulthil.SharedKernel.Outbox.EntityFrameworkCore.EntityFrameworkOutboxStore-1.html#Vulthil_SharedKernel_Outbox_EntityFrameworkCore_EntityFrameworkOutboxStore_1_DbContext">EntityFrameworkOutboxStore&lt;TContext&gt;.DbContext</a>
@@ -178,6 +179,12 @@ column names, so custom identifiers (a naming convention, <code>ToTable</code>, 
     </div>
     <div>
       <a class="xref" href="Vulthil.SharedKernel.Outbox.EntityFrameworkCore.EntityFrameworkOutboxStore-1.html#Vulthil_SharedKernel_Outbox_EntityFrameworkCore_EntityFrameworkOutboxStore_1_BeginTransactionAsync_System_Threading_CancellationToken_">EntityFrameworkOutboxStore&lt;TContext&gt;.BeginTransactionAsync(CancellationToken)</a>
+    </div>
+    <div>
+      <a class="xref" href="Vulthil.SharedKernel.Outbox.EntityFrameworkCore.EntityFrameworkOutboxStore-1.html#Vulthil_SharedKernel_Outbox_EntityFrameworkCore_EntityFrameworkOutboxStore_1_SaveUpdatedMessagesAsync_System_Threading_CancellationToken_">EntityFrameworkOutboxStore&lt;TContext&gt;.SaveUpdatedMessagesAsync(CancellationToken)</a>
+    </div>
+    <div>
+      <a class="xref" href="Vulthil.SharedKernel.Outbox.EntityFrameworkCore.EntityFrameworkOutboxStore-1.html#Vulthil_SharedKernel_Outbox_EntityFrameworkCore_EntityFrameworkOutboxStore_1_DeleteProcessedAsync_System_DateTimeOffset_System_DateTimeOffset_System_Int32_System_Threading_CancellationToken_">EntityFrameworkOutboxStore&lt;TContext&gt;.DeleteProcessedAsync(DateTimeOffset, DateTimeOffset, int, CancellationToken)</a>
     </div>
     <div>
       <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.equals#system-object-equals(system-object)">object.Equals(object)</a>
@@ -315,6 +322,53 @@ locking (e.g. <code>FOR UPDATE SKIP LOCKED</code>).</p>
 
 
 
+
+
+
+
+  <a id="Vulthil_SharedKernel_Infrastructure_SqlServer_OutboxProcessing_SqlServerOutboxStore_1_ResetDeadLetteredAsync_" data-uid="Vulthil.SharedKernel.Infrastructure.SqlServer.OutboxProcessing.SqlServerOutboxStore`1.ResetDeadLetteredAsync*" data-overload></a>
+
+  <h3 id="Vulthil_SharedKernel_Infrastructure_SqlServer_OutboxProcessing_SqlServerOutboxStore_1_ResetDeadLetteredAsync_System_Collections_Generic_IReadOnlyCollection_System_Guid__System_Threading_CancellationToken_" data-uid="Vulthil.SharedKernel.Infrastructure.SqlServer.OutboxProcessing.SqlServerOutboxStore`1.ResetDeadLetteredAsync(System.Collections.Generic.IReadOnlyCollection{System.Guid},System.Threading.CancellationToken)">
+    <span dir="auto">ResetDeadLetteredAsync(IReadOnlyCollection&lt;Guid&gt;, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure.SqlServer/OutboxProcessing/SqlServerOutboxStore.cs/#L97"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Makes the dead-lettered rows with the given ids pending again: <code>FailedOnUtc</code> becomes <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> and
+<code>RetryCount</code> becomes 0. A row that is not dead-lettered is not changed.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public override Task&lt;int&gt; ResetDeadLetteredAsync(IReadOnlyCollection&lt;Guid&gt; messageIds, CancellationToken cancellationToken)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>messageIds</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlycollection-1">IReadOnlyCollection</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.guid">Guid</a>&gt;</dt>
+    <dd><p>The ids of the rows. The caller keeps the number small enough for one statement.</p>
+</dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>A token to observe for cancellation.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a>&gt;</dt>
+    <dd><p>The number of rows changed.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+  <h4 class="section" id="Vulthil_SharedKernel_Infrastructure_SqlServer_OutboxProcessing_SqlServerOutboxStore_1_ResetDeadLetteredAsync_System_Collections_Generic_IReadOnlyCollection_System_Guid__System_Threading_CancellationToken__remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>Resets one row per statement. SQL Server can run an update of several keys as a scan, which waits for the rows that
+a running relay claimed until that relay commits; an update of one key always seeks that key.</p>
+</div>
 
 
 

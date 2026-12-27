@@ -307,6 +307,20 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/Vulthil.Messaging.Abstractions.Consumers.IDeadLetterReplayer.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Vulthil.Messaging.Abstractions.Consumers.IDeadLetterReplayer.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Vulthil.Messaging.Abstractions.Consumers.IDeadLetterReplayer",
+      "Summary": "<p sourcefile=\"api/Vulthil.Messaging.Abstractions.Consumers.IDeadLetterReplayer.yml\" sourcestartlinenumber=\"1\">Sends the messages of a queue's dead-letter queue to that queue again. A message goes to the dead-letter queue when a\nconsumer failed for good or when the queue could not process it. Call the replayer after you fixed the cause, for\nexample from an admin endpoint or a job. The transport registers it as a singleton.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/Vulthil.Messaging.Abstractions.Consumers.IMessageContext-1.yml",
       "output": {
         ".html": {
@@ -3247,6 +3261,34 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/Vulthil.SharedKernel.Outbox.IOutboxDeadLetterReplayer.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Vulthil.SharedKernel.Outbox.IOutboxDeadLetterReplayer.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Vulthil.SharedKernel.Outbox.IOutboxDeadLetterReplayer",
+      "Summary": "<p sourcefile=\"api/Vulthil.SharedKernel.Outbox.IOutboxDeadLetterReplayer.yml\" sourcestartlinenumber=\"1\">Makes dead-lettered outbox messages pending again, so the relay sends them again. The relay dead-letters a message when\nit has used up its attempts (<xref href=\"Vulthil.SharedKernel.Outbox.OutboxProcessingOptions.MaxRetries\" data-throw-if-not-resolved=\"false\"></xref>). Call the replayer after you fixed the\ncause, for example from an admin endpoint or a job. The outbox engine registers it as a singleton.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Vulthil.SharedKernel.Outbox.IOutboxDeadLetterStore.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Vulthil.SharedKernel.Outbox.IOutboxDeadLetterStore.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Vulthil.SharedKernel.Outbox.IOutboxDeadLetterStore",
+      "Summary": "<p sourcefile=\"api/Vulthil.SharedKernel.Outbox.IOutboxDeadLetterStore.yml\" sourcestartlinenumber=\"1\">An <xref href=\"Vulthil.SharedKernel.Outbox.IOutboxStore\" data-throw-if-not-resolved=\"false\"></xref> that can make dead-lettered rows pending again for <xref href=\"Vulthil.SharedKernel.Outbox.IOutboxDeadLetterReplayer\" data-throw-if-not-resolved=\"false\"></xref>.\nThe EF Core outbox store implements this. Application code calls the replayer, which also wakes the relay.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/Vulthil.SharedKernel.Outbox.IOutboxDispatcher.yml",
       "output": {
         ".html": {
@@ -3313,7 +3355,7 @@
       "Uid": null,
       "IsMRef": true,
       "Title": "Vulthil.SharedKernel.Outbox.IOutboxSignal",
-      "Summary": "<p sourcefile=\"api/Vulthil.SharedKernel.Outbox.IOutboxSignal.yml\" sourcestartlinenumber=\"1\">Wakes the outbox background service when newly inserted outbox messages become durable, so they are relayed\npromptly instead of waiting for the next poll. Signals coalesce (at most one pending wake), and the periodic\npoll remains the correctness backstop for retries, other instances, and missed signals.</p>\n"
+      "Summary": "<p sourcefile=\"api/Vulthil.SharedKernel.Outbox.IOutboxSignal.yml\" sourcestartlinenumber=\"1\">Wakes the outbox background service when newly inserted outbox messages become durable, or dead-lettered ones become\npending again, so they are relayed promptly instead of waiting for the next poll. Signals coalesce (at most one\npending wake), and the periodic poll remains the correctness backstop for retries, other instances, and missed\nsignals.</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -3369,7 +3411,7 @@
       "Uid": null,
       "IsMRef": true,
       "Title": "Vulthil.SharedKernel.Outbox.OutboxEngineServiceCollectionExtensions",
-      "Summary": "<p sourcefile=\"api/Vulthil.SharedKernel.Outbox.OutboxEngineServiceCollectionExtensions.yml\" sourcestartlinenumber=\"1\">Service-collection extensions that register the provider-agnostic outbox engine — the relay processor, the\nbackground service, the commit-time signal, and the in-process domain-event sink. A persistence host (e.g.\n<code>Vulthil.SharedKernel.Infrastructure</code>) calls this and then registers an <xref href=\"Vulthil.SharedKernel.Outbox.IOutboxStore\" data-throw-if-not-resolved=\"false\"></xref>\nimplementation for its provider.</p>\n"
+      "Summary": "<p sourcefile=\"api/Vulthil.SharedKernel.Outbox.OutboxEngineServiceCollectionExtensions.yml\" sourcestartlinenumber=\"1\">Service-collection extensions that register the provider-agnostic outbox engine — the relay processor, the\nbackground service, the commit-time signal, the dead-letter replayer, and the in-process domain-event sink. A\npersistence host (e.g. <code>Vulthil.SharedKernel.Infrastructure</code>) calls this and then registers an\n<xref href=\"Vulthil.SharedKernel.Outbox.IOutboxStore\" data-throw-if-not-resolved=\"false\"></xref> implementation for its provider.</p>\n"
     },
     {
       "type": "ManagedReference",

@@ -6,7 +6,7 @@
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
       <meta name="title" content="Class OutboxEngineServiceCollectionExtensions | Vulthil.SharedKernel ">
       
-      <meta name="description" content="Service-collection extensions that register the provider-agnostic outbox engine — the relay processor, the background service, the commit-time signal, and the in-process domain-event sink. A persistence host (e.g. Vulthil.SharedKernel.Infrastructure) calls this and then registers an  implementation for its provider.">
+      <meta name="description" content="Service-collection extensions that register the provider-agnostic outbox engine — the relay processor, the background service, the commit-time signal, the dead-letter replayer, and the in-process domain-event sink. A persistence host (e.g. Vulthil.SharedKernel.Infrastructure) calls this and then registers an  implementation for its provider.">
       <link rel="icon" href="../images/favicon.ico">
       <link rel="stylesheet" href="../public/docfx.min.css">
       <link rel="stylesheet" href="../public/main.css">
@@ -105,9 +105,9 @@
   </div>
 
   <div class="markdown summary"><p>Service-collection extensions that register the provider-agnostic outbox engine — the relay processor, the
-background service, the commit-time signal, and the in-process domain-event sink. A persistence host (e.g.
-<code>Vulthil.SharedKernel.Infrastructure</code>) calls this and then registers an <a class="xref" href="Vulthil.SharedKernel.Outbox.IOutboxStore.html">IOutboxStore</a>
-implementation for its provider.</p>
+background service, the commit-time signal, the dead-letter replayer, and the in-process domain-event sink. A
+persistence host (e.g. <code>Vulthil.SharedKernel.Infrastructure</code>) calls this and then registers an
+<a class="xref" href="Vulthil.SharedKernel.Outbox.IOutboxStore.html">IOutboxStore</a> implementation for its provider.</p>
 </div>
   <div class="markdown conceptual"></div>
 
@@ -171,9 +171,9 @@ implementation for its provider.</p>
   </h3>
 
   <div class="markdown level1 summary"><p>Registers the outbox engine: <a class="xref" href="Vulthil.SharedKernel.Outbox.OutboxProcessingOptions.html">OutboxProcessingOptions</a> (validated on start), the commit-time
-<a class="xref" href="Vulthil.SharedKernel.Outbox.IOutboxSignal.html">IOutboxSignal</a>, the <span class="xref">Vulthil.SharedKernel.Outbox.OutboxRelayCycle</span> and its background service, and the
-default in-process <a class="xref" href="Vulthil.SharedKernel.Outbox.IOutboxDispatcher.html">IOutboxDispatcher</a> for domain events. An <a class="xref" href="Vulthil.SharedKernel.Outbox.IOutboxStore.html">IOutboxStore</a> must be
-registered separately by the persistence provider. The engine's own services are registered idempotently, so
+<a class="xref" href="Vulthil.SharedKernel.Outbox.IOutboxSignal.html">IOutboxSignal</a>, the <span class="xref">Vulthil.SharedKernel.Outbox.OutboxRelayCycle</span> and its background service, the
+<a class="xref" href="Vulthil.SharedKernel.Outbox.IOutboxDeadLetterReplayer.html">IOutboxDeadLetterReplayer</a>, and the default in-process <a class="xref" href="Vulthil.SharedKernel.Outbox.IOutboxDispatcher.html">IOutboxDispatcher</a> for domain
+events. An <a class="xref" href="Vulthil.SharedKernel.Outbox.IOutboxStore.html">IOutboxStore</a> must be registered separately by the persistence provider. The engine's own services are registered idempotently, so
 calling this repeatedly (e.g. once per <code>EnableOutboxProcessing</code> call) never duplicates them; only one
 <a class="xref" href="Vulthil.SharedKernel.Outbox.IOutboxStore.html">IOutboxStore</a> is supported per host, because the relay and retention services resolve a single
 instance, so a second one being already registered fails fast instead of orphaning the first context's outbox.</p>

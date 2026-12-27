@@ -100,7 +100,7 @@
 <li>The aggregate root's event collection is cleared.</li>
 <li>A background service (<code>OutboxBackgroundService</code>) relays unprocessed outbox messages — woken once as soon as newly inserted outbox rows are durable (when the transaction that saved them commits, or right after a <code>SaveChanges</code> that ran outside a transaction) for low latency, and polling on an interval as the backstop. A save or commit that inserted no outbox rows never wakes it, so the relay's own bookkeeping cannot cut its failure back-off short.</li>
 <li>Each message is routed by its <code>OutboxDestination</code> to the registered <code>IOutboxDispatcher</code> that handles it (in-process domain events by default, or the broker — see below).</li>
-<li>Successfully relayed messages are marked as processed; failures are retried up to the configured maximum, after which the message is dead-lettered — its <code>FailedOnUtc</code> timestamp is set, it is no longer relayed, an error is logged with the last failure (the <code>Error</code> column), and the <code>vulthil.outbox.dead_lettered</code> counter counts it (see <a href="#observability">Observability</a>).</li>
+<li>Successfully relayed messages are marked as processed; failures are retried up to the configured maximum, after which the message is dead-lettered — its <code>FailedOnUtc</code> timestamp is set, it is no longer relayed until you <a href="#replaying-dead-lettered-messages">replay it</a>, an error is logged with the last failure (the <code>Error</code> column), and the <code>vulthil.outbox.dead_lettered</code> counter counts it (see <a href="#observability">Observability</a>).</li>
 </ol>
 <p>This guarantees <strong>at-least-once delivery</strong> because the event and the business data are committed atomically.</p>
 <p>Relay order is best-effort, not a contract: messages are fetched oldest-first (<code>OccurredOnUtc</code>, then <code>Id</code>), but a
@@ -249,7 +249,24 @@ changes, and a publish with no open transaction in its scope is sent directly.</
 </tr>
 </tbody>
 </table>
-<p>Alert on <code>vulthil.outbox.dead_lettered</code>: each increase is a message that is not delivered unless someone acts on it. The error log names the message but does not carry its content; only the dead-lettered row does, so keep it long enough to act on (see <code>DeadLetterRetentionPeriod</code> under <a href="#retention">Retention</a>).</p>
+<p>Alert on <code>vulthil.outbox.dead_lettered</code>: each increase is a message that is not delivered unless someone acts on it. The error log names the message but does not carry its content; only the dead-lettered row does, so keep it long enough to act on (see <code>DeadLetterRetentionPeriod</code> under <a href="#retention">Retention</a>). After you fix the cause, <a href="#replaying-dead-lettered-messages">replay the message</a>.</p>
+<h2 id="replaying-dead-lettered-messages">Replaying Dead-lettered Messages</h2>
+<p>After you fix the cause, <code>IOutboxDeadLetterReplayer</code> makes dead-lettered rows pending again and wakes the relay. <code>AddOutboxEngine</code> (called by <code>EnableOutboxProcessing</code>) registers it. The library adds no endpoint, so call it from your own admin endpoint or job:</p>
+<pre><code class="lang-csharp">app.MapPost(&quot;/admin/outbox/replay&quot;, async (IOutboxDeadLetterReplayer replayer, CancellationToken ct) =&gt;
+{
+    var replayed = await replayer.ReplayAllAsync(ct);
+    return TypedResults.Ok(replayed);
+}).RequireAuthorization(&quot;admin&quot;);
+</code></pre>
+<p><code>ReplayAllAsync</code> takes every row that was dead-lettered before the call. <code>ReplayAsync(messageIds)</code> takes only the rows with the given ids: the relay's error log names the id, and a query for rows with a <code>FailedOnUtc</code> lists them. Both return the number of rows that are pending again.</p>
+<p>What to know:</p>
+<ul>
+<li><strong>The message gets its full number of attempts again</strong> (<code>MaxRetries</code>). A message that fails again is dead-lettered again, and the next call can replay it.</li>
+<li><strong>The message keeps its id.</strong> A bus message keeps its broker message id too, so a consumer with an <a href="inbox-pattern.html">inbox</a> skips it when it handled the message before. A domain event runs all of its handlers again.</li>
+<li><strong>The call is not part of your transaction.</strong> It uses its own service scope and saves the rows in small steps. A call that stops early keeps the rows that it changed; call it again for the rest.</li>
+<li><strong>Replayed messages go first.</strong> The relay takes the oldest messages first, so newer messages wait behind them. When you have many dead-lettered rows, replay them by id in smaller groups.</li>
+<li><strong>A custom store needs <code>IOutboxDeadLetterStore</code>.</strong> The EF Core store implements it. For a store that does not, the call throws a <code>NotSupportedException</code>.</li>
+</ul>
 <h2 id="retention">Retention</h2>
 <p>Processed and dead-lettered rows remain in the <code>OutboxMessages</code> table after relay, so the table grows unbounded unless they are pruned. Opt into a retention sweep — a background service that periodically deletes terminal rows older than a window — by enabling <code>Retention</code> on the outbox options:</p>
 <pre><code class="lang-csharp">.EnableOutboxProcessing(o =&gt;
@@ -299,7 +316,7 @@ changes, and a publish with no open transaction in its scope is sent directly.</
 </tbody>
 </table>
 <p>A dead-lettered row is the only copy of a message the outbox gave up on, so set <code>DeadLetterRetentionPeriod</code> longer than the time your team needs to act on the <code>vulthil.outbox.dead_lettered</code> alert; processed rows can still go after the shorter <code>RetentionPeriod</code>.</p>
-<p>The sweep deletes rows whose <code>ProcessedOnUtc</code> is older than <code>RetentionPeriod</code> and rows whose <code>FailedOnUtc</code> is older than <code>DeadLetterRetentionPeriod</code> (or <code>RetentionPeriod</code> when it is not set); <strong>pending rows are never touched</strong>. It runs through the registered <code>IOutboxStore</code> when it implements <code>IOutboxRetentionStore</code> (the EF Core store does; a custom store that doesn't gets a one-time warning and the sweep is skipped) — every store deletes at most <code>BatchSize</code> rows per call (relational providers select the oldest eligible keys and delete them set-based with <code>ExecuteDelete</code>), so a large backlog is drained in bounded, short-lived batches, and the <strong>same sweep covers Cosmos</strong> (a Cosmos container TTL is not used, because it cannot tell a pending row from a relayed one and could expire an undelivered message).</p>
+<p>The sweep deletes rows whose <code>ProcessedOnUtc</code> is older than <code>RetentionPeriod</code> and rows whose <code>FailedOnUtc</code> is older than <code>DeadLetterRetentionPeriod</code> (or <code>RetentionPeriod</code> when it is not set); <strong>pending rows are never touched</strong>, and a dead-lettered row that a <a href="#replaying-dead-lettered-messages">replay</a> makes pending while the sweep runs is kept. It runs through the registered <code>IOutboxStore</code> when it implements <code>IOutboxRetentionStore</code> (the EF Core store does; a custom store that doesn't gets a one-time warning and the sweep is skipped) — every store deletes at most <code>BatchSize</code> rows per call (relational providers select the oldest eligible keys and delete them set-based with <code>ExecuteDelete</code>; the Cosmos store deletes them one by one), so a large backlog is drained in bounded, short-lived batches, and the <strong>same sweep covers Cosmos</strong> (a Cosmos container TTL is not used, because it cannot tell a pending row from a relayed one and could expire an undelivered message).</p>
 <h2 id="custom-outbox-store">Custom Outbox Store</h2>
 <p>The relay engine talks to the database through an EF-free <code>IOutboxStore</code> (in <code>Vulthil.SharedKernel.Outbox</code>). The EF
 implementation lives in <code>Vulthil.SharedKernel.Outbox.EntityFrameworkCore</code> (<code>EntityFrameworkOutboxStore&lt;TContext&gt;</code>),
@@ -341,7 +358,11 @@ the retry limit, and when the next cycle runs. A retrying execution strategy can
 each run from a clean state. Messages that an abandoned run already dispatched are dispatched again, which
 at-least-once delivery allows. Deriving from <code>EntityFrameworkOutboxStore&lt;TContext&gt;</code> gives you all of this; override
 <code>FetchMessagesAsync</code> for row locking, <code>UpdateMessagesAsync</code> for set-based marking (it returns the ids of the messages
-it dead-lettered), or <code>BeginTransactionAsync</code> for a provider without transactions.</p>
+it dead-lettered), <code>BeginTransactionAsync</code> for a provider without transactions, or <code>DeleteProcessedAsync</code> for a
+provider without <code>ExecuteDelete</code>.</p>
+<p>Two features use an interface of their own next to <code>IOutboxStore</code>, so a store can leave them out:
+<code>IOutboxRetentionStore</code> for the <a href="#retention">retention sweep</a> and <code>IOutboxDeadLetterStore</code> for the
+<a href="#replaying-dead-lettered-messages">replay of dead-lettered messages</a>. The EF base implements both.</p>
 <h2 id="one-outbox-multiple-sinks">One outbox, multiple sinks</h2>
 <p>The relay engine is sink-agnostic: each <code>OutboxMessage</code> carries an <code>OutboxDestination</code> discriminator, and the
 relay cycle routes it to the registered <code>IOutboxDispatcher</code> whose <code>Handles(destination)</code> is true. The

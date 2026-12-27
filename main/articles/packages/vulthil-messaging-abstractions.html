@@ -160,6 +160,12 @@ headers) plus <code>SetTimeout</code> for overriding the default response timeou
 <pre><code class="lang-csharp">await ctx.PublishAsync(new InventoryReserveRequested(ctx.Message.OrderId));
 </code></pre>
 <p>See <a href="../messaging.html#publishing-from-inside-a-consumer">Messaging</a> for details.</p>
+<h3 id="replaying-dead-lettered-messages">Replaying dead-lettered messages</h3>
+<p><code>IDeadLetterReplayer</code> sends the messages of a queue's dead-letter queue to that queue again. The transport registers
+it:</p>
+<pre><code class="lang-csharp">var replayed = await replayer.ReplayAsync(&quot;orders&quot;, cancellationToken: ct);
+</code></pre>
+<p>See <a href="../messaging.html#replaying-dead-lettered-messages">Messaging</a> for details.</p>
 
 </article>
 

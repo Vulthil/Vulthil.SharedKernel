@@ -114,8 +114,10 @@ resolved retry policy, in rounds that re-run only the consumers that failed (att
 the configured delays), then a <code>Fault&lt;T&gt;</code> is published and captured — assert it via
 <code>Published&lt;Fault&lt;TMessage&gt;&gt;()</code>. As on the broker, the fault never reaches an <code>IConsumer&lt;Fault&lt;TMessage&gt;&gt;</code>. A
 request consumer's exception becomes a failed <code>Result&lt;TResponse&gt;</code> on the requesting side</li>
+<li>The harness registers an <code>IDeadLetterReplayer</code>: a message that failed for good on a queue with a dead-letter queue is
+kept, and a replay delivers it to that queue again</li>
 <li>Keep assertions on <code>ITestHarness</code> deterministic and explicit; <code>Clear()</code> between phases</li>
-<li><code>Vulthil.xUnit</code> resets the harness after each test: it clears the captured messages and removes the stubs (see
+<li><code>Vulthil.xUnit</code> resets the harness after each test: it clears the captured and the dead-lettered messages and removes the stubs (see
 <a href="../testing.html#resetting-between-tests">Resetting between tests</a>)</li>
 </ul>
 <h2 id="usage">Usage</h2>

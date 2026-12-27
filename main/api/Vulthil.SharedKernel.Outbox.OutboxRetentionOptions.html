@@ -170,7 +170,7 @@ so the outbox table does not grow unbounded.</p>
 
   <h3 id="Vulthil_SharedKernel_Outbox_OutboxRetentionOptions_BatchSize" data-uid="Vulthil.SharedKernel.Outbox.OutboxRetentionOptions.BatchSize">
     <span dir="auto">BatchSize</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Outbox/OutboxRetentionOptions.cs/#L42"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Outbox/OutboxRetentionOptions.cs/#L43"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets or sets the maximum number of rows deleted per batch within a sweep; a sweep keeps deleting batches until
@@ -203,7 +203,7 @@ fewer than this many rows remain. Default is 1000.</p>
 
   <h3 id="Vulthil_SharedKernel_Outbox_OutboxRetentionOptions_DeadLetterRetentionPeriod" data-uid="Vulthil.SharedKernel.Outbox.OutboxRetentionOptions.DeadLetterRetentionPeriod">
     <span dir="auto">DeadLetterRetentionPeriod</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Outbox/OutboxRetentionOptions.cs/#L31"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Outbox/OutboxRetentionOptions.cs/#L32"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets or sets how long a dead-lettered row is kept before it becomes eligible for deletion. Default is
@@ -231,8 +231,9 @@ fewer than this many rows remain. Default is 1000.</p>
   <h4 class="section" id="Vulthil_SharedKernel_Outbox_OutboxRetentionOptions_DeadLetterRetentionPeriod_remarks">Remarks</h4>
   <div class="markdown level1 remarks"><p>A dead-lettered row holds the only copy of a message the outbox gave up on: the error log names the message,
 but does not carry its content. Set a period longer than <a class="xref" href="Vulthil.SharedKernel.Outbox.OutboxRetentionOptions.html#Vulthil_SharedKernel_Outbox_OutboxRetentionOptions_RetentionPeriod">RetentionPeriod</a> to keep the row available
-for inspection or replay after the <code>vulthil.outbox.dead_lettered</code> counter reports it, without keeping every
-processed row as long. <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.timespan.maxvalue">MaxValue</a> keeps dead-lettered rows until you delete them.</p>
+for inspection or replay (<a class="xref" href="Vulthil.SharedKernel.Outbox.IOutboxDeadLetterReplayer.html">IOutboxDeadLetterReplayer</a>) after the <code>vulthil.outbox.dead_lettered</code>
+counter reports it, without keeping every processed row as long. <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.timespan.maxvalue">MaxValue</a> keeps
+dead-lettered rows until you delete them.</p>
 </div>
 
 
@@ -307,7 +308,7 @@ kept this long too, unless <a class="xref" href="Vulthil.SharedKernel.Outbox.Out
 
   <h3 id="Vulthil_SharedKernel_Outbox_OutboxRetentionOptions_SweepInterval" data-uid="Vulthil.SharedKernel.Outbox.OutboxRetentionOptions.SweepInterval">
     <span dir="auto">SweepInterval</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Outbox/OutboxRetentionOptions.cs/#L36"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Outbox/OutboxRetentionOptions.cs/#L37"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets or sets the delay between retention sweeps. Default is 1 hour.</p>

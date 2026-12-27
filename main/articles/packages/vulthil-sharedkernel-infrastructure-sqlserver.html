@@ -151,6 +151,8 @@ until its batch commits, and the other relays skip those rows and claim the next
 <code>ApplySqlServerOutbox</code> it reads only the rows of the batch. Without the index it reads and locks every pending row, so
 one relay holds them all and the others get nothing until it commits. No message is relayed twice, but the relays
 cannot share the work.</p>
+<p>A <a href="../outbox-pattern.html#replaying-dead-lettered-messages">replay of dead-lettered messages</a> resets one row per
+statement, so it does not wait for the rows that a running relay holds.</p>
 <p>Do not run the relay under the <code>SERIALIZABLE</code> isolation level: SQL Server refuses <code>READPAST</code> there.</p>
 <h2 id="errors-in-a-relayed-handler">Errors in a relayed handler</h2>
 <p>When a handler fails, the relay rolls the transaction back to the savepoint it set before the handler ran, and goes on

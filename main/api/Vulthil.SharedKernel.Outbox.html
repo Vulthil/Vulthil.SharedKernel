@@ -108,9 +108,9 @@ Classes
     <dl class="jumplist">
       <dt><a class="xref" href="Vulthil.SharedKernel.Outbox.OutboxEngineServiceCollectionExtensions.html">OutboxEngineServiceCollectionExtensions</a></dt>
       <dd><p>Service-collection extensions that register the provider-agnostic outbox engine — the relay processor, the
-background service, the commit-time signal, and the in-process domain-event sink. A persistence host (e.g.
-<code>Vulthil.SharedKernel.Infrastructure</code>) calls this and then registers an <a class="xref" href="Vulthil.SharedKernel.Outbox.IOutboxStore.html">IOutboxStore</a>
-implementation for its provider.</p>
+background service, the commit-time signal, the dead-letter replayer, and the in-process domain-event sink. A
+persistence host (e.g. <code>Vulthil.SharedKernel.Infrastructure</code>) calls this and then registers an
+<a class="xref" href="Vulthil.SharedKernel.Outbox.IOutboxStore.html">IOutboxStore</a> implementation for its provider.</p>
 </dd>
     </dl>
     <dl class="jumplist">
@@ -163,6 +163,19 @@ Structs
 Interfaces
 </h3>
     <dl class="jumplist">
+      <dt><a class="xref" href="Vulthil.SharedKernel.Outbox.IOutboxDeadLetterReplayer.html">IOutboxDeadLetterReplayer</a></dt>
+      <dd><p>Makes dead-lettered outbox messages pending again, so the relay sends them again. The relay dead-letters a message when
+it has used up its attempts (<a class="xref" href="Vulthil.SharedKernel.Outbox.OutboxProcessingOptions.html#Vulthil_SharedKernel_Outbox_OutboxProcessingOptions_MaxRetries">MaxRetries</a>). Call the replayer after you fixed the
+cause, for example from an admin endpoint or a job. The outbox engine registers it as a singleton.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Vulthil.SharedKernel.Outbox.IOutboxDeadLetterStore.html">IOutboxDeadLetterStore</a></dt>
+      <dd><p>An <a class="xref" href="Vulthil.SharedKernel.Outbox.IOutboxStore.html">IOutboxStore</a> that can make dead-lettered rows pending again for <a class="xref" href="Vulthil.SharedKernel.Outbox.IOutboxDeadLetterReplayer.html">IOutboxDeadLetterReplayer</a>.
+The EF Core outbox store implements this. Application code calls the replayer, which also wakes the relay.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
       <dt><a class="xref" href="Vulthil.SharedKernel.Outbox.IOutboxDispatcher.html">IOutboxDispatcher</a></dt>
       <dd><p>Relays a fetched outbox message to its sink. The <span class="xref">Vulthil.SharedKernel.Outbox.OutboxRelayCycle</span> routes each row to the
 registered dispatcher whose <a class="xref" href="Vulthil.SharedKernel.Outbox.IOutboxDispatcher.html#Vulthil_SharedKernel_Outbox_IOutboxDispatcher_Handles_Vulthil_SharedKernel_Outbox_OutboxDestination_">Handles(OutboxDestination)</a> returns <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/builtin-types/bool">true</a> for the row's
@@ -193,9 +206,10 @@ registered store does not.</p>
     </dl>
     <dl class="jumplist">
       <dt><a class="xref" href="Vulthil.SharedKernel.Outbox.IOutboxSignal.html">IOutboxSignal</a></dt>
-      <dd><p>Wakes the outbox background service when newly inserted outbox messages become durable, so they are relayed
-promptly instead of waiting for the next poll. Signals coalesce (at most one pending wake), and the periodic
-poll remains the correctness backstop for retries, other instances, and missed signals.</p>
+      <dd><p>Wakes the outbox background service when newly inserted outbox messages become durable, or dead-lettered ones become
+pending again, so they are relayed promptly instead of waiting for the next poll. Signals coalesce (at most one
+pending wake), and the periodic poll remains the correctness backstop for retries, other instances, and missed
+signals.</p>
 </dd>
     </dl>
     <dl class="jumplist">

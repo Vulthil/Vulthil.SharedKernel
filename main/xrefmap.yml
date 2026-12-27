@@ -858,6 +858,28 @@ references:
   fullName.vb: Vulthil.Messaging.Abstractions.Consumers.IConsumer(Of TMessage).ConsumeAsync
   nameWithType: IConsumer<TMessage>.ConsumeAsync
   nameWithType.vb: IConsumer(Of TMessage).ConsumeAsync
+- uid: Vulthil.Messaging.Abstractions.Consumers.IDeadLetterReplayer
+  name: IDeadLetterReplayer
+  href: api/Vulthil.Messaging.Abstractions.Consumers.IDeadLetterReplayer.html
+  commentId: T:Vulthil.Messaging.Abstractions.Consumers.IDeadLetterReplayer
+  fullName: Vulthil.Messaging.Abstractions.Consumers.IDeadLetterReplayer
+  nameWithType: IDeadLetterReplayer
+- uid: Vulthil.Messaging.Abstractions.Consumers.IDeadLetterReplayer.ReplayAsync(System.String,System.Nullable{System.Int32},System.Threading.CancellationToken)
+  name: ReplayAsync(string, int?, CancellationToken)
+  href: api/Vulthil.Messaging.Abstractions.Consumers.IDeadLetterReplayer.html#Vulthil_Messaging_Abstractions_Consumers_IDeadLetterReplayer_ReplayAsync_System_String_System_Nullable_System_Int32__System_Threading_CancellationToken_
+  commentId: M:Vulthil.Messaging.Abstractions.Consumers.IDeadLetterReplayer.ReplayAsync(System.String,System.Nullable{System.Int32},System.Threading.CancellationToken)
+  name.vb: ReplayAsync(String, Integer?, CancellationToken)
+  fullName: Vulthil.Messaging.Abstractions.Consumers.IDeadLetterReplayer.ReplayAsync(string, int?, System.Threading.CancellationToken)
+  fullName.vb: Vulthil.Messaging.Abstractions.Consumers.IDeadLetterReplayer.ReplayAsync(String, Integer?, System.Threading.CancellationToken)
+  nameWithType: IDeadLetterReplayer.ReplayAsync(string, int?, CancellationToken)
+  nameWithType.vb: IDeadLetterReplayer.ReplayAsync(String, Integer?, CancellationToken)
+- uid: Vulthil.Messaging.Abstractions.Consumers.IDeadLetterReplayer.ReplayAsync*
+  name: ReplayAsync
+  href: api/Vulthil.Messaging.Abstractions.Consumers.IDeadLetterReplayer.html#Vulthil_Messaging_Abstractions_Consumers_IDeadLetterReplayer_ReplayAsync_
+  commentId: Overload:Vulthil.Messaging.Abstractions.Consumers.IDeadLetterReplayer.ReplayAsync
+  isSpec: "True"
+  fullName: Vulthil.Messaging.Abstractions.Consumers.IDeadLetterReplayer.ReplayAsync
+  nameWithType: IDeadLetterReplayer.ReplayAsync
 - uid: Vulthil.Messaging.Abstractions.Consumers.IMessageContext
   name: IMessageContext
   href: api/Vulthil.Messaging.Abstractions.Consumers.IMessageContext.html
@@ -10481,6 +10503,41 @@ references:
   fullName.vb: Vulthil.SharedKernel.Infrastructure.Cosmos.OutboxProcessing.CosmosOutboxStore(Of TContext).BeginTransactionAsync
   nameWithType: CosmosOutboxStore<TContext>.BeginTransactionAsync
   nameWithType.vb: CosmosOutboxStore(Of TContext).BeginTransactionAsync
+- uid: Vulthil.SharedKernel.Infrastructure.Cosmos.OutboxProcessing.CosmosOutboxStore`1.DeleteProcessedAsync(System.DateTimeOffset,System.DateTimeOffset,System.Int32,System.Threading.CancellationToken)
+  name: DeleteProcessedAsync(DateTimeOffset, DateTimeOffset, int, CancellationToken)
+  href: api/Vulthil.SharedKernel.Infrastructure.Cosmos.OutboxProcessing.CosmosOutboxStore-1.html#Vulthil_SharedKernel_Infrastructure_Cosmos_OutboxProcessing_CosmosOutboxStore_1_DeleteProcessedAsync_System_DateTimeOffset_System_DateTimeOffset_System_Int32_System_Threading_CancellationToken_
+  commentId: M:Vulthil.SharedKernel.Infrastructure.Cosmos.OutboxProcessing.CosmosOutboxStore`1.DeleteProcessedAsync(System.DateTimeOffset,System.DateTimeOffset,System.Int32,System.Threading.CancellationToken)
+  name.vb: DeleteProcessedAsync(DateTimeOffset, DateTimeOffset, Integer, CancellationToken)
+  fullName: Vulthil.SharedKernel.Infrastructure.Cosmos.OutboxProcessing.CosmosOutboxStore<TContext>.DeleteProcessedAsync(System.DateTimeOffset, System.DateTimeOffset, int, System.Threading.CancellationToken)
+  fullName.vb: Vulthil.SharedKernel.Infrastructure.Cosmos.OutboxProcessing.CosmosOutboxStore(Of TContext).DeleteProcessedAsync(System.DateTimeOffset, System.DateTimeOffset, Integer, System.Threading.CancellationToken)
+  nameWithType: CosmosOutboxStore<TContext>.DeleteProcessedAsync(DateTimeOffset, DateTimeOffset, int, CancellationToken)
+  nameWithType.vb: CosmosOutboxStore(Of TContext).DeleteProcessedAsync(DateTimeOffset, DateTimeOffset, Integer, CancellationToken)
+- uid: Vulthil.SharedKernel.Infrastructure.Cosmos.OutboxProcessing.CosmosOutboxStore`1.DeleteProcessedAsync*
+  name: DeleteProcessedAsync
+  href: api/Vulthil.SharedKernel.Infrastructure.Cosmos.OutboxProcessing.CosmosOutboxStore-1.html#Vulthil_SharedKernel_Infrastructure_Cosmos_OutboxProcessing_CosmosOutboxStore_1_DeleteProcessedAsync_
+  commentId: Overload:Vulthil.SharedKernel.Infrastructure.Cosmos.OutboxProcessing.CosmosOutboxStore`1.DeleteProcessedAsync
+  isSpec: "True"
+  fullName: Vulthil.SharedKernel.Infrastructure.Cosmos.OutboxProcessing.CosmosOutboxStore<TContext>.DeleteProcessedAsync
+  fullName.vb: Vulthil.SharedKernel.Infrastructure.Cosmos.OutboxProcessing.CosmosOutboxStore(Of TContext).DeleteProcessedAsync
+  nameWithType: CosmosOutboxStore<TContext>.DeleteProcessedAsync
+  nameWithType.vb: CosmosOutboxStore(Of TContext).DeleteProcessedAsync
+- uid: Vulthil.SharedKernel.Infrastructure.Cosmos.OutboxProcessing.CosmosOutboxStore`1.SaveUpdatedMessagesAsync(System.Threading.CancellationToken)
+  name: SaveUpdatedMessagesAsync(CancellationToken)
+  href: api/Vulthil.SharedKernel.Infrastructure.Cosmos.OutboxProcessing.CosmosOutboxStore-1.html#Vulthil_SharedKernel_Infrastructure_Cosmos_OutboxProcessing_CosmosOutboxStore_1_SaveUpdatedMessagesAsync_System_Threading_CancellationToken_
+  commentId: M:Vulthil.SharedKernel.Infrastructure.Cosmos.OutboxProcessing.CosmosOutboxStore`1.SaveUpdatedMessagesAsync(System.Threading.CancellationToken)
+  fullName: Vulthil.SharedKernel.Infrastructure.Cosmos.OutboxProcessing.CosmosOutboxStore<TContext>.SaveUpdatedMessagesAsync(System.Threading.CancellationToken)
+  fullName.vb: Vulthil.SharedKernel.Infrastructure.Cosmos.OutboxProcessing.CosmosOutboxStore(Of TContext).SaveUpdatedMessagesAsync(System.Threading.CancellationToken)
+  nameWithType: CosmosOutboxStore<TContext>.SaveUpdatedMessagesAsync(CancellationToken)
+  nameWithType.vb: CosmosOutboxStore(Of TContext).SaveUpdatedMessagesAsync(CancellationToken)
+- uid: Vulthil.SharedKernel.Infrastructure.Cosmos.OutboxProcessing.CosmosOutboxStore`1.SaveUpdatedMessagesAsync*
+  name: SaveUpdatedMessagesAsync
+  href: api/Vulthil.SharedKernel.Infrastructure.Cosmos.OutboxProcessing.CosmosOutboxStore-1.html#Vulthil_SharedKernel_Infrastructure_Cosmos_OutboxProcessing_CosmosOutboxStore_1_SaveUpdatedMessagesAsync_
+  commentId: Overload:Vulthil.SharedKernel.Infrastructure.Cosmos.OutboxProcessing.CosmosOutboxStore`1.SaveUpdatedMessagesAsync
+  isSpec: "True"
+  fullName: Vulthil.SharedKernel.Infrastructure.Cosmos.OutboxProcessing.CosmosOutboxStore<TContext>.SaveUpdatedMessagesAsync
+  fullName.vb: Vulthil.SharedKernel.Infrastructure.Cosmos.OutboxProcessing.CosmosOutboxStore(Of TContext).SaveUpdatedMessagesAsync
+  nameWithType: CosmosOutboxStore<TContext>.SaveUpdatedMessagesAsync
+  nameWithType.vb: CosmosOutboxStore(Of TContext).SaveUpdatedMessagesAsync
 - uid: Vulthil.SharedKernel.Infrastructure.Data
   name: Vulthil.SharedKernel.Infrastructure.Data
   href: api/Vulthil.SharedKernel.Infrastructure.Data.html
@@ -11177,24 +11234,6 @@ references:
   fullName.vb: Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.RelationalOutboxStore(Of TContext).New
   nameWithType: RelationalOutboxStore<TContext>.RelationalOutboxStore
   nameWithType.vb: RelationalOutboxStore(Of TContext).New
-- uid: Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.RelationalOutboxStore`1.DeleteProcessedAsync(System.DateTimeOffset,System.DateTimeOffset,System.Int32,System.Threading.CancellationToken)
-  name: DeleteProcessedAsync(DateTimeOffset, DateTimeOffset, int, CancellationToken)
-  href: api/Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.RelationalOutboxStore-1.html#Vulthil_SharedKernel_Infrastructure_Relational_OutboxProcessing_RelationalOutboxStore_1_DeleteProcessedAsync_System_DateTimeOffset_System_DateTimeOffset_System_Int32_System_Threading_CancellationToken_
-  commentId: M:Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.RelationalOutboxStore`1.DeleteProcessedAsync(System.DateTimeOffset,System.DateTimeOffset,System.Int32,System.Threading.CancellationToken)
-  name.vb: DeleteProcessedAsync(DateTimeOffset, DateTimeOffset, Integer, CancellationToken)
-  fullName: Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.RelationalOutboxStore<TContext>.DeleteProcessedAsync(System.DateTimeOffset, System.DateTimeOffset, int, System.Threading.CancellationToken)
-  fullName.vb: Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.RelationalOutboxStore(Of TContext).DeleteProcessedAsync(System.DateTimeOffset, System.DateTimeOffset, Integer, System.Threading.CancellationToken)
-  nameWithType: RelationalOutboxStore<TContext>.DeleteProcessedAsync(DateTimeOffset, DateTimeOffset, int, CancellationToken)
-  nameWithType.vb: RelationalOutboxStore(Of TContext).DeleteProcessedAsync(DateTimeOffset, DateTimeOffset, Integer, CancellationToken)
-- uid: Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.RelationalOutboxStore`1.DeleteProcessedAsync*
-  name: DeleteProcessedAsync
-  href: api/Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.RelationalOutboxStore-1.html#Vulthil_SharedKernel_Infrastructure_Relational_OutboxProcessing_RelationalOutboxStore_1_DeleteProcessedAsync_
-  commentId: Overload:Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.RelationalOutboxStore`1.DeleteProcessedAsync
-  isSpec: "True"
-  fullName: Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.RelationalOutboxStore<TContext>.DeleteProcessedAsync
-  fullName.vb: Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.RelationalOutboxStore(Of TContext).DeleteProcessedAsync
-  nameWithType: RelationalOutboxStore<TContext>.DeleteProcessedAsync
-  nameWithType.vb: RelationalOutboxStore(Of TContext).DeleteProcessedAsync
 - uid: Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.RelationalOutboxStore`1.FetchMessagesWithRowLockAsync(System.String,System.Int32,System.Int32,System.Threading.CancellationToken)
   name: FetchMessagesWithRowLockAsync(string, int, int, CancellationToken)
   href: api/Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.RelationalOutboxStore-1.html#Vulthil_SharedKernel_Infrastructure_Relational_OutboxProcessing_RelationalOutboxStore_1_FetchMessagesWithRowLockAsync_System_String_System_Int32_System_Int32_System_Threading_CancellationToken_
@@ -11231,6 +11270,33 @@ references:
   fullName.vb: Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.RelationalOutboxStore(Of TContext).FetchMessagesWithSqlAsync
   nameWithType: RelationalOutboxStore<TContext>.FetchMessagesWithSqlAsync
   nameWithType.vb: RelationalOutboxStore(Of TContext).FetchMessagesWithSqlAsync
+- uid: Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.RelationalOutboxStore`1.ResetDeadLetteredAsync(System.Collections.Generic.IReadOnlyCollection{System.Guid},System.Threading.CancellationToken)
+  name: ResetDeadLetteredAsync(IReadOnlyCollection<Guid>, CancellationToken)
+  href: api/Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.RelationalOutboxStore-1.html#Vulthil_SharedKernel_Infrastructure_Relational_OutboxProcessing_RelationalOutboxStore_1_ResetDeadLetteredAsync_System_Collections_Generic_IReadOnlyCollection_System_Guid__System_Threading_CancellationToken_
+  commentId: M:Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.RelationalOutboxStore`1.ResetDeadLetteredAsync(System.Collections.Generic.IReadOnlyCollection{System.Guid},System.Threading.CancellationToken)
+  name.vb: ResetDeadLetteredAsync(IReadOnlyCollection(Of Guid), CancellationToken)
+  fullName: Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.RelationalOutboxStore<TContext>.ResetDeadLetteredAsync(System.Collections.Generic.IReadOnlyCollection<System.Guid>, System.Threading.CancellationToken)
+  fullName.vb: Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.RelationalOutboxStore(Of TContext).ResetDeadLetteredAsync(System.Collections.Generic.IReadOnlyCollection(Of System.Guid), System.Threading.CancellationToken)
+  nameWithType: RelationalOutboxStore<TContext>.ResetDeadLetteredAsync(IReadOnlyCollection<Guid>, CancellationToken)
+  nameWithType.vb: RelationalOutboxStore(Of TContext).ResetDeadLetteredAsync(IReadOnlyCollection(Of Guid), CancellationToken)
+- uid: Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.RelationalOutboxStore`1.ResetDeadLetteredAsync(System.DateTimeOffset,System.Int32,System.Threading.CancellationToken)
+  name: ResetDeadLetteredAsync(DateTimeOffset, int, CancellationToken)
+  href: api/Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.RelationalOutboxStore-1.html#Vulthil_SharedKernel_Infrastructure_Relational_OutboxProcessing_RelationalOutboxStore_1_ResetDeadLetteredAsync_System_DateTimeOffset_System_Int32_System_Threading_CancellationToken_
+  commentId: M:Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.RelationalOutboxStore`1.ResetDeadLetteredAsync(System.DateTimeOffset,System.Int32,System.Threading.CancellationToken)
+  name.vb: ResetDeadLetteredAsync(DateTimeOffset, Integer, CancellationToken)
+  fullName: Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.RelationalOutboxStore<TContext>.ResetDeadLetteredAsync(System.DateTimeOffset, int, System.Threading.CancellationToken)
+  fullName.vb: Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.RelationalOutboxStore(Of TContext).ResetDeadLetteredAsync(System.DateTimeOffset, Integer, System.Threading.CancellationToken)
+  nameWithType: RelationalOutboxStore<TContext>.ResetDeadLetteredAsync(DateTimeOffset, int, CancellationToken)
+  nameWithType.vb: RelationalOutboxStore(Of TContext).ResetDeadLetteredAsync(DateTimeOffset, Integer, CancellationToken)
+- uid: Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.RelationalOutboxStore`1.ResetDeadLetteredAsync*
+  name: ResetDeadLetteredAsync
+  href: api/Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.RelationalOutboxStore-1.html#Vulthil_SharedKernel_Infrastructure_Relational_OutboxProcessing_RelationalOutboxStore_1_ResetDeadLetteredAsync_
+  commentId: Overload:Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.RelationalOutboxStore`1.ResetDeadLetteredAsync
+  isSpec: "True"
+  fullName: Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.RelationalOutboxStore<TContext>.ResetDeadLetteredAsync
+  fullName.vb: Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.RelationalOutboxStore(Of TContext).ResetDeadLetteredAsync
+  nameWithType: RelationalOutboxStore<TContext>.ResetDeadLetteredAsync
+  nameWithType.vb: RelationalOutboxStore(Of TContext).ResetDeadLetteredAsync
 - uid: Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.RelationalOutboxStore`1.UpdateMessagesAsync(System.Collections.Generic.IReadOnlyList{System.Guid},System.Collections.Generic.IReadOnlyList{Vulthil.SharedKernel.Outbox.OutboxMessageFailure},System.Int32,System.DateTimeOffset,System.Threading.CancellationToken)
   name: UpdateMessagesAsync(IReadOnlyList<Guid>, IReadOnlyList<OutboxMessageFailure>, int, DateTimeOffset, CancellationToken)
   href: api/Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.RelationalOutboxStore-1.html#Vulthil_SharedKernel_Infrastructure_Relational_OutboxProcessing_RelationalOutboxStore_1_UpdateMessagesAsync_System_Collections_Generic_IReadOnlyList_System_Guid__System_Collections_Generic_IReadOnlyList_Vulthil_SharedKernel_Outbox_OutboxMessageFailure__System_Int32_System_DateTimeOffset_System_Threading_CancellationToken_
@@ -11348,6 +11414,24 @@ references:
   fullName.vb: Vulthil.SharedKernel.Infrastructure.SqlServer.OutboxProcessing.SqlServerOutboxStore(Of TContext).FetchMessagesAsync
   nameWithType: SqlServerOutboxStore<TContext>.FetchMessagesAsync
   nameWithType.vb: SqlServerOutboxStore(Of TContext).FetchMessagesAsync
+- uid: Vulthil.SharedKernel.Infrastructure.SqlServer.OutboxProcessing.SqlServerOutboxStore`1.ResetDeadLetteredAsync(System.Collections.Generic.IReadOnlyCollection{System.Guid},System.Threading.CancellationToken)
+  name: ResetDeadLetteredAsync(IReadOnlyCollection<Guid>, CancellationToken)
+  href: api/Vulthil.SharedKernel.Infrastructure.SqlServer.OutboxProcessing.SqlServerOutboxStore-1.html#Vulthil_SharedKernel_Infrastructure_SqlServer_OutboxProcessing_SqlServerOutboxStore_1_ResetDeadLetteredAsync_System_Collections_Generic_IReadOnlyCollection_System_Guid__System_Threading_CancellationToken_
+  commentId: M:Vulthil.SharedKernel.Infrastructure.SqlServer.OutboxProcessing.SqlServerOutboxStore`1.ResetDeadLetteredAsync(System.Collections.Generic.IReadOnlyCollection{System.Guid},System.Threading.CancellationToken)
+  name.vb: ResetDeadLetteredAsync(IReadOnlyCollection(Of Guid), CancellationToken)
+  fullName: Vulthil.SharedKernel.Infrastructure.SqlServer.OutboxProcessing.SqlServerOutboxStore<TContext>.ResetDeadLetteredAsync(System.Collections.Generic.IReadOnlyCollection<System.Guid>, System.Threading.CancellationToken)
+  fullName.vb: Vulthil.SharedKernel.Infrastructure.SqlServer.OutboxProcessing.SqlServerOutboxStore(Of TContext).ResetDeadLetteredAsync(System.Collections.Generic.IReadOnlyCollection(Of System.Guid), System.Threading.CancellationToken)
+  nameWithType: SqlServerOutboxStore<TContext>.ResetDeadLetteredAsync(IReadOnlyCollection<Guid>, CancellationToken)
+  nameWithType.vb: SqlServerOutboxStore(Of TContext).ResetDeadLetteredAsync(IReadOnlyCollection(Of Guid), CancellationToken)
+- uid: Vulthil.SharedKernel.Infrastructure.SqlServer.OutboxProcessing.SqlServerOutboxStore`1.ResetDeadLetteredAsync*
+  name: ResetDeadLetteredAsync
+  href: api/Vulthil.SharedKernel.Infrastructure.SqlServer.OutboxProcessing.SqlServerOutboxStore-1.html#Vulthil_SharedKernel_Infrastructure_SqlServer_OutboxProcessing_SqlServerOutboxStore_1_ResetDeadLetteredAsync_
+  commentId: Overload:Vulthil.SharedKernel.Infrastructure.SqlServer.OutboxProcessing.SqlServerOutboxStore`1.ResetDeadLetteredAsync
+  isSpec: "True"
+  fullName: Vulthil.SharedKernel.Infrastructure.SqlServer.OutboxProcessing.SqlServerOutboxStore<TContext>.ResetDeadLetteredAsync
+  fullName.vb: Vulthil.SharedKernel.Infrastructure.SqlServer.OutboxProcessing.SqlServerOutboxStore(Of TContext).ResetDeadLetteredAsync
+  nameWithType: SqlServerOutboxStore<TContext>.ResetDeadLetteredAsync
+  nameWithType.vb: SqlServerOutboxStore(Of TContext).ResetDeadLetteredAsync
 - uid: Vulthil.SharedKernel.Infrastructure.SqlServer.OutboxProcessing.SqlServerOutboxStore`1.UpdateMessagesAsync(System.Collections.Generic.IReadOnlyList{System.Guid},System.Collections.Generic.IReadOnlyList{Vulthil.SharedKernel.Outbox.OutboxMessageFailure},System.Int32,System.DateTimeOffset,System.Threading.CancellationToken)
   name: UpdateMessagesAsync(IReadOnlyList<Guid>, IReadOnlyList<OutboxMessageFailure>, int, DateTimeOffset, CancellationToken)
   href: api/Vulthil.SharedKernel.Infrastructure.SqlServer.OutboxProcessing.SqlServerOutboxStore-1.html#Vulthil_SharedKernel_Infrastructure_SqlServer_OutboxProcessing_SqlServerOutboxStore_1_UpdateMessagesAsync_System_Collections_Generic_IReadOnlyList_System_Guid__System_Collections_Generic_IReadOnlyList_Vulthil_SharedKernel_Outbox_OutboxMessageFailure__System_Int32_System_DateTimeOffset_System_Threading_CancellationToken_
@@ -11652,6 +11736,33 @@ references:
   fullName.vb: Vulthil.SharedKernel.Outbox.EntityFrameworkCore.EntityFrameworkOutboxStore(Of TContext).OutboxMessages
   nameWithType: EntityFrameworkOutboxStore<TContext>.OutboxMessages
   nameWithType.vb: EntityFrameworkOutboxStore(Of TContext).OutboxMessages
+- uid: Vulthil.SharedKernel.Outbox.EntityFrameworkCore.EntityFrameworkOutboxStore`1.ResetDeadLetteredAsync(System.Collections.Generic.IReadOnlyCollection{System.Guid},System.Threading.CancellationToken)
+  name: ResetDeadLetteredAsync(IReadOnlyCollection<Guid>, CancellationToken)
+  href: api/Vulthil.SharedKernel.Outbox.EntityFrameworkCore.EntityFrameworkOutboxStore-1.html#Vulthil_SharedKernel_Outbox_EntityFrameworkCore_EntityFrameworkOutboxStore_1_ResetDeadLetteredAsync_System_Collections_Generic_IReadOnlyCollection_System_Guid__System_Threading_CancellationToken_
+  commentId: M:Vulthil.SharedKernel.Outbox.EntityFrameworkCore.EntityFrameworkOutboxStore`1.ResetDeadLetteredAsync(System.Collections.Generic.IReadOnlyCollection{System.Guid},System.Threading.CancellationToken)
+  name.vb: ResetDeadLetteredAsync(IReadOnlyCollection(Of Guid), CancellationToken)
+  fullName: Vulthil.SharedKernel.Outbox.EntityFrameworkCore.EntityFrameworkOutboxStore<TContext>.ResetDeadLetteredAsync(System.Collections.Generic.IReadOnlyCollection<System.Guid>, System.Threading.CancellationToken)
+  fullName.vb: Vulthil.SharedKernel.Outbox.EntityFrameworkCore.EntityFrameworkOutboxStore(Of TContext).ResetDeadLetteredAsync(System.Collections.Generic.IReadOnlyCollection(Of System.Guid), System.Threading.CancellationToken)
+  nameWithType: EntityFrameworkOutboxStore<TContext>.ResetDeadLetteredAsync(IReadOnlyCollection<Guid>, CancellationToken)
+  nameWithType.vb: EntityFrameworkOutboxStore(Of TContext).ResetDeadLetteredAsync(IReadOnlyCollection(Of Guid), CancellationToken)
+- uid: Vulthil.SharedKernel.Outbox.EntityFrameworkCore.EntityFrameworkOutboxStore`1.ResetDeadLetteredAsync(System.DateTimeOffset,System.Int32,System.Threading.CancellationToken)
+  name: ResetDeadLetteredAsync(DateTimeOffset, int, CancellationToken)
+  href: api/Vulthil.SharedKernel.Outbox.EntityFrameworkCore.EntityFrameworkOutboxStore-1.html#Vulthil_SharedKernel_Outbox_EntityFrameworkCore_EntityFrameworkOutboxStore_1_ResetDeadLetteredAsync_System_DateTimeOffset_System_Int32_System_Threading_CancellationToken_
+  commentId: M:Vulthil.SharedKernel.Outbox.EntityFrameworkCore.EntityFrameworkOutboxStore`1.ResetDeadLetteredAsync(System.DateTimeOffset,System.Int32,System.Threading.CancellationToken)
+  name.vb: ResetDeadLetteredAsync(DateTimeOffset, Integer, CancellationToken)
+  fullName: Vulthil.SharedKernel.Outbox.EntityFrameworkCore.EntityFrameworkOutboxStore<TContext>.ResetDeadLetteredAsync(System.DateTimeOffset, int, System.Threading.CancellationToken)
+  fullName.vb: Vulthil.SharedKernel.Outbox.EntityFrameworkCore.EntityFrameworkOutboxStore(Of TContext).ResetDeadLetteredAsync(System.DateTimeOffset, Integer, System.Threading.CancellationToken)
+  nameWithType: EntityFrameworkOutboxStore<TContext>.ResetDeadLetteredAsync(DateTimeOffset, int, CancellationToken)
+  nameWithType.vb: EntityFrameworkOutboxStore(Of TContext).ResetDeadLetteredAsync(DateTimeOffset, Integer, CancellationToken)
+- uid: Vulthil.SharedKernel.Outbox.EntityFrameworkCore.EntityFrameworkOutboxStore`1.ResetDeadLetteredAsync*
+  name: ResetDeadLetteredAsync
+  href: api/Vulthil.SharedKernel.Outbox.EntityFrameworkCore.EntityFrameworkOutboxStore-1.html#Vulthil_SharedKernel_Outbox_EntityFrameworkCore_EntityFrameworkOutboxStore_1_ResetDeadLetteredAsync_
+  commentId: Overload:Vulthil.SharedKernel.Outbox.EntityFrameworkCore.EntityFrameworkOutboxStore`1.ResetDeadLetteredAsync
+  isSpec: "True"
+  fullName: Vulthil.SharedKernel.Outbox.EntityFrameworkCore.EntityFrameworkOutboxStore<TContext>.ResetDeadLetteredAsync
+  fullName.vb: Vulthil.SharedKernel.Outbox.EntityFrameworkCore.EntityFrameworkOutboxStore(Of TContext).ResetDeadLetteredAsync
+  nameWithType: EntityFrameworkOutboxStore<TContext>.ResetDeadLetteredAsync
+  nameWithType.vb: EntityFrameworkOutboxStore(Of TContext).ResetDeadLetteredAsync
 - uid: Vulthil.SharedKernel.Outbox.EntityFrameworkCore.EntityFrameworkOutboxStore`1.RunRelayUnitAsync*
   name: RunRelayUnitAsync
   href: api/Vulthil.SharedKernel.Outbox.EntityFrameworkCore.EntityFrameworkOutboxStore-1.html#Vulthil_SharedKernel_Outbox_EntityFrameworkCore_EntityFrameworkOutboxStore_1_RunRelayUnitAsync_
@@ -11687,6 +11798,23 @@ references:
   fullName.vb: Vulthil.SharedKernel.Outbox.EntityFrameworkCore.EntityFrameworkOutboxStore(Of TContext).SaveChangesAsync
   nameWithType: EntityFrameworkOutboxStore<TContext>.SaveChangesAsync
   nameWithType.vb: EntityFrameworkOutboxStore(Of TContext).SaveChangesAsync
+- uid: Vulthil.SharedKernel.Outbox.EntityFrameworkCore.EntityFrameworkOutboxStore`1.SaveUpdatedMessagesAsync(System.Threading.CancellationToken)
+  name: SaveUpdatedMessagesAsync(CancellationToken)
+  href: api/Vulthil.SharedKernel.Outbox.EntityFrameworkCore.EntityFrameworkOutboxStore-1.html#Vulthil_SharedKernel_Outbox_EntityFrameworkCore_EntityFrameworkOutboxStore_1_SaveUpdatedMessagesAsync_System_Threading_CancellationToken_
+  commentId: M:Vulthil.SharedKernel.Outbox.EntityFrameworkCore.EntityFrameworkOutboxStore`1.SaveUpdatedMessagesAsync(System.Threading.CancellationToken)
+  fullName: Vulthil.SharedKernel.Outbox.EntityFrameworkCore.EntityFrameworkOutboxStore<TContext>.SaveUpdatedMessagesAsync(System.Threading.CancellationToken)
+  fullName.vb: Vulthil.SharedKernel.Outbox.EntityFrameworkCore.EntityFrameworkOutboxStore(Of TContext).SaveUpdatedMessagesAsync(System.Threading.CancellationToken)
+  nameWithType: EntityFrameworkOutboxStore<TContext>.SaveUpdatedMessagesAsync(CancellationToken)
+  nameWithType.vb: EntityFrameworkOutboxStore(Of TContext).SaveUpdatedMessagesAsync(CancellationToken)
+- uid: Vulthil.SharedKernel.Outbox.EntityFrameworkCore.EntityFrameworkOutboxStore`1.SaveUpdatedMessagesAsync*
+  name: SaveUpdatedMessagesAsync
+  href: api/Vulthil.SharedKernel.Outbox.EntityFrameworkCore.EntityFrameworkOutboxStore-1.html#Vulthil_SharedKernel_Outbox_EntityFrameworkCore_EntityFrameworkOutboxStore_1_SaveUpdatedMessagesAsync_
+  commentId: Overload:Vulthil.SharedKernel.Outbox.EntityFrameworkCore.EntityFrameworkOutboxStore`1.SaveUpdatedMessagesAsync
+  isSpec: "True"
+  fullName: Vulthil.SharedKernel.Outbox.EntityFrameworkCore.EntityFrameworkOutboxStore<TContext>.SaveUpdatedMessagesAsync
+  fullName.vb: Vulthil.SharedKernel.Outbox.EntityFrameworkCore.EntityFrameworkOutboxStore(Of TContext).SaveUpdatedMessagesAsync
+  nameWithType: EntityFrameworkOutboxStore<TContext>.SaveUpdatedMessagesAsync
+  nameWithType.vb: EntityFrameworkOutboxStore(Of TContext).SaveUpdatedMessagesAsync
 - uid: Vulthil.SharedKernel.Outbox.EntityFrameworkCore.EntityFrameworkOutboxStore`1.UpdateMessagesAsync(System.Collections.Generic.IReadOnlyList{System.Guid},System.Collections.Generic.IReadOnlyList{Vulthil.SharedKernel.Outbox.OutboxMessageFailure},System.Int32,System.DateTimeOffset,System.Threading.CancellationToken)
   name: UpdateMessagesAsync(IReadOnlyList<Guid>, IReadOnlyList<OutboxMessageFailure>, int, DateTimeOffset, CancellationToken)
   href: api/Vulthil.SharedKernel.Outbox.EntityFrameworkCore.EntityFrameworkOutboxStore-1.html#Vulthil_SharedKernel_Outbox_EntityFrameworkCore_EntityFrameworkOutboxStore_1_UpdateMessagesAsync_System_Collections_Generic_IReadOnlyList_System_Guid__System_Collections_Generic_IReadOnlyList_Vulthil_SharedKernel_Outbox_OutboxMessageFailure__System_Int32_System_DateTimeOffset_System_Threading_CancellationToken_
@@ -11826,6 +11954,72 @@ references:
   isSpec: "True"
   fullName: Vulthil.SharedKernel.Outbox.EntityFrameworkCore.OutboxRelayWakeup.TransactionStarted
   nameWithType: OutboxRelayWakeup.TransactionStarted
+- uid: Vulthil.SharedKernel.Outbox.IOutboxDeadLetterReplayer
+  name: IOutboxDeadLetterReplayer
+  href: api/Vulthil.SharedKernel.Outbox.IOutboxDeadLetterReplayer.html
+  commentId: T:Vulthil.SharedKernel.Outbox.IOutboxDeadLetterReplayer
+  fullName: Vulthil.SharedKernel.Outbox.IOutboxDeadLetterReplayer
+  nameWithType: IOutboxDeadLetterReplayer
+- uid: Vulthil.SharedKernel.Outbox.IOutboxDeadLetterReplayer.ReplayAllAsync(System.Threading.CancellationToken)
+  name: ReplayAllAsync(CancellationToken)
+  href: api/Vulthil.SharedKernel.Outbox.IOutboxDeadLetterReplayer.html#Vulthil_SharedKernel_Outbox_IOutboxDeadLetterReplayer_ReplayAllAsync_System_Threading_CancellationToken_
+  commentId: M:Vulthil.SharedKernel.Outbox.IOutboxDeadLetterReplayer.ReplayAllAsync(System.Threading.CancellationToken)
+  fullName: Vulthil.SharedKernel.Outbox.IOutboxDeadLetterReplayer.ReplayAllAsync(System.Threading.CancellationToken)
+  nameWithType: IOutboxDeadLetterReplayer.ReplayAllAsync(CancellationToken)
+- uid: Vulthil.SharedKernel.Outbox.IOutboxDeadLetterReplayer.ReplayAllAsync*
+  name: ReplayAllAsync
+  href: api/Vulthil.SharedKernel.Outbox.IOutboxDeadLetterReplayer.html#Vulthil_SharedKernel_Outbox_IOutboxDeadLetterReplayer_ReplayAllAsync_
+  commentId: Overload:Vulthil.SharedKernel.Outbox.IOutboxDeadLetterReplayer.ReplayAllAsync
+  isSpec: "True"
+  fullName: Vulthil.SharedKernel.Outbox.IOutboxDeadLetterReplayer.ReplayAllAsync
+  nameWithType: IOutboxDeadLetterReplayer.ReplayAllAsync
+- uid: Vulthil.SharedKernel.Outbox.IOutboxDeadLetterReplayer.ReplayAsync(System.Collections.Generic.IReadOnlyCollection{System.Guid},System.Threading.CancellationToken)
+  name: ReplayAsync(IReadOnlyCollection<Guid>, CancellationToken)
+  href: api/Vulthil.SharedKernel.Outbox.IOutboxDeadLetterReplayer.html#Vulthil_SharedKernel_Outbox_IOutboxDeadLetterReplayer_ReplayAsync_System_Collections_Generic_IReadOnlyCollection_System_Guid__System_Threading_CancellationToken_
+  commentId: M:Vulthil.SharedKernel.Outbox.IOutboxDeadLetterReplayer.ReplayAsync(System.Collections.Generic.IReadOnlyCollection{System.Guid},System.Threading.CancellationToken)
+  name.vb: ReplayAsync(IReadOnlyCollection(Of Guid), CancellationToken)
+  fullName: Vulthil.SharedKernel.Outbox.IOutboxDeadLetterReplayer.ReplayAsync(System.Collections.Generic.IReadOnlyCollection<System.Guid>, System.Threading.CancellationToken)
+  fullName.vb: Vulthil.SharedKernel.Outbox.IOutboxDeadLetterReplayer.ReplayAsync(System.Collections.Generic.IReadOnlyCollection(Of System.Guid), System.Threading.CancellationToken)
+  nameWithType: IOutboxDeadLetterReplayer.ReplayAsync(IReadOnlyCollection<Guid>, CancellationToken)
+  nameWithType.vb: IOutboxDeadLetterReplayer.ReplayAsync(IReadOnlyCollection(Of Guid), CancellationToken)
+- uid: Vulthil.SharedKernel.Outbox.IOutboxDeadLetterReplayer.ReplayAsync*
+  name: ReplayAsync
+  href: api/Vulthil.SharedKernel.Outbox.IOutboxDeadLetterReplayer.html#Vulthil_SharedKernel_Outbox_IOutboxDeadLetterReplayer_ReplayAsync_
+  commentId: Overload:Vulthil.SharedKernel.Outbox.IOutboxDeadLetterReplayer.ReplayAsync
+  isSpec: "True"
+  fullName: Vulthil.SharedKernel.Outbox.IOutboxDeadLetterReplayer.ReplayAsync
+  nameWithType: IOutboxDeadLetterReplayer.ReplayAsync
+- uid: Vulthil.SharedKernel.Outbox.IOutboxDeadLetterStore
+  name: IOutboxDeadLetterStore
+  href: api/Vulthil.SharedKernel.Outbox.IOutboxDeadLetterStore.html
+  commentId: T:Vulthil.SharedKernel.Outbox.IOutboxDeadLetterStore
+  fullName: Vulthil.SharedKernel.Outbox.IOutboxDeadLetterStore
+  nameWithType: IOutboxDeadLetterStore
+- uid: Vulthil.SharedKernel.Outbox.IOutboxDeadLetterStore.ResetDeadLetteredAsync(System.Collections.Generic.IReadOnlyCollection{System.Guid},System.Threading.CancellationToken)
+  name: ResetDeadLetteredAsync(IReadOnlyCollection<Guid>, CancellationToken)
+  href: api/Vulthil.SharedKernel.Outbox.IOutboxDeadLetterStore.html#Vulthil_SharedKernel_Outbox_IOutboxDeadLetterStore_ResetDeadLetteredAsync_System_Collections_Generic_IReadOnlyCollection_System_Guid__System_Threading_CancellationToken_
+  commentId: M:Vulthil.SharedKernel.Outbox.IOutboxDeadLetterStore.ResetDeadLetteredAsync(System.Collections.Generic.IReadOnlyCollection{System.Guid},System.Threading.CancellationToken)
+  name.vb: ResetDeadLetteredAsync(IReadOnlyCollection(Of Guid), CancellationToken)
+  fullName: Vulthil.SharedKernel.Outbox.IOutboxDeadLetterStore.ResetDeadLetteredAsync(System.Collections.Generic.IReadOnlyCollection<System.Guid>, System.Threading.CancellationToken)
+  fullName.vb: Vulthil.SharedKernel.Outbox.IOutboxDeadLetterStore.ResetDeadLetteredAsync(System.Collections.Generic.IReadOnlyCollection(Of System.Guid), System.Threading.CancellationToken)
+  nameWithType: IOutboxDeadLetterStore.ResetDeadLetteredAsync(IReadOnlyCollection<Guid>, CancellationToken)
+  nameWithType.vb: IOutboxDeadLetterStore.ResetDeadLetteredAsync(IReadOnlyCollection(Of Guid), CancellationToken)
+- uid: Vulthil.SharedKernel.Outbox.IOutboxDeadLetterStore.ResetDeadLetteredAsync(System.DateTimeOffset,System.Int32,System.Threading.CancellationToken)
+  name: ResetDeadLetteredAsync(DateTimeOffset, int, CancellationToken)
+  href: api/Vulthil.SharedKernel.Outbox.IOutboxDeadLetterStore.html#Vulthil_SharedKernel_Outbox_IOutboxDeadLetterStore_ResetDeadLetteredAsync_System_DateTimeOffset_System_Int32_System_Threading_CancellationToken_
+  commentId: M:Vulthil.SharedKernel.Outbox.IOutboxDeadLetterStore.ResetDeadLetteredAsync(System.DateTimeOffset,System.Int32,System.Threading.CancellationToken)
+  name.vb: ResetDeadLetteredAsync(DateTimeOffset, Integer, CancellationToken)
+  fullName: Vulthil.SharedKernel.Outbox.IOutboxDeadLetterStore.ResetDeadLetteredAsync(System.DateTimeOffset, int, System.Threading.CancellationToken)
+  fullName.vb: Vulthil.SharedKernel.Outbox.IOutboxDeadLetterStore.ResetDeadLetteredAsync(System.DateTimeOffset, Integer, System.Threading.CancellationToken)
+  nameWithType: IOutboxDeadLetterStore.ResetDeadLetteredAsync(DateTimeOffset, int, CancellationToken)
+  nameWithType.vb: IOutboxDeadLetterStore.ResetDeadLetteredAsync(DateTimeOffset, Integer, CancellationToken)
+- uid: Vulthil.SharedKernel.Outbox.IOutboxDeadLetterStore.ResetDeadLetteredAsync*
+  name: ResetDeadLetteredAsync
+  href: api/Vulthil.SharedKernel.Outbox.IOutboxDeadLetterStore.html#Vulthil_SharedKernel_Outbox_IOutboxDeadLetterStore_ResetDeadLetteredAsync_
+  commentId: Overload:Vulthil.SharedKernel.Outbox.IOutboxDeadLetterStore.ResetDeadLetteredAsync
+  isSpec: "True"
+  fullName: Vulthil.SharedKernel.Outbox.IOutboxDeadLetterStore.ResetDeadLetteredAsync
+  nameWithType: IOutboxDeadLetterStore.ResetDeadLetteredAsync
 - uid: Vulthil.SharedKernel.Outbox.IOutboxDispatcher
   name: IOutboxDispatcher
   href: api/Vulthil.SharedKernel.Outbox.IOutboxDispatcher.html

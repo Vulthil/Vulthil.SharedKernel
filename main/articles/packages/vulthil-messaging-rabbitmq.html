@@ -170,6 +170,13 @@ each leased channel awaits its own publisher confirm — so <code>PublishChannel
     options.PublishChannelPoolSize = 32;
 });
 </code></pre>
+<h3 id="replay-dead-lettered-messages">Replay dead-lettered messages</h3>
+<p><code>UseRabbitMq</code> registers an <code>IDeadLetterReplayer</code>. It moves the messages of a queue's dead-letter queue back to that
+queue, each one after the broker confirmed the new copy:</p>
+<pre><code class="lang-csharp">var replayed = await replayer.ReplayAsync(&quot;order-events&quot;, maximum: 100, cancellationToken);
+</code></pre>
+<p>See <a href="../messaging.html#replaying-dead-lettered-messages">Messaging — Replaying Dead-lettered Messages</a> for what a
+replay does with several consumers, the inbox, and a shared dead-letter queue.</p>
 <h3 id="connection-recovery">Connection recovery</h3>
 <p>Connection and channel recovery is handled by <code>RabbitMQ.Client</code> (automatic + topology recovery, on by default
 via the Aspire client), so a dropped connection re-establishes along with its queues, consumers, and the

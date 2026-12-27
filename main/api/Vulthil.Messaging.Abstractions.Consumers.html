@@ -133,6 +133,13 @@ to be composed without modifying transport or consumer code.</p>
 </dd>
     </dl>
     <dl class="jumplist">
+      <dt><a class="xref" href="Vulthil.Messaging.Abstractions.Consumers.IDeadLetterReplayer.html">IDeadLetterReplayer</a></dt>
+      <dd><p>Sends the messages of a queue's dead-letter queue to that queue again. A message goes to the dead-letter queue when a
+consumer failed for good or when the queue could not process it. Call the replayer after you fixed the cause, for
+example from an admin endpoint or a job. The transport registers it as a singleton.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
       <dt><a class="xref" href="Vulthil.Messaging.Abstractions.Consumers.IMessageContext.html">IMessageContext</a></dt>
       <dd><p>Provides transport-level metadata for a received message.</p>
 </dd>

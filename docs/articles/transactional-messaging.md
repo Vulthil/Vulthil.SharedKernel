@@ -51,7 +51,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
 Both entities are valid by convention alone — `OutboxMessage.Id` is a conventional key and `InboxMessage.MessageId`
 is annotated as a bounded key — so a missing `Apply*` call does not break the model. What the calls add is the
 provider-optimized layout: for PostgreSQL a `jsonb` content column and a filtered index over the pending rows, for
-MySQL a `longtext` column and a composite pending index, for Cosmos the dedicated inbox container and partition key.
+MySQL a `longtext` column and a composite pending index, for SQL Server an `nvarchar(max)` column and a filtered index
+over the pending rows, for Cosmos the dedicated inbox container and partition key.
 Without them the relay and the inbox still work, only on the conventional table.
 
 ## 2. The host
@@ -109,6 +110,7 @@ Cosmos has no migrations — call `EnsureCreatedAsync<AppDbContext>()` instead.
 |---|---|---|---|---|
 | PostgreSQL | `UseNpgsql` | `ApplyNpgsqlOutbox()` | `AddRelationalInbox<T>()` | `ApplyRelationalInbox()` |
 | MySQL | `UseMySql` | `ApplyMySqlOutbox()` | `AddRelationalInbox<T>()` | `ApplyRelationalInbox()` |
+| SQL Server | `UseSqlServer` | `ApplySqlServerOutbox()` | `AddRelationalInbox<T>()` | `ApplyRelationalInbox()` |
 | Cosmos DB | `UseCosmos` | `ApplyCosmosOutbox()` | `AddCosmosInbox<T>()` | `ApplyCosmosInbox()` |
 
 On Cosmos the inbox is effectively-once and the outbox relay runs without a transaction; the pattern articles list

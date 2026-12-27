@@ -1,1 +1,7 @@
 #nullable enable
+Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.OutboxFetchSql
+Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.OutboxFetchSql.BatchSize.get -> string!
+Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.OutboxFetchSql.OrderBy.get -> string!
+Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.OutboxFetchSql.PendingFilter.get -> string!
+Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.OutboxFetchSql.Table.get -> string!
+Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.RelationalOutboxStore<TContext>.FetchMessagesWithSqlAsync(System.Func<Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.OutboxFetchSql!, string!>! composeSql, int batchSize, int maxRetries, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Vulthil.SharedKernel.Outbox.OutboxMessageData>!>!

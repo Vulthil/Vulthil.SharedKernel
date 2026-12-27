@@ -1,1 +1,11 @@
 #nullable enable
+override Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.RelationalOutboxStore<TContext>.ResetDeadLetteredAsync(System.Collections.Generic.IReadOnlyCollection<System.Guid>! messageIds, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
+override Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.RelationalOutboxStore<TContext>.ResetDeadLetteredAsync(System.DateTimeOffset deadLetteredUntilUtc, int batchSize, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
+*REMOVED*override Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.RelationalOutboxStore<TContext>.DeleteProcessedAsync(System.DateTimeOffset processedOlderThanUtc, System.DateTimeOffset deadLetteredOlderThanUtc, int batchSize, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
+Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.OutboxFetchSql
+Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.OutboxFetchSql.BatchSize.get -> string!
+Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.OutboxFetchSql.OrderBy.get -> string!
+Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.OutboxFetchSql.PendingFilter.get -> string!
+Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.OutboxFetchSql.Table.get -> string!
+Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.RelationalOutboxStore<TContext>.FetchMessagesWithSqlAsync(System.Func<Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.OutboxFetchSql!, string!>! composeSql, int batchSize, int maxRetries, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Vulthil.SharedKernel.Outbox.OutboxMessageData>!>!
+override Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.RelationalOutboxStore<TContext>.HasTransactionEnded(Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction! transaction) -> bool

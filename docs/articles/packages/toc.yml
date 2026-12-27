@@ -18,6 +18,8 @@
   href: vulthil-sharedkernel-infrastructure-npgsql.md
 - name: Vulthil.SharedKernel.Infrastructure.MySql
   href: vulthil-sharedkernel-infrastructure-mysql.md
+- name: Vulthil.SharedKernel.Infrastructure.SqlServer
+  href: vulthil-sharedkernel-infrastructure-sqlserver.md
 - name: Vulthil.SharedKernel.Infrastructure.Cosmos
   href: vulthil-sharedkernel-infrastructure-cosmos.md
 - name: Vulthil.SharedKernel.Api

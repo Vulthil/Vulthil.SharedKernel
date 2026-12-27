@@ -7,7 +7,9 @@ public sealed class OutboxMessage
 {
     /// <summary>
     /// Gets the unique identifier for this outbox message, generated as a version-7 UUID so the relay can use it as a
-    /// stable, time-ordered tie-breaker when ordering messages with the same <see cref="OccurredOnUtc"/>.
+    /// stable tie-breaker when ordering messages with the same <see cref="OccurredOnUtc"/>. The tie-breaker is
+    /// time-ordered when the database compares the first bytes of the identifier first; SQL Server compares the last
+    /// bytes first.
     /// </summary>
     public Guid Id { get; init; } = Guid.CreateVersion7();
     /// <summary>
@@ -29,9 +31,9 @@ public sealed class OutboxMessage
     public DateTimeOffset? ProcessedOnUtc { get; set; }
     /// <summary>
     /// Gets or sets the UTC timestamp when the message was dead-lettered after exhausting its retries, or
-    /// <see langword="null"/> if it has not permanently failed. A dead-lettered message is never relayed again and is
-    /// distinct from a successfully processed one (<see cref="ProcessedOnUtc"/>); inspect <see cref="Error"/> for the
-    /// last failure.
+    /// <see langword="null"/> if it has not permanently failed. A dead-lettered message is not relayed again until
+    /// <see cref="IOutboxDeadLetterReplayer"/> makes it pending, and is distinct from a successfully processed one
+    /// (<see cref="ProcessedOnUtc"/>); inspect <see cref="Error"/> for the last failure.
     /// </summary>
     public DateTimeOffset? FailedOnUtc { get; set; }
     /// <summary>

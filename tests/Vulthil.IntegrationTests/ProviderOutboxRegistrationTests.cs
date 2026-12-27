@@ -9,6 +9,8 @@ using Vulthil.SharedKernel.Infrastructure.MySql;
 using Vulthil.SharedKernel.Infrastructure.MySql.OutboxProcessing;
 using Vulthil.SharedKernel.Infrastructure.Npgsql;
 using Vulthil.SharedKernel.Infrastructure.Npgsql.OutboxProcessing;
+using Vulthil.SharedKernel.Infrastructure.SqlServer;
+using Vulthil.SharedKernel.Infrastructure.SqlServer.OutboxProcessing;
 using Vulthil.SharedKernel.Outbox;
 using Vulthil.SharedKernel.Outbox.EntityFrameworkCore;
 using Vulthil.SharedKernel.Outbox.Testing;
@@ -28,11 +30,13 @@ public sealed class ProviderOutboxRegistrationTests : BaseUnitTestCase
     private const string ConnectionStringKey = "outbox-registration";
     private const string NpgsqlConnectionString = "Host=localhost;Database=registration;Username=registration";
     private const string MySqlConnectionString = "Server=localhost;Database=registration;User ID=registration";
+    private const string SqlServerConnectionString = "Server=localhost;Database=registration;User ID=registration";
     private const string CosmosConnectionString = "AccountEndpoint=https://localhost:8081/;AccountKey=dGVzdA==;Database=registration";
 
     [Theory]
     [InlineData("Npgsql")]
     [InlineData("MySql")]
+    [InlineData("SqlServer")]
     [InlineData("Cosmos")]
     public void AProviderRegistersAContextWithoutABaseClassOrTheOutboxInterface(string provider)
     {
@@ -41,6 +45,7 @@ public sealed class ProviderOutboxRegistrationTests : BaseUnitTestCase
         {
             "Npgsql" => NpgsqlConnectionString,
             "MySql" => MySqlConnectionString,
+            "SqlServer" => SqlServerConnectionString,
             _ => CosmosConnectionString,
         });
 
@@ -49,6 +54,7 @@ public sealed class ProviderOutboxRegistrationTests : BaseUnitTestCase
         {
             "Npgsql" => database.UseNpgsql(ConnectionStringKey),
             "MySql" => database.UseMySql(ConnectionStringKey),
+            "SqlServer" => database.UseSqlServer(ConnectionStringKey),
             _ => database.UseCosmos(ConnectionStringKey),
         });
 
@@ -150,6 +156,66 @@ public sealed class ProviderOutboxRegistrationTests : BaseUnitTestCase
 
         // Assert
         OutboxStoreDescriptor(builder).ImplementationType.ShouldBe(typeof(CustomOutboxStore));
+    }
+
+    [Fact]
+    public void UseSqlServerSelectsTheSqlServerStoreByDefault()
+    {
+        // Arrange
+        var builder = NewBuilder(SqlServerConnectionString);
+
+        // Act
+        builder.AddDbContext<RegistrationProbeDbContext>(database => database
+            .UseSqlServer(ConnectionStringKey)
+            .EnableOutboxProcessing());
+
+        // Assert
+        OutboxStoreDescriptor(builder).ImplementationType.ShouldBe(typeof(SqlServerOutboxStore<RegistrationProbeDbContext>));
+    }
+
+    [Fact]
+    public void UseSqlServerPreservesAUserStoreSelectedBeforeIt()
+    {
+        // Arrange
+        var builder = NewBuilder(SqlServerConnectionString);
+
+        // Act
+        builder.AddDbContext<RegistrationProbeDbContext>(database => database
+            .UseOutboxStore<CustomOutboxStore>()
+            .UseSqlServer(ConnectionStringKey)
+            .EnableOutboxProcessing());
+
+        // Assert
+        OutboxStoreDescriptor(builder).ImplementationType.ShouldBe(typeof(CustomOutboxStore));
+    }
+
+    [Fact]
+    public void UseSqlServerPreservesAUserStoreSelectedAfterIt()
+    {
+        // Arrange
+        var builder = NewBuilder(SqlServerConnectionString);
+
+        // Act
+        builder.AddDbContext<RegistrationProbeDbContext>(database => database
+            .EnableOutboxProcessing()
+            .UseSqlServer(ConnectionStringKey)
+            .UseOutboxStore<CustomOutboxStore>());
+
+        // Assert
+        OutboxStoreDescriptor(builder).ImplementationType.ShouldBe(typeof(CustomOutboxStore));
+    }
+
+    [Fact]
+    public void UseSqlServerThrowsWhenConfiguratorIsNull()
+    {
+        // Arrange
+        IDatabaseInfrastructureConfigurator<RegistrationProbeDbContext> configurator = null!;
+
+        // Act
+        var act = () => configurator.UseSqlServer(ConnectionStringKey);
+
+        // Assert
+        Should.Throw<ArgumentNullException>(act);
     }
 
     [Fact]

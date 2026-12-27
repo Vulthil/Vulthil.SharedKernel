@@ -27,12 +27,17 @@ public interface IOutboxRelayUnit
     /// <param name="step">The dispatch to run; it receives the unit's cancellation token.</param>
     /// <param name="cancellationToken">A token to observe for cancellation.</param>
     /// <returns>A task that completes when the step's changes are saved.</returns>
+    /// <exception cref="OutboxTransactionEndedException">
+    /// The unit's transaction ended before its commit, so the step cannot be undone alone. The unit must let this
+    /// exception leave it and record nothing, so the store abandons it.
+    /// </exception>
     Task RunStepAsync(Func<CancellationToken, Task> step, CancellationToken cancellationToken);
 
     /// <summary>
     /// Records the outcomes of claimed messages: each message in <paramref name="relayedIds"/> is marked processed, and
     /// each failure records its error and increments the message's retry count. A failure that brings the retry count
-    /// to <paramref name="maxRetries"/> dead-letters the message.
+    /// to <paramref name="maxRetries"/> dead-letters the message. A failure of a message that is already processed or
+    /// dead-lettered changes nothing: after a transaction that ended early, another relay can finish the message first.
     /// </summary>
     /// <param name="relayedIds">The identifiers of the messages that were delivered.</param>
     /// <param name="failures">The messages whose delivery failed, with the error to record.</param>

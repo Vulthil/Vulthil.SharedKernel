@@ -31,6 +31,9 @@ seam. It has **no EF Core dependency**; the EF implementation lives in
 - Relay metrics (counters `vulthil.outbox.relayed`, `vulthil.outbox.failed` and `vulthil.outbox.dead_lettered`) are emitted on a `Meter` (`OutboxTelemetry.MeterName`),
   auto-registered by `AddOutboxEngine` when `EnableMetrics` is on (manual: `metrics.AddVulthilOutboxInstrumentation()`).
   Alert on `vulthil.outbox.dead_lettered`: it counts each message the relay gave up on.
+- `IOutboxDeadLetterReplayer` makes dead-lettered rows pending again, all of them or by id, and wakes the relay (see
+  [Replaying dead-lettered messages](../outbox-pattern.md#replaying-dead-lettered-messages)). The store does the work
+  through `IOutboxDeadLetterStore`, which the EF implementation has.
 - Opt into a retention sweep via `EnableOutboxProcessing(o => o.Retention.Enabled = true)` to periodically delete processed and dead-lettered rows
   older than a window (relational set-based `ExecuteDelete`; the same sweep covers Cosmos). `Retention.DeadLetterRetentionPeriod`
   can keep dead-lettered rows longer than processed ones.

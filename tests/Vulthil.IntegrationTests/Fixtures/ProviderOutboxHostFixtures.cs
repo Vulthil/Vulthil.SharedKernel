@@ -5,6 +5,7 @@ using Microsoft.Extensions.Hosting;
 using Vulthil.SharedKernel.Infrastructure;
 using Vulthil.SharedKernel.Infrastructure.MySql;
 using Vulthil.SharedKernel.Infrastructure.Npgsql;
+using Vulthil.SharedKernel.Infrastructure.SqlServer;
 using Vulthil.SharedKernel.Outbox;
 using Vulthil.SharedKernel.Outbox.EntityFrameworkCore;
 using Vulthil.xUnit.Fixtures;
@@ -167,5 +168,51 @@ public sealed class RenamedNpgsqlOutboxHostFixture(IntegrationTestContainerHost 
     protected override void RegisterDatabase(IHostApplicationBuilder builder, string connectionStringKey) =>
         builder.AddDbContext<RenamedNpgsqlOutboxDbContext>(database => database
             .UseNpgsql(connectionStringKey)
+            .EnableOutboxProcessing());
+}
+
+/// <summary>
+/// Host fixture for the SQL Server outbox tests: registers <see cref="SqlServerOutboxDbContext"/> through
+/// <c>UseSqlServer</c>, with both of its options delegates.
+/// </summary>
+public sealed class SqlServerOutboxHostFixture(IntegrationTestContainerHost containerHost) : ProviderOutboxHostFixture<SqlServerOutboxDbContext>(containerHost)
+{
+    /// <summary>
+    /// Gets the command timeout, in seconds, that the fixture sets through the settings delegate of <c>UseSqlServer</c>.
+    /// </summary>
+    public const int CommandTimeoutSeconds = 45;
+
+    protected override ITestContainer SelectContainer(IntegrationTestContainerHost host) =>
+        host.Containers.OfType<SqlServerTestContainer>().Single();
+
+    protected override void RegisterDatabase(IHostApplicationBuilder builder, string connectionStringKey) =>
+        builder.AddDbContext<SqlServerOutboxDbContext>(database => database
+            .UseSqlServer(
+                connectionStringKey,
+                configureSettings: settings => settings.CommandTimeout = CommandTimeoutSeconds,
+                configureDbContextOptions: options => options.AddInterceptors(new MarkerCommandInterceptor()))
+            .EnableOutboxProcessing());
+
+    /// <summary>
+    /// An interceptor that changes nothing; the fixture adds it through the <c>DbContextOptionsBuilder</c> delegate of
+    /// <c>UseSqlServer</c>, so a test can find it in the context options.
+    /// </summary>
+    public sealed class MarkerCommandInterceptor : DbCommandInterceptor;
+
+    protected override Task ResetAdditionalStateAsync(SqlServerOutboxDbContext context, CancellationToken cancellationToken) =>
+        context.Probes.ExecuteDeleteAsync(cancellationToken);
+}
+
+/// <summary>
+/// Host fixture for the renamed-model SQL Server relay test: registers <see cref="RenamedSqlServerOutboxDbContext"/>.
+/// </summary>
+public sealed class RenamedSqlServerOutboxHostFixture(IntegrationTestContainerHost containerHost) : ProviderOutboxHostFixture<RenamedSqlServerOutboxDbContext>(containerHost)
+{
+    protected override ITestContainer SelectContainer(IntegrationTestContainerHost host) =>
+        host.Containers.OfType<SqlServerTestContainer>().Single();
+
+    protected override void RegisterDatabase(IHostApplicationBuilder builder, string connectionStringKey) =>
+        builder.AddDbContext<RenamedSqlServerOutboxDbContext>(database => database
+            .UseSqlServer(connectionStringKey)
             .EnableOutboxProcessing());
 }

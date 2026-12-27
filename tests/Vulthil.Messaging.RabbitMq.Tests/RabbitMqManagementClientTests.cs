@@ -59,16 +59,16 @@ public sealed class RabbitMqManagementClientTests : BaseUnitTestCase
     }
 
     [Fact]
-    public async Task AQueueWithTheSingleActiveConsumerArgumentIsListedWithItsCountAndASingleActiveConsumer()
+    public async Task AQueueWithTheSingleActiveConsumerArgumentIsListedWithItsCountsAndASingleActiveConsumer()
     {
         // Arrange
-        _api.Respond(HttpMethod.Get, QueuePath, """{"name":"orders/eu","messages_unacknowledged":3,"arguments":{"x-queue-type":"quorum","x-single-active-consumer":true}}""");
+        _api.Respond(HttpMethod.Get, QueuePath, """{"name":"orders/eu","messages":3,"messages_delayed":2,"arguments":{"x-queue-type":"quorum","x-single-active-consumer":true}}""");
 
         // Act
         var queue = await Target.GetQueueAsync("orders/eu", CancellationToken);
 
         // Assert
-        queue.ShouldBe(new ManagementQueue(3, SingleActiveConsumer: true));
+        queue.ShouldBe(new ManagementQueue(Messages: 3, MessagesDelayed: 2, SingleActiveConsumer: true));
     }
 
     [Fact]
@@ -81,7 +81,7 @@ public sealed class RabbitMqManagementClientTests : BaseUnitTestCase
         var queue = await Target.GetQueueAsync("orders/eu", CancellationToken);
 
         // Assert
-        queue.ShouldBe(new ManagementQueue(null, SingleActiveConsumer: false));
+        queue.ShouldBe(new ManagementQueue(Messages: null, MessagesDelayed: null, SingleActiveConsumer: false));
     }
 
     [Fact]

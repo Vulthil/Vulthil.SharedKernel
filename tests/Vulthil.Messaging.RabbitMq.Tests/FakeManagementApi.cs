@@ -44,6 +44,17 @@ internal sealed class FakeManagementApi : HttpMessageHandler
         return this;
     }
 
+    /// <summary>
+    /// Answers the request with <paramref name="body"/> from now on, instead of the answers that were configured before.
+    /// </summary>
+    public void Replace(HttpMethod method, string path, string body, HttpStatusCode status = HttpStatusCode.OK)
+    {
+        lock (_gate)
+        {
+            _responses[(method, path)] = new Queue<(HttpStatusCode, string)>([(status, body)]);
+        }
+    }
+
     public int Count(HttpMethod method, string path) => Requests.Count(request => request.Method == method && request.Path == path);
 
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)

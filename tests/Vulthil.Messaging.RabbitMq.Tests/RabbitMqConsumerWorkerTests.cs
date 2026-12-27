@@ -23,7 +23,9 @@ public sealed class RabbitMqConsumerWorkerTests : BaseUnitTestCase
     private const int ConsumerFailedEventId = 2202;
     private const int UnprocessableDeliveryEventId = 1103;
     private const int NoExecutionPlanEventId = 1101;
+    private const int DeliveredBeforeDeliveryTimeEventId = 1115;
 
+    private readonly FakeTimeProvider _timeProvider = new();
     private readonly Mock<IChannel> _channel;
     private readonly List<CapturedPublish> _publishes = [];
 
@@ -36,7 +38,7 @@ public sealed class RabbitMqConsumerWorkerTests : BaseUnitTestCase
         Use<IEnumerable<IConsumeFilter<TestRequest>>>([]);
         Use(new DeliveryDispatcher(new AutoMockerServiceScopeFactory(AutoMocker), NullLogger<DeliveryDispatcher>.Instance));
         Use<ILogger<RabbitMqConsumerWorker>>(NullLogger<RabbitMqConsumerWorker>.Instance);
-        Use<TimeProvider>(new FakeTimeProvider());
+        Use<TimeProvider>(_timeProvider);
         Use(new RabbitMqConsumerChannelStatus());
         Use(0);
         Use("consumer-tag");
@@ -296,6 +298,48 @@ public sealed class RabbitMqConsumerWorkerTests : BaseUnitTestCase
         consumer.Round.ShouldBeNull();
         VerifyNackedWithoutRequeue();
     }
+
+    [Fact]
+    public async Task DeliveriesThatComeBeforeTheirDeliveryTimeAreProcessedAndLogOneWarning()
+    {
+        // Arrange
+        using var logs = new ScopeCapturingLoggerProvider();
+        using var loggerFactory = LoggerFactory.Create(builder => builder.AddProvider(logs));
+        Use(loggerFactory.CreateLogger<RabbitMqConsumerWorker>());
+        Use(new RoundRecordingConsumer());
+        await StartWorkerAsync(QueueConsuming<RoundRecordingConsumer, TestMessage>());
+
+        // Act
+        await DeliverAsync(new TestMessage("first"), CancellationToken, headers: DeliveryTimeIn(TimeSpan.FromMinutes(1)));
+        await DeliverAsync(new TestMessage("second"), CancellationToken, headers: DeliveryTimeIn(TimeSpan.FromMinutes(1)));
+
+        // Assert
+        logs.Entries.Count(entry => entry.EventId == DeliveredBeforeDeliveryTimeEventId).ShouldBe(1);
+        _channel.Verify(c => c.BasicAckAsync(It.IsAny<ulong>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()), Times.Exactly(2));
+    }
+
+    [Theory]
+    [InlineData(-60)]
+    [InlineData(0)]
+    [InlineData(5)]
+    public async Task ADeliveryAtItsDeliveryTimeLogsNoWarningAlsoWhenTheClockOfTheConsumerIsALittleBehind(int secondsUntilDeliveryTime)
+    {
+        // Arrange
+        using var logs = new ScopeCapturingLoggerProvider();
+        using var loggerFactory = LoggerFactory.Create(builder => builder.AddProvider(logs));
+        Use(loggerFactory.CreateLogger<RabbitMqConsumerWorker>());
+        Use(new RoundRecordingConsumer());
+        await StartWorkerAsync(QueueConsuming<RoundRecordingConsumer, TestMessage>());
+
+        // Act
+        await DeliverAsync(new TestMessage("payload"), CancellationToken, headers: DeliveryTimeIn(TimeSpan.FromSeconds(secondsUntilDeliveryTime)));
+
+        // Assert
+        logs.Entries.ShouldNotContain(entry => entry.EventId == DeliveredBeforeDeliveryTimeEventId);
+    }
+
+    private Dictionary<string, object?> DeliveryTimeIn(TimeSpan delay)
+        => new() { [MessageHeaders.DeliveryTime] = (_timeProvider.GetUtcNow() + delay).ToUnixTimeMilliseconds() };
 
     private static QueueDefinition QueueConsuming<TConsumer, TMessage>()
         where TConsumer : class, IConsumer<TMessage>

@@ -11,6 +11,12 @@ internal interface IMessageBrokerTestContainer : ITestContainer, ITestContainerS
     Uri ManagementUri { get; }
 
     /// <summary>
+    /// Gets a value indicating whether the broker holds a message until its delivery time. A test skips itself when the
+    /// broker does not do what the test needs.
+    /// </summary>
+    bool HoldsMessagesForLater { get; }
+
+    /// <summary>
     /// Runs a <c>rabbitmqctl</c> command in the broker container.
     /// </summary>
     Task RunBrokerCommandAsync(params string[] arguments);

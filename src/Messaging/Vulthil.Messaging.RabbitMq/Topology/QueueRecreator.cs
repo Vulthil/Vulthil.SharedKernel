@@ -28,6 +28,11 @@ namespace Vulthil.Messaging.RabbitMq.Topology;
 /// Every step can run again: a holding queue that a stopped run leaves is found by the next check, which moves its
 /// messages into the queue and deletes it (see <see cref="TryFinishAsync"/>).
 /// </para>
+/// <para>
+/// A message that waits for its delivery time cannot be taken out of a queue, so a delete would lose it. A queue that
+/// holds such a message is not re-created until the broker delivered it, and a holding queue that took one stays until
+/// then: each check moves the messages that are due.
+/// </para>
 /// </remarks>
 internal sealed class QueueRecreator(IConnection connection, RabbitMqManagementClient managementClient, TimeProvider timeProvider, ILogger logger)
 {
@@ -49,9 +54,8 @@ internal sealed class QueueRecreator(IConnection connection, RabbitMqManagementC
     /// Re-creates what differs, or finishes a run that a holding queue shows is under way.
     /// </summary>
     /// <returns>
-    /// <see langword="true"/> when the queue and its exchange have the declared settings and no holding queue is left;
-    /// <see langword="false"/> when another process holds the lock or the queue is not idle yet, so a later check tries
-    /// again.
+    /// <see langword="true"/> when the queue and its exchange have the declared settings; <see langword="false"/> when
+    /// another process holds the lock or the queue is not idle yet, so a later check tries again.
     /// </returns>
     public Task<bool> TryRecreateAsync(RabbitMqQueueTopology topology, bool holdingQueueExists, CancellationToken cancellationToken) =>
         RunUnderLockAsync(topology, recreateChanged: true, holdingQueueExists, cancellationToken);
@@ -62,7 +66,8 @@ internal sealed class QueueRecreator(IConnection connection, RabbitMqManagementC
     /// the queue's consumers, only the lock, which shows that no run is under way.
     /// </summary>
     /// <returns>
-    /// <see langword="true"/> when no holding queue is left; <see langword="false"/> when another process holds the lock.
+    /// <see langword="true"/> when the routes are back and the messages that are due moved; <see langword="false"/> when
+    /// another process holds the lock.
     /// </returns>
     public Task<bool> TryFinishAsync(RabbitMqQueueTopology topology, CancellationToken cancellationToken) =>
         RunUnderLockAsync(topology, recreateChanged: false, holdingQueueExists: true, cancellationToken);
@@ -87,8 +92,8 @@ internal sealed class QueueRecreator(IConnection connection, RabbitMqManagementC
 
     /// <remarks>
     /// <para>
-    /// The queue is deleted only while it holds no message and the management API lists none in work, and its own
-    /// exchange only while the retry queue holds no message, because the retry queue dead-letters into that exchange and
+    /// The queue is deleted only while it holds no message and the management API lists none, in work or waiting for its
+    /// delivery time, and its own exchange only while the retry queue holds no message, because the retry queue dead-letters into that exchange and
     /// the broker drops a message that it dead-letters to an exchange that does not exist.
     /// </para>
     /// <para>
@@ -97,7 +102,8 @@ internal sealed class QueueRecreator(IConnection connection, RabbitMqManagementC
     /// never lost, but it can arrive twice. When the run cut the queue's route, most held messages move into the queue
     /// before the route is back, so they stay ahead of the new ones (see
     /// <see cref="MoveHeldMessagesBeforeTheRouteSwapAsync"/>); the holding queue is emptied into the queue only after the
-    /// last route into it is gone, so no message arrives in it after the move.
+    /// last route into it is gone, so no message arrives in it after the move. A run that only finishes adds no route into
+    /// the holding queue, because the queue would get every message published in that time twice.
     /// </para>
     /// <para>
     /// The queue and its exchange are declared first in both modes, so a finish creates either one when it is missing.
@@ -121,19 +127,84 @@ internal sealed class QueueRecreator(IConnection connection, RabbitMqManagementC
             return true;
         }
 
-        var backoffArguments = queueDiffers
-            ? await managementClient.GetQueueArgumentsAsync(topology.DrainBackoffQueueName, cancellationToken).ConfigureAwait(false)
-            : null;
-        var backoff = backoffArguments is null ? null : DrainBackoff.FromArguments(backoffArguments);
-        var drain = queueDiffers && (backoff is null || timeProvider.GetUtcNow() >= backoff.RetryAt);
-        var channel = await connection.CreateChannelAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
-        await using var channelScope = channel.ConfigureAwait(false);
-        if (!await CanRecreateAsync(channel, topology, exchangeDiffers, queueMustBeIdle: queueDiffers && !drain, cancellationToken).ConfigureAwait(false))
+        // No drain empties a queue that holds a message for later, so the queue keeps its route and its settings for now.
+        var queueHoldsDelayedMessages = queueDiffers
+            && await managementClient.GetQueueAsync(topology.QueueName, cancellationToken).ConfigureAwait(false) is { MessagesDelayed: > 0 };
+        var recreateQueue = queueDiffers && !queueHoldsDelayedMessages;
+        var recreate = exchangeDiffers || recreateQueue;
+        if (!recreate && !holdingQueueExists)
         {
             MessagingLog.QueueRecreateWaiting(logger, topology.QueueName);
             return false;
         }
 
+        var backoffArguments = recreateQueue
+            ? await managementClient.GetQueueArgumentsAsync(topology.DrainBackoffQueueName, cancellationToken).ConfigureAwait(false)
+            : null;
+        var backoff = backoffArguments is null ? null : DrainBackoff.FromArguments(backoffArguments);
+        var drain = recreateQueue && (backoff is null || timeProvider.GetUtcNow() >= backoff.RetryAt);
+        var channel = await connection.CreateChannelAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        await using var channelScope = channel.ConfigureAwait(false);
+        if (!await CanRecreateAsync(channel, topology, exchangeDiffers, queueMustBeIdle: recreateQueue && !drain, cancellationToken).ConfigureAwait(false))
+        {
+            MessagingLog.QueueRecreateWaiting(logger, topology.QueueName);
+            return false;
+        }
+
+        if (recreate)
+        {
+            await RouteToHoldingQueueAsync(channel, topology, exchangeDiffers, cancellationToken).ConfigureAwait(false);
+        }
+
+        var queueRecreated = !queueDiffers
+            || recreateQueue && await TryRecreateQueueAsync(channel, topology, drain, cancellationToken).ConfigureAwait(false);
+
+        await topology.DeclareDeadLetterAndRetryAsync(channel, cancellationToken).ConfigureAwait(false);
+        // Only a re-create cuts the queue's own route. While the queue keeps it, every new message reaches the queue, so a
+        // move before the route swap would not keep the order.
+        var moved = recreate
+            ? await MoveHeldMessagesBeforeTheRouteSwapAsync(channel, topology, cancellationToken).ConfigureAwait(false)
+            : 0;
+        await topology.DeclareBindingsAsync(channel, cancellationToken).ConfigureAwait(false);
+        await topology.UnbindSubscriptionsFromQueueAsync(channel, topology.HoldingQueueName, cancellationToken).ConfigureAwait(false);
+        await channel.QueueUnbindAsync(topology.HoldingQueueName, topology.QueueName, string.Empty, arguments: null, cancellationToken: cancellationToken).ConfigureAwait(false);
+
+        moved += await MoveHeldMessagesAsync(topology, uint.MaxValue, deadline: null, cancellationToken).ConfigureAwait(false);
+        if (moved > 0)
+        {
+            MessagingLog.HeldMessagesMoved(logger, topology.QueueName, moved);
+        }
+
+        if (!queueRecreated && drain)
+        {
+            await RecordFailedDrainAsync(channel, topology, backoff, backoffQueueExists: backoffArguments is not null, cancellationToken).ConfigureAwait(false);
+        }
+        else if (queueRecreated && backoffArguments is not null)
+        {
+            await channel.QueueDeleteAsync(topology.DrainBackoffQueueName, cancellationToken: cancellationToken).ConfigureAwait(false);
+        }
+
+        await DeleteEmptyHoldingQueueAsync(channel, topology, cancellationToken).ConfigureAwait(false);
+        if (!queueRecreated)
+        {
+            MessagingLog.QueueRecreateWaiting(logger, topology.QueueName);
+            return false;
+        }
+
+        if (recreateChanged)
+        {
+            topology.Drift.Clear();
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// Declares the holding queue, re-creates the queue's own exchange when it differs, and routes every message that
+    /// reaches the exchange also into the holding queue.
+    /// </summary>
+    private async Task RouteToHoldingQueueAsync(IChannel channel, RabbitMqQueueTopology topology, bool exchangeDiffers, CancellationToken cancellationToken)
+    {
         var holdingQueue = topology.HoldingQueueName;
         await channel.QueueDeclareAsync(holdingQueue, durable: true, exclusive: false, autoDelete: false, QuorumArguments(), cancellationToken: cancellationToken).ConfigureAwait(false);
         if (exchangeDiffers)
@@ -144,44 +215,25 @@ internal sealed class QueueRecreator(IConnection connection, RabbitMqManagementC
         await channel.QueueBindAsync(holdingQueue, topology.QueueName, string.Empty, cancellationToken: cancellationToken).ConfigureAwait(false);
         await topology.DeclareSubscriptionBindingsAsync(channel, cancellationToken).ConfigureAwait(false);
         await topology.UnbindSubscriptionsFromQueueAsync(channel, holdingQueue, cancellationToken).ConfigureAwait(false);
+    }
 
-        var queueRecreated = !queueDiffers || await TryRecreateQueueAsync(channel, topology, drain, cancellationToken).ConfigureAwait(false);
-
-        await topology.DeclareDeadLetterAndRetryAsync(channel, cancellationToken).ConfigureAwait(false);
-        // Only a re-create cuts the queue's own route. While the queue keeps it, every new message reaches the queue and
-        // the holding queue both, so a move before the route swap would only add copies.
-        var moved = queueDiffers || exchangeDiffers
-            ? await MoveHeldMessagesBeforeTheRouteSwapAsync(channel, topology, cancellationToken).ConfigureAwait(false)
-            : 0;
-        await topology.DeclareBindingsAsync(channel, cancellationToken).ConfigureAwait(false);
-        await channel.QueueUnbindAsync(holdingQueue, topology.QueueName, string.Empty, arguments: null, cancellationToken: cancellationToken).ConfigureAwait(false);
-
-        moved += await MoveHeldMessagesAsync(topology, uint.MaxValue, deadline: null, cancellationToken).ConfigureAwait(false);
-        await channel.QueueDeleteAsync(holdingQueue, cancellationToken: cancellationToken).ConfigureAwait(false);
-        MessagingLog.HeldMessagesMoved(logger, topology.QueueName, moved);
-
-        if (!queueRecreated)
+    /// <remarks>
+    /// A message that waits for its delivery time is not a ready message, so the move did not take it, and AMQP does not
+    /// count it. Only the management API does, some seconds late (see <see cref="StatisticsLag"/>), so the queue is
+    /// deleted only when the API still lists no message after that time.
+    /// </remarks>
+    private async Task DeleteEmptyHoldingQueueAsync(IChannel channel, RabbitMqQueueTopology topology, CancellationToken cancellationToken)
+    {
+        await Task.Delay(StatisticsLag, timeProvider, cancellationToken).ConfigureAwait(false);
+        var listed = await managementClient.GetQueueAsync(topology.HoldingQueueName, cancellationToken).ConfigureAwait(false);
+        if (listed is { Messages: 0 })
         {
-            if (drain)
-            {
-                await RecordFailedDrainAsync(channel, topology, backoff, backoffQueueExists: backoffArguments is not null, cancellationToken).ConfigureAwait(false);
-            }
-
-            MessagingLog.QueueRecreateWaiting(logger, topology.QueueName);
-            return false;
+            await channel.QueueDeleteAsync(topology.HoldingQueueName, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
-
-        if (backoffArguments is not null)
+        else if (listed is not null)
         {
-            await channel.QueueDeleteAsync(topology.DrainBackoffQueueName, cancellationToken: cancellationToken).ConfigureAwait(false);
+            MessagingLog.HoldingQueueKept(logger, topology.QueueName, topology.HoldingQueueName);
         }
-
-        if (recreateChanged)
-        {
-            topology.Drift.Clear();
-        }
-
-        return true;
     }
 
     /// <remarks>
@@ -241,9 +293,9 @@ internal sealed class QueueRecreator(IConnection connection, RabbitMqManagementC
     }
 
     /// <remarks>
-    /// The management API counts the messages in work some seconds late (RabbitMQ collects the statistics every five
-    /// seconds by default), so the queue must still be idle after <see cref="StatisticsLag"/>: a message that a consumer
-    /// took just before the check is then counted. A message that is in work when the queue is deleted is still
+    /// The management API counts the messages in work, and the ones that wait for their delivery time, some seconds late
+    /// (RabbitMQ collects the statistics every five seconds by default), so the queue must still be idle after
+    /// <see cref="StatisticsLag"/>: a message that a consumer took just before the check is then counted. A message that is in work when the queue is deleted is still
     /// acknowledged, but a consumer that rejects it can no longer dead-letter it.
     /// </remarks>
     private async Task<bool> WaitUntilQueueIdleAsync(IChannel channel, RabbitMqQueueTopology topology, TimeSpan timeout, CancellationToken cancellationToken)
@@ -323,7 +375,8 @@ internal sealed class QueueRecreator(IConnection connection, RabbitMqManagementC
 
     /// <remarks>
     /// The count of ready messages comes from AMQP, because the management API updates its counts some seconds late. The
-    /// count of messages in work exists only in the management API, so it is read there.
+    /// count of messages in work, and of messages that wait for their delivery time, exists only in the management API, so
+    /// the count of all messages is read there.
     /// </remarks>
     private async Task<bool> IsQueueIdleAsync(IChannel channel, RabbitMqQueueTopology topology, CancellationToken cancellationToken)
     {
@@ -334,7 +387,7 @@ internal sealed class QueueRecreator(IConnection connection, RabbitMqManagementC
         }
 
         var listed = await managementClient.GetQueueAsync(topology.QueueName, cancellationToken).ConfigureAwait(false);
-        return listed is { MessagesUnacknowledged: 0 };
+        return listed is { Messages: 0 };
     }
 
     private static async Task<bool> IsRetryQueueEmptyAsync(IChannel channel, RabbitMqQueueTopology topology, CancellationToken cancellationToken) =>

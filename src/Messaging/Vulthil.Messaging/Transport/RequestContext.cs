@@ -14,4 +14,10 @@ public sealed class RequestContext : PublishContext, IRequestContext
 
     /// <inheritdoc />
     public void SetTimeout(TimeSpan timeout) => Timeout = timeout;
+
+    /// <summary>Always throws, because a requester waits for the reply, so a request cannot be delayed.</summary>
+    /// <param name="deliveryTime">The time at which the broker would deliver the request.</param>
+    /// <exception cref="NotSupportedException">Always.</exception>
+    public override void SetDeliveryTime(DateTimeOffset deliveryTime)
+        => throw new NotSupportedException("A request cannot have a delivery time, because the requester waits for the reply. Publish or send a message to delay it.");
 }

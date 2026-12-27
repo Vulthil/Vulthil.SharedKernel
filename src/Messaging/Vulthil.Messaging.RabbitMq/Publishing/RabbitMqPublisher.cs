@@ -13,16 +13,19 @@ internal sealed class RabbitMqPublisher : ITransportPublisher, IInternalPublishe
     private readonly IMessageConfigurationProvider _messageConfigurationProvider;
     private readonly ILogger<RabbitMqPublisher> _logger;
     private readonly RabbitMqChannelPool _channelPool;
+    private readonly IConnection _connection;
 
     private readonly ConcurrentDictionary<string, bool> _knownExchanges = new();
 
     public RabbitMqPublisher(
         IMessageConfigurationProvider messageConfigurationProvider,
         RabbitMqChannelPool channelPool,
+        IConnection connection,
         ILogger<RabbitMqPublisher> logger)
     {
         _messageConfigurationProvider = messageConfigurationProvider;
         _channelPool = channelPool;
+        _connection = connection;
         _logger = logger;
     }
 
@@ -69,6 +72,8 @@ internal sealed class RabbitMqPublisher : ITransportPublisher, IInternalPublishe
         MessageConfiguration? exchangeConfiguration,
         CancellationToken cancellationToken)
     {
+        DelayedDeliverySupport.ThrowIfUnsupported(_connection, message);
+
         var channel = await _channelPool.LeaseAsync(cancellationToken).ConfigureAwait(false);
         try
         {

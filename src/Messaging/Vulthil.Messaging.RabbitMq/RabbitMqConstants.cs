@@ -14,15 +14,50 @@ internal static class RabbitMqConstants
     public const string RetryHandlersHeader = "x-retry-handlers";
 
     /// <summary>
+    /// The header with the queues a message died in, the newest death first. The broker writes it.
+    /// </summary>
+    public const string DeathHeader = "x-death";
+
+    /// <summary>
+    /// The header with the number of times a quorum queue got a message back. The broker writes it.
+    /// </summary>
+    public const string DeliveryCountHeader = "x-delivery-count";
+
+    /// <summary>
+    /// The headers that count how often a quorum queue delivered a message or got it back. They describe one stay of the
+    /// message in one queue.
+    /// </summary>
+    public static readonly IReadOnlyList<string> QueueCountHeaders = [DeliveryCountHeader, "x-acquired-count"];
+
+    /// <summary>
+    /// The headers that describe the deaths of a message.
+    /// </summary>
+    public static readonly IReadOnlyList<string> DeathHeaders =
+    [
+        DeathHeader,
+        "x-first-death-exchange",
+        "x-first-death-queue",
+        "x-first-death-reason",
+        "x-last-death-exchange",
+        "x-last-death-queue",
+        "x-last-death-reason",
+    ];
+
+    /// <summary>
     /// Reads the round a delivery starts at from its <see cref="RetryCountHeader"/> header. The worker writes the
     /// round as an <see cref="int"/>, but a message replayed from the management UI or sent by another client can
     /// carry it as another integer type or as text. A whole number from 0 to <see cref="int.MaxValue"/> counts in
     /// any of these forms. Any other value counts as 0, a first delivery, so the consumers still run; a retry
     /// re-publish writes the round back as an <see cref="int"/>.
     /// </summary>
-    public static int GetRetryCount(IDictionary<string, object?>? headers)
+    public static int GetRetryCount(IDictionary<string, object?>? headers) => GetCount(headers, RetryCountHeader);
+
+    /// <summary>
+    /// Reads a count from a header by the rules of <see cref="GetRetryCount"/>. A missing header counts as 0.
+    /// </summary>
+    public static int GetCount(IDictionary<string, object?>? headers, string key)
     {
-        if (headers is null || !headers.TryGetValue(RetryCountHeader, out var value))
+        if (headers is null || !headers.TryGetValue(key, out var value))
         {
             return 0;
         }
@@ -38,6 +73,19 @@ internal static class RabbitMqConstants
                 out var count) ? count : 0,
         };
     }
+
+    /// <summary>
+    /// Reads the time until which the broker holds a message from its <see cref="MessageHeaders.DeliveryTime"/> header,
+    /// or returns <see langword="null"/> when the header holds no time that the broker reads.
+    /// </summary>
+    public static DateTimeOffset? GetDeliveryTime(IDictionary<string, object?>? headers)
+        => headers is not null
+            && headers.TryGetValue(MessageHeaders.DeliveryTime, out var value)
+            && value is long milliseconds
+            && milliseconds >= 0
+            && milliseconds <= DateTimeOffset.MaxValue.ToUnixTimeMilliseconds()
+                ? DateTimeOffset.FromUnixTimeMilliseconds(milliseconds)
+                : null;
 
     /// <summary>
     /// Reads the handler identities stamped on a delayed-retry re-delivery by
@@ -111,6 +159,6 @@ internal static class RabbitMqConstants
     /// Reads a header value as text. The client surfaces an AMQP string as its UTF-8 bytes, so a byte array decodes
     /// back to the string; any other value is formatted.
     /// </summary>
-    private static string? AsText(object? value)
+    public static string? AsText(object? value)
         => value is byte[] bytes ? Encoding.UTF8.GetString(bytes) : value?.ToString();
 }

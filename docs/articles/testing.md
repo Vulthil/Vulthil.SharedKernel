@@ -371,7 +371,8 @@ captures every produced and consumed message for assertion. It is built entirely
 `Vulthil.Messaging.Transport` SDK, so it assembles the same execution plans — consumers, polymorphic dispatch,
 per-consumer retry resolution — from your queue configuration that a real transport would. Dispatch is
 synchronous — by the time a publish/send/request call returns, every consumer (and stub) it triggered has run,
-so assertions need no polling.
+so assertions need no polling. The exception is a message with a
+[delivery time](#messages-with-a-delivery-time), which waits for the clock.
 
 The harness routes messages as the broker does:
 
@@ -393,6 +394,10 @@ and any custom transport use (see [Writing a Custom Transport](messaging.md#writ
 - A one-way consumer that has failed for good publishes a `Fault<T>`, while the publish call itself completes
   normally. The fault is observable via `Published<Fault<TMessage>>()` and runs any `Handle<Fault<TMessage>>`
   stub, but, as on the broker, it never reaches a registered `IConsumer<Fault<TMessage>>`.
+- When the queue has a dead-letter queue (`UseDeadLetterQueue()`), the harness keeps the message that failed for good.
+  The application's `IDeadLetterReplayer` then delivers it to that queue again, by the same rules as on the broker:
+  every consumer of the queue runs, and a message that fails again is kept again. The consumers have run when the
+  replay call completes. A shared dead-letter queue is not simulated: the harness keeps the messages for each queue.
 - When the caller's cancellation token ends a delivery, a publish or send throws `OperationCanceledException` and
   a request returns a `Messaging.Request.Cancelled` failure. A consumer's own `OperationCanceledException` is an
   ordinary failure and is retried.
@@ -434,11 +439,45 @@ await endpoint.SendAsync(new ChargeOrderCommand(orderId));
 harness.Sent<ChargeOrderCommand>().ShouldHaveSingleItem().DestinationAddress.ShouldBe(new Uri("queue:billing-commands"));
 ```
 
+### Messages with a delivery time
+
+A message with a [delivery time](messaging.md#delayed-messages) is captured at once, with the time as `.DeliveryTime`.
+Its consumers and stubs run when the registered `TimeProvider` reaches the time. Register a fake clock, such as
+`FakeTimeProvider` from `Microsoft.Extensions.TimeProvider.Testing`, to move the time in the test:
+
+```csharp
+var clock = new FakeTimeProvider(DateTimeOffset.UtcNow);
+builder.Services.AddSingleton<TimeProvider>(clock);
+// ...compose the harness and build the host as above, then:
+
+await publisher.PublishAsync(new PaymentReminder(orderId), context =>
+{
+    context.SetDeliveryTime(clock.GetUtcNow().AddHours(24));
+    return ValueTask.CompletedTask;
+});
+harness.Consumed<PaymentReminder>().ShouldBeEmpty();
+
+clock.Advance(TimeSpan.FromHours(24));
+await harness.WaitForDueMessagesAsync();
+harness.Consumed<PaymentReminder>().ShouldHaveSingleItem();
+```
+
+- `WaitForDueMessagesAsync()` waits until every message that is due has run its consumers and stubs. Call it after the
+  test moves the clock and before the assertions. The publish of such a message is complete long before its delivery, so
+  this call also throws the exception of a `Handle<T>` stub.
+- One move of the clock delivers the messages one at a time, in the order of their delivery times. All of their
+  consumers see the time that the clock moved to. Move the clock in steps when a consumer reads it.
+- While the host is stopped or paused, the messages wait. The ones that are due are delivered when it starts again.
+- The reset after each test drops the messages that still wait. `Clear()` keeps them.
+- The harness holds the message for every queue. It does not check that the queue is a quorum queue or that the broker
+  is new enough.
+
 ### Resetting between tests
 
 `ITestHarness` is registered as a singleton, so one host keeps one harness for every test it serves. The harness is
 also registered as an `IResettableTestState`, so `BaseIntegrationTestCase` resets it after each test: it clears the
-captured messages and removes the `Handle`/`Respond` stubs (see
+captured and the dead-lettered messages, removes the `Handle`/`Respond` stubs, and drops the messages that wait for
+their delivery time (see
 [Resetting your own test doubles](#resetting-your-own-test-doubles)). A test needs no setup code for this.
 
 The reset runs after each test, so messages that the host publishes while it starts are visible to the first test
@@ -446,7 +485,8 @@ that uses the host. To ignore them, assert on the ids the test used, or call `Cl
 test registers its doubles. Do not call it from `InitializeAsyncCore()`: resolving the harness there builds the host before
 the test can register its doubles.
 
-`Clear()` empties only the captured messages and keeps the stubs, for a test that asserts in phases. A host that you
+`Clear()` empties only the captured messages and keeps the stubs and the dead-lettered messages, for a test that
+asserts in phases. A host that you
 build yourself and keep across tests is not reset for you; reset it from your per-test teardown:
 
 ```csharp

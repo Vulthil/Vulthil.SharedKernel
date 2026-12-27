@@ -8,6 +8,11 @@ RabbitMQ implementation for the Vulthil messaging abstractions.
 
 `dotnet add package Vulthil.Messaging.RabbitMq`
 
+## Broker version
+
+A message with a delivery time (`context.SetDeliveryTime(...)`) needs RabbitMQ 4.4 or later and a quorum queue. The
+publish throws on an older broker.
+
 ## Docs
 
 Usage patterns and articles: https://vulthil.github.io/Vulthil.SharedKernel/

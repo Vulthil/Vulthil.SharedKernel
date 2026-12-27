@@ -19,6 +19,8 @@ redelivered relay is deduplicated by the receiving inbox (end-to-end effectively
   `ExecuteInTransactionAsync`.
 - A commit-time trigger relays freshly-committed messages promptly; the periodic poll is the backstop.
 - Built on the general publish/send filter pipeline (`IPublishFilter` / `AddPublishFilter<T>()`).
+- A message with a delivery time keeps it: the relay publishes the message after the commit, and the broker holds it
+  until the time that the publish call set.
 
 ## Usage
 

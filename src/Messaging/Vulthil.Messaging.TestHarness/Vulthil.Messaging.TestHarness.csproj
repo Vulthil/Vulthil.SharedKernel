@@ -6,6 +6,10 @@
 	</PropertyGroup>
 
 	<ItemGroup>
+		<Compile Include="..\Shared\*.cs" LinkBase="Shared" />
+	</ItemGroup>
+
+	<ItemGroup>
 	  <ProjectReference Include="..\..\Extensions\Vulthil.Extensions.Testing\Vulthil.Extensions.Testing.csproj" />
 	  <ProjectReference Include="..\Vulthil.Messaging\Vulthil.Messaging.csproj" />
 	</ItemGroup>

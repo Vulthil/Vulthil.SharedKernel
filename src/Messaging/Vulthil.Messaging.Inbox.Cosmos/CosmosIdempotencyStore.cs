@@ -28,37 +28,39 @@ internal sealed class CosmosIdempotencyStore<TContext>(TContext dbContext, TimeP
             .Take(batchSize)
             .ToListAsync(cancellationToken).ConfigureAwait(false);
 
-        if (markers.Count == 0)
+        var deleted = 0;
+        foreach (var marker in markers)
         {
-            return 0;
+            if (await TryDeleteAsync(marker, cancellationToken).ConfigureAwait(false))
+            {
+                deleted++;
+            }
         }
 
-        dbContext.InboxMessages.RemoveRange(markers);
-        await SaveRemovedMarkersAsync(cancellationToken).ConfigureAwait(false);
-        return markers.Count;
+        return deleted;
     }
 
     /// <summary>
-    /// Saves the pending removals, treating a concurrency conflict as progress rather than a failure: it means a
-    /// concurrent sweeper already deleted the same marker, so the goal (the row being gone) is already achieved.
+    /// Deletes one marker and returns whether this call deleted it. A marker that is already gone is skipped, because an
+    /// overlapping sweep can delete it after this sweep loaded it.
     /// </summary>
-    private async Task SaveRemovedMarkersAsync(CancellationToken cancellationToken)
+    /// <remarks>
+    /// The Cosmos EF Core provider writes the documents of one save one by one and stops at the first failure. The change
+    /// tracker then still holds every entry as deleted, also the entries whose documents are already removed, so a save of
+    /// several markers cannot tell which ones it deleted. One save per marker keeps the count exact.
+    /// </remarks>
+    private async Task<bool> TryDeleteAsync(InboxMessage marker, CancellationToken cancellationToken)
     {
+        var entry = dbContext.InboxMessages.Remove(marker);
         try
         {
             await dbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            return true;
         }
-        catch (DbUpdateConcurrencyException exception)
-        {
-            DetachConflictingEntries(exception);
-        }
-    }
-
-    private static void DetachConflictingEntries(DbUpdateConcurrencyException exception)
-    {
-        foreach (var entry in exception.Entries)
+        catch (DbUpdateException exception) when (IsChangedOrGone(exception))
         {
             entry.State = EntityState.Detached;
+            return false;
         }
     }
 
@@ -96,4 +98,13 @@ internal sealed class CosmosIdempotencyStore<TContext>(TContext dbContext, TimeP
 
     private static bool IsConflict(DbUpdateException exception) =>
         exception.InnerException is CosmosException { StatusCode: HttpStatusCode.Conflict };
+
+    /// <summary>
+    /// The Cosmos EF Core provider reports a delete of a missing document as a plain <see cref="DbUpdateException"/> around
+    /// a 404. It throws <see cref="DbUpdateConcurrencyException"/> only for a failed ETag check, which needs a mapping with
+    /// an ETag.
+    /// </summary>
+    private static bool IsChangedOrGone(DbUpdateException exception) =>
+        exception is DbUpdateConcurrencyException
+        || exception.InnerException is CosmosException { StatusCode: HttpStatusCode.NotFound };
 }

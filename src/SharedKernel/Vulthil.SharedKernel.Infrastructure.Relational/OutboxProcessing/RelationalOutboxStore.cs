@@ -1,3 +1,4 @@
+using System.Data.Common;
 using System.Runtime.CompilerServices;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -94,6 +95,27 @@ public class RelationalOutboxStore<TContext>(TContext dbContext, TimeProvider ti
     }
 
     /// <inheritdoc />
+    /// <remarks>
+    /// Also checks the ADO.NET transaction: a client that learns from the server that a transaction is over (SQL Server
+    /// does) detaches it from its connection. That works on a connection without savepoints too.
+    /// </remarks>
+    protected override bool HasTransactionEnded(IDbContextTransaction transaction) =>
+        base.HasTransactionEnded(transaction) || IsDetached(transaction.GetDbTransaction());
+
+    private static bool IsDetached(DbTransaction transaction)
+    {
+        try
+        {
+            return transaction.Connection is null;
+        }
+        catch (ObjectDisposedException)
+        {
+            // Npgsql disposes the transaction of a lost connection, and then this property throws.
+            return true;
+        }
+    }
+
+    /// <inheritdoc />
     protected override async Task<IReadOnlyList<Guid>> UpdateMessagesAsync(IReadOnlyList<Guid> successIds, IReadOnlyList<OutboxMessageFailure> failures, int maxRetries, DateTimeOffset processedOnUtc, CancellationToken cancellationToken)
     {
         if (successIds.Count > 0)
@@ -108,7 +130,7 @@ public class RelationalOutboxStore<TContext>(TContext dbContext, TimeProvider ti
         foreach (var failure in failures)
         {
             await OutboxMessages
-                .Where(x => x.Id == failure.Id)
+                .Where(x => x.Id == failure.Id && x.ProcessedOnUtc == null && x.FailedOnUtc == null)
                 .ExecuteUpdateAsync(
                     setter => setter
                         .SetProperty(o => o.RetryCount, o => o.RetryCount + 1)
@@ -122,7 +144,8 @@ public class RelationalOutboxStore<TContext>(TContext dbContext, TimeProvider ti
         }
 
         var failedIds = failures.Select(f => f.Id).ToList();
-        var reachedMaxRetries = OutboxMessages.Where(x => failedIds.Contains(x.Id) && x.RetryCount >= maxRetries);
+        var reachedMaxRetries = OutboxMessages.Where(x =>
+            failedIds.Contains(x.Id) && x.ProcessedOnUtc == null && x.FailedOnUtc == null && x.RetryCount >= maxRetries);
         var deadLettered = await reachedMaxRetries
             .Select(x => new { x.Id, x.RetryCount, x.Error })
             .ToListAsync(cancellationToken).ConfigureAwait(false);

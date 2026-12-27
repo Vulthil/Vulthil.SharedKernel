@@ -18,6 +18,9 @@ namespace Vulthil.SharedKernel.Outbox;
 /// <see cref="OutboxProcessingOptions.MaxDegreeOfParallelism"/> dispatches run at once.</description></item>
 /// <item><description>A failed dispatch never stops the batch: its error is recorded and the message is retried by a later
 /// cycle.</description></item>
+/// <item><description>A dispatch that ends the relay transaction (see <see cref="OutboxTransactionEndedException"/>) stops
+/// the batch: the store abandons the unit, a unit of its own records the failure of that message, and a later cycle relays
+/// the others again.</description></item>
 /// </list>
 /// </summary>
 internal sealed class OutboxRelayCycle(
@@ -29,7 +32,7 @@ internal sealed class OutboxRelayCycle(
 {
     internal async Task<OutboxRelayCycleResult> RunAsync(CancellationToken cancellationToken)
     {
-        var cycle = await store.RunRelayUnitAsync(RunUnitAsync, cancellationToken).ConfigureAwait(false);
+        var cycle = await RunUnitAsync(cancellationToken).ConfigureAwait(false);
 
         // Counted only after the store commits the unit: a run that its execution strategy retries records the same
         // dead letters again, and the dead letters of a run that never commits are rolled back.
@@ -41,15 +44,43 @@ internal sealed class OutboxRelayCycle(
         return cycle;
     }
 
-    private async Task<OutboxRelayCycleResult> RunUnitAsync(IOutboxRelayUnit unit, CancellationToken cancellationToken)
+    private async Task<OutboxRelayCycleResult> RunUnitAsync(CancellationToken cancellationToken)
     {
-        var settings = options.Value;
-        var batch = await unit.ClaimAsync(settings.BatchSize, settings.MaxRetries, cancellationToken).ConfigureAwait(false);
+        IReadOnlyList<OutboxMessageData> batch = [];
+        try
+        {
+            return await store.RunRelayUnitAsync(
+                async (unit, token) =>
+                {
+                    var settings = options.Value;
+                    batch = await unit.ClaimAsync(settings.BatchSize, settings.MaxRetries, token).ConfigureAwait(false);
+                    return await RelayAsync(unit, batch, token).ConfigureAwait(false);
+                },
+                cancellationToken).ConfigureAwait(false);
+        }
+        catch (OutboxTransactionEndedException exception) when (exception.Failure is { } failure)
+        {
+            var deadLetteredIds = await RecordAloneAsync(failure, cancellationToken).ConfigureAwait(false);
+            return new OutboxRelayCycleResult(batch.Count, Relayed: 0, deadLetteredIds.Count);
+        }
+    }
+
+    /// <summary>
+    /// Records one failure in a unit of its own, after the unit that dispatched the message was abandoned.
+    /// </summary>
+    private Task<IReadOnlyList<Guid>> RecordAloneAsync(OutboxMessageFailure failure, CancellationToken cancellationToken) =>
+        store.RunRelayUnitAsync(
+            (unit, token) => unit.RecordAsync([], [failure], options.Value.MaxRetries, token),
+            cancellationToken);
+
+    private async Task<OutboxRelayCycleResult> RelayAsync(IOutboxRelayUnit unit, IReadOnlyList<OutboxMessageData> batch, CancellationToken cancellationToken)
+    {
         if (batch.Count == 0)
         {
             return new OutboxRelayCycleResult(Claimed: 0, Relayed: 0);
         }
 
+        var settings = options.Value;
         var errors = settings.EnableParallelPublishing
             ? await DispatchInParallelAsync(batch, settings.MaxDegreeOfParallelism, cancellationToken).ConfigureAwait(false)
             : await DispatchInSequenceAsync(unit, batch, cancellationToken).ConfigureAwait(false);
@@ -108,7 +139,8 @@ internal sealed class OutboxRelayCycle(
     /// Dispatches one message and returns <see langword="null"/> when it was delivered, or the error to record against
     /// it. A cancellation of the cycle itself propagates instead, so the unit is abandoned without recording. When
     /// <paramref name="unit"/> is given, the dispatch shares the relay's scope and runs as a step of that unit; a message
-    /// dispatched in a scope of its own passes <see langword="null"/>.
+    /// dispatched in a scope of its own passes <see langword="null"/>. A step that ended the unit's transaction throws
+    /// with the error to record, because the unit cannot record it.
     /// </summary>
     private async Task<string?> DispatchAsync(IServiceProvider services, OutboxMessageData message, IOutboxRelayUnit? unit, CancellationToken cancellationToken)
     {
@@ -137,7 +169,14 @@ internal sealed class OutboxRelayCycle(
         {
             logger.LogError(exception, "Failed to publish outbox message {MessageId}", message.Id);
             OutboxTelemetry.Failed.Add(1);
-            return exception.ToString();
+            var error = exception.ToString();
+            if (unit is not null && exception is OutboxTransactionEndedException transactionEnded)
+            {
+                transactionEnded.Failure = new OutboxMessageFailure(message.Id, error);
+                throw;
+            }
+
+            return error;
         }
         finally
         {

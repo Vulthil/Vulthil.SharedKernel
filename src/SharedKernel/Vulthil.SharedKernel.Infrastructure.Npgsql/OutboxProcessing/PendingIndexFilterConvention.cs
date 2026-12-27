@@ -37,7 +37,6 @@ internal sealed class PendingIndexFilterConvention : IModelFinalizingConvention
     {
         if (modelBuilder.Metadata.FindEntityType(typeof(OutboxMessage)) is not { } entityType
             || FindPendingIndex(entityType) is not { } index
-            || index.GetFilterConfigurationSource() != ConfigurationSource.Convention
             || Filter(entityType) is not { } filter)
         {
             return;
@@ -46,10 +45,14 @@ internal sealed class PendingIndexFilterConvention : IModelFinalizingConvention
         index.Builder.HasFilter(filter);
     }
 
+    // This assembly is compiled against EF Core 10 and runs on EF Core 11 too. EF Core 11 changed the signatures of
+    // FindIndex and IConventionIndex.Properties, so a call to either throws a MissingMethodException there.
     private static IConventionIndex? FindPendingIndex(IConventionEntityType entityType) =>
         entityType.FindProperty(nameof(OutboxMessage.OccurredOnUtc)) is { } occurredOnUtc
         && entityType.FindProperty(nameof(OutboxMessage.Id)) is { } id
-            ? entityType.FindIndex([occurredOnUtc, id])
+            ? occurredOnUtc.GetContainingIndexes()
+                .Intersect(id.GetContainingIndexes())
+                .FirstOrDefault(index => index.Name is null && index.GetFilterConfigurationSource() == ConfigurationSource.Convention)
             : null;
 
     private static string? Filter(IReadOnlyEntityType entityType)

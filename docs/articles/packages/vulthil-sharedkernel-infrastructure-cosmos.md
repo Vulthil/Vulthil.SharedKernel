@@ -13,6 +13,7 @@ Use `Vulthil.SharedKernel.Infrastructure.Cosmos` to run the shared infrastructur
 - Call `UseCosmos("connectionStringKey")` on the database infrastructure configurator – it both registers the EF Core context and selects the Cosmos outbox store
 - Map `OutboxMessage` via the `ApplyCosmosOutbox()` model-builder extension (call it from your `OnModelCreating`); it applies the provider-agnostic mapping (Cosmos DB needs no provider-specific column types or indexes) and maps the document's ETag
 - Order between `UseCosmos`, `EnableOutboxProcessing`, and `UseOutboxStore` does not matter; the configurator defers the underlying registrations until the full chain has executed, and the Cosmos outbox store is applied only as a default – a custom store selected via `UseOutboxStore` is always preserved
+- The package brings EF Core 10. On .NET 11 the application can use EF Core 11 instead: reference `Microsoft.EntityFrameworkCore.Cosmos` 11, see [Choosing the EF Core version](vulthil-sharedkernel-infrastructure.md#choosing-the-ef-core-version)
 
 ## Usage
 

@@ -3,6 +3,9 @@
 
 	<PropertyGroup>
 		<IsPackable>false</IsPackable>
+		<!-- On net11.0 the tests run the packages, which are compiled against EF Core 10, on EF Core 11. See
+		     EfCoreVersion in Directory.Packages.props. -->
+		<UseNewestEfCore>true</UseNewestEfCore>
 		<NoWarn>$(NoWarn);CS1591;S125;CA1034</NoWarn>
 	</PropertyGroup>
 

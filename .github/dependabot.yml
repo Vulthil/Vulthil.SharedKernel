@@ -25,8 +25,9 @@ updates:
       # The .NET servicing train (ASP.NET Core, EF Core, and the in-box Microsoft.Extensions.* packages) versions
       # from properties in Directory.Packages.props. FrameworkVersion is TFM-conditional (10.0.x on net10.0, 11.0.x on
       # net11.0); Dependabot cannot evaluate the conditions, so it rewrites only one definition and tears the legs
-      # apart or forces one TFM's major onto the other. EfCoreVersion and the consumer EF floor
-      # (EfCoreMinimumVersion) derive from the net10.0 leg, so only a deliberate edit moves EF Core across a major.
+      # apart or forces one TFM's major onto the other. The EF Core of the packages (EfCoreVersion and
+      # EfCoreMinimumVersion) derives from the net10.0 leg and the EF Core of the tests from the leg of each TFM, so
+      # only a deliberate edit moves EF Core across a major.
       # The train is hand-managed as a single lockstep bump of every leg; NuGetAudit still fails CI on advisories.
       - dependency-name: "Microsoft.AspNetCore.Mvc.Testing"
       - dependency-name: "Microsoft.AspNetCore.OpenApi"
@@ -41,13 +42,18 @@ updates:
       - dependency-name: "Microsoft.Extensions.Options.ConfigurationExtensions"
       - dependency-name: "Microsoft.Extensions.Options.DataAnnotations"
       # Microting.EntityFrameworkCore.MySql floors Microsoft.EntityFrameworkCore.Relational at its own patch level,
-      # and each major requires the matching EF Core major, so it moves with the train.
+      # and each major requires the matching EF Core major, so it moves with the train. It has one version for the
+      # packages and one for the tests on net11.0.
       - dependency-name: "Microting.EntityFrameworkCore.MySql"
+      # Npgsql.EntityFrameworkCore.PostgreSQL (the tests on net11.0): each major requires the matching EF Core major,
+      # so it moves with the train.
+      - dependency-name: "Npgsql.EntityFrameworkCore.PostgreSQL"
       # EFCore.NamingConventions (test-only): each major requires the matching EF Core major, so it moves with the
       # train.
       - dependency-name: "EFCore.NamingConventions"
-      # From Aspire 17.0.0, the EF Core client integrations take EF Core 11 on net11.0 (Cosmos, SQL Server) or exist
-      # only as a preview (Npgsql), so they move to a new major with EF Core, by hand (AspireEfCoreVersion).
+      # From Aspire 17.0.0, the EF Core client integrations require EF Core 11 on net11.0, and the packages leave that
+      # choice to the application. So they move to a new major with the EF Core of the packages, by hand
+      # (AspireEfCoreVersion).
       - dependency-name: "Aspire.Microsoft.EntityFrameworkCore.Cosmos"
         update-types: ["version-update:semver-major"]
       - dependency-name: "Aspire.Microsoft.EntityFrameworkCore.SqlServer"

@@ -8,3 +8,4 @@ Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.OutboxFetchSql.O
 Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.OutboxFetchSql.PendingFilter.get -> string!
 Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.OutboxFetchSql.Table.get -> string!
 Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.RelationalOutboxStore<TContext>.FetchMessagesWithSqlAsync(System.Func<Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.OutboxFetchSql!, string!>! composeSql, int batchSize, int maxRetries, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Vulthil.SharedKernel.Outbox.OutboxMessageData>!>!
+override Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.RelationalOutboxStore<TContext>.HasTransactionEnded(Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction! transaction) -> bool

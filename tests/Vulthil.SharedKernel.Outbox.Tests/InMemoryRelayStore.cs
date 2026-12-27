@@ -42,6 +42,12 @@ internal sealed class InMemoryRelayStore : IOutboxStore
     /// </summary>
     public bool RunsEachUnitTwice { get; init; }
 
+    /// <summary>
+    /// Gets the number of the step (the first is 1) after which the unit's transaction is over, like a database that
+    /// rolled it back because of a deadlock; 0 when no step ends it.
+    /// </summary>
+    public int StepThatEndsTheTransaction { get; init; }
+
     public Task SecondRunStarted => _secondRunStarted.Task;
 
     public bool IsInTransaction => false;
@@ -87,10 +93,21 @@ internal sealed class InMemoryRelayStore : IOutboxStore
             {
                 await step(cancellationToken);
             }
-            catch
+            catch (Exception exception)
             {
                 store.FailedStepCount++;
+                ThrowIfTheTransactionEnded(exception);
                 throw;
+            }
+
+            ThrowIfTheTransactionEnded(stepException: null);
+        }
+
+        private void ThrowIfTheTransactionEnded(Exception? stepException)
+        {
+            if (store.StepCount == store.StepThatEndsTheTransaction)
+            {
+                throw new OutboxTransactionEndedException(stepException);
             }
         }
 

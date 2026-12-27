@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
+using MySqlConnector;
 using Vulthil.IntegrationTests.Fixtures;
 using Vulthil.SharedKernel.Events;
 using Vulthil.SharedKernel.Infrastructure.MySql.OutboxProcessing;
@@ -13,8 +14,9 @@ namespace Vulthil.IntegrationTests;
 /// <summary>
 /// Exercises the MySQL outbox path end to end against a real MySQL server: domain-event capture on
 /// <c>SaveChangesAsync</c>, the <c>FOR UPDATE SKIP LOCKED</c> relay fetch, set-based success and failure recording,
-/// dead-lettering at the retry limit, the retention-sweep batch contract and its separate cutoff for dead-lettered rows,
-/// and a domain event whose type name is longer than 256 characters.
+/// dead-lettering at the retry limit, a deadlock or a lost connection that ends the relay transaction, a lock wait
+/// timeout that ends only its statement, the retention-sweep batch contract and its separate cutoff for dead-lettered
+/// rows, and a domain event whose type name is longer than 256 characters.
 /// </summary>
 public sealed class MySqlOutboxIntegrationTests(MySqlOutboxHostFixture fixture) : BaseUnitTestCase, IClassFixture<MySqlOutboxHostFixture>
 {
@@ -116,6 +118,148 @@ public sealed class MySqlOutboxIntegrationTests(MySqlOutboxHostFixture fixture) 
         dispatchedAfterDeadLetter.ShouldBeEmpty();
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ADeadlockInOneDispatchLosesAndRepeatsNoWriteAndCountsOnlyAgainstItsOwnMessage(bool handlerCatchesTheError)
+    {
+        // Arrange
+        var baseTime = DateTimeOffset.UtcNow;
+        var before = NewMessage(baseTime);
+        var deadlocked = NewMessage(baseTime.AddSeconds(1));
+        var after = NewMessage(baseTime.AddSeconds(2));
+        await SeedAsync([before, deadlocked, after]);
+        var lockedRows = await SeedProbesAsync(2);
+        var hasDeadlocked = false;
+
+        // Act
+        var relayedWithTheDeadlock = await RelayAsync();
+        var rowsAfterTheDeadlock = await QueryMessagesAsync();
+        var probesAfterTheDeadlock = await QueryProbeIdsAsync();
+        var relayedAfterTheDeadlock = await RelayAsync();
+
+        // Assert
+        relayedWithTheDeadlock.ShouldBe(0);
+        rowsAfterTheDeadlock.ShouldAllBe(row => row.ProcessedOnUtc == null && row.FailedOnUtc == null);
+        rowsAfterTheDeadlock.Where(row => row.Id != deadlocked.Id).ShouldAllBe(row => row.RetryCount == 0 && row.Error == null);
+        var failed = rowsAfterTheDeadlock.Single(row => row.Id == deadlocked.Id);
+        failed.RetryCount.ShouldBe(1);
+        failed.Error.ShouldNotBeNull().ShouldContain(handlerCatchesTheError ? "SAVEPOINT" : "Deadlock found");
+        probesAfterTheDeadlock.ShouldBe(lockedRows, ignoreOrder: true);
+        relayedAfterTheDeadlock.ShouldBe(3);
+        var rows = await QueryMessagesAsync();
+        rows.ShouldAllBe(row => row.ProcessedOnUtc != null && row.FailedOnUtc == null);
+        rows.Sum(row => row.RetryCount).ShouldBe(1);
+        (await QueryProbeIdsAsync()).ShouldBe([.. lockedRows, before.Id, deadlocked.Id, after.Id], ignoreOrder: true);
+
+        async Task<int> RelayAsync()
+        {
+            await using var relayScope = fixture.Services.CreateAsyncScope();
+            var context = relayScope.ServiceProvider.GetRequiredService<MySqlOutboxDbContext>();
+            return await NewStore(context).RelayBatchAsync(async (message, cancellationToken) =>
+            {
+                if (message.Id == deadlocked.Id && !hasDeadlocked)
+                {
+                    hasDeadlocked = true;
+                    var error = await Should.ThrowAsync<MySqlException>(() => LoseADeadlockAsync(context, lockedRows, cancellationToken));
+                    error.ErrorCode.ShouldBe(MySqlErrorCode.LockDeadlock);
+                    return handlerCatchesTheError ? null : error.Message;
+                }
+
+                context.Probes.Add(new OutboxProbe(message.Id));
+                await context.SaveChangesAsync(cancellationToken);
+                return null;
+            }, CancellationToken);
+        }
+    }
+
+    [Fact]
+    public async Task ALostConnectionInOneDispatchLosesAndRepeatsNoWriteAndCountsOnlyAgainstItsOwnMessage()
+    {
+        // Arrange
+        var baseTime = DateTimeOffset.UtcNow;
+        var before = NewMessage(baseTime);
+        var disconnected = NewMessage(baseTime.AddSeconds(1));
+        var after = NewMessage(baseTime.AddSeconds(2));
+        await SeedAsync([before, disconnected, after]);
+        var hasDisconnected = false;
+
+        // Act
+        var relayedWithTheLostConnection = await RelayAsync();
+        var rowsAfterTheLostConnection = await QueryMessagesAsync();
+        var probesAfterTheLostConnection = await QueryProbeIdsAsync();
+        var relayedAfterTheLostConnection = await RelayAsync();
+
+        // Assert
+        relayedWithTheLostConnection.ShouldBe(0);
+        rowsAfterTheLostConnection.ShouldAllBe(row => row.ProcessedOnUtc == null && row.FailedOnUtc == null);
+        rowsAfterTheLostConnection.Where(row => row.Id != disconnected.Id).ShouldAllBe(row => row.RetryCount == 0 && row.Error == null);
+        rowsAfterTheLostConnection.Single(row => row.Id == disconnected.Id).RetryCount.ShouldBe(1);
+        probesAfterTheLostConnection.ShouldBeEmpty();
+        relayedAfterTheLostConnection.ShouldBe(3);
+        (await QueryProbeIdsAsync()).ShouldBe([before.Id, disconnected.Id, after.Id], ignoreOrder: true);
+
+        async Task<int> RelayAsync()
+        {
+            await using var relayScope = fixture.Services.CreateAsyncScope();
+            var context = relayScope.ServiceProvider.GetRequiredService<MySqlOutboxDbContext>();
+            return await NewStore(context).RelayBatchAsync(async (message, cancellationToken) =>
+            {
+                if (message.Id == disconnected.Id && !hasDisconnected)
+                {
+                    hasDisconnected = true;
+                    await context.Database.ExecuteSqlRawAsync("KILL CONNECTION_ID()", cancellationToken);
+                }
+
+                context.Probes.Add(new OutboxProbe(message.Id));
+                return null;
+            }, CancellationToken);
+        }
+    }
+
+    [Fact]
+    public async Task ALockWaitTimeoutInOneDispatchStillLetsTheBatchBeRecorded()
+    {
+        // Arrange
+        var baseTime = DateTimeOffset.UtcNow;
+        var before = NewMessage(baseTime);
+        var timedOut = NewMessage(baseTime.AddSeconds(1));
+        var after = NewMessage(baseTime.AddSeconds(2));
+        await SeedAsync([before, timedOut, after]);
+        var lockedRow = (await SeedProbesAsync(1)).Single();
+        await using var rivalScope = fixture.Services.CreateAsyncScope();
+        var rival = rivalScope.ServiceProvider.GetRequiredService<MySqlOutboxDbContext>();
+        await using var rivalTransaction = await rival.Database.BeginTransactionAsync(CancellationToken);
+        await LockProbeAsync(rival, lockedRow, CancellationToken);
+        await using var relayScope = fixture.Services.CreateAsyncScope();
+        var context = relayScope.ServiceProvider.GetRequiredService<MySqlOutboxDbContext>();
+        var store = NewStore(context);
+
+        // Act
+        var relayed = await store.RelayBatchAsync(async (message, cancellationToken) =>
+        {
+            context.Probes.Add(new OutboxProbe(message.Id));
+            await context.SaveChangesAsync(cancellationToken);
+            if (message.Id == timedOut.Id)
+            {
+                await context.Database.ExecuteSqlRawAsync("SET SESSION innodb_lock_wait_timeout = 1", cancellationToken);
+                await LockProbeAsync(context, lockedRow, cancellationToken);
+            }
+
+            return null;
+        }, CancellationToken);
+
+        // Assert
+        relayed.ShouldBe(2);
+        var rows = await QueryMessagesAsync();
+        var failed = rows.Single(row => row.Id == timedOut.Id);
+        failed.ProcessedOnUtc.ShouldBeNull();
+        failed.RetryCount.ShouldBe(1);
+        failed.Error.ShouldNotBeNull().ShouldContain("Lock wait timeout exceeded");
+        rows.Where(row => row.Id != timedOut.Id).ShouldAllBe(row => row.ProcessedOnUtc != null && row.RetryCount == 0);
+        (await QueryProbeIdsAsync()).ShouldBe([lockedRow, before.Id, after.Id], ignoreOrder: true);
+    }
+
     [Fact]
     public async Task RetentionDeleteRemovesAtMostBatchSizeRowsPerCall()
     {
@@ -198,6 +342,45 @@ public sealed class MySqlOutboxIntegrationTests(MySqlOutboxHostFixture fixture) 
         OutboxMessageTypes.Resolve(message.Type).ShouldBe(eventType);
         var row = await QuerySingleMessageAsync();
         row.ProcessedOnUtc.ShouldNotBeNull();
+    }
+
+    /// <summary>
+    /// Makes a real deadlock between the relay's transaction and a rival one, and lets the relay lose it: InnoDB rolls
+    /// back the transaction that changed fewer rows, and the rival inserts many.
+    /// </summary>
+    private async Task LoseADeadlockAsync(MySqlOutboxDbContext relay, List<Guid> lockedRows, CancellationToken cancellationToken)
+    {
+        await using var rivalScope = fixture.Services.CreateAsyncScope();
+        var rival = rivalScope.ServiceProvider.GetRequiredService<MySqlOutboxDbContext>();
+        await using var rivalTransaction = await rival.Database.BeginTransactionAsync(cancellationToken);
+        rival.Probes.AddRange(Enumerable.Range(0, 200).Select(_ => new OutboxProbe(Guid.CreateVersion7())));
+        await rival.SaveChangesAsync(cancellationToken);
+        await LockProbeAsync(rival, lockedRows[0], cancellationToken);
+        await LockProbeAsync(relay, lockedRows[1], cancellationToken);
+
+        await Task.WhenAll(
+            LockProbeAsync(rival, lockedRows[1], cancellationToken),
+            LockProbeAsync(relay, lockedRows[0], cancellationToken));
+    }
+
+    private static Task<int> LockProbeAsync(MySqlOutboxDbContext context, Guid probeId, CancellationToken cancellationToken) =>
+        context.Database.ExecuteSqlAsync($"SELECT Id FROM Probes WHERE Id = {probeId} FOR UPDATE", cancellationToken);
+
+    private async Task<List<Guid>> SeedProbesAsync(int count)
+    {
+        await using var scope = fixture.Services.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<MySqlOutboxDbContext>();
+        var probes = Enumerable.Range(0, count).Select(_ => new OutboxProbe(Guid.CreateVersion7())).ToList();
+        context.Probes.AddRange(probes);
+        await context.SaveChangesAsync(CancellationToken);
+        return probes.ConvertAll(probe => probe.Id);
+    }
+
+    private async Task<List<Guid>> QueryProbeIdsAsync()
+    {
+        await using var scope = fixture.Services.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<MySqlOutboxDbContext>();
+        return await context.Probes.AsNoTracking().Select(probe => probe.Id).ToListAsync(CancellationToken);
     }
 
     private async Task<Guid> CaptureAsync(OutboxProbe probe)

@@ -80,7 +80,8 @@ public class EntityFrameworkOutboxStore<TContext> : IOutboxStore, IOutboxRetenti
 
         try
         {
-            var result = await unit(new RelayUnit(this, transaction is not null), cancellationToken).ConfigureAwait(false);
+            var contextTransaction = transaction is null ? null : DbContext.Database.CurrentTransaction;
+            var result = await unit(new RelayUnit(this, contextTransaction), cancellationToken).ConfigureAwait(false);
 
             if (transaction is not null)
             {
@@ -100,16 +101,12 @@ public class EntityFrameworkOutboxStore<TContext> : IOutboxStore, IOutboxRetenti
 
     /// <summary>
     /// Runs one in-scope dispatch as a step of the open relay unit: a savepoint before it, a save of the changes it left
-    /// pending after it, and an undo when either throws.
+    /// pending after it, and an undo when either throws. A step after which the transaction is over throws
+    /// <see cref="OutboxTransactionEndedException"/>, whether the step failed or not.
     /// </summary>
-    private async Task RunRelayStepAsync(Func<CancellationToken, Task> step, bool inTransaction, CancellationToken cancellationToken)
+    private async Task RunRelayStepAsync(Func<CancellationToken, Task> step, IDbContextTransaction? transaction, CancellationToken cancellationToken)
     {
-        var transaction = inTransaction ? DbContext.Database.CurrentTransaction : null;
-        var savepoint = transaction is { SupportsSavepoints: true } ? transaction : null;
-        if (savepoint is not null)
-        {
-            await savepoint.CreateSavepointAsync(RelayStepSavepoint, cancellationToken).ConfigureAwait(false);
-        }
+        await UseSavepointAsync(transaction, static (savepoint, token) => savepoint.CreateSavepointAsync(RelayStepSavepoint, token), stepException: null, cancellationToken).ConfigureAwait(false);
 
         try
         {
@@ -118,37 +115,75 @@ public class EntityFrameworkOutboxStore<TContext> : IOutboxStore, IOutboxRetenti
         }
         catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
         {
-            await UndoRelayStepAsync(savepoint, exception, cancellationToken).ConfigureAwait(false);
+            await UndoRelayStepAsync(transaction, exception, cancellationToken).ConfigureAwait(false);
             throw;
         }
 
-        if (savepoint is not null)
-        {
-            await savepoint.ReleaseSavepointAsync(RelayStepSavepoint, cancellationToken).ConfigureAwait(false);
-        }
+        await UseSavepointAsync(transaction, static (savepoint, token) => savepoint.ReleaseSavepointAsync(RelayStepSavepoint, token), stepException: null, cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task UndoRelayStepAsync(IDbContextTransaction? savepoint, Exception stepException, CancellationToken cancellationToken)
+    private async Task UndoRelayStepAsync(IDbContextTransaction? transaction, Exception stepException, CancellationToken cancellationToken)
     {
         // A failed statement leaves a PostgreSQL transaction aborted until it rolls back to a savepoint, and a failed
         // save leaves its entities tracked, so a later save would retry them; both would fail every step after this one.
-        if (savepoint is not null)
-        {
-            try
+        await UseSavepointAsync(
+            transaction,
+            static async (savepoint, token) =>
             {
-                await savepoint.RollbackToSavepointAsync(RelayStepSavepoint, cancellationToken).ConfigureAwait(false);
-                await savepoint.ReleaseSavepointAsync(RelayStepSavepoint, cancellationToken).ConfigureAwait(false);
-            }
-            catch (Exception undoException) when (!cancellationToken.IsCancellationRequested)
-            {
-                // An error that made the database end the whole transaction also fails the rollback to the savepoint.
-                // The error recorded for the message must name that first error, not only the rollback it caused.
-                throw new AggregateException("The dispatch failed, and its work could not be rolled back to the savepoint.", stepException, undoException);
-            }
-        }
+                await savepoint.RollbackToSavepointAsync(RelayStepSavepoint, token).ConfigureAwait(false);
+                await savepoint.ReleaseSavepointAsync(RelayStepSavepoint, token).ConfigureAwait(false);
+            },
+            stepException,
+            cancellationToken).ConfigureAwait(false);
 
         DbContext.ChangeTracker.Clear();
     }
+
+    /// <summary>
+    /// Runs one savepoint operation on the unit's transaction, if the provider has savepoints, and throws
+    /// <see cref="OutboxTransactionEndedException"/> when the transaction is over.
+    /// </summary>
+    private async Task UseSavepointAsync(IDbContextTransaction? transaction, Func<IDbContextTransaction, CancellationToken, Task> operation, Exception? stepException, CancellationToken cancellationToken)
+    {
+        if (transaction is null)
+        {
+            return;
+        }
+
+        if (HasTransactionEnded(transaction))
+        {
+            throw new OutboxTransactionEndedException(stepException);
+        }
+
+        if (!transaction.SupportsSavepoints)
+        {
+            return;
+        }
+
+        try
+        {
+            await operation(transaction, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+        {
+            // MySQL rolls back the whole transaction on a deadlock, and the client does not notice: every later
+            // statement commits on its own. The missing savepoint is the only sign, so any failure of a savepoint
+            // operation abandons the unit. The recorded error must name the handler's error, not only this one.
+            throw new OutboxTransactionEndedException(stepException is null ? exception : new AggregateException(stepException, exception));
+        }
+    }
+
+    /// <summary>
+    /// Returns whether <paramref name="transaction"/>, which the relay unit runs in, is known to be over before the unit
+    /// committed it. The default compares it with the context's current transaction, because EF Core drops a transaction
+    /// that was completed or whose connection it had to open again. A database can also end a transaction without a sign
+    /// on the client; the store finds that through the savepoint of each step, so an override only adds what a savepoint
+    /// cannot show.
+    /// </summary>
+    /// <param name="transaction">The transaction that the relay unit opened.</param>
+    /// <returns><see langword="true"/> when the transaction is over; otherwise, <see langword="false"/>.</returns>
+    protected virtual bool HasTransactionEnded(IDbContextTransaction transaction) =>
+        !ReferenceEquals(DbContext.Database.CurrentTransaction, transaction);
 
     /// <summary>
     /// Begins the transaction for a relay unit. The default enlists the context's <see cref="IUnitOfWork"/> when the
@@ -211,7 +246,7 @@ public class EntityFrameworkOutboxStore<TContext> : IOutboxStore, IOutboxRetenti
         {
             if (errorsById.TryGetValue(message.Id, out var error))
             {
-                if (RecordFailure(message, error, maxRetries, processedOnUtc))
+                if (IsPending(message) && RecordFailure(message, error, maxRetries, processedOnUtc))
                 {
                     deadLetteredIds.Add(message.Id);
                 }
@@ -225,6 +260,8 @@ public class EntityFrameworkOutboxStore<TContext> : IOutboxStore, IOutboxRetenti
         await SaveUpdatedMessagesAsync(cancellationToken).ConfigureAwait(false);
         return deadLetteredIds;
     }
+
+    private static bool IsPending(OutboxMessage message) => message is { ProcessedOnUtc: null, FailedOnUtc: null };
 
     /// <summary>
     /// Saves the tracked rows that <see cref="UpdateMessagesAsync"/> or a reset of dead-lettered rows changed.
@@ -311,13 +348,13 @@ public class EntityFrameworkOutboxStore<TContext> : IOutboxStore, IOutboxRetenti
     /// <summary>
     /// The claim, step and record operations of one relay unit, run on the store's open transaction, if any.
     /// </summary>
-    private sealed class RelayUnit(EntityFrameworkOutboxStore<TContext> store, bool inTransaction) : IOutboxRelayUnit
+    private sealed class RelayUnit(EntityFrameworkOutboxStore<TContext> store, IDbContextTransaction? transaction) : IOutboxRelayUnit
     {
         public Task<IReadOnlyList<OutboxMessageData>> ClaimAsync(int batchSize, int maxRetries, CancellationToken cancellationToken) =>
             store.FetchMessagesAsync(batchSize, maxRetries, cancellationToken);
 
         public Task RunStepAsync(Func<CancellationToken, Task> step, CancellationToken cancellationToken) =>
-            store.RunRelayStepAsync(step, inTransaction, cancellationToken);
+            store.RunRelayStepAsync(step, transaction, cancellationToken);
 
         public Task<IReadOnlyList<Guid>> RecordAsync(IReadOnlyList<Guid> relayedIds, IReadOnlyList<OutboxMessageFailure> failures, int maxRetries, CancellationToken cancellationToken) =>
             store.UpdateMessagesAsync(relayedIds, failures, maxRetries, store._timeProvider.GetUtcNow(), cancellationToken);

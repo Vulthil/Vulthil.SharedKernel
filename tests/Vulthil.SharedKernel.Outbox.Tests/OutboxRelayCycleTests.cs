@@ -191,6 +191,52 @@ public sealed class OutboxRelayCycleTests : BaseUnitTestCase
         store.Failures.ShouldHaveSingleItem().Id.ShouldBe(messages[1].Id);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ADispatchThatEndsTheTransactionStopsTheBatchAndOnlyItsOwnFailureIsRecorded(bool runsEachUnitTwice)
+    {
+        // Arrange
+        UseOptions(new OutboxProcessingOptions { MaxRetries = 7 });
+        var messages = InMemoryRelayStore.CreateMessages(3);
+        UseRootDispatchers(new FailingForOneMessageDispatcher(messages[1].Id));
+        var store = UseStore(new InMemoryRelayStore(messages)
+        {
+            StepThatEndsTheTransaction = 2,
+            DeadLettersFailures = true,
+            RunsEachUnitTwice = runsEachUnitTwice,
+        });
+
+        // Act
+        var cycle = await Target.RunAsync(CancellationToken);
+
+        // Assert
+        cycle.ShouldBe(new OutboxRelayCycleResult(Claimed: 3, Relayed: 0, DeadLettered: 1));
+        store.StepCount.ShouldBe(2);
+        store.RelayedIds.ShouldBeEmpty();
+        store.RecordedMaxRetries.ShouldBe(7);
+        var failure = store.Failures.ShouldHaveSingleItem();
+        failure.Id.ShouldBe(messages[1].Id);
+        failure.Error.ShouldContain("Simulated dispatch failure.");
+    }
+
+    [Fact]
+    public async Task ADispatchThatSucceedsButEndsTheTransactionIsRecordedAsAFailure()
+    {
+        // Arrange
+        UseRootDispatchers(new RecordingDispatcher());
+        var store = UseStore(new InMemoryRelayStore(messageCount: 2) { StepThatEndsTheTransaction = 1 });
+
+        // Act
+        var cycle = await Target.RunAsync(CancellationToken);
+
+        // Assert
+        cycle.ShouldBe(new OutboxRelayCycleResult(Claimed: 2, Relayed: 0));
+        store.RecordCount.ShouldBe(1);
+        store.RelayedIds.ShouldBeEmpty();
+        store.Failures.ShouldHaveSingleItem().Id.ShouldBe(store.Messages[0].Id);
+    }
+
     [Fact]
     public async Task AStoredW3CTraceParentParentsTheRelaySpanOnTheCapturingTrace()
     {

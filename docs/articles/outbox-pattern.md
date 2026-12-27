@@ -8,7 +8,7 @@ The transactional outbox pattern guarantees that domain events raised by aggrega
 2. The aggregate root's event collection is cleared.
 3. A background service (`OutboxBackgroundService`) relays unprocessed outbox messages — woken once as soon as newly inserted outbox rows are durable (when the transaction that saved them commits, or right after a `SaveChanges` that ran outside a transaction) for low latency, and polling on an interval as the backstop. A save or commit that inserted no outbox rows never wakes it, so the relay's own bookkeeping cannot cut its failure back-off short.
 4. Each message is routed by its `OutboxDestination` to the registered `IOutboxDispatcher` that handles it (in-process domain events by default, or the broker — see below).
-5. Successfully relayed messages are marked as processed; failures are retried up to the configured maximum, after which the message is dead-lettered — its `FailedOnUtc` timestamp is set, it is no longer relayed, an error is logged with the last failure (the `Error` column), and the `vulthil.outbox.dead_lettered` counter counts it (see [Observability](#observability)).
+5. Successfully relayed messages are marked as processed; failures are retried up to the configured maximum, after which the message is dead-lettered — its `FailedOnUtc` timestamp is set, it is no longer relayed until you [replay it](#replaying-dead-lettered-messages), an error is logged with the last failure (the `Error` column), and the `vulthil.outbox.dead_lettered` counter counts it (see [Observability](#observability)).
 
 This guarantees **at-least-once delivery** because the event and the business data are committed atomically.
 
@@ -60,7 +60,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
 `AddDbContext` throws at registration when outbox processing is enabled for a context that does not implement
 `ISaveOutboxMessages`.
 
-Apply the provider-optimized mapping in `OnModelCreating` by calling your provider's extension — `ApplyNpgsqlOutbox()`, `ApplyMySqlOutbox()`, or `ApplyCosmosOutbox()` (as shown above). The agnostic `ApplyOutbox()` is available for custom providers.
+Apply the provider-optimized mapping in `OnModelCreating` by calling your provider's extension — `ApplyNpgsqlOutbox()`, `ApplyMySqlOutbox()`, `ApplySqlServerOutbox()`, or `ApplyCosmosOutbox()` (as shown above). The agnostic `ApplyOutbox()` is available for custom providers.
 
 If the provider call is missing, the entity is still mapped by convention (the context exposes the `DbSet` and
 `Id` is a conventional key), so the relay works — but without the provider's column types and pending-message index.
@@ -78,9 +78,9 @@ single `IOutboxStore`, so calling `EnableOutboxProcessing()` for a second contex
 contexts can still be registered: the unit of work then spans every context and commits the outbox-enabled one last
 (see [Several DbContexts](packages/vulthil-sharedkernel-infrastructure.md#several-dbcontexts)). Each relay batch
 runs in a transaction: through the context's `IUnitOfWork` when the context implements it, and on the context's
-database otherwise. The Npgsql and MySQL stores need it, because without a transaction their
-`FOR UPDATE SKIP LOCKED` fetch would release its locks immediately and let concurrent relay instances double-dispatch
-the same messages.
+database otherwise. The Npgsql, MySQL, and SQL Server stores need it, because without a transaction their row-locking
+fetch (`FOR UPDATE SKIP LOCKED`, or `UPDLOCK, READPAST` on SQL Server) would release its locks immediately and let
+concurrent relay instances double-dispatch the same messages.
 
 ## Outbox Processing Options
 
@@ -104,7 +104,9 @@ Each relay cycle runs in its own DI scope, and the store opens the relay transac
   them and the message is relayed again. When a handler fails, the relay rolls the transaction back to the savepoint it
   set before the handler ran and clears the change tracker: the failed handler's writes and publishes are undone, the
   next handler starts clean, and the failure is recorded and retried like any other. On PostgreSQL this also keeps the
-  transaction usable after a failed statement, so one failing handler cannot stop the batch from being recorded. A
+  transaction usable after a failed statement, so one failing handler cannot stop the batch from being recorded. On SQL
+  Server some errors end the whole transaction; the batch is then relayed again, and only the failing message counts a
+  retry (see [Errors in a relayed handler](packages/vulthil-sharedkernel-infrastructure-sqlserver.md#errors-in-a-relayed-handler)). A
   store without transactions (Cosmos DB) only clears the change tracker, so it cannot undo what a failed handler saved
   before it failed; keep relayed handlers idempotent.
 - **In parallel** (`EnableParallelPublishing`), every message is dispatched in its own scope, so concurrent handlers
@@ -125,7 +127,29 @@ The relay also emits **metrics** on a `Meter` named `OutboxTelemetry.MeterName` 
 | `vulthil.outbox.failed` | Each failed delivery attempt; a message that fails several times is counted each time |
 | `vulthil.outbox.dead_lettered` | Each message the relay gave up on: its last allowed attempt failed, so it is dead-lettered and no longer relayed |
 
-Alert on `vulthil.outbox.dead_lettered`: each increase is a message that is not delivered unless someone acts on it. The error log names the message but does not carry its content; only the dead-lettered row does, so keep it long enough to act on (see `DeadLetterRetentionPeriod` under [Retention](#retention)).
+Alert on `vulthil.outbox.dead_lettered`: each increase is a message that is not delivered unless someone acts on it. The error log names the message but does not carry its content; only the dead-lettered row does, so keep it long enough to act on (see `DeadLetterRetentionPeriod` under [Retention](#retention)). After you fix the cause, [replay the message](#replaying-dead-lettered-messages).
+
+## Replaying Dead-lettered Messages
+
+After you fix the cause, `IOutboxDeadLetterReplayer` makes dead-lettered rows pending again and wakes the relay. `AddOutboxEngine` (called by `EnableOutboxProcessing`) registers it. The library adds no endpoint, so call it from your own admin endpoint or job:
+
+```csharp
+app.MapPost("/admin/outbox/replay", async (IOutboxDeadLetterReplayer replayer, CancellationToken ct) =>
+{
+    var replayed = await replayer.ReplayAllAsync(ct);
+    return TypedResults.Ok(replayed);
+}).RequireAuthorization("admin");
+```
+
+`ReplayAllAsync` takes every row that was dead-lettered before the call. `ReplayAsync(messageIds)` takes only the rows with the given ids: the relay's error log names the id, and a query for rows with a `FailedOnUtc` lists them. Both return the number of rows that are pending again.
+
+What to know:
+
+- **The message gets its full number of attempts again** (`MaxRetries`). A message that fails again is dead-lettered again, and the next call can replay it.
+- **The message keeps its id.** A bus message keeps its broker message id too, so a consumer with an [inbox](inbox-pattern.md) skips it when it handled the message before. A domain event runs all of its handlers again.
+- **The call is not part of your transaction.** It uses its own service scope and saves the rows in small steps. A call that stops early keeps the rows that it changed; call it again for the rest.
+- **Replayed messages go first.** The relay takes the oldest messages first, so newer messages wait behind them. When you have many dead-lettered rows, replay them by id in smaller groups.
+- **A custom store needs `IOutboxDeadLetterStore`.** The EF Core store implements it. For a store that does not, the call throws a `NotSupportedException`.
 
 ## Retention
 
@@ -154,7 +178,7 @@ Processed and dead-lettered rows remain in the `OutboxMessages` table after rela
 
 A dead-lettered row is the only copy of a message the outbox gave up on, so set `DeadLetterRetentionPeriod` longer than the time your team needs to act on the `vulthil.outbox.dead_lettered` alert; processed rows can still go after the shorter `RetentionPeriod`.
 
-The sweep deletes rows whose `ProcessedOnUtc` is older than `RetentionPeriod` and rows whose `FailedOnUtc` is older than `DeadLetterRetentionPeriod` (or `RetentionPeriod` when it is not set); **pending rows are never touched**. It runs through the registered `IOutboxStore` when it implements `IOutboxRetentionStore` (the EF Core store does; a custom store that doesn't gets a one-time warning and the sweep is skipped) — every store deletes at most `BatchSize` rows per call (relational providers select the oldest eligible keys and delete them set-based with `ExecuteDelete`), so a large backlog is drained in bounded, short-lived batches, and the **same sweep covers Cosmos** (a Cosmos container TTL is not used, because it cannot tell a pending row from a relayed one and could expire an undelivered message).
+The sweep deletes rows whose `ProcessedOnUtc` is older than `RetentionPeriod` and rows whose `FailedOnUtc` is older than `DeadLetterRetentionPeriod` (or `RetentionPeriod` when it is not set); **pending rows are never touched**, and a dead-lettered row that a [replay](#replaying-dead-lettered-messages) makes pending while the sweep runs is kept. It runs through the registered `IOutboxStore` when it implements `IOutboxRetentionStore` (the EF Core store does; a custom store that doesn't gets a one-time warning and the sweep is skipped) — every store deletes at most `BatchSize` rows per call (relational providers select the oldest eligible keys and delete them set-based with `ExecuteDelete`; the Cosmos store deletes them one by one), so a large backlog is drained in bounded, short-lived batches, and the **same sweep covers Cosmos** (a Cosmos container TTL is not used, because it cannot tell a pending row from a relayed one and could expire an undelivered message).
 
 ## Custom Outbox Store
 
@@ -162,8 +186,9 @@ The relay engine talks to the database through an EF-free `IOutboxStore` (in `Vu
 implementation lives in `Vulthil.SharedKernel.Outbox.EntityFrameworkCore` (`EntityFrameworkOutboxStore<TContext>`),
 and each provider supplies a subclass — `RelationalOutboxStore<TContext>` (the `ExecuteUpdate` base, which also
 composes the row-locking fetch from the model's mapped identifiers), `NpgsqlOutboxStore<TContext>` /
-`MySqlOutboxStore<TContext>` (which pass it `FOR UPDATE SKIP LOCKED`), and `CosmosOutboxStore<TContext>`
-(best-effort, no transaction). A provider's `UseNpgsql`/`UseMySql`/`UseCosmos`
+`MySqlOutboxStore<TContext>` (which pass it `FOR UPDATE SKIP LOCKED`), `SqlServerOutboxStore<TContext>` (which writes
+its own `SELECT TOP` statement with locking hints), and `CosmosOutboxStore<TContext>`
+(best-effort, no transaction). A provider's `UseNpgsql`/`UseMySql`/`UseSqlServer`/`UseCosmos`
 selects the store; you can supply your own by implementing `IOutboxStore` (or deriving from the EF base) and
 registering it with `UseOutboxStore<TStore>()`:
 
@@ -201,7 +226,12 @@ the retry limit, and when the next cycle runs. A retrying execution strategy can
 each run from a clean state. Messages that an abandoned run already dispatched are dispatched again, which
 at-least-once delivery allows. Deriving from `EntityFrameworkOutboxStore<TContext>` gives you all of this; override
 `FetchMessagesAsync` for row locking, `UpdateMessagesAsync` for set-based marking (it returns the ids of the messages
-it dead-lettered), or `BeginTransactionAsync` for a provider without transactions.
+it dead-lettered), `BeginTransactionAsync` for a provider without transactions, or `DeleteProcessedAsync` for a
+provider without `ExecuteDelete`.
+
+Two features use an interface of their own next to `IOutboxStore`, so a store can leave them out:
+`IOutboxRetentionStore` for the [retention sweep](#retention) and `IOutboxDeadLetterStore` for the
+[replay of dead-lettered messages](#replaying-dead-lettered-messages). The EF base implements both.
 
 ## One outbox, multiple sinks
 

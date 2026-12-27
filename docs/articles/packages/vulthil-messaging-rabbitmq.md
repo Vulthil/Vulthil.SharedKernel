@@ -100,6 +100,18 @@ A message with a delivery time (`context.SetDeliveryTime(...)`) waits in the bro
 or later on every node, and a quorum queue. The publish throws `NotSupportedException` on an older broker and on
 LavinMQ. See [Messaging — Delayed Messages](../messaging.md#delayed-messages).
 
+### Replay dead-lettered messages
+
+`UseRabbitMq` registers an `IDeadLetterReplayer`. It moves the messages of a queue's dead-letter queue back to that
+queue, each one after the broker confirmed the new copy:
+
+```csharp
+var replayed = await replayer.ReplayAsync("order-events", maximum: 100, cancellationToken);
+```
+
+See [Messaging — Replaying Dead-lettered Messages](../messaging.md#replaying-dead-lettered-messages) for what a
+replay does with several consumers, the inbox, and a shared dead-letter queue.
+
 ### Connection recovery
 
 Connection and channel recovery is handled by `RabbitMQ.Client` (automatic + topology recovery, on by default

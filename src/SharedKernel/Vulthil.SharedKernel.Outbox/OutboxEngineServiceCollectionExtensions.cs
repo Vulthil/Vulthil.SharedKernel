@@ -8,17 +8,17 @@ namespace Vulthil.SharedKernel.Outbox;
 
 /// <summary>
 /// Service-collection extensions that register the provider-agnostic outbox engine — the relay processor, the
-/// background service, the commit-time signal, and the in-process domain-event sink. A persistence host (e.g.
-/// <c>Vulthil.SharedKernel.Infrastructure</c>) calls this and then registers an <see cref="IOutboxStore"/>
-/// implementation for its provider.
+/// background service, the commit-time signal, the dead-letter replayer, and the in-process domain-event sink. A
+/// persistence host (e.g. <c>Vulthil.SharedKernel.Infrastructure</c>) calls this and then registers an
+/// <see cref="IOutboxStore"/> implementation for its provider.
 /// </summary>
 public static class OutboxEngineServiceCollectionExtensions
 {
     /// <summary>
     /// Registers the outbox engine: <see cref="OutboxProcessingOptions"/> (validated on start), the commit-time
-    /// <see cref="IOutboxSignal"/>, the <see cref="OutboxRelayCycle"/> and its background service, and the
-    /// default in-process <see cref="IOutboxDispatcher"/> for domain events. An <see cref="IOutboxStore"/> must be
-    /// registered separately by the persistence provider. The engine's own services are registered idempotently, so
+    /// <see cref="IOutboxSignal"/>, the <see cref="OutboxRelayCycle"/> and its background service, the
+    /// <see cref="IOutboxDeadLetterReplayer"/>, and the default in-process <see cref="IOutboxDispatcher"/> for domain
+    /// events. An <see cref="IOutboxStore"/> must be registered separately by the persistence provider. The engine's own services are registered idempotently, so
     /// calling this repeatedly (e.g. once per <c>EnableOutboxProcessing</c> call) never duplicates them; only one
     /// <see cref="IOutboxStore"/> is supported per host, because the relay and retention services resolve a single
     /// instance, so a second one being already registered fails fast instead of orphaning the first context's outbox.
@@ -105,6 +105,7 @@ public static class OutboxEngineServiceCollectionExtensions
 
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<IOutboxSignal, OutboxSignal>();
+        services.TryAddSingleton<IOutboxDeadLetterReplayer, OutboxDeadLetterReplayer>();
 
         services.TryAdd(new ServiceDescriptor(typeof(OutboxRelayCycle), typeof(OutboxRelayCycle), processorLifetime));
         services.TryAddEnumerable(new ServiceDescriptor(typeof(IOutboxDispatcher), typeof(DomainEventOutboxDispatcher), processorLifetime));

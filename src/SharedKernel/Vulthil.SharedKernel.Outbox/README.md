@@ -4,7 +4,7 @@
 
 The transactional **outbox engine** for `Vulthil.SharedKernel`: the message-capture model (`OutboxMessage`), the
 relay cycle and background service, pluggable dispatchers (`IOutboxDispatcher`), the commit-time relay signal,
-and the persistence-agnostic `IOutboxStore` seam.
+the replay of dead-lettered messages (`IOutboxDeadLetterReplayer`), and the persistence-agnostic `IOutboxStore` seam.
 
 It is intentionally persistence-light — free of any EF Core dependency — so a messaging bridge (such as
 `Vulthil.Messaging.Outbox`) can depend on the engine alone. The EF Core implementation lives in

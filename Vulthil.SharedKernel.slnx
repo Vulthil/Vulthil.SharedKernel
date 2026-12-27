@@ -100,6 +100,7 @@
     <Project Path="src/SharedKernel/Vulthil.SharedKernel.Infrastructure.MySql/Vulthil.SharedKernel.Infrastructure.MySql.csproj" />
     <Project Path="src/SharedKernel/Vulthil.SharedKernel.Infrastructure.Npgsql/Vulthil.SharedKernel.Infrastructure.Npgsql.csproj" />
     <Project Path="src/SharedKernel/Vulthil.SharedKernel.Infrastructure.Relational/Vulthil.SharedKernel.Infrastructure.Relational.csproj" />
+    <Project Path="src/SharedKernel/Vulthil.SharedKernel.Infrastructure.SqlServer/Vulthil.SharedKernel.Infrastructure.SqlServer.csproj" />
     <Project Path="src/SharedKernel/Vulthil.SharedKernel.Outbox/Vulthil.SharedKernel.Outbox.csproj" />
     <Project Path="src/SharedKernel/Vulthil.SharedKernel.Outbox.EntityFrameworkCore/Vulthil.SharedKernel.Outbox.EntityFrameworkCore.csproj" />
   </Folder>

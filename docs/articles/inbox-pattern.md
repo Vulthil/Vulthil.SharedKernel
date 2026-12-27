@@ -125,7 +125,7 @@ builder.Services.AddRelationalInbox<AppDbContext>(o =>
 });
 ```
 
-The sweep is registered only when `Retention.Enabled` is set. Choose `RetentionPeriod` comfortably longer than the broker's maximum redelivery delay — a marker removed while a duplicate could still arrive would let that duplicate through. The sweep runs through the registered `IIdempotencyStore` when it implements `IInboxRetentionStore` (the relational and Cosmos EF Core stores do); the relational store deletes set-based with `ExecuteDelete`.
+The sweep is registered only when `Retention.Enabled` is set. Choose `RetentionPeriod` comfortably longer than the broker's maximum redelivery delay — a marker removed while a duplicate could still arrive would let that duplicate through. A dead-lettered message that you [send again](messaging.md#replaying-dead-lettered-messages) is such a duplicate for each consumer that completed it, so also count the time that it can wait in the dead-letter queue. The sweep runs through the registered `IIdempotencyStore` when it implements `IInboxRetentionStore` (the relational and Cosmos EF Core stores do); the relational store deletes set-based with `ExecuteDelete`.
 
 ### Metrics
 

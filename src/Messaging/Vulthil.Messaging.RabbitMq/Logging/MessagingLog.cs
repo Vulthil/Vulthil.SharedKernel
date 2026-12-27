@@ -214,4 +214,8 @@ internal static partial class MessagingLog
     [LoggerMessage(EventId = 1522, Level = LogLevel.Debug,
         Message = "The holding queue '{HoldingQueue}' of queue '{Queue}' stays: it still holds messages, for example ones that wait for their delivery time. The next check moves the messages that are due.")]
     public static partial void HoldingQueueKept(ILogger logger, string queue, string holdingQueue);
+
+    [LoggerMessage(EventId = 1600, Level = LogLevel.Information,
+        Message = "Replayed {MessageCount} messages from dead-letter queue '{DeadLetterQueue}' to queue '{Queue}'.")]
+    public static partial void DeadLettersReplayed(ILogger logger, int messageCount, string deadLetterQueue, string queue);
 }

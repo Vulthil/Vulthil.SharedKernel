@@ -1,5 +1,7 @@
+using System.Data.Common;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Vulthil.SharedKernel.Outbox.Testing;
 using Vulthil.xUnit;
@@ -323,6 +325,102 @@ public sealed class EntityFrameworkOutboxStoreTests : BaseUnitTestCase
         remaining.ShouldHaveSingleItem().Id.ShouldBe(processed.Id);
     }
 
+    [Fact]
+    public async Task DeleteProcessedKeepsADeadLetteredRowThatBecomesPendingBeforeTheDelete()
+    {
+        // Arrange
+        var now = DateTimeOffset.UtcNow;
+        var replayed = NewDeadLetter(now.AddDays(-10), failedOnUtc: now.AddDays(-10));
+        var deadLettered = NewDeadLetter(now.AddDays(-10), failedOnUtc: now.AddDays(-10));
+        await using var seed = NewContext();
+        seed.OutboxMessages.AddRange(replayed, deadLettered);
+        await seed.SaveChangesAsync(CancellationToken);
+        var replayBeforeDelete = new BeforeDeleteInterceptor(async () =>
+        {
+            await using var other = NewContext();
+            await NewStore(other).ResetDeadLetteredAsync([replayed.Id], CancellationToken);
+        });
+        await using var context = NewContext(replayBeforeDelete);
+        var store = NewStore(context);
+
+        // Act
+        var deleted = await store.DeleteProcessedAsync(now.AddDays(-7), now.AddDays(-7), batchSize: 100, CancellationToken);
+
+        // Assert
+        deleted.ShouldBe(1);
+        await using var verify = NewContext();
+        var remaining = await verify.OutboxMessages.AsNoTracking().ToListAsync(CancellationToken);
+        remaining.ShouldHaveSingleItem().Id.ShouldBe(replayed.Id);
+    }
+
+    [Fact]
+    public async Task ResetDeadLetteredMakesTheOldestDeadLetteredRowsUpToTheCutoffPendingAgain()
+    {
+        // Arrange
+        var now = DateTimeOffset.UtcNow;
+        var second = NewDeadLetter(now.AddHours(-2), failedOnUtc: now.AddHours(-1));
+        var first = NewDeadLetter(now.AddHours(-3), failedOnUtc: now.AddHours(-1));
+        var third = NewDeadLetter(now.AddHours(-1), failedOnUtc: now.AddHours(-1));
+        var failedAfterTheCutoff = NewDeadLetter(now.AddHours(-4), failedOnUtc: now.AddMinutes(1));
+        await using var seed = NewContext();
+        seed.OutboxMessages.AddRange(second, first, third, failedAfterTheCutoff);
+        await seed.SaveChangesAsync(CancellationToken);
+        await using var context = NewContext();
+        var store = NewStore(context);
+
+        // Act
+        var reset = await store.ResetDeadLetteredAsync(now, batchSize: 2, CancellationToken);
+
+        // Assert
+        reset.ShouldBe(2);
+        await using var verify = NewContext();
+        var pending = await verify.OutboxMessages.AsNoTracking().Where(message => message.FailedOnUtc == null).ToListAsync(CancellationToken);
+        pending.Select(message => message.Id).ShouldBe([first.Id, second.Id], ignoreOrder: true);
+        pending.ShouldAllBe(message => message.RetryCount == 0 && message.ProcessedOnUtc == null);
+    }
+
+    [Fact]
+    public async Task ResetDeadLetteredByIdChangesOnlyTheGivenRowsThatAreDeadLettered()
+    {
+        // Arrange
+        var now = DateTimeOffset.UtcNow;
+        var deadLettered = NewDeadLetter(now, failedOnUtc: now);
+        var otherDeadLettered = NewDeadLetter(now, failedOnUtc: now);
+        var retried = NewMessage(Guid.CreateVersion7(), now);
+        retried.RetryCount = 2;
+        var processed = NewMessage(Guid.CreateVersion7(), now);
+        processed.ProcessedOnUtc = now;
+        await using var seed = NewContext();
+        seed.OutboxMessages.AddRange(deadLettered, otherDeadLettered, retried, processed);
+        await seed.SaveChangesAsync(CancellationToken);
+        await using var context = NewContext();
+        var store = NewStore(context);
+
+        // Act
+        var reset = await store.ResetDeadLetteredAsync([deadLettered.Id, retried.Id, processed.Id, Guid.NewGuid()], CancellationToken);
+
+        // Assert
+        reset.ShouldBe(1);
+        await using var verify = NewContext();
+        var rows = await verify.OutboxMessages.AsNoTracking().ToDictionaryAsync(message => message.Id, CancellationToken);
+        rows[deadLettered.Id].FailedOnUtc.ShouldBeNull();
+        rows[deadLettered.Id].RetryCount.ShouldBe(0);
+        rows[otherDeadLettered.Id].FailedOnUtc.ShouldNotBeNull();
+        rows[retried.Id].RetryCount.ShouldBe(2);
+        rows[processed.Id].ProcessedOnUtc.ShouldNotBeNull();
+    }
+
+    private static OutboxMessage NewDeadLetter(DateTimeOffset occurredOnUtc, DateTimeOffset failedOnUtc) => new()
+    {
+        Id = Guid.CreateVersion7(),
+        Type = "Test",
+        Content = "{}",
+        OccurredOnUtc = occurredOnUtc,
+        Destination = OutboxDestination.DomainEvent,
+        FailedOnUtc = failedOnUtc,
+        RetryCount = 5,
+    };
+
     private static EntityFrameworkOutboxStore<TestDbContext> NewStore(TestDbContext context) =>
         new(context, TimeProvider.System);
 
@@ -337,7 +435,22 @@ public sealed class EntityFrameworkOutboxStoreTests : BaseUnitTestCase
         ProcessedOnUtc = processedOnUtc,
     };
 
-    private TestDbContext NewContext() => new(new DbContextOptionsBuilder<TestDbContext>().UseSqlite(_connection).Options);
+    private TestDbContext NewContext(params IInterceptor[] interceptors) =>
+        new(new DbContextOptionsBuilder<TestDbContext>().UseSqlite(_connection).AddInterceptors(interceptors).Options);
+
+    private sealed class BeforeDeleteInterceptor(Func<Task> beforeDelete) : DbCommandInterceptor
+    {
+        public override async ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(
+            DbCommand command, CommandEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
+        {
+            if (command.CommandText.StartsWith("DELETE", StringComparison.Ordinal))
+            {
+                await beforeDelete();
+            }
+
+            return result;
+        }
+    }
 
     public sealed class TestDbContext(DbContextOptions<TestDbContext> options) : DbContext(options), ISaveOutboxMessages
     {

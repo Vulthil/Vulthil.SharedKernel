@@ -668,7 +668,8 @@ On exhaustion the message is dead-lettered (when a dead-letter queue is configur
 modes — precisely, the delivery is nacked for dead-lettering when its **final** retry round ends
 with a terminal failure. A consumer that failed terminally in an earlier round (while others kept
 retrying and eventually succeeded) is reported through its published fault, not through the
-dead-letter queue.
+dead-letter queue. After you fix the cause, you can
+[send the dead-lettered messages again](#replaying-dead-lettered-messages).
 
 When the host shuts down while a delivery is dispatched, the delivery is left unsettled so the
 broker delivers it again: no fault is published for the interrupted attempt, and an interrupted
@@ -770,6 +771,57 @@ no `Fault<T>` is published for them:
   undeserializable body. Any other failure outside the consumers that would leave the delivery
   unsettled is handled the same way. During shutdown the delivery is left unsettled instead, so the
   broker delivers it again.
+
+## Replaying Dead-lettered Messages
+
+A dead-letter queue keeps the messages that the queue could not process. After you fix the cause,
+`IDeadLetterReplayer` sends them to the queue again. The transport registers it. The library adds no
+endpoint, so call it from your own admin endpoint or job:
+
+```csharp
+app.MapPost("/admin/queues/{queue}/replay", async (string queue, IDeadLetterReplayer replayer, CancellationToken ct) =>
+{
+    var replayed = await replayer.ReplayAsync(queue, maximum: 100, ct);
+    return TypedResults.Ok(replayed);
+}).RequireAuthorization("admin");
+```
+
+Give the name of the queue, not the name of its dead-letter queue. The application that makes the call
+must be the one that configures the queue: an unknown name throws an `ArgumentException`, and a queue
+without `UseDeadLetterQueue()` throws an `InvalidOperationException`. The call returns the number of
+messages that it sent again. Without `maximum` it sends all of them.
+
+A replayed message is a new delivery of the same message. It keeps its message ID, its correlation ID,
+its own headers, its type, and its routing key. It loses its retry count, so each consumer gets its full
+retry budget again. It also loses the broker's `x-death` header, and a time to live or a
+[delivery time](#delayed-messages) that the publisher set.
+
+What to know:
+
+- **Every consumer of the queue runs again**, also a consumer that completed the message before. Turn on
+  the [inbox](inbox-pattern.md) to skip the consumers that completed it. The inbox knows them only until
+  its retention sweep deletes their markers, so keep the markers longer than a message waits in the
+  dead-letter queue.
+- **A message can fail again.** It then goes back to the dead-letter queue, and the next call sends it
+  again. One call handles at most the messages that are there when it starts, so it always ends. A
+  message with an unknown type comes back until you deploy a version that knows the type.
+- **No message is lost, but one can be sent twice.** A message leaves the dead-letter queue only after
+  the broker confirmed the new copy. If the application stops between the two steps, the message is in
+  both queues.
+- **The order changes.** The message goes to the end of the queue, after newer messages. This is also
+  so for a [partitioned queue](#ordered-processing-per-aggregate).
+- **A shared dead-letter queue works, but its own queue is better.** When several queues use one
+  dead-letter queue (`UseDeadLetterQueue("shared.Error")`), the call sends only the messages of the
+  queue that you name and leaves the others there. It must read the others to find them, so it takes
+  longer, their order can change, and a call for another queue at the same time can miss them. Call
+  again to get those.
+- **Some messages stay.** A message without an `x-death` header did not come from a queue, for example
+  because someone put it there by hand. The call cannot know its queue, so it leaves the message there.
+
+The call logs event id 1600 with the number of messages. The transactional outbox has its own dead
+letters, which are rows in the database: see
+[Replaying dead-lettered messages](outbox-pattern.md#replaying-dead-lettered-messages) in the outbox
+article.
 
 ## Routing Keys
 
@@ -1711,5 +1763,5 @@ harness.Consumed<OrderCreatedEvent>().ShouldHaveSingleItem();
 ```
 
 The harness is built entirely on the `Vulthil.Messaging.Transport` SDK above, so it is also a worked example of a
-custom transport. See [Testing](testing.md#messaging-test-harness) for the full API (`Published`/`Sent`/
+custom transport, with its own `IDeadLetterReplayer`. See [Testing](testing.md#messaging-test-harness) for the full API (`Published`/`Sent`/
 `Consumed`/`Requested`, the `Respond`/`Handle` response stubs, and the integration-test swap).

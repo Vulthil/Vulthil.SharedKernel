@@ -25,8 +25,9 @@ public sealed class OutboxRetentionOptions
     /// <remarks>
     /// A dead-lettered row holds the only copy of a message the outbox gave up on: the error log names the message,
     /// but does not carry its content. Set a period longer than <see cref="RetentionPeriod"/> to keep the row available
-    /// for inspection or replay after the <c>vulthil.outbox.dead_lettered</c> counter reports it, without keeping every
-    /// processed row as long. <see cref="TimeSpan.MaxValue"/> keeps dead-lettered rows until you delete them.
+    /// for inspection or replay (<see cref="IOutboxDeadLetterReplayer"/>) after the <c>vulthil.outbox.dead_lettered</c>
+    /// counter reports it, without keeping every processed row as long. <see cref="TimeSpan.MaxValue"/> keeps
+    /// dead-lettered rows until you delete them.
     /// </remarks>
     public TimeSpan? DeadLetterRetentionPeriod { get; set; }
 

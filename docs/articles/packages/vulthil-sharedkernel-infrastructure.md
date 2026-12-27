@@ -96,4 +96,4 @@ await app.EnsureCreatedAsync<AppDbContext>();
 
 To apply migrations on startup, use `MigrateAsync<TDbContext>()` from
 [`Vulthil.SharedKernel.Infrastructure.Relational`](vulthil-sharedkernel-infrastructure-relational.md#applying-migrations-on-startup).
-The Npgsql and MySQL packages bring it in.
+The Npgsql, MySQL, and SQL Server packages bring it in.

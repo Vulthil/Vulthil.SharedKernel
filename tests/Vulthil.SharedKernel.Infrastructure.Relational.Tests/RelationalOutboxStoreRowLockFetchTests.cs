@@ -143,6 +143,38 @@ public sealed class RelationalOutboxStoreRowLockFetchTests : BaseUnitTestCase
     }
 
     [Fact]
+    public async Task FetchWithSqlGivesTheMappedIdentifiersToAStatementWrittenInAnotherShape()
+    {
+        // Arrange
+        var oldest = NewMessage(Epoch);
+        var newest = NewMessage(Epoch.AddHours(1));
+        await using (var seed = NewRenamedContext())
+        {
+            seed.OutboxMessages.AddRange(newest, oldest);
+            await seed.SaveChangesAsync(CancellationToken);
+        }
+
+        await using var context = NewRenamedContext();
+        var store = new CustomSqlOutboxStore(context);
+        var dispatched = new List<Guid>();
+
+        // Act
+        await store.RelayBatchAsync((message, _) =>
+        {
+            dispatched.Add(message.Id);
+            return Task.FromResult<string?>(null);
+        }, CancellationToken, batchSize: 1);
+
+        // Assert
+        dispatched.ShouldBe([oldest.Id]);
+        var parts = store.Parts.ShouldNotBeNull();
+        parts.Table.ShouldBe("\"outbox_messages\"");
+        parts.PendingFilter.ShouldBe("\"processed_on_utc\" IS NULL AND \"failed_on_utc\" IS NULL AND \"retry_count\" < {0}");
+        parts.OrderBy.ShouldBe("\"occurred_on_utc\", \"id\"");
+        parts.BatchSize.ShouldBe("{1}");
+    }
+
+    [Fact]
     public async Task FetchThrowsADescriptiveErrorWhenTheContextDoesNotMapTheOutboxEntity()
     {
         // Arrange
@@ -201,6 +233,24 @@ public sealed class RelationalOutboxStoreRowLockFetchTests : BaseUnitTestCase
     {
         protected override Task<IReadOnlyList<OutboxMessageData>> FetchMessagesAsync(int batchSize, int maxRetries, CancellationToken cancellationToken) =>
             FetchMessagesWithRowLockAsync(rowLockClause, batchSize, maxRetries, cancellationToken);
+    }
+
+    public sealed class CustomSqlOutboxStore(RenamedOutboxDbContext dbContext)
+        : RelationalOutboxStore<RenamedOutboxDbContext>(dbContext, TimeProvider.System)
+    {
+        public OutboxFetchSql? Parts { get; private set; }
+
+        protected override Task<IReadOnlyList<OutboxMessageData>> FetchMessagesAsync(int batchSize, int maxRetries, CancellationToken cancellationToken) =>
+            FetchMessagesWithSqlAsync(ComposeWithTheRowLimitFirst, batchSize, maxRetries, cancellationToken);
+
+        private string ComposeWithTheRowLimitFirst(OutboxFetchSql sql)
+        {
+            Parts = sql;
+            return $"""
+                WITH batch(size) AS (SELECT {sql.BatchSize})
+                SELECT * FROM {sql.Table} WHERE {sql.PendingFilter} ORDER BY {sql.OrderBy} LIMIT (SELECT size FROM batch)
+                """;
+        }
     }
 
     public sealed class OutboxDbContext(DbContextOptions<OutboxDbContext> options) : DbContext(options), ISaveOutboxMessages

@@ -3,6 +3,7 @@ using System.Text.Json;
 using RabbitMQ.Client;
 using RabbitMQ.Client.Events;
 using Vulthil.Messaging.Abstractions.Consumers;
+using Vulthil.Messaging.RabbitMq.DeadLetters;
 using Vulthil.Messaging.Transport;
 using Vulthil.xUnit;
 
@@ -244,6 +245,100 @@ public sealed class RabbitMqOutgoingMessagesTests : BaseUnitTestCase
     }
 
     [Fact]
+    public void ARetryOfADeliveryWithoutATypeNamesTheExchangeItCameThroughAsItsType()
+    {
+        // Act
+        var retry = RabbitMqOutgoingMessages.Retry(Delivery(new BasicProperties()), "orders", retryCount: 1, ["orders:OrderPlaced"], TimeSpan.FromSeconds(3));
+
+        // Assert
+        retry.Properties.Type.ShouldBe(OrdersExchange);
+    }
+
+    [Fact]
+    public void AReplayGoesToTheQueuesOwnExchangeAsANewPersistentDeliveryWithTheIdentityOfTheDeadLetter()
+    {
+        // Arrange
+        var deadLetter = DeadLetter(new BasicProperties
+        {
+            Type = MessageUrn,
+            MessageId = "message-1",
+            CorrelationId = "order-42",
+            Expiration = "3000",
+            UserId = "publisher",
+            Headers = new Dictionary<string, object?>
+            {
+                ["tenant"] = "acme",
+                [MessageHeaders.DeliveryTime] = 1_893_456_000_000L,
+                [RabbitMqConstants.RetryCountHeader] = 3,
+                [RabbitMqConstants.RetryHandlersHeader] = "[]",
+                ["x-death"] = new List<object?>(),
+                ["x-first-death-queue"] = "orders",
+                ["x-first-death-exchange"] = OrdersExchange,
+                ["x-first-death-reason"] = "rejected",
+                ["x-last-death-queue"] = "orders",
+                ["x-last-death-exchange"] = OrdersExchange,
+                ["x-last-death-reason"] = "rejected",
+                ["x-delivery-count"] = 1L,
+                ["x-acquired-count"] = 1L,
+            },
+        });
+
+        // Act
+        var replay = RabbitMqOutgoingMessages.Replay(deadLetter, "orders");
+
+        // Assert
+        WireRow.Of(replay).ShouldBe(new WireRow(
+            "orders", RoutingKey: "order.placed", Mandatory: true, MessageUrn, ContentType: null,
+            CorrelationId: "order-42", ReplyTo: null, Persistent: true, Expiration: null, HasMessageId: true, HasTimestamp: false));
+        replay.Properties.MessageId.ShouldBe("message-1");
+        replay.Properties.UserId.ShouldBeNull();
+        replay.Properties.Headers.ShouldNotBeNull().Keys.ShouldBe(["tenant"]);
+        replay.Body.ToArray().ShouldBe(deadLetter.Message.Body.ToArray());
+    }
+
+    [Theory]
+    [InlineData(OrdersExchange, OrdersExchange)]
+    [InlineData("", null)]
+    [InlineData(null, null)]
+    public void AReplayOfADeadLetterWithoutATypeNamesTheExchangeItCameThroughAsItsType(string? exchange, string? expectedType)
+    {
+        // Act
+        var replay = RabbitMqOutgoingMessages.Replay(DeadLetter(new BasicProperties(), exchange), "orders");
+
+        // Assert
+        replay.Properties.Type.ShouldBe(expectedType);
+    }
+
+    [Fact]
+    public void ACopyForTheDeadLetterQueueKeepsEveryHeaderExceptTheQueuesOwnCounts()
+    {
+        // Arrange
+        var deadLetter = DeadLetter(new BasicProperties
+        {
+            Type = MessageUrn,
+            MessageId = "message-1",
+            Persistent = true,
+            Headers = new Dictionary<string, object?>
+            {
+                [RabbitMqConstants.RetryCountHeader] = 3,
+                ["x-death"] = new List<object?>(),
+                ["x-first-death-queue"] = "invoices",
+                ["x-delivery-count"] = 2L,
+                ["x-acquired-count"] = 2L,
+            },
+        });
+
+        // Act
+        var copy = RabbitMqOutgoingMessages.KeepDeadLettered(deadLetter, "shared.Error");
+
+        // Assert
+        WireRow.Of(copy).ShouldBe(new WireRow(
+            Exchange: "", RoutingKey: "shared.Error", Mandatory: true, MessageUrn, ContentType: null,
+            CorrelationId: null, ReplyTo: null, Persistent: true, Expiration: null, HasMessageId: true, HasTimestamp: false));
+        copy.Properties.Headers.ShouldNotBeNull().Keys.ShouldBe([RabbitMqConstants.RetryCountHeader, "x-death", "x-first-death-queue"], ignoreOrder: true);
+    }
+
+    [Fact]
     public void AFaultGoesToTheFaultExchangeWithThePayloadAsDelivered()
     {
         // Arrange
@@ -371,6 +466,14 @@ public sealed class RabbitMqOutgoingMessagesTests : BaseUnitTestCase
 
     private static BasicDeliverEventArgs Delivery(BasicProperties properties, byte[]? body = null) =>
         new("consumer-tag", 1, false, OrdersExchange, "order.placed", properties, body ?? JsonSerializer.SerializeToUtf8Bytes(new { orderId = "A-1" }), CancellationToken.None);
+
+    private static RabbitMqDeadLetter DeadLetter(BasicProperties properties, string? exchange = OrdersExchange) =>
+        new(
+            new BasicGetResult(1, redelivered: false, "orders.Error", "order.placed", messageCount: 0, properties, "{}"u8.ToArray()),
+            "orders",
+            exchange,
+            "order.placed",
+            ReturnCount: 0);
 
     public sealed record OrderPlaced(string OrderId);
 

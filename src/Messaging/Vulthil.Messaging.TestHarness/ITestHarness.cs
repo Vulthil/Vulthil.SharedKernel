@@ -30,10 +30,13 @@ namespace Vulthil.Messaging.TestHarness;
 /// or send itself still completes. Like the broker, the harness never delivers the fault to a registered
 /// <c>IConsumer&lt;Fault&lt;T&gt;&gt;</c>. A request consumer's exception is surfaced as a failed request
 /// result.</para>
+/// <para>A message that a consumer failed for good is kept when its queue has a dead-letter queue. The application's
+/// <see cref="IDeadLetterReplayer"/> delivers it to that queue again, as on the broker: every consumer of the queue runs.
+/// The consumers have run when the replay call completes.</para>
 /// <para>The harness is a singleton per host. It is also registered as a
-/// <see cref="Vulthil.Extensions.Testing.IResettableTestState"/>, so <c>Vulthil.xUnit</c> clears its captured messages
-/// and removes its stubs after each test, and drops the messages that still wait for their delivery time.
-/// <see cref="Clear"/> clears only the captured messages.</para>
+/// <see cref="Vulthil.Extensions.Testing.IResettableTestState"/>, so <c>Vulthil.xUnit</c> clears its captured messages,
+/// its dead-lettered messages and its stubs after each test, and drops the messages that still wait for their delivery
+/// time. <see cref="Clear"/> clears only the captured messages.</para>
 /// </remarks>
 public interface ITestHarness
 {
@@ -95,7 +98,8 @@ public interface ITestHarness
 
     /// <summary>
     /// Clears all captured published, sent, consumed, and requested messages. Registered stubs are retained, and so are the
-    /// messages that wait for their delivery time.
+    /// messages that wait for their delivery time and the dead-lettered messages that an <see cref="IDeadLetterReplayer"/>
+    /// can deliver again.
     /// </summary>
     void Clear();
 }

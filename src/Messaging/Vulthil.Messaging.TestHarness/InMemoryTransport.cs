@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Vulthil.Messaging.Abstractions.Consumers;
+using Vulthil.Messaging.Queues;
 using Vulthil.Messaging.Transport;
 
 namespace Vulthil.Messaging.TestHarness;
@@ -13,9 +14,10 @@ namespace Vulthil.Messaging.TestHarness;
 /// queue its address names. A send to a queue that is not configured here runs no consumer, because on a broker that
 /// queue can belong to another service. Dispatch is synchronous: a publish/send/request completes only after every
 /// triggered consumer and stub has run. Only a message with a delivery time runs later (see
-/// <see cref="DelayedDeliveries"/>), and a stopped transport holds it until the next start.
+/// <see cref="DelayedDeliveries"/>), and a stopped transport holds it until the next start. A delivery that a queue with
+/// a dead-letter queue gives up on is kept, and <see cref="ReplayAsync"/> delivers it to that queue again.
 /// </summary>
-internal sealed class InMemoryTransport : ITransport
+internal sealed class InMemoryTransport : ITransport, IDeadLetterReplayer
 {
     private readonly IMessageConfigurationProvider _provider;
     private readonly IServiceScopeFactory _scopeFactory;
@@ -25,7 +27,7 @@ internal sealed class InMemoryTransport : ITransport
 
     // A broker matches a send's queue name exactly, so the names compare ordinally; the order is the configuration's,
     // so a publish runs the queues in the same order on every run.
-    private readonly OrderedDictionary<string, MessageExecutionRegistry<DeliveryHandler>> _queues = new(StringComparer.Ordinal);
+    private readonly OrderedDictionary<string, InMemoryQueue> _queues = new(StringComparer.Ordinal);
 
     public InMemoryTransport(
         IMessageConfigurationProvider provider,
@@ -47,7 +49,7 @@ internal sealed class InMemoryTransport : ITransport
         {
             var registry = new MessageExecutionRegistry<DeliveryHandler>(provider, handlerFactory);
             registry.RegisterQueue(queue);
-            _queues.Add(queue.Name, registry);
+            _queues.Add(queue.Name, new InMemoryQueue(queue, registry));
         }
     }
 
@@ -105,33 +107,54 @@ internal sealed class InMemoryTransport : ITransport
 
         foreach (var queue in _queues.Values)
         {
-            if (queue.GetPlanByUrn(envelope.MessageType) is { } plan
+            if (queue.Plans.GetPlanByUrn(envelope.MessageType) is { } plan
                 && plan.Handlers.FirstOrDefault(handler => handler.Kind == HandlerKind.RequestConsumer) is { } requestConsumer)
             {
-                var port = await DispatchAsync([requestConsumer], plan, envelope, cancellationToken).ConfigureAwait(false);
-                return port.Reply;
+                var (_, reply) = await DispatchAsync([requestConsumer], plan, envelope, cancellationToken).ConfigureAwait(false);
+                return reply;
             }
         }
 
         return null;
     }
 
+    /// <remarks>
+    /// The number of messages is read once, as the broker transport does, because a message that fails again is kept again.
+    /// A message is removed only after its delivery, so a canceled replay keeps it.
+    /// </remarks>
+    public async Task<int> ReplayAsync(string queueName, int? maximum = null, CancellationToken cancellationToken = default)
+    {
+        var request = ReplayRequest.Create(_provider, queueName, maximum);
+        var deadLettered = _harness.DeadLetteredIn(queueName).Take(request.Maximum).ToList();
+        foreach (var envelope in deadLettered)
+        {
+            await DeliverToQueueAsync(_queues[queueName], envelope, cancellationToken).ConfigureAwait(false);
+            _harness.RemoveDeadLettered(queueName, envelope);
+        }
+
+        return deadLettered.Count;
+    }
+
     private async Task DeliverToQueueAsync(
-        MessageExecutionRegistry<DeliveryHandler> queue,
+        InMemoryQueue queue,
         MessageEnvelope envelope,
         CancellationToken cancellationToken)
     {
-        var plan = queue.GetPlanByUrn(envelope.MessageType);
+        var plan = queue.Plans.GetPlanByUrn(envelope.MessageType);
         if (plan is null)
         {
             return;
         }
 
         var consumers = plan.Handlers.Where(handler => handler.Kind == HandlerKind.Consumer).ToList();
-        await DispatchAsync(consumers, plan, envelope, cancellationToken).ConfigureAwait(false);
+        var (settlement, _) = await DispatchAsync(consumers, plan, envelope, cancellationToken).ConfigureAwait(false);
+        if (settlement == DeliverySettlement.DeadLetter && queue.Definition.DeadLetter is { Enabled: true })
+        {
+            _harness.KeepDeadLettered(queue.Definition.Name, envelope);
+        }
     }
 
-    private async Task<DeliveryPort> DispatchAsync(
+    private async Task<(DeliverySettlement Settlement, MessageEnvelope? Reply)> DispatchAsync(
         List<DeliveryHandler> handlers,
         MessageExecutionPlan<DeliveryHandler> plan,
         MessageEnvelope envelope,
@@ -151,7 +174,7 @@ internal sealed class InMemoryTransport : ITransport
             cancellationToken.ThrowIfCancellationRequested();
         }
 
-        return port;
+        return (outcome.Settlement, port.Reply);
     }
 
     private async Task RunStubsAsync(MessageEnvelope envelope, CancellationToken cancellationToken)
@@ -163,6 +186,8 @@ internal sealed class InMemoryTransport : ITransport
             await stub(scope.ServiceProvider, envelope, cancellationToken).ConfigureAwait(false);
         }
     }
+
+    private sealed record InMemoryQueue(QueueDefinition Definition, MessageExecutionRegistry<DeliveryHandler> Plans);
 
     /// <summary>
     /// The harness's <see cref="IDeliveryPort"/> for one delivery. Retries run in-process, a fault is captured as a

@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Vulthil.Extensions.Testing;
+using Vulthil.Messaging.Abstractions.Consumers;
 using Vulthil.Messaging.Abstractions.Publishers;
 using Vulthil.Messaging.Transport;
 
@@ -50,6 +51,7 @@ public static class TestHarnessExtensions
         services.RemoveAll<IPublisher>();
         services.RemoveAll<ISendEndpointProvider>();
         services.RemoveAll<IRequester>();
+        services.RemoveAll<IDeadLetterReplayer>();
 
         services.AddSingleton<TestHarness>();
         services.AddSingleton<ITestHarness>(sp => sp.GetRequiredService<TestHarness>());
@@ -60,6 +62,7 @@ public static class TestHarnessExtensions
         services.AddSingleton<ITransportPublisher, InMemoryPublisher>();
         services.AddSingleton<ITransportSendEndpointProvider, InMemorySendEndpointProvider>();
         services.AddSingleton<IRequester, InMemoryRequester>();
+        services.AddSingleton<IDeadLetterReplayer>(sp => sp.GetRequiredService<InMemoryTransport>());
 
         // Public IPublisher / ISendEndpointProvider are the scoped filtering facades over the in-memory terminals,
         // so publish/send filters run in tests exactly as they do over a real transport.

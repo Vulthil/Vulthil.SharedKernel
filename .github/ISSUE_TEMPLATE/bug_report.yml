@@ -20,6 +20,7 @@ body:
         - Vulthil.SharedKernel
         - Vulthil.SharedKernel.Application
         - Vulthil.SharedKernel.Infrastructure
+        - Vulthil.SharedKernel.Infrastructure.SqlServer
         - Vulthil.SharedKernel.Api
         - Vulthil.SharedKernel.Http
         - Vulthil.Messaging.Abstractions

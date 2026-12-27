@@ -7,7 +7,9 @@ public sealed class OutboxMessage
 {
     /// <summary>
     /// Gets the unique identifier for this outbox message, generated as a version-7 UUID so the relay can use it as a
-    /// stable, time-ordered tie-breaker when ordering messages with the same <see cref="OccurredOnUtc"/>.
+    /// stable tie-breaker when ordering messages with the same <see cref="OccurredOnUtc"/>. The tie-breaker is
+    /// time-ordered when the database compares the first bytes of the identifier first; SQL Server compares the last
+    /// bytes first.
     /// </summary>
     public Guid Id { get; init; } = Guid.CreateVersion7();
     /// <summary>

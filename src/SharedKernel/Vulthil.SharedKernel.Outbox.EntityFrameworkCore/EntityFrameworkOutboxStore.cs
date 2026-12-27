@@ -116,9 +116,9 @@ public class EntityFrameworkOutboxStore<TContext> : IOutboxStore, IOutboxRetenti
             await step(cancellationToken).ConfigureAwait(false);
             await DbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         }
-        catch (Exception) when (!cancellationToken.IsCancellationRequested)
+        catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
         {
-            await UndoRelayStepAsync(savepoint, cancellationToken).ConfigureAwait(false);
+            await UndoRelayStepAsync(savepoint, exception, cancellationToken).ConfigureAwait(false);
             throw;
         }
 
@@ -128,14 +128,23 @@ public class EntityFrameworkOutboxStore<TContext> : IOutboxStore, IOutboxRetenti
         }
     }
 
-    private async Task UndoRelayStepAsync(IDbContextTransaction? savepoint, CancellationToken cancellationToken)
+    private async Task UndoRelayStepAsync(IDbContextTransaction? savepoint, Exception stepException, CancellationToken cancellationToken)
     {
         // A failed statement leaves a PostgreSQL transaction aborted until it rolls back to a savepoint, and a failed
         // save leaves its entities tracked, so a later save would retry them; both would fail every step after this one.
         if (savepoint is not null)
         {
-            await savepoint.RollbackToSavepointAsync(RelayStepSavepoint, cancellationToken).ConfigureAwait(false);
-            await savepoint.ReleaseSavepointAsync(RelayStepSavepoint, cancellationToken).ConfigureAwait(false);
+            try
+            {
+                await savepoint.RollbackToSavepointAsync(RelayStepSavepoint, cancellationToken).ConfigureAwait(false);
+                await savepoint.ReleaseSavepointAsync(RelayStepSavepoint, cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception undoException) when (!cancellationToken.IsCancellationRequested)
+            {
+                // An error that made the database end the whole transaction also fails the rollback to the savepoint.
+                // The error recorded for the message must name that first error, not only the rollback it caused.
+                throw new AggregateException("The dispatch failed, and its work could not be rolled back to the savepoint.", stepException, undoException);
+            }
         }
 
         DbContext.ChangeTracker.Clear();

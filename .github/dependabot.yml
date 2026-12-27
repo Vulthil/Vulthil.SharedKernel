@@ -46,9 +46,11 @@ updates:
       # EFCore.NamingConventions (test-only): each major requires the matching EF Core major, so it moves with the
       # train.
       - dependency-name: "EFCore.NamingConventions"
-      # From Aspire 17.0.0, the EF Core client integrations take EF Core 11 on net11.0 (Cosmos) or exist only as a
-      # preview (Npgsql), so they move to a new major with EF Core, by hand (AspireEfCoreVersion).
+      # From Aspire 17.0.0, the EF Core client integrations take EF Core 11 on net11.0 (Cosmos, SQL Server) or exist
+      # only as a preview (Npgsql), so they move to a new major with EF Core, by hand (AspireEfCoreVersion).
       - dependency-name: "Aspire.Microsoft.EntityFrameworkCore.Cosmos"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Aspire.Microsoft.EntityFrameworkCore.SqlServer"
         update-types: ["version-update:semver-major"]
       - dependency-name: "Aspire.Npgsql.EntityFrameworkCore.PostgreSQL"
         update-types: ["version-update:semver-major"]

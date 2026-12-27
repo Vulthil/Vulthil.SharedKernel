@@ -92,3 +92,14 @@ await ctx.PublishAsync(new InventoryReserveRequested(ctx.Message.OrderId));
 ```
 
 See [Messaging](../messaging.md#publishing-from-inside-a-consumer) for details.
+
+### Replaying dead-lettered messages
+
+`IDeadLetterReplayer` sends the messages of a queue's dead-letter queue to that queue again. The transport registers
+it:
+
+```csharp
+var replayed = await replayer.ReplayAsync("orders", cancellationToken: ct);
+```
+
+See [Messaging](../messaging.md#replaying-dead-lettered-messages) for details.

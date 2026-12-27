@@ -147,29 +147,30 @@ public class RelationalOutboxStore<TContext>(TContext dbContext, TimeProvider ti
 
     /// <inheritdoc />
     /// <remarks>
-    /// Selects the keys of the oldest eligible rows first and deletes by key, so a single call never removes more
-    /// than <paramref name="batchSize"/> rows — a large backlog is drained in bounded, short-lived deletes instead
-    /// of one long-locking statement.
+    /// Selects the keys of the oldest dead-lettered rows first and updates by key, so a single call never changes more than
+    /// <paramref name="batchSize"/> rows.
     /// </remarks>
-    public override async Task<int> DeleteProcessedAsync(DateTimeOffset processedOlderThanUtc, DateTimeOffset deadLetteredOlderThanUtc, int batchSize, CancellationToken cancellationToken)
+    public override async Task<int> ResetDeadLetteredAsync(DateTimeOffset deadLetteredUntilUtc, int batchSize, CancellationToken cancellationToken)
     {
         var ids = await OutboxMessages
-            .Where(o => o.ProcessedOnUtc != null && o.ProcessedOnUtc < processedOlderThanUtc
-                || o.FailedOnUtc != null && o.FailedOnUtc < deadLetteredOlderThanUtc)
+            .Where(o => o.FailedOnUtc != null && o.FailedOnUtc <= deadLetteredUntilUtc)
             .OrderBy(o => o.OccurredOnUtc)
             .Take(batchSize)
             .Select(o => o.Id)
             .ToListAsync(cancellationToken).ConfigureAwait(false);
 
-        if (ids.Count == 0)
-        {
-            return 0;
-        }
-
-        return await OutboxMessages
-            .Where(o => ids.Contains(o.Id))
-            .ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+        return ids.Count == 0 ? 0 : await ResetDeadLetteredAsync(ids, cancellationToken).ConfigureAwait(false);
     }
+
+    /// <inheritdoc />
+    public override Task<int> ResetDeadLetteredAsync(IReadOnlyCollection<Guid> messageIds, CancellationToken cancellationToken) =>
+        OutboxMessages
+            .Where(o => messageIds.Contains(o.Id) && o.FailedOnUtc != null)
+            .ExecuteUpdateAsync(
+                setter => setter
+                    .SetProperty(o => o.FailedOnUtc, (DateTimeOffset?)null)
+                    .SetProperty(o => o.RetryCount, 0),
+                cancellationToken);
 
     private sealed record OutboxSqlIdentifiers(string Table, string Id, string OccurredOnUtc, string ProcessedOnUtc, string FailedOnUtc, string RetryCount)
     {

@@ -206,4 +206,8 @@ internal static partial class MessagingLog
     [LoggerMessage(EventId = 1521, Level = LogLevel.Warning,
         Message = "Queue '{Queue}' did not become idle within {DrainSeconds}s, so it is not re-created yet. The messages that waited in the holding queue go into the queue. No process drains the queue again for {RetryMinutes} minutes, while queue '{BackoffQueue}' holds the back-off; until then the bus re-creates it only at a check that finds it idle. Delete that queue to let the next check drain again.")]
     public static partial void QueueDrainTimedOut(ILogger logger, string queue, double drainSeconds, double retryMinutes, string backoffQueue);
+
+    [LoggerMessage(EventId = 1600, Level = LogLevel.Information,
+        Message = "Replayed {MessageCount} messages from dead-letter queue '{DeadLetterQueue}' to queue '{Queue}'.")]
+    public static partial void DeadLettersReplayed(ILogger logger, int messageCount, string deadLetterQueue, string queue);
 }

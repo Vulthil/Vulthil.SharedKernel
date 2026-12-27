@@ -167,7 +167,8 @@ context needs no base class, because <code>AddDbContext</code> gives the host an
 <p>Both entities are valid by convention alone — <code>OutboxMessage.Id</code> is a conventional key and <code>InboxMessage.MessageId</code>
 is annotated as a bounded key — so a missing <code>Apply*</code> call does not break the model. What the calls add is the
 provider-optimized layout: for PostgreSQL a <code>jsonb</code> content column and a filtered index over the pending rows, for
-MySQL a <code>longtext</code> column and a composite pending index, for Cosmos the dedicated inbox container and partition key.
+MySQL a <code>longtext</code> column and a composite pending index, for SQL Server an <code>nvarchar(max)</code> column and a filtered index
+over the pending rows, for Cosmos the dedicated inbox container and partition key.
 Without them the relay and the inbox still work, only on the conventional table.</p>
 <h2 id="2-the-host">2. The host</h2>
 <pre><code class="lang-csharp">var builder = WebApplication.CreateBuilder(args);
@@ -232,6 +233,13 @@ any order, and <code>AddRelationalInbox</code> may run before or after <code>Add
 <td>MySQL</td>
 <td><code>UseMySql</code></td>
 <td><code>ApplyMySqlOutbox()</code></td>
+<td><code>AddRelationalInbox&lt;T&gt;()</code></td>
+<td><code>ApplyRelationalInbox()</code></td>
+</tr>
+<tr>
+<td>SQL Server</td>
+<td><code>UseSqlServer</code></td>
+<td><code>ApplySqlServerOutbox()</code></td>
 <td><code>AddRelationalInbox&lt;T&gt;()</code></td>
 <td><code>ApplyRelationalInbox()</code></td>
 </tr>

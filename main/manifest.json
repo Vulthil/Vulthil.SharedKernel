@@ -2995,6 +2995,20 @@
     },
     {
       "type": "ManagedReference",
+      "source_relative_path": "api/Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.OutboxFetchSql.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.OutboxFetchSql.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.OutboxFetchSql",
+      "Summary": "<p sourcefile=\"api/Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.OutboxFetchSql.yml\" sourcestartlinenumber=\"1\">The parts of a relay fetch statement that are the same in every SQL dialect, composed from the model's mapped table\nand column names. A provider store puts them into its dialect's <code>SELECT</code>, see\n<xref href=\"Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.RelationalOutboxStore%601.FetchMessagesWithSqlAsync(System.Func%7bVulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.OutboxFetchSql%2cSystem.String%7d%2cSystem.Int32%2cSystem.Int32%2cSystem.Threading.CancellationToken)\" data-throw-if-not-resolved=\"false\"></xref>.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
       "source_relative_path": "api/Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.RelationalOutboxStore-1.yml",
       "output": {
         ".html": {
@@ -3005,7 +3019,7 @@
       "Uid": null,
       "IsMRef": true,
       "Title": "Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.RelationalOutboxStore<TContext>",
-      "Summary": "<p sourcefile=\"api/Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.RelationalOutboxStore-1.yml\" sourcestartlinenumber=\"1\">Outbox store for relational database providers. Records processed and failed messages with set-based\n<code>ExecuteUpdate</code> calls instead of materializing rows, and composes the row-locking fetch statement that\nprovider packages (e.g. Npgsql, MySQL) opt into by overriding\n<xref href=\"Vulthil.SharedKernel.Outbox.EntityFrameworkCore.EntityFrameworkOutboxStore%601.FetchMessagesAsync(System.Int32%2cSystem.Int32%2cSystem.Threading.CancellationToken)\" data-throw-if-not-resolved=\"false\"></xref> with a call to\n<xref href=\"Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.RelationalOutboxStore%601.FetchMessagesWithRowLockAsync(System.String%2cSystem.Int32%2cSystem.Int32%2cSystem.Threading.CancellationToken)\" data-throw-if-not-resolved=\"false\"></xref> and their dialect's lock clause.</p>\n"
+      "Summary": "<p sourcefile=\"api/Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.RelationalOutboxStore-1.yml\" sourcestartlinenumber=\"1\">Outbox store for relational database providers. Records processed and failed messages with set-based\n<code>ExecuteUpdate</code> calls instead of materializing rows, and composes the row-locking fetch statement that\nprovider packages (e.g. Npgsql, MySQL) opt into by overriding\n<xref href=\"Vulthil.SharedKernel.Outbox.EntityFrameworkCore.EntityFrameworkOutboxStore%601.FetchMessagesAsync(System.Int32%2cSystem.Int32%2cSystem.Threading.CancellationToken)\" data-throw-if-not-resolved=\"false\"></xref> with a call to\n<xref href=\"Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.RelationalOutboxStore%601.FetchMessagesWithRowLockAsync(System.String%2cSystem.Int32%2cSystem.Int32%2cSystem.Threading.CancellationToken)\" data-throw-if-not-resolved=\"false\"></xref> and their dialect's lock clause, or to\n<xref href=\"Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.RelationalOutboxStore%601.FetchMessagesWithSqlAsync(System.Func%7bVulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.OutboxFetchSql%2cSystem.String%7d%2cSystem.Int32%2cSystem.Int32%2cSystem.Threading.CancellationToken)\" data-throw-if-not-resolved=\"false\"></xref> when their dialect (e.g. SQL Server) writes the row limit or the lock in\nanother place.</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -3047,6 +3061,76 @@
       "Uid": null,
       "IsMRef": true,
       "Title": "Vulthil.SharedKernel.Infrastructure.Relational",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Vulthil.SharedKernel.Infrastructure.SqlServer.DependencyInjectionExtensions.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Vulthil.SharedKernel.Infrastructure.SqlServer.DependencyInjectionExtensions.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Vulthil.SharedKernel.Infrastructure.SqlServer.DependencyInjectionExtensions",
+      "Summary": "<p sourcefile=\"api/Vulthil.SharedKernel.Infrastructure.SqlServer.DependencyInjectionExtensions.yml\" sourcestartlinenumber=\"1\">Extensions to configure provider-specific behavior for database infrastructure when using SQL Server or Azure SQL.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Vulthil.SharedKernel.Infrastructure.SqlServer.OutboxProcessing.SqlServerOutboxStore-1.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Vulthil.SharedKernel.Infrastructure.SqlServer.OutboxProcessing.SqlServerOutboxStore-1.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Vulthil.SharedKernel.Infrastructure.SqlServer.OutboxProcessing.SqlServerOutboxStore<TContext>",
+      "Summary": "<p sourcefile=\"api/Vulthil.SharedKernel.Infrastructure.SqlServer.OutboxProcessing.SqlServerOutboxStore-1.yml\" sourcestartlinenumber=\"1\">SQL Server-optimized outbox store that fetches messages with <code>SELECT TOP (n) ... WITH (UPDLOCK, READPAST, ROWLOCK,\nREADCOMMITTEDLOCK)</code> so multiple processors can drain distinct rows concurrently. The statement is composed through\n<xref href=\"Vulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.RelationalOutboxStore%601.FetchMessagesWithSqlAsync(System.Func%7bVulthil.SharedKernel.Infrastructure.Relational.OutboxProcessing.OutboxFetchSql%2cSystem.String%7d%2cSystem.Int32%2cSystem.Int32%2cSystem.Threading.CancellationToken)\" data-throw-if-not-resolved=\"false\"></xref> from the model's mapped table and\ncolumn names, so custom identifiers (a naming convention, <code>ToTable</code>, or <code>HasColumnName</code>) are supported.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Vulthil.SharedKernel.Infrastructure.SqlServer.OutboxProcessing.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Vulthil.SharedKernel.Infrastructure.SqlServer.OutboxProcessing.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Vulthil.SharedKernel.Infrastructure.SqlServer.OutboxProcessing",
+      "Summary": null
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Vulthil.SharedKernel.Infrastructure.SqlServer.SqlServerOutboxModelBuilderExtensions.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Vulthil.SharedKernel.Infrastructure.SqlServer.SqlServerOutboxModelBuilderExtensions.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Vulthil.SharedKernel.Infrastructure.SqlServer.SqlServerOutboxModelBuilderExtensions",
+      "Summary": "<p sourcefile=\"api/Vulthil.SharedKernel.Infrastructure.SqlServer.SqlServerOutboxModelBuilderExtensions.yml\" sourcestartlinenumber=\"1\"><xref href=\"Microsoft.EntityFrameworkCore.ModelBuilder\" data-throw-if-not-resolved=\"false\"></xref> extensions that apply the SQL Server-optimized <xref href=\"Vulthil.SharedKernel.Outbox.OutboxMessage\" data-throw-if-not-resolved=\"false\"></xref> mapping.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Vulthil.SharedKernel.Infrastructure.SqlServer.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Vulthil.SharedKernel.Infrastructure.SqlServer.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Vulthil.SharedKernel.Infrastructure.SqlServer",
       "Summary": null
     },
     {
@@ -4243,6 +4327,16 @@
       "output": {
         ".html": {
           "relative_path": "articles/packages/vulthil-sharedkernel-infrastructure-relational.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "articles/packages/vulthil-sharedkernel-infrastructure-sqlserver.md",
+      "output": {
+        ".html": {
+          "relative_path": "articles/packages/vulthil-sharedkernel-infrastructure-sqlserver.html"
         }
       },
       "version": ""

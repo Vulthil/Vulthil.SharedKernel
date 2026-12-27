@@ -140,7 +140,7 @@ base class:</p>
 </code></pre>
 <p><code>AddDbContext</code> throws at registration when outbox processing is enabled for a context that does not implement
 <code>ISaveOutboxMessages</code>.</p>
-<p>Apply the provider-optimized mapping in <code>OnModelCreating</code> by calling your provider's extension — <code>ApplyNpgsqlOutbox()</code>, <code>ApplyMySqlOutbox()</code>, or <code>ApplyCosmosOutbox()</code> (as shown above). The agnostic <code>ApplyOutbox()</code> is available for custom providers.</p>
+<p>Apply the provider-optimized mapping in <code>OnModelCreating</code> by calling your provider's extension — <code>ApplyNpgsqlOutbox()</code>, <code>ApplyMySqlOutbox()</code>, <code>ApplySqlServerOutbox()</code>, or <code>ApplyCosmosOutbox()</code> (as shown above). The agnostic <code>ApplyOutbox()</code> is available for custom providers.</p>
 <p>If the provider call is missing, the entity is still mapped by convention (the context exposes the <code>DbSet</code> and
 <code>Id</code> is a conventional key), so the relay works — but without the provider's column types and pending-message index.
 The mapping deliberately stays in <code>OnModelCreating</code> rather than being applied by the host registration: design-time
@@ -155,9 +155,9 @@ single <code>IOutboxStore</code>, so calling <code>EnableOutboxProcessing()</cod
 contexts can still be registered: the unit of work then spans every context and commits the outbox-enabled one last
 (see <a href="packages/vulthil-sharedkernel-infrastructure.html#several-dbcontexts">Several DbContexts</a>). Each relay batch
 runs in a transaction: through the context's <code>IUnitOfWork</code> when the context implements it, and on the context's
-database otherwise. The Npgsql and MySQL stores need it, because without a transaction their
-<code>FOR UPDATE SKIP LOCKED</code> fetch would release its locks immediately and let concurrent relay instances double-dispatch
-the same messages.</p>
+database otherwise. The Npgsql, MySQL, and SQL Server stores need it, because without a transaction their row-locking
+fetch (<code>FOR UPDATE SKIP LOCKED</code>, or <code>UPDLOCK, READPAST</code> on SQL Server) would release its locks immediately and let
+concurrent relay instances double-dispatch the same messages.</p>
 <h2 id="outbox-processing-options">Outbox Processing Options</h2>
 <table>
 <thead>
@@ -214,7 +214,9 @@ and the messages it publishes transactionally commit together with the batch's p
 them and the message is relayed again. When a handler fails, the relay rolls the transaction back to the savepoint it
 set before the handler ran and clears the change tracker: the failed handler's writes and publishes are undone, the
 next handler starts clean, and the failure is recorded and retried like any other. On PostgreSQL this also keeps the
-transaction usable after a failed statement, so one failing handler cannot stop the batch from being recorded. A
+transaction usable after a failed statement, so one failing handler cannot stop the batch from being recorded. On SQL
+Server some errors end the whole transaction; the batch is then relayed again, and only the failing message counts a
+retry (see <a href="packages/vulthil-sharedkernel-infrastructure-sqlserver.html#errors-in-a-relayed-handler">Errors in a relayed handler</a>). A
 store without transactions (Cosmos DB) only clears the change tracker, so it cannot undo what a failed handler saved
 before it failed; keep relayed handlers idempotent.</li>
 <li><strong>In parallel</strong> (<code>EnableParallelPublishing</code>), every message is dispatched in its own scope, so concurrent handlers
@@ -303,8 +305,9 @@ changes, and a publish with no open transaction in its scope is sent directly.</
 implementation lives in <code>Vulthil.SharedKernel.Outbox.EntityFrameworkCore</code> (<code>EntityFrameworkOutboxStore&lt;TContext&gt;</code>),
 and each provider supplies a subclass — <code>RelationalOutboxStore&lt;TContext&gt;</code> (the <code>ExecuteUpdate</code> base, which also
 composes the row-locking fetch from the model's mapped identifiers), <code>NpgsqlOutboxStore&lt;TContext&gt;</code> /
-<code>MySqlOutboxStore&lt;TContext&gt;</code> (which pass it <code>FOR UPDATE SKIP LOCKED</code>), and <code>CosmosOutboxStore&lt;TContext&gt;</code>
-(best-effort, no transaction). A provider's <code>UseNpgsql</code>/<code>UseMySql</code>/<code>UseCosmos</code>
+<code>MySqlOutboxStore&lt;TContext&gt;</code> (which pass it <code>FOR UPDATE SKIP LOCKED</code>), <code>SqlServerOutboxStore&lt;TContext&gt;</code> (which writes
+its own <code>SELECT TOP</code> statement with locking hints), and <code>CosmosOutboxStore&lt;TContext&gt;</code>
+(best-effort, no transaction). A provider's <code>UseNpgsql</code>/<code>UseMySql</code>/<code>UseSqlServer</code>/<code>UseCosmos</code>
 selects the store; you can supply your own by implementing <code>IOutboxStore</code> (or deriving from the EF base) and
 registering it with <code>UseOutboxStore&lt;TStore&gt;()</code>:</p>
 <pre><code class="lang-csharp">config

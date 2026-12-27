@@ -96,13 +96,13 @@
 <p>Use <code>Vulthil.SharedKernel.Infrastructure.Relational</code> as the shared base for relational EF Core providers: it holds the relational outbox store base class, the commit-time relay trigger, and the <code>MigrateAsync</code> startup helper.</p>
 <h2 id="when-to-use">When to use</h2>
 <ul>
-<li>Building a provider-specific package (Npgsql, MySql, SqlServer, …) that should reuse a common outbox implementation</li>
+<li>Building a provider-specific package that should reuse a common outbox implementation</li>
 <li>Applying pending EF Core migrations from application startup</li>
 </ul>
 <h2 id="pattern">Pattern</h2>
 <ul>
-<li>Pull this package in transitively via the provider package (<code>Vulthil.SharedKernel.Infrastructure.Npgsql</code>, <code>…MySql</code>, etc.); it is rarely referenced directly from application code</li>
-<li>Derive provider-specific outbox stores from <code>RelationalOutboxStore&lt;TContext&gt;</code>; pass your dialect's row-locking clause to <code>FetchMessagesWithRowLockAsync</code>, or override the fetch for other provider-specific tuning</li>
+<li>Pull this package in transitively via the provider package (<code>Vulthil.SharedKernel.Infrastructure.Npgsql</code>, <code>…MySql</code>, <code>…SqlServer</code>); it is rarely referenced directly from application code</li>
+<li>Derive provider-specific outbox stores from <code>RelationalOutboxStore&lt;TContext&gt;</code>; pass your dialect's row-locking clause to <code>FetchMessagesWithRowLockAsync</code>, or write the statement in your dialect with <code>FetchMessagesWithSqlAsync</code></li>
 <li>Apply migrations during startup rather than at build time so deployments stay reproducible</li>
 </ul>
 <h2 id="usage">Usage</h2>
@@ -128,7 +128,17 @@ app.Run();
         FetchMessagesWithRowLockAsync(&quot;FOR UPDATE SKIP LOCKED&quot;, batchSize, maxRetries, cancellationToken);
 }
 </code></pre>
-<p>A dialect that cannot express its lock this way, or that pages with something other than <code>LIMIT</code>, overrides <code>FetchMessagesAsync</code> with its own query instead.</p>
+<p>A dialect that writes its lock or its row limit in another place uses <code>FetchMessagesWithSqlAsync</code> instead. It gives you the mapped names, the filter for pending rows, and the order as an <code>OutboxFetchSql</code>, and you put them into your own <code>SELECT</code>. The SQL Server store does this:</p>
+<pre><code class="lang-csharp">protected override Task&lt;IReadOnlyList&lt;OutboxMessageData&gt;&gt; FetchMessagesAsync(
+    int batchSize, int maxRetries, CancellationToken cancellationToken) =&gt;
+    FetchMessagesWithSqlAsync(
+        sql =&gt; $&quot;&quot;&quot;
+            SELECT TOP ({sql.BatchSize}) * FROM {sql.Table} WITH (UPDLOCK, READPAST, ROWLOCK, READCOMMITTEDLOCK)
+            WHERE {sql.PendingFilter}
+            ORDER BY {sql.OrderBy}
+            &quot;&quot;&quot;,
+        batchSize, maxRetries, cancellationToken);
+</code></pre>
 <h3 id="commit-time-relay-trigger">Commit-time relay trigger</h3>
 <p><code>AddRelationalOutboxCommitTrigger()</code> registers a transaction interceptor (<code>OutboxCommitInterceptor</code>) that reports every transaction's start and outcome to <code>OutboxRelayWakeup</code>. A commit wakes the outbox relay once when the transaction saved outbox rows, so captured messages relay promptly instead of waiting for the next poll; a commit that saved none, such as the relay's own batch, never wakes it. Provider <code>Use*</code> extensions register it automatically when outbox processing is enabled; a custom relational provider calls it itself.</p>
 

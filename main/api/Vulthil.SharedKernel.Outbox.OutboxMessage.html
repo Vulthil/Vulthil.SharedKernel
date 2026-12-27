@@ -168,7 +168,7 @@
 
   <h3 id="Vulthil_SharedKernel_Outbox_OutboxMessage_Content" data-uid="Vulthil.SharedKernel.Outbox.OutboxMessage.Content">
     <span dir="auto">Content</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Outbox/OutboxMessage.cs/#L20"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Outbox/OutboxMessage.cs/#L22"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets the JSON-serialized domain event content.</p>
@@ -200,7 +200,7 @@
 
   <h3 id="Vulthil_SharedKernel_Outbox_OutboxMessage_Destination" data-uid="Vulthil.SharedKernel.Outbox.OutboxMessage.Destination">
     <span dir="auto">Destination</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Outbox/OutboxMessage.cs/#L57"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Outbox/OutboxMessage.cs/#L59"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets the sink this message is relayed to (in-process domain event, broker publish, or broker send). Defaults
@@ -233,7 +233,7 @@ to <a class="xref" href="Vulthil.SharedKernel.Outbox.OutboxDestination.html#Vult
 
   <h3 id="Vulthil_SharedKernel_Outbox_OutboxMessage_Error" data-uid="Vulthil.SharedKernel.Outbox.OutboxMessage.Error">
     <span dir="auto">Error</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Outbox/OutboxMessage.cs/#L44"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Outbox/OutboxMessage.cs/#L46"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets or sets the error message from the last failed delivery attempt, or <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> if no failures.</p>
@@ -265,7 +265,7 @@ to <a class="xref" href="Vulthil.SharedKernel.Outbox.OutboxDestination.html#Vult
 
   <h3 id="Vulthil_SharedKernel_Outbox_OutboxMessage_FailedOnUtc" data-uid="Vulthil.SharedKernel.Outbox.OutboxMessage.FailedOnUtc">
     <span dir="auto">FailedOnUtc</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Outbox/OutboxMessage.cs/#L36"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Outbox/OutboxMessage.cs/#L38"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets or sets the UTC timestamp when the message was dead-lettered after exhausting its retries, or
@@ -300,11 +300,13 @@ last failure.</p>
 
   <h3 id="Vulthil_SharedKernel_Outbox_OutboxMessage_Id" data-uid="Vulthil.SharedKernel.Outbox.OutboxMessage.Id">
     <span dir="auto">Id</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Outbox/OutboxMessage.cs/#L12"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Outbox/OutboxMessage.cs/#L14"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets the unique identifier for this outbox message, generated as a version-7 UUID so the relay can use it as a
-stable, time-ordered tie-breaker when ordering messages with the same <a class="xref" href="Vulthil.SharedKernel.Outbox.OutboxMessage.html#Vulthil_SharedKernel_Outbox_OutboxMessage_OccurredOnUtc">OccurredOnUtc</a>.</p>
+stable tie-breaker when ordering messages with the same <a class="xref" href="Vulthil.SharedKernel.Outbox.OutboxMessage.html#Vulthil_SharedKernel_Outbox_OutboxMessage_OccurredOnUtc">OccurredOnUtc</a>. The tie-breaker is
+time-ordered when the database compares the first bytes of the identifier first; SQL Server compares the last
+bytes first.</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 
@@ -333,7 +335,7 @@ stable, time-ordered tie-breaker when ordering messages with the same <a class="
 
   <h3 id="Vulthil_SharedKernel_Outbox_OutboxMessage_Metadata" data-uid="Vulthil.SharedKernel.Outbox.OutboxMessage.Metadata">
     <span dir="auto">Metadata</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Outbox/OutboxMessage.cs/#L62"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Outbox/OutboxMessage.cs/#L64"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets optional destination-specific metadata serialized as JSON (e.g. the broker message id, correlation,
@@ -366,7 +368,7 @@ headers, and destination address for bus-publish rows). <a href="https://learn.m
 
   <h3 id="Vulthil_SharedKernel_Outbox_OutboxMessage_OccurredOnUtc" data-uid="Vulthil.SharedKernel.Outbox.OutboxMessage.OccurredOnUtc">
     <span dir="auto">OccurredOnUtc</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Outbox/OutboxMessage.cs/#L24"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Outbox/OutboxMessage.cs/#L26"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets the UTC timestamp when the domain event occurred.</p>
@@ -398,7 +400,7 @@ headers, and destination address for bus-publish rows). <a href="https://learn.m
 
   <h3 id="Vulthil_SharedKernel_Outbox_OutboxMessage_ProcessedOnUtc" data-uid="Vulthil.SharedKernel.Outbox.OutboxMessage.ProcessedOnUtc">
     <span dir="auto">ProcessedOnUtc</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Outbox/OutboxMessage.cs/#L29"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Outbox/OutboxMessage.cs/#L31"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets or sets the UTC timestamp when the message was successfully processed, or <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> if pending
@@ -431,7 +433,7 @@ or dead-lettered.</p>
 
   <h3 id="Vulthil_SharedKernel_Outbox_OutboxMessage_RetryCount" data-uid="Vulthil.SharedKernel.Outbox.OutboxMessage.RetryCount">
     <span dir="auto">RetryCount</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Outbox/OutboxMessage.cs/#L40"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Outbox/OutboxMessage.cs/#L42"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets or sets the number of delivery attempts made for this message.</p>
@@ -463,7 +465,7 @@ or dead-lettered.</p>
 
   <h3 id="Vulthil_SharedKernel_Outbox_OutboxMessage_TraceParent" data-uid="Vulthil.SharedKernel.Outbox.OutboxMessage.TraceParent">
     <span dir="auto">TraceParent</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Outbox/OutboxMessage.cs/#L48"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Outbox/OutboxMessage.cs/#L50"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Activity TraceParent, for distributed tracing correlation.</p>
@@ -495,7 +497,7 @@ or dead-lettered.</p>
 
   <h3 id="Vulthil_SharedKernel_Outbox_OutboxMessage_TraceState" data-uid="Vulthil.SharedKernel.Outbox.OutboxMessage.TraceState">
     <span dir="auto">TraceState</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Outbox/OutboxMessage.cs/#L52"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Outbox/OutboxMessage.cs/#L54"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Activity TraceState, for distributed tracing correlation.</p>
@@ -527,7 +529,7 @@ or dead-lettered.</p>
 
   <h3 id="Vulthil_SharedKernel_Outbox_OutboxMessage_Type" data-uid="Vulthil.SharedKernel.Outbox.OutboxMessage.Type">
     <span dir="auto">Type</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Outbox/OutboxMessage.cs/#L16"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Outbox/OutboxMessage.cs/#L18"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets the fully-qualified type name of the serialized domain event.</p>

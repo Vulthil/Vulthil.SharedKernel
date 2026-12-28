@@ -58,10 +58,12 @@ public sealed class RabbitMqRecreateQueueWithDelayedMessagesIntegrationTests(Int
         await broker.SendProbesAsync(QueueName, string.Empty, [2], CancellationToken, DateTimeOffset.UtcNow.AddSeconds(20));
         received.Gate.SetResult();
         var recreated = await broker.WaitForQueueTypeAsync("quorum", Patience, CancellationToken);
+        var routeSwapped = await broker.WaitForTheRouteIntoTheHoldingQueueToGoAsync(Patience, CancellationToken);
         await replica.PublishAsync([3], CancellationToken);
 
         // Assert
         recreated.ShouldBeTrue("The queue was not re-created.");
+        routeSwapped.ShouldBeTrue("The holding queue still gets new messages.");
         (await received.WaitForAsync([1, 2, 3], Patience, CancellationToken)).ShouldBeTrue("Not every message arrived.");
         (await broker.WaitForQueueToGoAsync(HoldingQueueName, Patience, CancellationToken)).ShouldBeTrue("The holding queue was not deleted.");
         received.CountOf(3).ShouldBe(1);

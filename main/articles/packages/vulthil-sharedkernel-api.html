@@ -201,6 +201,39 @@ document describes two types with one name by the first one:</li>
             ? null // The document writes the schema inline.
             : MySchemaNames.For(typeInfo.Type));
 </code></pre>
+<h3 id="types-that-a-client-generator-can-read">Types that a client generator can read</h3>
+<p>A client generator chooses the type of a value by its schema. ASP.NET Core leaves three facts out, and a client from NSwag
+then has the wrong types or cannot read an answer. <code>AddOpenApiServices</code> adds them:</p>
+<table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Schema</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>An enum that is sent as text (<code>JsonStringEnumConverter</code>)</td>
+<td><code>type: string</code> next to its values</td>
+</tr>
+<tr>
+<td>A <code>decimal</code></td>
+<td><code>format: decimal</code>, and not <code>double</code>, so money stays exact</td>
+</tr>
+<tr>
+<td>A <code>[JsonPolymorphic]</code> type with a discriminator</td>
+<td>A base schema with the discriminator. The schema of each case inherits from it with <code>allOf</code></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>A type with cases is a base type in the client.</strong> The client can check the case with <code>is</code>, as in the service. A
+generator that makes a union from <code>anyOf</code> gets a base type here too.</li>
+<li><strong>Some types with cases stay <code>anyOf</code>:</strong> a type whose cases are sent without the discriminator, and a type whose cases
+allow no other JSON properties (<code>JsonUnmappedMemberHandling.Disallow</code>).</li>
+<li><strong>A client of version 2.3.0 or earlier gets other types</strong> when it is generated again: a <code>double</code> becomes a <code>decimal</code>, and
+the cases get a base type. The JSON of the requests and responses is the same.</li>
+</ul>
 <h3 id="write-the-openapi-document-in-a-build">Write the OpenAPI document in a build</h3>
 <p>A client generator needs the document as a file. Set one property in the project file of the service, and each build writes
 the document:</p>

@@ -184,13 +184,11 @@ internal sealed class RabbitMqConsumerWorker : IAsyncDisposable
         }
     }
 
-    /// <summary>
-    /// Cancels the consumer that the broker canceled also at the client, which keeps it otherwise and consumes it again in
-    /// every connection recovery. While the queue does not exist, that consume fails the whole recovery each time, so the
-    /// process would never get its connection back.
-    /// </summary>
     private async Task ForgetCanceledConsumerAsync()
     {
+        // The client keeps a consumer that the broker canceled, and consumes it again in every connection recovery. While
+        // the queue does not exist, that consume fails the whole recovery each time, so the process would never get its
+        // connection back.
         try
         {
             await OnChannelAsync(() => _channelClosing

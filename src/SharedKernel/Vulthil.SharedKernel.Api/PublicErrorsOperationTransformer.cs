@@ -18,7 +18,8 @@ namespace Vulthil.SharedKernel.Api;
 /// list of the records is a rule next to it, because NSwag reads a member with a <c>oneOf</c> as the first schema of the
 /// list, and then cannot read an answer with another record.
 /// </remarks>
-internal sealed class PublicErrorsOperationTransformer : IOpenApiOperationTransformer
+/// <param name="schemaNames">The names of the component schemas in the document.</param>
+internal sealed class PublicErrorsOperationTransformer(SchemaNames schemaNames) : IOpenApiOperationTransformer
 {
     private const string ErrorRecordKey = "Vulthil.ErrorRecord";
     private const string BaseSchemaName = "ErrorData";
@@ -51,7 +52,7 @@ internal sealed class PublicErrorsOperationTransformer : IOpenApiOperationTransf
             ? inlineMediaType
             : null;
 
-    private static async Task<IReadOnlyList<OpenApiSchema>> CreateErrorDataSchemasAsync(
+    private async Task<IReadOnlyList<OpenApiSchema>> CreateErrorDataSchemasAsync(
         IReadOnlyList<Type> errorRecords,
         OpenApiOperationTransformerContext context,
         CancellationToken cancellationToken)
@@ -101,14 +102,17 @@ internal sealed class PublicErrorsOperationTransformer : IOpenApiOperationTransf
     private static OpenApiDiscriminator CreateDiscriminator(Dictionary<string, OpenApiSchemaReference> records) =>
         new() { PropertyName = ProblemMembers.ErrorDataType, Mapping = records };
 
-    private static OpenApiSchemaReference AddComponent(OpenApiDocument document, string name, Type owner, OpenApiSchema schema)
+    private OpenApiSchemaReference AddComponent(OpenApiDocument document, string name, Type owner, OpenApiSchema schema)
     {
         schema.Metadata = new Dictionary<string, object> { [ErrorRecordKey] = owner };
 
-        // Two endpoints can each have a record with the same simple name, so a taken name gets a number.
+        // Two endpoints can each have a record with the same simple name, and a type of the application can have the name
+        // of a record schema, so a taken name gets a number. Both checks are needed: the document does not have the types
+        // of the later operations yet, and the reserved names miss the types that the application names itself.
         var number = 1;
         var componentName = name;
-        while (!document.AddComponent(componentName, schema) && !IsSchemaOf(owner, document.Components?.Schemas?[componentName]))
+        while (!schemaNames.TryReserve(componentName, owner)
+            || !document.AddComponent(componentName, schema) && !IsSchemaOf(owner, document.Components?.Schemas?[componentName]))
         {
             number++;
             componentName = $"{name}{number}";

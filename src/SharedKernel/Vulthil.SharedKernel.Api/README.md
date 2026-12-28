@@ -2,8 +2,10 @@
 
 [![NuGet](https://img.shields.io/nuget/v/Vulthil.SharedKernel.Api)](https://www.nuget.org/packages/Vulthil.SharedKernel.Api)
 
-API-layer helpers for endpoints, controllers, and cross-cutting HTTP concerns. `AddGracefulShutdown` keeps a stopping
-instance serving for a moment after it reports not ready, so a rolling deploy fails no requests.
+API-layer helpers for endpoints, controllers, and cross-cutting HTTP concerns. `AddOpenApiServices` documents the problem
+responses and gives each type its own schema, also when two endpoints both have a nested `Request` record.
+`AddGracefulShutdown` keeps a stopping instance serving for a moment after it reports not ready, so a rolling deploy fails
+no requests.
 
 ## Install
 

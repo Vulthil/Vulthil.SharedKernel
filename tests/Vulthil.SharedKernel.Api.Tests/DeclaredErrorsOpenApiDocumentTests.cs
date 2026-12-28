@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.OpenApi;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Logging;
 using Vulthil.Results;
@@ -99,28 +100,64 @@ public sealed class DeclaredErrorsOpenApiDocumentTests : BaseUnitTestCase
     }
 
     [Fact]
-    public async Task TheServerErrorSchemaDocumentsBothErrorMaps()
+    public async Task TheServerErrorOfEachOperationRefersToTheProblemSchemaWithBothErrorMaps()
     {
         // Arrange
-        await using var app = await StartHostAsync(host => host.MapGet("/bare", () => Result.Success(1).ToIResult()));
+        await using var app = await StartHostAsync(host =>
+        {
+            host.MapGet("/bare", () => Result.Success(1).ToIResult());
+            host.MapGet("/declared", () => Result.Success(1).ToIResult()).ProducesErrors(ErrorType.NotFound);
+        });
 
         // Act
         using var document = await ReadDocumentAsync(app);
 
         // Assert
+        ProblemSchema(document, "/bare", "500").GetProperty("$ref").GetString().ShouldBe("#/components/schemas/ProblemDetails");
+        ProblemSchema(document, "/declared", "500").GetProperty("$ref").GetString().ShouldBe("#/components/schemas/ProblemDetails");
+        ProblemSchema(document, "/declared", "404").GetProperty("$ref").GetString().ShouldBe("#/components/schemas/ProblemDetails");
         var properties = document.RootElement
-            .GetProperty("paths").GetProperty("/bare").GetProperty("get").GetProperty("responses").GetProperty("500")
-            .GetProperty("content").GetProperty("application/problem+json").GetProperty("schema").GetProperty("properties");
+            .GetProperty("components").GetProperty("schemas").GetProperty("ProblemDetails").GetProperty("properties");
         properties.TryGetProperty("errors", out _).ShouldBeTrue();
         properties.TryGetProperty("errorCodes", out _).ShouldBeTrue();
     }
 
-    private static async Task<WebApplication> StartHostAsync(Action<WebApplication> mapEndpoints)
+    [Fact]
+    public async Task TheServerErrorSchemaUsesTheNameThatTheCallerGives()
+    {
+        // Arrange
+        await using var app = await StartHostAsync(
+            host => host.MapGet("/bare", () => Result.Success(1).ToIResult()),
+            options => options.CreateSchemaReferenceId = static typeInfo => $"My{OpenApiOptions.CreateDefaultSchemaReferenceId(typeInfo)}");
+
+        // Act
+        using var document = await ReadDocumentAsync(app);
+
+        // Assert
+        ProblemSchema(document, "/bare", "500").GetProperty("$ref").GetString().ShouldBe("#/components/schemas/MyProblemDetails");
+    }
+
+    [Fact]
+    public async Task TheServerErrorSchemaIsInlineWhenTheCallerGivesNoName()
+    {
+        // Arrange
+        await using var app = await StartHostAsync(
+            host => host.MapGet("/bare", () => Result.Success(1).ToIResult()),
+            options => options.CreateSchemaReferenceId = static _ => null);
+
+        // Act
+        using var document = await ReadDocumentAsync(app);
+
+        // Assert
+        ProblemSchema(document, "/bare", "500").GetProperty("properties").TryGetProperty("errorCodes", out _).ShouldBeTrue();
+    }
+
+    private static async Task<WebApplication> StartHostAsync(Action<WebApplication> mapEndpoints, Action<OpenApiOptions>? configure = null)
     {
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseTestServer();
         builder.Logging.ClearProviders();
-        builder.Services.AddOpenApiServices();
+        builder.Services.AddOpenApiServices(DependencyInjection.DefaultDocumentName, configure ?? (static _ => { }));
 
         var app = builder.Build();
         mapEndpoints(app);
@@ -138,6 +175,11 @@ public sealed class DeclaredErrorsOpenApiDocumentTests : BaseUnitTestCase
 
         return JsonDocument.Parse(json);
     }
+
+    private static JsonElement ProblemSchema(JsonDocument document, string path, string status) =>
+        document.RootElement
+            .GetProperty("paths").GetProperty(path).GetProperty("get").GetProperty("responses").GetProperty(status)
+            .GetProperty("content").GetProperty("application/problem+json").GetProperty("schema");
 
     private static string[] ResponseCodes(JsonDocument document, string path, string verb) =>
         [.. document.RootElement

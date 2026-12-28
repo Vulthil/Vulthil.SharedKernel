@@ -20,6 +20,7 @@ public sealed class ProblemDetailsOperationTransformerTests : BaseUnitTestCase
 
     public ProblemDetailsOperationTransformerTests()
     {
+        Use(new OpenApiOptions());
         _lazyTarget = new(CreateInstance<ProblemDetailsOperationTransformer>);
     }
 
@@ -115,16 +116,19 @@ public sealed class ProblemDetailsOperationTransformerTests : BaseUnitTestCase
 #endif
 
     [Fact]
-    public async Task TransformAsyncAttachesObjectSchemaWithProblemDetailsProperties()
+    public async Task TransformAsyncRefersToTheProblemDetailsComponent()
     {
         // Arrange
         var operation = new OpenApiOperation();
+        var context = CreateContext();
 
         // Act
-        await Target.TransformAsync(operation, CreateContext(), CancellationToken);
+        await Target.TransformAsync(operation, context, CancellationToken);
 
         // Assert
-        var schema = Assert.IsType<OpenApiSchema>(operation.Responses!["500"].Content![ProblemJsonMediaType].Schema);
+        var reference = Assert.IsType<OpenApiSchemaReference>(operation.Responses!["500"].Content![ProblemJsonMediaType].Schema);
+        Assert.Equal("ProblemDetails", reference.Reference.Id);
+        var schema = context.Document!.Components!.Schemas!["ProblemDetails"];
         Assert.Equal(JsonSchemaType.Object, schema.Type);
         Assert.Contains("detail", schema.Properties!.Keys);
         Assert.Contains("status", schema.Properties.Keys);
@@ -144,6 +148,7 @@ public sealed class ProblemDetailsOperationTransformerTests : BaseUnitTestCase
     {
         DocumentName = "v1",
         Description = new ApiDescription(),
-        ApplicationServices = new ServiceCollection().BuildServiceProvider(),
+        Document = new OpenApiDocument(),
+        ApplicationServices = new ServiceCollection().AddOpenApiServices().BuildServiceProvider(),
     };
 }

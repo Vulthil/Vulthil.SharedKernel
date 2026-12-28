@@ -73,6 +73,37 @@ prefix:
 app.MapGroup("api").WithTags("Orders").MapEndpoints();
 ```
 
+### Schema names in the OpenAPI document
+
+An OpenAPI document finds the schema of a type by its name. ASP.NET Core uses the short name of the type and keeps only
+the first schema with a name, so two endpoints that each have a nested `Request` record would both be described by the
+first one. `AddOpenApiServices` gives each type its own name:
+
+| Type | Name |
+|---|---|
+| A type that is not nested, such as `OrderDto` or `Page<OrderDto>` | The ASP.NET Core name: `OrderDto`, `PageOfOrderDto` |
+| A nested type, such as `PlaceOrder.Request` | The names of the types around it come first: `PlaceOrderRequest` |
+| A generic type with a nested type in it, such as `Page<PlaceOrder.Response>` | `PageOfPlaceOrderResponse` |
+| A case that is nested in its `[JsonPolymorphic]` type, such as `DeliveryStatus.Failed` | ASP.NET Core puts the name of that type first: `DeliveryStatusFailed` |
+| A type whose name another type already has, for example from another namespace | A number at the end: `Address`, `Address2` |
+
+- **The numbers follow the order of the endpoints.** A new endpoint can move a number to another type. Give the types
+  different names when a client is generated from the document.
+- **The names of nested types are not the short names of version 2.3.0 and earlier.** `Request` is now
+  `PlaceOrderRequest`, so a client that is generated again gets new type names. The `500` answer of every operation is
+  now the shared `ProblemDetails` schema, and not a copy for each operation. The JSON of the requests and responses is
+  the same.
+- **Use your own names** with `CreateSchemaReferenceId`. Your function must give each type a different name, because the
+  document describes two types with one name by the first one:
+
+```csharp
+builder.Services.AddOpenApiServices("v1", options =>
+    options.CreateSchemaReferenceId = typeInfo =>
+        OpenApiOptions.CreateDefaultSchemaReferenceId(typeInfo) is null
+            ? null // The document writes the schema inline.
+            : MySchemaNames.For(typeInfo.Type));
+```
+
 ### Controller-based endpoints
 
 Derive from `BaseController` for the standard `[ApiController]`/route conventions and a `Logger` property resolved for the concrete controller type (no constructor logger argument required). Controllers can return typed results directly for OpenAPI documentation:

@@ -94,14 +94,16 @@ builder.Services.AddVarig(varig => varig
     .AddWorkflow<OrderSaga>()
     .AddEvent<OrderConfirmed>(confirmed => confirmed.OrderId.ToString())
     .AddEvent<PaymentCaptured>(captured => captured.OrderId.ToString())
-    .StartOnEvent<OrderConfirmed, OrderSaga>(confirmed => confirmed.OrderId.ToString(), confirmed => confirmed.OrderId)
-    .StartOnEvent<PaymentCaptured, OrderSaga>(captured => captured.OrderId.ToString(), captured => captured.OrderId)
+    .StartOnEvent<OrderConfirmed, OrderSaga>(confirmed => confirmed.OrderId)
+    .StartOnEvent<PaymentCaptured, OrderSaga>(captured => captured.OrderId)
     .UseSharedKernel(kernel => kernel
         .WakeOn<OrderConfirmed>(confirmed => confirmed.OrderId.ToString())
         .WakeOn<PaymentCaptured>(captured => captured.PaymentId.ToString())));
 ```
 
 - The first event starts the run, and Varig stores the event for it. The run takes the event at its wait.
+- The event's correlation key becomes the run's id, and the selector makes the run's input. For another id, use
+  Varig's `StartOnEvent` with two selectors.
 - An event for a run that exists starts no second run.
 - Use `StartOn` when the workflow does not wait for the event, and `StartOnEvent` with `WakeOn` when it does. Do not use
   both for the same event and workflow.

@@ -111,7 +111,7 @@ public sealed class DomainEventWorkflowWakeTests : BaseUnitTestCase
         where TWorkflow : Workflow =>
         KernelApplication.StartAsync(
             kernel => kernel.WakeOn<PaymentReceived>(payment => payment.PaymentId),
-            varig => varig.StartOnEvent<PaymentReceived, TWorkflow>(payment => payment.OrderId, payment => new OrderInput(payment.OrderId)),
+            varig => varig.StartOnEvent<PaymentReceived, TWorkflow>(payment => new OrderInput(payment.OrderId)),
             CancellationToken);
 
     private static async Task PublishAsync(KernelApplication application, PaymentReceived payment)

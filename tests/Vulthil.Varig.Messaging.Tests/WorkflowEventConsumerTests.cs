@@ -184,5 +184,5 @@ public sealed class WorkflowEventConsumerTests : BaseUnitTestCase
     }
 
     private static void StartPaymentWorkflowOnPayment(VarigBuilder varig) =>
-        varig.StartOnEvent<PaymentReceived, PaymentWorkflow>(payment => payment.OrderId!, payment => new OrderInput(payment.OrderId!));
+        varig.StartOnEvent<PaymentReceived, PaymentWorkflow>(payment => new OrderInput(payment.OrderId!));
 }

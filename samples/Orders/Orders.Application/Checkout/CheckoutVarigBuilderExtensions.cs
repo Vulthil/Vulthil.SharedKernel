@@ -21,7 +21,7 @@ public static class CheckoutVarigBuilderExtensions
         .AddEvent<OrderCheckedOutDomainEvent>(checkout => checkout.OrderId.Value.ToString())
         .AddEvent<PaymentReceived>(payment => payment.OrderId.ToString())
         .AddEvent<CheckoutCancellationRequestedDomainEvent>(cancellation => cancellation.OrderId.Value.ToString())
-        .StartOnEvent<OrderCheckedOutDomainEvent, CheckoutSaga>(checkout => checkout.OrderId.Value.ToString(), checkout => checkout.OrderId.Value)
-        .StartOnEvent<PaymentReceived, CheckoutSaga>(payment => payment.OrderId.ToString(), payment => payment.OrderId)
-        .StartOnEvent<CheckoutCancellationRequestedDomainEvent, CheckoutSaga>(cancellation => cancellation.OrderId.Value.ToString(), cancellation => cancellation.OrderId.Value);
+        .StartOnEvent<OrderCheckedOutDomainEvent, CheckoutSaga>(checkout => checkout.OrderId.Value)
+        .StartOnEvent<PaymentReceived, CheckoutSaga>(payment => payment.OrderId)
+        .StartOnEvent<CheckoutCancellationRequestedDomainEvent, CheckoutSaga>(cancellation => cancellation.OrderId.Value);
 }

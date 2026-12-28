@@ -13,7 +13,7 @@ namespace Vulthil.SharedKernel.Api.Tests;
 /// Pins which hosted services start. The builds of the samples cover the run in the real document tool: they write their
 /// OpenAPI documents without a broker and a database.
 /// </summary>
-public sealed class OpenApiDocumentBuildTests : BaseUnitTestCase
+public sealed class DocumentBuildHostedServicesTests : BaseUnitTestCase
 {
     [Fact]
     public async Task InADocumentBuildOnlyTheWebServerStarts()
@@ -23,7 +23,7 @@ public sealed class OpenApiDocumentBuildTests : BaseUnitTestCase
         await using var app = CreateApp(services =>
         {
             services.AddHostedService(_ => background);
-            OpenApiDocumentBuild.StartOnlyTheWebServer(services);
+            DocumentBuildHostedServices.StartOnlyTheWebServer(services);
             services.AddSingleton<IHostedService>(background);
         });
 

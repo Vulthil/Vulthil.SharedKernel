@@ -16,6 +16,9 @@ public static class DependencyInjection
     /// <summary>
     /// Applies any pending EF Core migrations for <typeparamref name="TDbContext"/>.
     /// </summary>
+    /// <remarks>
+    /// Does nothing while a build runs the application to read its OpenAPI document, because the build has no database.
+    /// </remarks>
     /// <typeparam name="TDbContext">The DbContext type.</typeparam>
     /// <param name="host">The host whose services to use.</param>
     public static Task MigrateAsync<TDbContext>(this IHost host)
@@ -25,11 +28,19 @@ public static class DependencyInjection
     /// <summary>
     /// Applies any pending EF Core migrations for <typeparamref name="TDbContext"/> using the provided service provider.
     /// </summary>
+    /// <remarks>
+    /// Does nothing while a build runs the application to read its OpenAPI document, because the build has no database.
+    /// </remarks>
     /// <typeparam name="TDbContext">The DbContext type.</typeparam>
     /// <param name="services">The service provider to resolve the context from.</param>
     public static async Task MigrateAsync<TDbContext>(this IServiceProvider services)
         where TDbContext : DbContext
     {
+        if (OpenApiDocumentBuild.IsRunning)
+        {
+            return;
+        }
+
         var scope = services.CreateAsyncScope();
         await using var _ = scope.ConfigureAwait(false);
         var context = scope.ServiceProvider.GetRequiredService<TDbContext>();

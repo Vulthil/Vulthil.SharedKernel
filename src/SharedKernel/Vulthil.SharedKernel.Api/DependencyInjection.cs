@@ -85,7 +85,7 @@ public static class DependencyInjection
 
         if (OpenApiDocumentBuild.IsRunning)
         {
-            OpenApiDocumentBuild.StartOnlyTheWebServer(services);
+            DocumentBuildHostedServices.StartOnlyTheWebServer(services);
         }
 
         return services;

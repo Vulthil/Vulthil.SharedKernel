@@ -14,4 +14,8 @@
 		<PackageReference Include="Microsoft.EntityFrameworkCore" />
 	</ItemGroup>
 
+	<ItemGroup>
+		<Compile Include="..\Shared\DocumentBuild\*.cs" LinkBase="Shared" />
+	</ItemGroup>
+
 </Project>

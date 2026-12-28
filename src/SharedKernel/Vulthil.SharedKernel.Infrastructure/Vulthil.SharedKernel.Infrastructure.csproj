@@ -16,4 +16,8 @@
 		<ProjectReference Include="..\Vulthil.SharedKernel.Outbox.EntityFrameworkCore\Vulthil.SharedKernel.Outbox.EntityFrameworkCore.csproj" />
 	</ItemGroup>
 
+	<ItemGroup>
+		<Compile Include="..\Shared\DocumentBuild\*.cs" LinkBase="Shared" />
+	</ItemGroup>
+
 </Project>

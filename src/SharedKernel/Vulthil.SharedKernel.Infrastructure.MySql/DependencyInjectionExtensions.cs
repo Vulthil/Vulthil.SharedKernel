@@ -47,7 +47,9 @@ public static class DependencyInjectionExtensions
         configurator.OnConfigured(c =>
         {
             var connectionString = c.HostApplicationBuilder.Configuration.GetConnectionString(connectionStringKey)
-                ?? throw new InvalidOperationException($"A connection string named '{connectionStringKey}' was not found.");
+                ?? (OpenApiDocumentBuild.IsRunning
+                    ? string.Empty
+                    : throw new InvalidOperationException($"A connection string named '{connectionStringKey}' was not found."));
 
             c.HostApplicationBuilder.Services.AddDbContextPool<TDbContext>(options =>
             {

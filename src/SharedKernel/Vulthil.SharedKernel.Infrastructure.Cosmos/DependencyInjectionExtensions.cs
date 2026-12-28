@@ -30,6 +30,14 @@ public static class DependencyInjectionExtensions
 
         configurator.OnConfigured(c =>
         {
+            if (OpenApiDocumentBuild.IsRunning)
+            {
+                // The registration needs a database name, and the build has no connection string that contains one. Any
+                // name works, because nothing connects to the database.
+                c.HostApplicationBuilder.AddCosmosDbContext<TDbContext>(connectionStringKey, connectionStringKey, configureSettings, configureDbContextOptions);
+                return;
+            }
+
             c.HostApplicationBuilder.AddCosmosDbContext<TDbContext>(connectionStringKey, configureSettings, configureDbContextOptions);
         });
         return configurator;

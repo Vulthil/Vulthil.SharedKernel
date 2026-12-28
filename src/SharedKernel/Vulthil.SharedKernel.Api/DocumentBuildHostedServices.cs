@@ -1,4 +1,3 @@
-using System.Reflection;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
@@ -6,16 +5,12 @@ using Microsoft.Extensions.Hosting;
 namespace Vulthil.SharedKernel.Api;
 
 /// <summary>
-/// The run of an application in which a build reads its OpenAPI document. The tool of the package
-/// <c>Microsoft.Extensions.ApiDescription.Server</c> loads the application and starts its host, on a machine that has no
-/// message broker and no database.
+/// Chooses the hosted services that start when a build reads the OpenAPI document of the application
+/// (<see cref="OpenApiDocumentBuild"/>).
 /// </summary>
-internal static class OpenApiDocumentBuild
+internal static class DocumentBuildHostedServices
 {
-    private const string DocumentToolAssemblyName = "GetDocument.Insider";
     private const string WebServerTypeName = "Microsoft.AspNetCore.Hosting.GenericWebHostService";
-
-    public static bool IsRunning => Assembly.GetEntryAssembly()?.GetName().Name == DocumentToolAssemblyName;
 
     /// <summary>
     /// Makes the web server the only hosted service that the host starts, also when the application registers other hosted

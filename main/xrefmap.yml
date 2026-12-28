@@ -14100,6 +14100,33 @@ references:
   fullName.vb: Vulthil.xUnit.BaseWebApplicationFactory(Of TEntryPoint).InitializeAsync
   nameWithType: BaseWebApplicationFactory<TEntryPoint>.InitializeAsync
   nameWithType.vb: BaseWebApplicationFactory(Of TEntryPoint).InitializeAsync
+- uid: Vulthil.xUnit.BaseWebApplicationFactory`1.PauseDuringReset(System.Func{System.Type,System.Boolean})
+  name: PauseDuringReset(Func<Type, bool>)
+  href: api/Vulthil.xUnit.BaseWebApplicationFactory-1.html#Vulthil_xUnit_BaseWebApplicationFactory_1_PauseDuringReset_System_Func_System_Type_System_Boolean__
+  commentId: M:Vulthil.xUnit.BaseWebApplicationFactory`1.PauseDuringReset(System.Func{System.Type,System.Boolean})
+  name.vb: PauseDuringReset(Func(Of Type, Boolean))
+  fullName: Vulthil.xUnit.BaseWebApplicationFactory<TEntryPoint>.PauseDuringReset(System.Func<System.Type, bool>)
+  fullName.vb: Vulthil.xUnit.BaseWebApplicationFactory(Of TEntryPoint).PauseDuringReset(System.Func(Of System.Type, Boolean))
+  nameWithType: BaseWebApplicationFactory<TEntryPoint>.PauseDuringReset(Func<Type, bool>)
+  nameWithType.vb: BaseWebApplicationFactory(Of TEntryPoint).PauseDuringReset(Func(Of Type, Boolean))
+- uid: Vulthil.xUnit.BaseWebApplicationFactory`1.PauseDuringReset*
+  name: PauseDuringReset
+  href: api/Vulthil.xUnit.BaseWebApplicationFactory-1.html#Vulthil_xUnit_BaseWebApplicationFactory_1_PauseDuringReset_
+  commentId: Overload:Vulthil.xUnit.BaseWebApplicationFactory`1.PauseDuringReset
+  isSpec: "True"
+  fullName: Vulthil.xUnit.BaseWebApplicationFactory<TEntryPoint>.PauseDuringReset
+  fullName.vb: Vulthil.xUnit.BaseWebApplicationFactory(Of TEntryPoint).PauseDuringReset
+  nameWithType: BaseWebApplicationFactory<TEntryPoint>.PauseDuringReset
+  nameWithType.vb: BaseWebApplicationFactory(Of TEntryPoint).PauseDuringReset
+- uid: Vulthil.xUnit.BaseWebApplicationFactory`1.PauseDuringReset``1
+  name: PauseDuringReset<THostedService>()
+  href: api/Vulthil.xUnit.BaseWebApplicationFactory-1.html#Vulthil_xUnit_BaseWebApplicationFactory_1_PauseDuringReset__1
+  commentId: M:Vulthil.xUnit.BaseWebApplicationFactory`1.PauseDuringReset``1
+  name.vb: PauseDuringReset(Of THostedService)()
+  fullName: Vulthil.xUnit.BaseWebApplicationFactory<TEntryPoint>.PauseDuringReset<THostedService>()
+  fullName.vb: Vulthil.xUnit.BaseWebApplicationFactory(Of TEntryPoint).PauseDuringReset(Of THostedService)()
+  nameWithType: BaseWebApplicationFactory<TEntryPoint>.PauseDuringReset<THostedService>()
+  nameWithType.vb: BaseWebApplicationFactory(Of TEntryPoint).PauseDuringReset(Of THostedService)()
 - uid: Vulthil.xUnit.BaseWebApplicationFactory`1.ShouldUseContainer(Vulthil.xUnit.Fixtures.ITestContainer)
   name: ShouldUseContainer(ITestContainer)
   href: api/Vulthil.xUnit.BaseWebApplicationFactory-1.html#Vulthil_xUnit_BaseWebApplicationFactory_1_ShouldUseContainer_Vulthil_xUnit_Fixtures_ITestContainer_

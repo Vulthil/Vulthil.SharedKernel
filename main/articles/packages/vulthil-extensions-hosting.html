@@ -110,7 +110,8 @@ marker around the per-test database reset and restarts it afterwards, so live ba
 the database is reset. Two services in this repository opt in: the <code>Vulthil.SharedKernel.Outbox</code> relay and the
 <code>Vulthil.Messaging</code> consumer host (which stops and restarts the transport's consumers). They opt in simply by
 implementing the marker — no test-only code, and the testing library never depends on the outbox engine or the
-messaging library.</p>
+messaging library. A service without the marker, such as one of another library, is paused only when the test factory
+<a href="../testing.html#pausing-other-hosted-services">asks for it</a>.</p>
 <h2 id="restartablebackgroundservice"><code>RestartableBackgroundService</code></h2>
 <p>A restart-safe base class for a long-running service with the marker, used in place of <code>BackgroundService</code>:</p>
 <ul>

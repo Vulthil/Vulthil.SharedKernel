@@ -6,7 +6,7 @@
     <!-- At least the version that Microsoft.EntityFrameworkCore.Cosmos asks for at $(EfCoreMinimumVersion). The packages
          that use its types reference it themselves: an application on EF Core 11 can bring an older one, because a patch
          of EF Core 11 can ask for an older version than a patch of EF Core 10. -->
-    <PackageVersion Include="Microsoft.Azure.Cosmos" Version="3.64.0" />
+    <PackageVersion Include="Microsoft.Azure.Cosmos" Version="3.65.0" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="$(EfCoreVersion)" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Cosmos" Version="$(EfCoreVersion)" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="$(EfCoreVersion)" />

@@ -7,7 +7,7 @@ namespace Vulthil.SharedKernel;
 /// <c>Microsoft.Extensions.ApiDescription.Server</c> loads the application and starts its host, on a machine that has no
 /// message broker, no database, and no connection strings. Each package that would connect in that run compiles this file.
 /// </summary>
-internal static class OpenApiDocumentBuild
+internal static class OpenApiDocumentTool
 {
     private const string DocumentToolAssemblyName = "GetDocument.Insider";
 

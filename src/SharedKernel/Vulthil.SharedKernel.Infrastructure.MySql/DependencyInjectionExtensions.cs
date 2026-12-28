@@ -47,7 +47,7 @@ public static class DependencyInjectionExtensions
         configurator.OnConfigured(c =>
         {
             var connectionString = c.HostApplicationBuilder.Configuration.GetConnectionString(connectionStringKey)
-                ?? (OpenApiDocumentBuild.IsRunning
+                ?? (OpenApiDocumentTool.IsRunning
                     ? string.Empty
                     : throw new InvalidOperationException($"A connection string named '{connectionStringKey}' was not found."));
 

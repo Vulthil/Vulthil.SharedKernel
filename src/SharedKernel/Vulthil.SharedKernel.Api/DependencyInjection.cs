@@ -60,9 +60,9 @@ public static class DependencyInjection
     /// describe both with the first schema.
     /// </para>
     /// <para>
-    /// The package <c>Microsoft.Extensions.ApiDescription.Server</c> writes the document in a build, and starts the
-    /// application to read it. In that run the web server is the only hosted service that starts, so the build needs no
-    /// message broker and no database.
+    /// A project that sets the MSBuild property <c>OpenApiGenerateDocuments</c> to <c>true</c> writes the document in its
+    /// build, which starts the application to read it. In that run the web server is the only hosted service that starts,
+    /// so the build needs no message broker and no database.
     /// </para>
     /// </remarks>
     /// <param name="services">The service collection.</param>
@@ -83,7 +83,7 @@ public static class DependencyInjection
             configure(options);
         });
 
-        if (OpenApiDocumentBuild.IsRunning)
+        if (OpenApiDocumentTool.IsRunning)
         {
             DocumentBuildHostedServices.StartOnlyTheWebServer(services);
         }

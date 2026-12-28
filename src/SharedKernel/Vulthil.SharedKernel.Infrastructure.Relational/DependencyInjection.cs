@@ -36,7 +36,7 @@ public static class DependencyInjection
     public static async Task MigrateAsync<TDbContext>(this IServiceProvider services)
         where TDbContext : DbContext
     {
-        if (OpenApiDocumentBuild.IsRunning)
+        if (OpenApiDocumentTool.IsRunning)
         {
             return;
         }

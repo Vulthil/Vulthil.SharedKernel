@@ -106,18 +106,25 @@ builder.Services.AddOpenApiServices("v1", options =>
 
 ### Write the OpenAPI document in a build
 
-A client generator needs the document as a file. The Microsoft package `Microsoft.Extensions.ApiDescription.Server` writes
-it after each build of the service. Add it to the project of the service, with the version of your .NET:
+A client generator needs the document as a file. Set one property in the project file of the service, and each build writes
+the document:
 
 ```xml
-<PackageReference Include="Microsoft.Extensions.ApiDescription.Server" Version="11.0.0" PrivateAssets="all" />
+<PropertyGroup>
+  <OpenApiGenerateDocuments>true</OpenApiGenerateDocuments>
+</PropertyGroup>
 ```
 
-The file is `obj/<project name>.json`. Set the MSBuild property `OpenApiDocumentsDirectory` to write it to another folder.
+The file is `obj/<project name>.json`. Set `OpenApiDocumentsDirectory` to write it to another folder.
 
-The package starts your application in the build to read the document. A build has no message broker, no database, and no
-connection strings, so the Vulthil packages do not connect in that run. You add no code for this, and a normal run of the
-application does not change:
+The Microsoft package `Microsoft.Extensions.ApiDescription.Server` does the work. It comes with `Vulthil.SharedKernel.Api`,
+which turns it off in every project that does not set the property, also when the project references the Microsoft package
+itself. The service needs its own `PackageReference` to `Vulthil.SharedKernel.Api`: if it gets the package only through
+another project, the build stops with an error that says so.
+
+The build starts your application to read the document. A build has no message broker, no database, and no connection
+strings, so the Vulthil packages do not connect in that run. You add no code for this, and a normal run of the application
+does not change:
 
 - **Hosted services:** `AddOpenApiServices` starts only the web server. The outbox relay, the consumers, the retention
   sweeps, and every other hosted service stay off, also the ones that you register yourself.
@@ -128,11 +135,14 @@ The rest of `Program.cs` runs as usual. If it connects to another system before 
 build:
 
 ```csharp
-if (Assembly.GetEntryAssembly()?.GetName().Name != "GetDocument.Insider")
+if (!OpenApiDocumentBuild.IsRunning)
 {
     await LoadSettingsFromAnotherServiceAsync();
 }
 ```
+
+Register all services as usual, also the ones that need such a system. A parameter of an endpoint whose type is not
+registered counts as the request body.
 
 ### Controller-based endpoints
 

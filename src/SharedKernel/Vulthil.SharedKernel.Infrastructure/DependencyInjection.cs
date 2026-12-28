@@ -168,7 +168,7 @@ public static class DependencyInjection
     public static async Task EnsureCreatedAsync<TDbContext>(this IServiceProvider services)
         where TDbContext : DbContext
     {
-        if (OpenApiDocumentBuild.IsRunning)
+        if (OpenApiDocumentTool.IsRunning)
         {
             return;
         }

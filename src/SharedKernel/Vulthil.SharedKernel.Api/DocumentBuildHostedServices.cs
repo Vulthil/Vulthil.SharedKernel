@@ -6,7 +6,7 @@ namespace Vulthil.SharedKernel.Api;
 
 /// <summary>
 /// Chooses the hosted services that start when a build reads the OpenAPI document of the application
-/// (<see cref="OpenApiDocumentBuild"/>).
+/// (<see cref="OpenApiDocumentTool"/>).
 /// </summary>
 internal static class DocumentBuildHostedServices
 {

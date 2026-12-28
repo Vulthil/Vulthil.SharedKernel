@@ -1,7 +1,7 @@
 <Project>
   <!-- Imported by the root Directory.Packages.props. Packages that only the Varig family's src projects use.
-       VarigVersion is also the version of the Varig packages that only tests use (eng/Packages.props), so every Varig
-       package moves together. -->
+       VarigVersion is also the version of the Varig packages that only tests and samples use (eng/Packages.props), so
+       every Varig package moves together. -->
   <PropertyGroup>
     <VarigVersion>1.1.0</VarigVersion>
   </PropertyGroup>

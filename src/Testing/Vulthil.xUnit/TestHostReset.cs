@@ -68,7 +68,7 @@ internal sealed class TestHostReset(TimeProvider timeProvider)
         var stoppedServices = new List<IRestartableHostedService>();
         foreach (var service in services)
         {
-            if (await RunStepAsync(service.StopAsync, $"Stopping '{service.GetType().Name}'").ConfigureAwait(false) is { } failure)
+            if (await RunStepAsync(service.StopAsync, $"Stopping '{NameOf(service)}'").ConfigureAwait(false) is { } failure)
             {
                 failures.Add(failure);
             }
@@ -92,7 +92,7 @@ internal sealed class TestHostReset(TimeProvider timeProvider)
     {
         foreach (var service in services)
         {
-            if (await RunStepAsync(service.StartAsync, $"Restarting '{service.GetType().Name}'").ConfigureAwait(false) is { } failure)
+            if (await RunStepAsync(service.StartAsync, $"Restarting '{NameOf(service)}'").ConfigureAwait(false) is { } failure)
             {
                 failures.Add(failure);
             }
@@ -115,6 +115,9 @@ internal sealed class TestHostReset(TimeProvider timeProvider)
                 failures);
         }
     }
+
+    private static string NameOf(IRestartableHostedService service) =>
+        service is PausableHostedService pausable ? pausable.ServiceName : service.GetType().Name;
 
     /// <summary>
     /// Runs one step on its own <see cref="StepTimeout"/>-bounded token and returns its failure, or

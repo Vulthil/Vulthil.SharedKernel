@@ -43,6 +43,7 @@ public abstract class BaseWebApplicationFactory<TEntryPoint> : WebApplicationFac
 {
     private readonly TestHostScope _scope;
     private readonly Dictionary<string, HttpMock> _httpMocks = [];
+    private readonly List<Func<Type, bool>> _pausedHostedServices = [];
 
     /// <summary>
     /// Initializes a factory that consumes the shared containers of <paramref name="containerHost"/>.
@@ -110,6 +111,47 @@ public abstract class BaseWebApplicationFactory<TEntryPoint> : WebApplicationFac
     private static string TypedClientName<TClient>()
         where TClient : class
         => new ServiceCollection().AddHttpClient<TClient>().Name;
+
+    /// <summary>
+    /// Pauses the hosted service <typeparamref name="THostedService"/> while the state of the test host is reset between
+    /// tests, so its background work cannot run into the reset, for example into a deadlock on a database table.
+    /// Call it from the constructor of the factory.
+    /// </summary>
+    /// <typeparam name="THostedService">The hosted service to pause; services that derive from it are paused too.</typeparam>
+    /// <remarks>
+    /// <para>
+    /// The services that implement <c>IRestartableHostedService</c>, such as the outbox relay and the message consumers,
+    /// are always paused and need no call. Any other hosted service runs through the reset unless it is given here. A
+    /// service that is given here also pauses while a newer host of this factory runs, as the restartable services do.
+    /// </para>
+    /// <para>
+    /// A pause stops the service, and the end of the pause starts a new instance of it. A registration that returns the
+    /// same instance on every call, such as a factory that resolves another singleton, starts that instance again, so
+    /// the instance must support it.
+    /// </para>
+    /// <para>
+    /// The test host does not start when the call matches no hosted service, or when it matches an
+    /// <see cref="IHostedLifecycleService"/>.
+    /// </para>
+    /// </remarks>
+    protected void PauseDuringReset<THostedService>()
+        where THostedService : class, IHostedService
+        => PauseDuringReset(static type => type.IsAssignableTo(typeof(THostedService)));
+
+    /// <summary>
+    /// Pauses every hosted service whose implementation type matches <paramref name="predicate"/> while the state of the
+    /// test host is reset between tests. Use it for the services of a library that keeps their types internal, for
+    /// example by the assembly of the type. See <see cref="PauseDuringReset{THostedService}()"/>.
+    /// </summary>
+    /// <param name="predicate">
+    /// Decides by the implementation type of a hosted service whether to pause it. For a service that a factory delegate
+    /// creates, this is the return type of the delegate.
+    /// </param>
+    protected void PauseDuringReset(Func<Type, bool> predicate)
+    {
+        ArgumentNullException.ThrowIfNull(predicate);
+        _pausedHostedServices.Add(predicate);
+    }
 
     /// <summary>
     /// Decides whether a container registered on the <see cref="ContainerHost"/> is consumed by this factory. All
@@ -180,6 +222,7 @@ public abstract class BaseWebApplicationFactory<TEntryPoint> : WebApplicationFac
 
         builder.ConfigureServices(services =>
         {
+            HostedServicePauses.Apply(services, _pausedHostedServices);
             services.Insert(0, ServiceDescriptor.Singleton<IHostedService>(_scope.CreateHostLifecycle));
 
             foreach (var (name, mock) in _httpMocks)

@@ -602,16 +602,18 @@ crash or a lost connection also delivers unsettled messages again, so make handl
 The broker cancels a consumer on its own when its queue is deleted, for example by hand in the
 management UI. The RabbitMQ bus then declares the queue again, with its exchange, bindings, retry
 queue and dead-letter queue, and consumes it again on the same channel with the same consumer tag.
-A declare that fails is tried again after 1 second, and the wait doubles up to 30 seconds, until
-the declare succeeds or the consumers stop. The deliveries in progress still finish.
+It waits 1 second first: the broker cancels the consumer before the delete is done, and a bind or a
+consume on a queue that it still deletes can make it close the whole connection. A declare that
+fails is tried again, and the wait doubles up to 30 seconds, until the declare succeeds or the
+consumers stop. The deliveries in progress still finish.
 
 The broker closes the channel when the queue is deleted again before the consume. Only the
 RabbitMQ client opens a closed channel again, after a connection recovery, so the bus logs error
 1114 once and waits for the channel. While the connection stays up, no recovery comes, so the
 bus health check reports `Unhealthy` until the channel is open again (see
 [Health Checks](#health-checks)). Restart the process when the channel does not consume again.
-After a connection recovery, the client consumes the queue again on its own; the bus then keeps
-that consumer.
+When the connection itself is lost, the client recovers it also while the queue does not exist, and
+the bus then declares and consumes the queue again.
 
 A delete removes the messages in the queue, and a message that is published while the queue does
 not exist reaches no queue. Both are lost.

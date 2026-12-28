@@ -60,6 +60,8 @@ builder.Services.AddVarig(varig => varig
 - The id selector must give the same id for the same event: the outbox can dispatch an event again, and the start
   keeps a stored run with the same id. When the stored run is a run of another workflow, the event's outbox row fails.
 - Each `StartOn` adds one handler, so one event can start several workflows.
+- `StartOn` gives the event to the input selector only. A workflow that also waits for the event does not get it. For
+  such a workflow, see [Starting a workflow with an event that it waits for](#starting-a-workflow-with-an-event-that-it-waits-for).
 
 ## Waking a workflow with a domain event
 
@@ -82,6 +84,31 @@ builder.Services.AddVarig(varig => varig
 - A malformed event, with a `null` correlation key, fails the outbox row; the outbox tries it again and then keeps it as
   failed.
 
+## Starting a workflow with an event that it waits for
+
+A saga can wait for several events that come in any order, and the first one must start it. Register each event that can
+come first with Varig's `StartOnEvent`, and give the domain events to Varig with `WakeOn`:
+
+```csharp
+builder.Services.AddVarig(varig => varig
+    .AddWorkflow<OrderSaga>()
+    .AddEvent<OrderConfirmed>(confirmed => confirmed.OrderId.ToString())
+    .AddEvent<PaymentCaptured>(captured => captured.OrderId.ToString())
+    .StartOnEvent<OrderConfirmed, OrderSaga>(confirmed => confirmed.OrderId.ToString(), confirmed => confirmed.OrderId)
+    .StartOnEvent<PaymentCaptured, OrderSaga>(captured => captured.OrderId.ToString(), captured => captured.OrderId)
+    .UseSharedKernel(kernel => kernel
+        .WakeOn<OrderConfirmed>(confirmed => confirmed.OrderId.ToString())
+        .WakeOn<PaymentCaptured>(captured => captured.PaymentId.ToString())));
+```
+
+- The first event starts the run, and Varig stores the event for it. The run takes the event at its wait.
+- An event for a run that exists starts no second run.
+- Use `StartOn` when the workflow does not wait for the event, and `StartOnEvent` with `WakeOn` when it does. Do not use
+  both for the same event and workflow.
+
+The [Orders sample](https://github.com/Vulthil/Vulthil.SharedKernel/tree/main/samples/Orders) has such a saga: an order
+ships when the customer checked it out and paid, whichever comes first.
+
 ## Canceling and deleting runs
 
 `IWorkflowClient.CancelAsync` cancels a run. Varig deletes a finished run after `FinishedRunRetention` (30 days by
@@ -92,7 +119,8 @@ after that:
 - A start for a run that Varig deleted creates a new run. The relay dispatches a start again only when it could not
   mark the row as relayed after the dispatch, such as after a crash. So this can only happen to a run that finishes
   and is deleted a moment after the relay creates it.
-- A domain event from `WakeOn` for a canceled or finished run wakes nothing, and its outbox row succeeds.
+- A domain event from `WakeOn` for a canceled or finished run wakes nothing, and its outbox row succeeds. With
+  `StartOnEvent`, an event for a run that Varig deleted starts a new run.
 
 ## Tracing
 

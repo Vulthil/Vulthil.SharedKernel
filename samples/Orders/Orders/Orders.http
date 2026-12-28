@@ -21,5 +21,20 @@ Content-Type: application/json
 
 { "recipient": "Ada Lovelace" }
 
+### Check the order out: it ships when it is paid (replace the id)
+POST {{hostname}}/api/orders/00000000-0000-0000-0000-000000000000/checkout
+Content-Type: application/json
+
+{ "recipient": "Ada Lovelace" }
+
+### Pay for the order, as the payment provider reports it (replace the order id)
+POST {{hostname}}/api/payments
+Content-Type: application/json
+
+{ "paymentId": "payment-1", "orderId": "00000000-0000-0000-0000-000000000000", "amount": 499 }
+
+### Cancel the checkout (replace the id)
+DELETE {{hostname}}/api/orders/00000000-0000-0000-0000-000000000000/checkout
+
 ### Fulfillments still in progress
 GET {{hostname}}/api/Fulfillments/in-progress

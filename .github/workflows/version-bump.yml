@@ -13,6 +13,7 @@ on:
           - sharedkernel
           - messaging
           - testing
+          - varig
           - all
       bump_type:
         description: 'Type of bump (stable closes a preview line: 2.0.0-preview.{height} -> 2.0). The patch is never bumped: nbgv computes it from the git height.'

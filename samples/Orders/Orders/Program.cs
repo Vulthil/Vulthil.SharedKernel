@@ -3,11 +3,15 @@ using Orders.Endpoints;
 using Orders.ExternalServices;
 using Orders.Infrastructure;
 using ServiceDefaults;
+using Varig;
 using Vulthil.SharedKernel.Api;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
+builder.Services.AddOpenTelemetry()
+    .WithTracing(tracing => tracing.AddSource(VarigTelemetry.ActivitySourceName))
+    .WithMetrics(metrics => metrics.AddMeter(VarigTelemetry.MeterName));
 
 builder.Services.AddControllers();
 builder.Services.AddEndpoints(typeof(Program).Assembly);
@@ -17,7 +21,8 @@ builder.Services.AddGracefulShutdown();
 
 builder.Services.AddOrdersApplication();
 builder.AddOrdersPersistence(ServiceNames.OrdersDatabaseServiceName)
-    .AddOrdersMessaging(ServiceNames.RabbitMqServiceName);
+    .AddOrdersMessaging(ServiceNames.RabbitMqServiceName)
+    .AddOrdersWorkflows();
 
 builder.Services.AddHttpClient<IShippingRatesClient, ShippingRatesClient>(
     client => client.BaseAddress = new Uri(builder.Configuration["ExternalServices:ShippingRates"] ?? "https://rates.example.com"));

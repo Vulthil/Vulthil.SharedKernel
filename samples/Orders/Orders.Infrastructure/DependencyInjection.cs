@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Varig;
+using Varig.Npgsql;
 using Vulthil.Messaging;
 using Vulthil.Messaging.Inbox;
 using Vulthil.Messaging.Inbox.Relational;
@@ -9,13 +11,19 @@ using Vulthil.Messaging.RabbitMq;
 using Vulthil.SharedKernel.Infrastructure;
 using Vulthil.SharedKernel.Infrastructure.Npgsql;
 using Vulthil.SharedKernel.Infrastructure.Relational;
+using Vulthil.Varig;
+using Vulthil.Varig.Messaging;
 using Orders.Application;
+using Orders.Application.Checkout;
 using Orders.Application.Orders.Place;
+using Orders.Application.Payments;
 using Orders.Application.Shipping;
 using Orders.Application.Fulfillments.GetByOrder;
 using Orders.Application.Fulfillments.Start;
+using Orders.Domain.Orders.Events;
 using Orders.Infrastructure.Data;
 using Orders.Infrastructure.Messaging;
+using Orders.Infrastructure.Payments;
 
 namespace Orders.Infrastructure;
 
@@ -24,6 +32,8 @@ public static class DependencyInjection
     public const string OrderEventsQueueName = "OrderEvents";
 
     public const string ShipmentEventsQueueName = "orders-shipment-events";
+
+    public const string PaymentEventsQueueName = "orders-payment-events";
 
     public static IHostApplicationBuilder AddOrdersPersistence(this IHostApplicationBuilder builder, string connectionStringKey)
     {
@@ -39,6 +49,25 @@ public static class DependencyInjection
                         }));
 
         builder.Services.AddRelationalInbox<OrdersDbContext>(o => o.Retention.Enabled = true);
+
+        return builder;
+    }
+
+    /// <summary>
+    /// Runs <see cref="CheckoutSaga"/> on Varig. The runs are in this service's own database. The domain events reach the
+    /// saga through the outbox, and its messages go out over the service's own bus.
+    /// </summary>
+    public static IHostApplicationBuilder AddOrdersWorkflows(this IHostApplicationBuilder builder)
+    {
+        builder.Services.AddSingleton<IPaymentProvider, LoggingPaymentProvider>();
+
+        builder.Services.AddVarig(varig => varig
+            .AddCheckoutSaga()
+            .UseNpgsql<OrdersDbContext>()
+            .UseSharedKernel(kernel => kernel
+                .WakeOn<OrderCheckedOutDomainEvent>(checkout => checkout.OrderId.Value.ToString())
+                .WakeOn<CheckoutCancellationRequestedDomainEvent>(cancellation => cancellation.OrderId.Value.ToString()))
+            .UseVulthilMessaging(bus => bus.SendTo<CreateShipment>(new Uri($"queue:{CreateShipment.QueueName}"))));
 
         return builder;
     }
@@ -69,6 +98,12 @@ public static class DependencyInjection
                 {
                     c.UseRetry(r => r.Immediate(5));
                 });
+            });
+
+            x.ConfigureQueue(PaymentEventsQueueName, queue =>
+            {
+                queue.UseDeadLetterQueue();
+                queue.AddWorkflowEvent<PaymentReceived>();
             });
 
             x.AddOpenConsumeFilter(typeof(LoggingScopeConsumeFilter<>));

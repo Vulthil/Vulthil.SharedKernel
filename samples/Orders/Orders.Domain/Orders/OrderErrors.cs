@@ -12,4 +12,13 @@ public static class OrderErrors
 
     public static Error AlreadyShipped(Guid id) =>
         Error.Conflict("Order.AlreadyShipped", $"Order {id} has already been shipped.");
+
+    public static Error AlreadyCheckedOut(Guid id) =>
+        Error.Conflict("Order.AlreadyCheckedOut", $"Order {id} has already been checked out.");
+
+    public static Error InCheckout(Guid id) =>
+        Error.Conflict("Order.InCheckout", $"Order {id} ships when its checkout is paid.");
+
+    public static Error NoOpenCheckout(Guid id) =>
+        Error.Conflict("Order.NoOpenCheckout", $"Order {id} has no open checkout.");
 }

@@ -37,7 +37,8 @@ internal sealed class BusApplication : IAsyncDisposable
 
     public static BusApplication Create(
         Action<VarigBuilder>? useMessaging = null,
-        Action<RetryPolicyConfigurator>? configureRetry = null)
+        Action<RetryPolicyConfigurator>? configureRetry = null,
+        Action<VarigBuilder>? configureVarig = null)
     {
         WorkflowTestHost? workflows = null;
         var client = new FlakyWorkflowClient(() => workflows!.Client);
@@ -59,6 +60,7 @@ internal sealed class BusApplication : IAsyncDisposable
                     .AddMessage<ShipOrder>()
                     .AddEvent<PaymentReceived>(payment => payment.OrderId!);
                 (useMessaging ?? (static varig => varig.UseVulthilMessaging()))(varig);
+                configureVarig?.Invoke(varig);
             },
             services => services
                 .AddSingleton(bus.Services.GetRequiredService<ITransportPublisher>())

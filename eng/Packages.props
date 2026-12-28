@@ -41,15 +41,18 @@
     <PackageVersion Include="Testcontainers.MySql" Version="4.17.0" />
     <PackageVersion Include="Testcontainers.PostgreSql" Version="4.17.0" />
     <PackageVersion Include="Testcontainers.RabbitMq" Version="4.17.0" />
-    <!-- The version comes from src/Varig/Packages.props, so Varig.Testing moves with Varig. -->
+    <!-- The version comes from src/Varig/Packages.props, so these packages move with Varig. -->
+    <PackageVersion Include="Varig.Analyzers" Version="$(VarigVersion)" />
+    <PackageVersion Include="Varig.Npgsql" Version="$(VarigVersion)" />
     <PackageVersion Include="Varig.Testing" Version="$(VarigVersion)" />
     <PackageVersion Include="xunit.v3" Version="4.0.4" />
     <!-- Transitive only, through Aspire.Hosting: it asks for 18.1.0, which has the high severity advisory
          GHSA-r5w3-c3gf-w53h. The pin can go when Aspire.Hosting asks for 18.1.2 or later. -->
     <PackageVersion Include="YamlDotNet" Version="18.1.2" />
   </ItemGroup>
-  <!-- The EF Core 11 providers that the tests use on net11.0, see EfCoreVersion in Directory.Packages.props. An
-       application chooses EF Core 11 with the same packages. Each major requires the matching EF Core major. -->
+  <!-- The EF Core 11 providers that the tests and the Orders sample use on net11.0, see EfCoreVersion in
+       Directory.Packages.props. An application chooses EF Core 11 with the same packages. Each major requires the
+       matching EF Core major. -->
   <ItemGroup Condition="'$(UseNewestEfCore)' == 'true' and '$(TargetFramework)' == 'net11.0'">
     <PackageVersion Update="EFCore.NamingConventions" Version="11.0.0" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.SqlServer" Version="$(EfCoreVersion)" />

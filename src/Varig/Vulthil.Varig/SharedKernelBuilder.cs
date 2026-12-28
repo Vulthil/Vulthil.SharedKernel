@@ -26,7 +26,9 @@ public sealed class SharedKernelBuilder
     /// <remarks>
     /// The registration adds a domain event handler that calls <see cref="IWorkflowClient.StartAsync{TWorkflow}"/>. The
     /// outbox dispatches a domain event after the save that raised it commits, so the run exists only if the save did.
-    /// Each call adds one handler, so one event can start several workflows.
+    /// Each call adds one handler, so one event can start several workflows. The run does not get the event itself. For a
+    /// workflow that also waits for the event, register the event with Varig's <c>StartOnEvent</c> and with
+    /// <see cref="WakeOn{TDomainEvent}"/> instead.
     /// </remarks>
     /// <exception cref="ArgumentNullException"><paramref name="workflowId"/> or <paramref name="input"/> is <see langword="null"/>.</exception>
     public SharedKernelBuilder StartOn<TDomainEvent, TWorkflow>(Func<TDomainEvent, string> workflowId, Func<TDomainEvent, object> input)
@@ -58,7 +60,8 @@ public sealed class SharedKernelBuilder
     /// The registration adds a domain event handler that calls <see cref="IWorkflowClient.ReceiveEventAsync{TEvent}"/>.
     /// An event published after a run was created and not yet used by the run reaches the run, so an event that comes
     /// before the workflow waits for it is kept. A malformed event, with a <see langword="null"/> correlation key, fails
-    /// the handler, so the outbox tries it again and then keeps it as failed.
+    /// the handler, so the outbox tries it again and then keeps it as failed. An event that is registered with Varig's
+    /// <c>StartOnEvent</c> also starts its workflow, when no run has the id yet.
     /// </remarks>
     /// <exception cref="ArgumentNullException"><paramref name="eventId"/> is <see langword="null"/>.</exception>
     public SharedKernelBuilder WakeOn<TDomainEvent>(Func<TDomainEvent, string> eventId)

@@ -29,17 +29,23 @@ internal sealed class KernelApplication : IAsyncDisposable
 
     public WorkflowTestHost Workflows { get; }
 
-    public static async Task<KernelApplication> StartAsync(Action<SharedKernelBuilder>? configure, CancellationToken cancellationToken)
+    public static Task<KernelApplication> StartAsync(Action<SharedKernelBuilder>? configure, CancellationToken cancellationToken) =>
+        StartAsync(configure, static _ => { }, cancellationToken);
+
+    public static async Task<KernelApplication> StartAsync(
+        Action<SharedKernelBuilder>? configure,
+        Action<VarigBuilder> configureVarig,
+        CancellationToken cancellationToken)
     {
         var connection = new SqliteConnection("DataSource=:memory:");
         await connection.OpenAsync(cancellationToken);
         var workflows = WorkflowTestHost.Create(
-            varig => varig
+            varig => configureVarig(varig
                 .AddWorkflow<OrderWorkflow>()
                 .AddWorkflow<InvoiceWorkflow>()
                 .AddWorkflow<TwoPaymentsWorkflow>()
                 .AddEvent<PaymentReceived>(payment => payment.OrderId)
-                .UseSharedKernel(configure),
+                .UseSharedKernel(configure)),
             services => services
                 .AddLogging()
                 .AddHandlers(handlers => handlers.RegisterHandlerAssemblies(typeof(KernelApplication).Assembly))

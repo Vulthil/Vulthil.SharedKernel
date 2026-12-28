@@ -1,0 +1,10 @@
+<Project>
+
+  <!-- This package brings Microsoft.Extensions.ApiDescription.Server, which runs the program of a project in its build
+       to write the OpenAPI document. That package is on by default in every project, also in a class library and a test
+       project, where the build then fails. So here it is off until a service sets the property to true. -->
+  <PropertyGroup>
+    <OpenApiGenerateDocuments Condition="'$(OpenApiGenerateDocuments)' == ''">false</OpenApiGenerateDocuments>
+  </PropertyGroup>
+
+</Project>

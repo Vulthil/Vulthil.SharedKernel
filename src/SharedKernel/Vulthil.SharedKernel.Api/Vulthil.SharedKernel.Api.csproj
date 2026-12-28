@@ -3,6 +3,9 @@
 	<PropertyGroup>
 		<Description>API-layer helpers for endpoints, controllers, and cross-cutting HTTP concerns.</Description>
 		<PackageTags>aspnetcore;minimal-api;endpoints;controllers;problemdetails;openapi;result;http</PackageTags>
+		<!-- Microsoft.Extensions.ApiDescription.Server is for the services that use this package. This library has no
+		     OpenAPI document of its own. -->
+		<OpenApiGenerateDocuments>false</OpenApiGenerateDocuments>
 	</PropertyGroup>
 
 	<ItemGroup>
@@ -10,10 +13,17 @@
 		<!-- ProblemDetailsOperationTransformer uses Microsoft.OpenApi types through this package's own per-TFM
 		     dependency (2.x on net10.0, 3.x on net11.0), so Microsoft.OpenApi is not referenced directly. -->
 		<PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+		<!-- No private assets: the build files of the package do the work, and the service needs them. -->
+		<PackageReference Include="Microsoft.Extensions.ApiDescription.Server" PrivateAssets="none" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<None Include="buildTransitive\*" Pack="true" PackagePath="buildTransitive\;buildMultiTargeting\" />
 	</ItemGroup>
 
 	<ItemGroup>
 		<Compile Include="..\Shared\*.cs" LinkBase="Shared" />
+		<Compile Include="..\Shared\DocumentBuild\*.cs" LinkBase="Shared" />
 	</ItemGroup>
 
 	<ItemGroup>

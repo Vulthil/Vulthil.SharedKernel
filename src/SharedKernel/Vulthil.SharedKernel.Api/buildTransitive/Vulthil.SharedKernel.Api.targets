@@ -1,0 +1,13 @@
+<Project>
+
+  <!-- The build files of Microsoft.Extensions.ApiDescription.Server reach only the projects that reference this package
+       themselves. Without this error, any other project that sets the property builds and writes no document. The
+       project capability is the visible mark of those build files. -->
+  <Target Name="RequireOpenApiDocumentTool" BeforeTargets="BeforeBuild" Condition="'$(OpenApiGenerateDocuments)' == 'true'">
+    <ItemGroup>
+      <_OpenApiDocumentTool Include="@(ProjectCapability)" Condition="'%(Identity)' == 'OpenApiGenerateDocuments'" />
+    </ItemGroup>
+    <Error Condition="'@(_OpenApiDocumentTool)' == ''" Text="$(MSBuildProjectName) sets OpenApiGenerateDocuments, but it gets Vulthil.SharedKernel.Api through another project, so the tool that writes the OpenAPI document is missing. Add a PackageReference to Vulthil.SharedKernel.Api to $(MSBuildProjectFile)." />
+  </Target>
+
+</Project>

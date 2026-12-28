@@ -1,5 +1,7 @@
 <Project>
 	<Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+	<!-- The tests reference the projects instead of the packages, so they do not get this file from NuGet. -->
+	<Import Project="$(MSBuildThisFileDirectory)..\src\SharedKernel\Vulthil.SharedKernel.Api\buildTransitive\Vulthil.SharedKernel.Api.props" />
 
 	<PropertyGroup>
 		<IsPackable>false</IsPackable>

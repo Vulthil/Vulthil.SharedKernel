@@ -52,11 +52,18 @@ public static class DependencyInjection
     /// Registers OpenAPI services with the specified document name and configuration.
     /// </summary>
     /// <remarks>
+    /// <para>
     /// Each type gets a component schema of its own: a nested type gets the names of the types around it
     /// (<c>PlaceOrder.Request</c> becomes <c>PlaceOrderRequest</c>), and a name that another type already has gets a
     /// number. <paramref name="configure"/> runs last, so it can replace
     /// <see cref="OpenApiOptions.CreateSchemaReferenceId"/>. A function that gives one name to two types makes the document
     /// describe both with the first schema.
+    /// </para>
+    /// <para>
+    /// A project that sets the MSBuild property <c>OpenApiGenerateDocuments</c> to <c>true</c> writes the document in its
+    /// build, which starts the application to read it. In that run the web server is the only hosted service that starts,
+    /// so the build needs no message broker and no database.
+    /// </para>
     /// </remarks>
     /// <param name="services">The service collection.</param>
     /// <param name="documentName">The OpenAPI document name.</param>
@@ -75,6 +82,11 @@ public static class DependencyInjection
             options.AddSchemaTransformer(new ProblemDetailsSchemaTransformer());
             configure(options);
         });
+
+        if (OpenApiDocumentTool.IsRunning)
+        {
+            DocumentBuildHostedServices.StartOnlyTheWebServer(services);
+        }
 
         return services;
     }

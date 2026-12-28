@@ -16,4 +16,8 @@
 		<PackageReference Include="Microting.EntityFrameworkCore.MySql" />
 	</ItemGroup>
 
+	<ItemGroup>
+		<Compile Include="..\Shared\DocumentBuild\*.cs" LinkBase="Shared" />
+	</ItemGroup>
+
 </Project>

@@ -113,6 +113,7 @@ dotnet test --project samples/Shipments/Shipments.Tests
 | `ToOutcomeAsync`: a public error read back into its own record | [CatalogApi.cs](Storefront/Storefront/Api/CatalogApi.cs), [AddProductError.cs](Storefront/Storefront/Api/AddProductError.cs), [Products.razor](Storefront/Storefront/Components/Pages/Products.razor) |
 | `BaseController`, `ToActionResult` with `[ProducesError]`, typed results that document their errors | [FulfillmentsController.cs](Orders/Orders/Fulfillments/FulfillmentsController.cs) |
 | `AddProblemDetailsHandling`, `AddOpenApiServices` | any `Program.cs` |
+| The OpenAPI document written in the build, without a broker or a database | [Orders.csproj](Orders/Orders/Orders.csproj), and with a placeholder connection string [Catalog.csproj](Catalog/Catalog/Catalog.csproj), [appsettings.OpenApi.json](Catalog/Catalog/appsettings.OpenApi.json) |
 | `AddGracefulShutdown`, its readiness check on the `/health` endpoint of [ServiceDefaults](AppHost/ServiceDefaults/Extensions.cs) | [Orders/Program.cs](Orders/Orders/Program.cs), [Shipments/Program.cs](Shipments/Shipments/Program.cs), [Catalog/Program.cs](Catalog/Catalog/Program.cs) |
 
 ### Persistence and outbox

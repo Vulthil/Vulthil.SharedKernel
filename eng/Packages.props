@@ -17,6 +17,8 @@
     <PackageVersion Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" Version="5.6.0" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="$(EfCoreVersion)" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="$(EfCoreVersion)" />
+    <!-- Samples only: writes the OpenAPI document of a service in its build. -->
+    <PackageVersion Include="Microsoft.Extensions.ApiDescription.Server" Version="$(FrameworkVersion)" />
     <!-- Http.Resilience, ServiceDiscovery, and TimeProvider.Testing are not part of the .NET servicing train; they
          version on their own out-of-band cadence. -->
     <PackageVersion Include="Microsoft.Extensions.Http.Resilience" Version="11.1.0" />

@@ -29,10 +29,12 @@ updates:
       # EfCoreMinimumVersion) derives from the net10.0 leg, and the EF Core 11 of the tests on net11.0 has a version of
       # its own, so only a deliberate edit moves EF Core across a major.
       # The train is hand-managed as a single lockstep bump of every leg; NuGetAudit still fails CI on advisories.
+      - dependency-name: "Microsoft.AspNetCore.JsonPatch.SystemTextJson"
       - dependency-name: "Microsoft.AspNetCore.Mvc.Testing"
       - dependency-name: "Microsoft.AspNetCore.OpenApi"
       - dependency-name: "Microsoft.AspNetCore.TestHost"
       - dependency-name: "Microsoft.EntityFrameworkCore*"
+      - dependency-name: "Microsoft.Extensions.ApiDescription.Server"
       - dependency-name: "Microsoft.Extensions.Configuration.Abstractions"
       - dependency-name: "Microsoft.Extensions.DependencyInjection.Abstractions"
       - dependency-name: "Microsoft.Extensions.Diagnostics.HealthChecks"

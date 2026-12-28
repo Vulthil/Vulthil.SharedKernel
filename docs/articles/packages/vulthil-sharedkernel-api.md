@@ -104,6 +104,45 @@ builder.Services.AddOpenApiServices("v1", options =>
             : MySchemaNames.For(typeInfo.Type));
 ```
 
+### Write the OpenAPI document in a build
+
+A client generator needs the document as a file. The Microsoft package `Microsoft.Extensions.ApiDescription.Server` writes
+it after each build of the service. Add it to the project of the service, with the version of your .NET:
+
+```xml
+<PropertyGroup>
+  <OpenApiGenerationEnvironment>OpenApi</OpenApiGenerationEnvironment>
+</PropertyGroup>
+
+<ItemGroup>
+  <PackageReference Include="Microsoft.Extensions.ApiDescription.Server" Version="11.0.0" PrivateAssets="all" />
+</ItemGroup>
+```
+
+The file is `obj/<project name>.json`. Set `OpenApiDocumentsDirectory` to write it to another folder.
+
+The package starts your application in the build to read the document. A build has no message broker and no database, so
+`AddOpenApiServices` starts only the web server in that run. The outbox relay, the consumers, the retention sweeps, and
+every other hosted service stay off, also the ones that you register yourself. You add no code for this, and a normal run
+of the application does not change.
+
+The code in `Program.cs` still runs, so keep it away from other systems:
+
+- **Startup code for development.** `OpenApiGenerationEnvironment` gives the environment in the build a name of its own.
+  So code behind `app.Environment.IsDevelopment()`, such as `MigrateAsync`, does not run, also when
+  `ASPNETCORE_ENVIRONMENT` is `Development` on the machine. Put other startup work that connects to a system behind a
+  check of the environment too.
+- **Connection strings.** `UseMySql` and `UseCosmos` read the connection string when you register them, and the build has
+  none. Add a file `appsettings.OpenApi.json` with a value that nothing connects to. For Cosmos DB it must name a database:
+
+```json
+{
+  "ConnectionStrings": {
+    "catalog-db": "Database=catalog"
+  }
+}
+```
+
 ### Controller-based endpoints
 
 Derive from `BaseController` for the standard `[ApiController]`/route conventions and a `Logger` property resolved for the concrete controller type (no constructor logger argument required). Controllers can return typed results directly for OpenAPI documentation:

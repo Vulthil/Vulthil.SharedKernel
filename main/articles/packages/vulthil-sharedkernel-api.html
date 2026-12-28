@@ -201,6 +201,36 @@ document describes two types with one name by the first one:</li>
             ? null // The document writes the schema inline.
             : MySchemaNames.For(typeInfo.Type));
 </code></pre>
+<h3 id="write-the-openapi-document-in-a-build">Write the OpenAPI document in a build</h3>
+<p>A client generator needs the document as a file. Set one property in the project file of the service, and each build writes
+the document:</p>
+<pre><code class="lang-xml">&lt;PropertyGroup&gt;
+  &lt;OpenApiGenerateDocuments&gt;true&lt;/OpenApiGenerateDocuments&gt;
+&lt;/PropertyGroup&gt;
+</code></pre>
+<p>The file is <code>obj/&lt;project name&gt;.json</code>. Set <code>OpenApiDocumentsDirectory</code> to write it to another folder.</p>
+<p>The Microsoft package <code>Microsoft.Extensions.ApiDescription.Server</code> does the work. It comes with <code>Vulthil.SharedKernel.Api</code>,
+which turns it off in every project that does not set the property, also when the project references the Microsoft package
+itself. The service needs its own <code>PackageReference</code> to <code>Vulthil.SharedKernel.Api</code>: if it gets the package only through
+another project, the build stops with an error that says so.</p>
+<p>The build starts your application to read the document. A build has no message broker, no database, and no connection
+strings, so the Vulthil packages do not connect in that run. You add no code for this, and a normal run of the application
+does not change:</p>
+<ul>
+<li><strong>Hosted services:</strong> <code>AddOpenApiServices</code> starts only the web server. The outbox relay, the consumers, the retention
+sweeps, and every other hosted service stay off, also the ones that you register yourself.</li>
+<li><strong>Database:</strong> <code>MigrateAsync</code> and <code>EnsureCreatedAsync</code> do nothing. <code>UseMySql</code> and <code>UseCosmos</code> accept a missing connection
+string.</li>
+</ul>
+<p>The rest of <code>Program.cs</code> runs as usual. If it connects to another system before <code>app.RunAsync()</code>, skip that part in the
+build:</p>
+<pre><code class="lang-csharp">if (!OpenApiDocumentBuild.IsRunning)
+{
+    await LoadSettingsFromAnotherServiceAsync();
+}
+</code></pre>
+<p>Register all services as usual, also the ones that need such a system. A parameter of an endpoint whose type is not
+registered counts as the request body.</p>
 <h3 id="controller-based-endpoints">Controller-based endpoints</h3>
 <p>Derive from <code>BaseController</code> for the standard <code>[ApiController]</code>/route conventions and a <code>Logger</code> property resolved for the concrete controller type (no constructor logger argument required). Controllers can return typed results directly for OpenAPI documentation:</p>
 <pre><code class="lang-csharp">public sealed class UsersController(ISender sender) : BaseController

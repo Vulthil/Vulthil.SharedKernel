@@ -145,6 +145,8 @@ dispatches a domain event after the save that raised it commits, so the run exis
 <li>The id selector must give the same id for the same event: the outbox can dispatch an event again, and the start
 keeps a stored run with the same id. When the stored run is a run of another workflow, the event's outbox row fails.</li>
 <li>Each <code>StartOn</code> adds one handler, so one event can start several workflows.</li>
+<li><code>StartOn</code> gives the event to the input selector only. A workflow that also waits for the event does not get it. For
+such a workflow, see <a href="#starting-a-workflow-with-an-event-that-it-waits-for">Starting a workflow with an event that it waits for</a>.</li>
 </ul>
 <h2 id="waking-a-workflow-with-a-domain-event">Waking a workflow with a domain event</h2>
 <p><code>WakeOn&lt;TDomainEvent&gt;</code> gives each domain event to the workflows that wait for it, as <code>IWorkflowClient.ReceiveEventAsync</code>
@@ -164,6 +166,29 @@ the workflow waits for it is kept.</li>
 <li>A malformed event, with a <code>null</code> correlation key, fails the outbox row; the outbox tries it again and then keeps it as
 failed.</li>
 </ul>
+<h2 id="starting-a-workflow-with-an-event-that-it-waits-for">Starting a workflow with an event that it waits for</h2>
+<p>A saga can wait for several events that come in any order, and the first one must start it. Register each event that can
+come first with Varig's <code>StartOnEvent</code>, and give the domain events to Varig with <code>WakeOn</code>:</p>
+<pre><code class="lang-csharp">builder.Services.AddVarig(varig =&gt; varig
+    .AddWorkflow&lt;OrderSaga&gt;()
+    .AddEvent&lt;OrderConfirmed&gt;(confirmed =&gt; confirmed.OrderId.ToString())
+    .AddEvent&lt;PaymentCaptured&gt;(captured =&gt; captured.OrderId.ToString())
+    .StartOnEvent&lt;OrderConfirmed, OrderSaga&gt;(confirmed =&gt; confirmed.OrderId)
+    .StartOnEvent&lt;PaymentCaptured, OrderSaga&gt;(captured =&gt; captured.OrderId)
+    .UseSharedKernel(kernel =&gt; kernel
+        .WakeOn&lt;OrderConfirmed&gt;(confirmed =&gt; confirmed.OrderId.ToString())
+        .WakeOn&lt;PaymentCaptured&gt;(captured =&gt; captured.PaymentId.ToString())));
+</code></pre>
+<ul>
+<li>The first event starts the run, and Varig stores the event for it. The run takes the event at its wait.</li>
+<li>The event's correlation key becomes the run's id, and the selector makes the run's input. For another id, use
+Varig's <code>StartOnEvent</code> with two selectors.</li>
+<li>An event for a run that exists starts no second run.</li>
+<li>Use <code>StartOn</code> when the workflow does not wait for the event, and <code>StartOnEvent</code> with <code>WakeOn</code> when it does. Do not use
+both for the same event and workflow.</li>
+</ul>
+<p>The <a href="https://github.com/Vulthil/Vulthil.SharedKernel/tree/main/samples/Orders">Orders sample</a> has such a saga: an order
+ships when the customer checked it out and paid, whichever comes first.</p>
 <h2 id="canceling-and-deleting-runs">Canceling and deleting runs</h2>
 <p><code>IWorkflowClient.CancelAsync</code> cancels a run. Varig deletes a finished run after <code>FinishedRunRetention</code> (30 days by
 default), or at once with <code>IWorkflowClient.DeleteRunAsync</code>. The outbox can dispatch a start or a domain event again
@@ -173,7 +198,8 @@ after that:</p>
 <li>A start for a run that Varig deleted creates a new run. The relay dispatches a start again only when it could not
 mark the row as relayed after the dispatch, such as after a crash. So this can only happen to a run that finishes
 and is deleted a moment after the relay creates it.</li>
-<li>A domain event from <code>WakeOn</code> for a canceled or finished run wakes nothing, and its outbox row succeeds.</li>
+<li>A domain event from <code>WakeOn</code> for a canceled or finished run wakes nothing, and its outbox row succeeds. With
+<code>StartOnEvent</code>, an event for a run that Varig deleted starts a new run.</li>
 </ul>
 <h2 id="tracing">Tracing</h2>
 <p>Varig reports its spans on the activity source <code>VarigTelemetry.ActivitySourceName</code>. Add it to the application's tracing:</p>

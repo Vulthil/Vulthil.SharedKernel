@@ -164,7 +164,7 @@
 
   <h3 id="Vulthil_Varig_Messaging_WorkflowEventQueueConfiguratorExtensions_AddWorkflowEvent__1_Vulthil_Messaging_Queues_IQueueConfigurator_System_Action_Vulthil_Messaging_Queues_RetryPolicyConfigurator__" data-uid="Vulthil.Varig.Messaging.WorkflowEventQueueConfiguratorExtensions.AddWorkflowEvent``1(Vulthil.Messaging.Queues.IQueueConfigurator,System.Action{Vulthil.Messaging.Queues.RetryPolicyConfigurator})">
     <span dir="auto">AddWorkflowEvent&lt;TEvent&gt;(IQueueConfigurator, Action&lt;RetryPolicyConfigurator&gt;?)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Varig/Vulthil.Varig.Messaging/WorkflowEventQueueConfiguratorExtensions.cs/#L32"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Varig/Vulthil.Varig.Messaging/WorkflowEventQueueConfiguratorExtensions.cs/#L35"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Adds a consumer that gives each <code class="typeparamref">TEvent</code> of the queue to the workflows that wait for it, with
@@ -215,6 +215,9 @@ queue's dead-letter queue (<code>UseDeadLetterQueue</code>); without one, the br
 </p>
 <p>
 The consumer has a retry policy of its own, so the queue's <code>UseRetry</code> does not apply to it.
+</p>
+<p>
+An event that is registered with Varig's <code>StartOnEvent</code> also starts its workflow, when no run has the id yet.
 </p>
 </div>
 

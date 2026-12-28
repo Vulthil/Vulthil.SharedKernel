@@ -168,7 +168,7 @@
 
   <h3 id="Vulthil_Varig_SharedKernelBuilder_StartOn__2_System_Func___0_System_String__System_Func___0_System_Object__" data-uid="Vulthil.Varig.SharedKernelBuilder.StartOn``2(System.Func{``0,System.String},System.Func{``0,System.Object})">
     <span dir="auto">StartOn&lt;TDomainEvent, TWorkflow&gt;(Func&lt;TDomainEvent, string&gt;, Func&lt;TDomainEvent, object&gt;)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Varig/Vulthil.Varig/SharedKernelBuilder.cs/#L32"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Varig/Vulthil.Varig/SharedKernelBuilder.cs/#L34"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Starts a run of <code class="typeparamref">TWorkflow</code> for each <code class="typeparamref">TDomainEvent</code>, after the save that
@@ -216,7 +216,9 @@ again: the start keeps a stored run with the same id and creates no second one.<
   <h4 class="section" id="Vulthil_Varig_SharedKernelBuilder_StartOn__2_System_Func___0_System_String__System_Func___0_System_Object___remarks">Remarks</h4>
   <div class="markdown level1 remarks"><p>The registration adds a domain event handler that calls <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">StartAsync&lt;TWorkflow&gt;(string, object, CancellationToken)</a>. The
 outbox dispatches a domain event after the save that raised it commits, so the run exists only if the save did.
-Each call adds one handler, so one event can start several workflows.</p>
+Each call adds one handler, so one event can start several workflows. The run does not get the event itself. For a
+workflow that also waits for the event, register the event with Varig's <code>StartOnEvent</code> and with
+<a class="xref" href="Vulthil.Varig.SharedKernelBuilder.html#Vulthil_Varig_SharedKernelBuilder_WakeOn__1_System_Func___0_System_String__">WakeOn&lt;TDomainEvent&gt;(Func&lt;TDomainEvent, string&gt;)</a> instead.</p>
 </div>
 
   <h4 class="section">Exceptions</h4>
@@ -232,7 +234,7 @@ Each call adds one handler, so one event can start several workflows.</p>
 
   <h3 id="Vulthil_Varig_SharedKernelBuilder_WakeOn__1_System_Func___0_System_String__" data-uid="Vulthil.Varig.SharedKernelBuilder.WakeOn``1(System.Func{``0,System.String})">
     <span dir="auto">WakeOn&lt;TDomainEvent&gt;(Func&lt;TDomainEvent, string&gt;)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Varig/Vulthil.Varig/SharedKernelBuilder.cs/#L64"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Varig/Vulthil.Varig/SharedKernelBuilder.cs/#L67"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gives each <code class="typeparamref">TDomainEvent</code> to the workflows that wait for it, after the save that raised the
@@ -277,7 +279,8 @@ selector, which finds the waiting workflows.</p>
   <div class="markdown level1 remarks"><p>The registration adds a domain event handler that calls <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">ReceiveEventAsync&lt;TEvent&gt;(TEvent, string, CancellationToken)</a>.
 An event published after a run was created and not yet used by the run reaches the run, so an event that comes
 before the workflow waits for it is kept. A malformed event, with a <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> correlation key, fails
-the handler, so the outbox tries it again and then keeps it as failed.</p>
+the handler, so the outbox tries it again and then keeps it as failed. An event that is registered with Varig's
+<code>StartOnEvent</code> also starts its workflow, when no run has the id yet.</p>
 </div>
 
   <h4 class="section">Exceptions</h4>

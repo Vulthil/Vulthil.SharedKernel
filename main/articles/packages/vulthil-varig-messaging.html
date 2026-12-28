@@ -149,12 +149,15 @@ builder.Services.AddVarig(varig =&gt; varig
 Varig keeps the stored event while an unfinished run can still match it, also when <code>FinishedRunRetention</code> deletes
 old runs.</li>
 <li>An event for a canceled or finished run wakes nothing, and the delivery succeeds.</li>
+<li>An event can also start the workflow that waits for it. Register it with Varig's <code>StartOnEvent</code> too: the first event
+starts the run, and the run takes the event at its wait.</li>
 <li>The execution that takes the event links to the trace in which the consumer received it.</li>
 <li>A store failure is tried again: 10 times by default, after 1 second, doubling up to 5 minutes. Pass
 <code>AddWorkflowEvent&lt;TEvent&gt;(retry =&gt; ...)</code> to set another policy. The consumer has its own policy, so the queue's
 <code>UseRetry</code> does not apply to it.</li>
 <li>A malformed event, with a <code>null</code> correlation key or a selector that throws, fails at once with an
-<code>ArgumentException</code>, which is never tried again, whatever the policy.</li>
+<code>ArgumentException</code>, which is never tried again, whatever the policy. An event of <code>StartOnEvent</code> fails in the same way
+when a run of another workflow has its id.</li>
 <li>A delivery that fails for good publishes a <code>Fault&lt;TEvent&gt;</code> and goes to the queue's dead-letter queue. Without
 <code>UseDeadLetterQueue</code>, the broker drops it.</li>
 </ul>

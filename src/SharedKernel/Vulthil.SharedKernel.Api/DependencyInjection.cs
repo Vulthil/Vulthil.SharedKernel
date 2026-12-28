@@ -51,6 +51,13 @@ public static class DependencyInjection
     /// <summary>
     /// Registers OpenAPI services with the specified document name and configuration.
     /// </summary>
+    /// <remarks>
+    /// Each type gets a component schema of its own: a nested type gets the names of the types around it
+    /// (<c>PlaceOrder.Request</c> becomes <c>PlaceOrderRequest</c>), and a name that another type already has gets a
+    /// number. <paramref name="configure"/> runs last, so it can replace
+    /// <see cref="OpenApiOptions.CreateSchemaReferenceId"/>. A function that gives one name to two types makes the document
+    /// describe both with the first schema.
+    /// </remarks>
     /// <param name="services">The service collection.</param>
     /// <param name="documentName">The OpenAPI document name.</param>
     /// <param name="configure">An action to configure OpenAPI options.</param>
@@ -61,8 +68,10 @@ public static class DependencyInjection
 
         services.AddOpenApi(documentName, options =>
         {
-            options.AddOperationTransformer(new ProblemDetailsOperationTransformer());
-            options.AddOperationTransformer(new PublicErrorsOperationTransformer());
+            var schemaNames = new SchemaNames();
+            options.CreateSchemaReferenceId = schemaNames.NameOf;
+            options.AddOperationTransformer(new ProblemDetailsOperationTransformer(options));
+            options.AddOperationTransformer(new PublicErrorsOperationTransformer(schemaNames));
             options.AddSchemaTransformer(new ProblemDetailsSchemaTransformer());
             configure(options);
         });

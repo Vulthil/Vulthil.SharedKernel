@@ -34,7 +34,7 @@ internal sealed class ProblemDetailsSchemaTransformer : IOpenApiSchemaTransforme
         return Task.CompletedTask;
     }
 
-    internal static void AddErrorMaps(IDictionary<string, IOpenApiSchema> properties)
+    private static void AddErrorMaps(IDictionary<string, IOpenApiSchema> properties)
     {
         properties[ProblemMembers.Errors] = CreateErrorMapSchema();
         properties[ProblemMembers.ErrorCodes] = CreateErrorMapSchema();

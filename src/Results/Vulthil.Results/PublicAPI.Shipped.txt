@@ -243,3 +243,5 @@ static Vulthil.Results.Success.operator !=(Vulthil.Results.Success left, Vulthil
 static Vulthil.Results.Success.operator ==(Vulthil.Results.Success left, Vulthil.Results.Success right) -> bool
 ~override Vulthil.Results.Success.Equals(object obj) -> bool
 ~override Vulthil.Results.Success.ToString() -> string
+Vulthil.Results.PublicErrorAttribute
+Vulthil.Results.PublicErrorAttribute.PublicErrorAttribute() -> void

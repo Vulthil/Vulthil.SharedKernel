@@ -535,3 +535,15 @@ Vulthil.Messaging.Transport.MessageExecutionPlan<THandler>.Handlers.get -> Syste
 Vulthil.Messaging.Transport.PublishContext.AddHeaders(System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string!, object?>>! headers) -> void
 static Vulthil.Messaging.DependencyInjection.AddMessaging(this Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder, System.Action<Vulthil.Messaging.IMessagingConfigurator!>! messagingConfiguratorAction) -> Microsoft.Extensions.Hosting.IHostApplicationBuilder!
 Vulthil.Messaging.Queues.IQueueConfigurator.AddRequestConsumer<TConsumer>() -> Vulthil.Messaging.Queues.IQueueConfigurator!
+const Vulthil.Messaging.MessagingTelemetry.MeterName = "Vulthil.Messaging" -> string!
+static Vulthil.Messaging.MeterProviderBuilderExtensions.AddVulthilMessagingInstrumentation(this OpenTelemetry.Metrics.MeterProviderBuilder! builder) -> OpenTelemetry.Metrics.MeterProviderBuilder!
+Vulthil.Messaging.IMessagingOptionsConfigurator.EnableMetrics.get -> bool
+Vulthil.Messaging.IMessagingOptionsConfigurator.EnableMetrics.set -> void
+Vulthil.Messaging.MessagingTelemetry
+Vulthil.Messaging.MeterProviderBuilderExtensions
+Vulthil.Messaging.Transport.MessageContext.ConsumerType.get -> System.Type?
+Vulthil.Messaging.Transport.MessageContext.ConsumerType.init -> void
+const Vulthil.Messaging.Transport.MessageHeaders.DeliveryTime = "x-opt-delivery-time" -> string!
+override Vulthil.Messaging.Transport.RequestContext.SetDeliveryTime(System.DateTimeOffset deliveryTime) -> void
+virtual Vulthil.Messaging.Transport.PublishContext.SetDeliveryTime(System.DateTimeOffset deliveryTime) -> void
+Vulthil.Messaging.Transport.PublishContext.DeliveryTime.get -> System.DateTimeOffset?

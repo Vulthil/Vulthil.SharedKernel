@@ -125,7 +125,8 @@ Key features:
   start from a clean state. Hosted services implementing `IRestartableHostedService` (from
   `Vulthil.Extensions.Hosting`) on every live host of the class are stopped around the reset and restarted afterwards,
   so a database-polling relay such as the outbox background service never contends with it, and the message consumers
-  stop consuming until the reset is done. Only the newest live host runs those services at any time: a per-test host
+  stop consuming until the reset is done. Any other hosted service keeps running, unless the factory
+  [pauses it too](#pausing-other-hosted-services). Only the newest live host runs those services at any time: a per-test host
   pauses the hosts built before it until it stops. Every stop, reset and restart step is bounded by its own
   30-second timeout rather than the test's cancellation token, a failing step never skips the remaining ones, and all
   failures are reported together — a test that timed out still leaves a clean fixture for the next one.
@@ -363,6 +364,41 @@ After each test, the test case resets every `IResettableTestState` of every live
 in the same pause as the database reset and has the same 30-second bound; the token passed to `ResetAsync` is
 cancelled when the bound runs out. The reset runs after each test, not before it: what the host records while it
 starts, or while its background services restart after a reset, is visible to the test that runs next.
+
+### Pausing other hosted services
+
+The reset pauses only the hosted services that implement `IRestartableHostedService`. A plain `BackgroundService` — your
+own or one of a library — keeps running while the reset empties the tables. When it uses the same tables at that
+moment, the reset can fail with a deadlock, or the service writes rows that the next test finds. Give such a service to
+`PauseDuringReset` in the constructor of the factory:
+
+```csharp
+public sealed class AppWebFactory : BaseWebApplicationFactory<Program>
+{
+    public AppWebFactory(AppContainerHost containerHost) : base(containerHost)
+    {
+        PauseDuringReset<InvoicePollingService>();
+
+        // Varig keeps the types of its background services internal, so they are given by their assembly.
+        PauseDuringReset(type => type.Assembly == typeof(VarigBuilder).Assembly);
+    }
+}
+```
+
+- The service then pauses wherever the restartable services pause: around each reset, and while a per-test host runs.
+- After a pause, a **new instance** of the service starts, so state in its fields does not survive the reset. A
+  registration that returns the same instance on every call, such as
+  `AddHostedService(sp => sp.GetRequiredService<InvoicePollingService>())`, starts that instance again. The service must
+  support a second start then.
+- The predicate gets the implementation type of each hosted service. For a service that a factory delegate creates, that
+  is the return type of the delegate.
+- The host does not start when a call matches no hosted service, so a renamed or removed service does not turn the pause
+  off unnoticed. It does not start either when a call matches an `IHostedLifecycleService`, which cannot be paused.
+- When the `ExecuteAsync` of a paused `BackgroundService` throws while the service runs, the test host stops, as it does
+  without the pause. `HostOptions.BackgroundServiceExceptionBehavior` applies.
+
+For a service of your own that must also pause outside of tests, use
+[`RestartableBackgroundService`](packages/vulthil-extensions-hosting.md) instead.
 
 ## Messaging Test Harness
 

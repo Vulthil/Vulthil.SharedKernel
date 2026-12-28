@@ -158,6 +158,17 @@ builder.Services.AddVarig(varig => varig
 
 Varig keeps its runs in a store of its own, such as `Varig.Npgsql`. See the Varig documentation for the stores.
 
+## Integration tests
+
+`Vulthil.xUnit` resets the database between tests, but Varig's background services do not pause for it by themselves. A
+workflow that still saves its last step can then deadlock with the reset. Pause them in the test factory:
+
+```csharp
+PauseDuringReset(type => type.Assembly == typeof(VarigBuilder).Assembly);
+```
+
+See [Pausing other hosted services](../testing.md#pausing-other-hosted-services).
+
 ## Stored data
 
 The outbox stores each start as a domain event of the type `Vulthil.Varig.WorkflowStartRequested`, with the run as JSON.

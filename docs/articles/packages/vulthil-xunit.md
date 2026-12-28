@@ -16,4 +16,5 @@ Use `Vulthil.xUnit` for reusable xUnit test base infrastructure.
 This package is xUnit-coupled by design; the framework-agnostic helpers (`Result`-based polling, HTTP response
 deserialization) live in [Vulthil.Extensions.Testing](vulthil-extensions-testing.md).
 
-See [Testing](../testing.md) for the full guide (base classes, containers, `ContainerHost`, HTTP mocks).
+See [Testing](../testing.md) for the full guide (base classes, containers, `ContainerHost`, HTTP mocks, the reset
+between tests).

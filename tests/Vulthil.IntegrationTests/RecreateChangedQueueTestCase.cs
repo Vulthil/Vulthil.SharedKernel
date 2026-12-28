@@ -223,6 +223,27 @@ public abstract class RecreateChangedQueueTestCase(IntegrationTestContainerHost 
         }
 
         /// <summary>
+        /// Waits until the queue's exchange no longer routes into the holding queue. While the bus moves the route back,
+        /// both queues get a new message, so a message that must arrive once is published only after that.
+        /// </summary>
+        public async Task<bool> WaitForTheRouteIntoTheHoldingQueueToGoAsync(TimeSpan timeout, CancellationToken cancellationToken)
+        {
+            var gone = await Polling.WaitAsync(
+                timeout,
+                async token =>
+                {
+                    using var bindings = await GetJsonAsync($"api/bindings/{Uri.EscapeDataString(virtualHost)}/e/{QueueName}/q/{Uri.EscapeDataString(HoldingQueueName)}", token);
+                    return bindings is null || bindings.RootElement.GetArrayLength() == 0
+                        ? Result.Success()
+                        : Result.Failure(Error.Failure("RabbitMq.Binding.Exists", $"Queue '{HoldingQueueName}' still gets the messages of the exchange."));
+                },
+                TimeSpan.FromMilliseconds(100),
+                cancellationToken);
+
+            return gone.IsSuccess;
+        }
+
+        /// <summary>
         /// Declares the queue and its exchange as another library might have: a classic queue behind a topic exchange
         /// of the same name.
         /// </summary>

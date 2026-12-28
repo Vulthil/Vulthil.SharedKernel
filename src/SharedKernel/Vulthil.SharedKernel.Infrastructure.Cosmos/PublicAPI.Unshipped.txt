@@ -1,3 +1,1 @@
 #nullable enable
-override Vulthil.SharedKernel.Infrastructure.Cosmos.OutboxProcessing.CosmosOutboxStore<TContext>.DeleteProcessedAsync(System.DateTimeOffset processedOlderThanUtc, System.DateTimeOffset deadLetteredOlderThanUtc, int batchSize, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
-override Vulthil.SharedKernel.Infrastructure.Cosmos.OutboxProcessing.CosmosOutboxStore<TContext>.SaveUpdatedMessagesAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!

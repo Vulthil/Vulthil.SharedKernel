@@ -33,3 +33,6 @@ Vulthil.Messaging.Inbox.InboxCoreServiceCollectionExtensions
 static Vulthil.Messaging.Inbox.InboxCoreServiceCollectionExtensions.AddInboxCore(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<Vulthil.Messaging.Inbox.InboxOptions!>? configure = null) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 Vulthil.Messaging.Inbox.IIdempotencyStore.ProcessAsync(string! idempotencyKey, Vulthil.Messaging.Abstractions.Consumers.IMessageContext! context, System.Func<System.Threading.Tasks.Task!>! process, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
 const Vulthil.Messaging.Inbox.InboxTelemetry.MeterName = "Vulthil.Messaging.Inbox" -> string!
+Vulthil.Messaging.Inbox.IIdempotencyStore.HasProcessedAsync(string! idempotencyKey, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
+Vulthil.Messaging.Inbox.InboxOptions.HonorSharedMarkers.get -> bool
+Vulthil.Messaging.Inbox.InboxOptions.HonorSharedMarkers.set -> void

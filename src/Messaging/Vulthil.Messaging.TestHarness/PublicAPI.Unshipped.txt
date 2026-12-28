@@ -1,4 +1,1 @@
 #nullable enable
-Vulthil.Messaging.TestHarness.CapturedMessage<TMessage>.DeliveryTime.get -> System.DateTimeOffset?
-Vulthil.Messaging.TestHarness.CapturedMessage<TMessage>.DeliveryTime.init -> void
-Vulthil.Messaging.TestHarness.ITestHarness.WaitForDueMessagesAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!

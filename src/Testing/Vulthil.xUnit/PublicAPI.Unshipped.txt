@@ -1,3 +1,1 @@
 #nullable enable
-Vulthil.xUnit.BaseWebApplicationFactory<TEntryPoint>.PauseDuringReset(System.Func<System.Type!, bool>! predicate) -> void
-Vulthil.xUnit.BaseWebApplicationFactory<TEntryPoint>.PauseDuringReset<THostedService>() -> void

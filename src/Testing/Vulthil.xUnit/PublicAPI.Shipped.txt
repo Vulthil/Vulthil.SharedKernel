@@ -126,3 +126,5 @@ override Vulthil.xUnit.BaseUnitTestCase<TTarget>.DisposeAsyncCore() -> System.Th
 virtual Vulthil.xUnit.BaseUnitTestCase.DisposeAsyncCore() -> System.Threading.Tasks.ValueTask
 virtual Vulthil.xUnit.BaseUnitTestCase.InitializeAsyncCore() -> System.Threading.Tasks.ValueTask
 virtual Vulthil.xUnit.Fixtures.ContainerHost.ConfigureContainers() -> void
+Vulthil.xUnit.BaseWebApplicationFactory<TEntryPoint>.PauseDuringReset(System.Func<System.Type!, bool>! predicate) -> void
+Vulthil.xUnit.BaseWebApplicationFactory<TEntryPoint>.PauseDuringReset<THostedService>() -> void

@@ -151,6 +151,56 @@ See <a href="../result-pattern.html#exceptions-that-carry-an-error">Result Patte
 prefix:</p>
 <pre><code class="lang-csharp">app.MapGroup(&quot;api&quot;).WithTags(&quot;Orders&quot;).MapEndpoints();
 </code></pre>
+<h3 id="schema-names-in-the-openapi-document">Schema names in the OpenAPI document</h3>
+<p>An OpenAPI document finds the schema of a type by its name. ASP.NET Core uses the short name of the type and keeps only
+the first schema with a name, so two endpoints that each have a nested <code>Request</code> record would both be described by the
+first one. <code>AddOpenApiServices</code> gives each type its own name:</p>
+<table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Name</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A type that is not nested, such as <code>OrderDto</code> or <code>Page&lt;OrderDto&gt;</code></td>
+<td>The ASP.NET Core name: <code>OrderDto</code>, <code>PageOfOrderDto</code></td>
+</tr>
+<tr>
+<td>A nested type, such as <code>PlaceOrder.Request</code></td>
+<td>The names of the types around it come first: <code>PlaceOrderRequest</code></td>
+</tr>
+<tr>
+<td>A generic type with a nested type in it, such as <code>Page&lt;PlaceOrder.Response&gt;</code></td>
+<td><code>PageOfPlaceOrderResponse</code></td>
+</tr>
+<tr>
+<td>A case that is nested in its <code>[JsonPolymorphic]</code> type, such as <code>DeliveryStatus.Failed</code></td>
+<td>ASP.NET Core puts the name of that type first: <code>DeliveryStatusFailed</code></td>
+</tr>
+<tr>
+<td>A type whose name another type already has, for example from another namespace</td>
+<td>A number at the end: <code>Address</code>, <code>Address2</code></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>The numbers follow the order of the endpoints.</strong> A new endpoint can move a number to another type. Give the types
+different names when a client is generated from the document.</li>
+<li><strong>The names of nested types are not the short names of version 2.3.0 and earlier.</strong> <code>Request</code> is now
+<code>PlaceOrderRequest</code>, so a client that is generated again gets new type names. The <code>500</code> answer of every operation is
+now the shared <code>ProblemDetails</code> schema, and not a copy for each operation. The JSON of the requests and responses is
+the same.</li>
+<li><strong>Use your own names</strong> with <code>CreateSchemaReferenceId</code>. Your function must give each type a different name, because the
+document describes two types with one name by the first one:</li>
+</ul>
+<pre><code class="lang-csharp">builder.Services.AddOpenApiServices(&quot;v1&quot;, options =&gt;
+    options.CreateSchemaReferenceId = typeInfo =&gt;
+        OpenApiOptions.CreateDefaultSchemaReferenceId(typeInfo) is null
+            ? null // The document writes the schema inline.
+            : MySchemaNames.For(typeInfo.Type));
+</code></pre>
 <h3 id="controller-based-endpoints">Controller-based endpoints</h3>
 <p>Derive from <code>BaseController</code> for the standard <code>[ApiController]</code>/route conventions and a <code>Logger</code> property resolved for the concrete controller type (no constructor logger argument required). Controllers can return typed results directly for OpenAPI documentation:</p>
 <pre><code class="lang-csharp">public sealed class UsersController(ISender sender) : BaseController

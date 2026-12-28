@@ -104,6 +104,24 @@ builder.Services.AddOpenApiServices("v1", options =>
             : MySchemaNames.For(typeInfo.Type));
 ```
 
+### Types that a client generator can read
+
+A client generator chooses the type of a value by its schema. ASP.NET Core leaves three facts out, and a client from NSwag
+then has the wrong types or cannot read an answer. `AddOpenApiServices` adds them:
+
+| Type | Schema |
+|---|---|
+| An enum that is sent as text (`JsonStringEnumConverter`) | `type: string` next to its values |
+| A `decimal` | `format: decimal`, and not `double`, so money stays exact |
+| A `[JsonPolymorphic]` type with a discriminator | A base schema with the discriminator. The schema of each case inherits from it with `allOf` |
+
+- **A type with cases is a base type in the client.** The client can check the case with `is`, as in the service. A
+  generator that makes a union from `anyOf` gets a base type here too.
+- **Some types with cases stay `anyOf`:** a type whose cases are sent without the discriminator, and a type whose cases
+  allow no other JSON properties (`JsonUnmappedMemberHandling.Disallow`).
+- **A client of version 2.3.0 or earlier gets other types** when it is generated again: a `double` becomes a `decimal`, and
+  the cases get a base type. The JSON of the requests and responses is the same.
+
 ### Write the OpenAPI document in a build
 
 A client generator needs the document as a file. Set one property in the project file of the service, and each build writes

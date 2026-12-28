@@ -60,6 +60,11 @@ public static class DependencyInjection
     /// describe both with the first schema.
     /// </para>
     /// <para>
+    /// The document has the facts that a client generator needs to choose a type: an enum that is sent as text is a
+    /// string, a <see cref="decimal"/> has the <c>decimal</c> format, and the cases of a JSON polymorphic type inherit
+    /// from the schema of that type.
+    /// </para>
+    /// <para>
     /// A project that sets the MSBuild property <c>OpenApiGenerateDocuments</c> to <c>true</c> writes the document in its
     /// build, which starts the application to read it. In that run the web server is the only hosted service that starts,
     /// so the build needs no message broker and no database.
@@ -80,6 +85,8 @@ public static class DependencyInjection
             options.AddOperationTransformer(new ProblemDetailsOperationTransformer(options));
             options.AddOperationTransformer(new PublicErrorsOperationTransformer(schemaNames));
             options.AddSchemaTransformer(new ProblemDetailsSchemaTransformer());
+            options.AddSchemaTransformer(new ValueTypesSchemaTransformer());
+            options.AddDocumentTransformer(new PolymorphicTypesDocumentTransformer());
             configure(options);
         });
 

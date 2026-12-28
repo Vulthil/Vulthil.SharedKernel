@@ -86,8 +86,8 @@ public sealed class SchemaNamesOpenApiDocumentTests : BaseUnitTestCase
         });
 
         // Assert
-        PropertiesOf(document, DerivedSchema(document, "/pets", "cat")).ShouldBe(["$type", "name"], ignoreOrder: true);
-        PropertiesOf(document, DerivedSchema(document, "/cattle", "cat")).ShouldBe(["$type", "mice"], ignoreOrder: true);
+        OwnPropertiesOf(document, DerivedSchema(document, "/pets", "cat")).ShouldBe(["name"]);
+        OwnPropertiesOf(document, DerivedSchema(document, "/cattle", "cat")).ShouldBe(["mice"]);
     }
 
     [Fact]
@@ -102,8 +102,8 @@ public sealed class SchemaNamesOpenApiDocumentTests : BaseUnitTestCase
 
         // Assert
         NameOf(DerivedSchema(document, "/delivery", "failed")).ShouldBe($"{nameof(SchemaNamesOpenApiDocumentTests)}DeliveryFailed");
-        PropertiesOf(document, DerivedSchema(document, "/delivery", "failed")).ShouldBe(["$type", "reason"], ignoreOrder: true);
-        PropertiesOf(document, DerivedSchema(document, "/refund", "failed")).ShouldBe(["$type", "attempts"], ignoreOrder: true);
+        OwnPropertiesOf(document, DerivedSchema(document, "/delivery", "failed")).ShouldBe(["reason"]);
+        OwnPropertiesOf(document, DerivedSchema(document, "/refund", "failed")).ShouldBe(["attempts"]);
     }
 
     [Fact]
@@ -156,6 +156,9 @@ public sealed class SchemaNamesOpenApiDocumentTests : BaseUnitTestCase
 
     private static string[] PropertiesOf(JsonObject document, JsonNode schema) =>
         [.. SchemaOf(document, schema)["properties"]!.AsObject().Select(static property => property.Key)];
+
+    private static string[] OwnPropertiesOf(JsonObject document, JsonNode derivedSchema) =>
+        [.. SchemaOf(document, derivedSchema)["allOf"]![1]!["properties"]!.AsObject().Select(static property => property.Key)];
 
     public static class PlaceOrder
     {

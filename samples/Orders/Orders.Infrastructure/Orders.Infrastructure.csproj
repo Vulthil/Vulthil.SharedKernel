@@ -4,6 +4,7 @@
 		<PackageReference Include="Microsoft.EntityFrameworkCore.Design">
 			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
 		</PackageReference>
+		<PackageReference Include="Varig.Npgsql" />
 	</ItemGroup>
 
 	<ItemGroup>
@@ -11,6 +12,8 @@
 		<ProjectReference Include="..\..\..\src\Messaging\Vulthil.Messaging.Outbox\Vulthil.Messaging.Outbox.csproj" />
 		<ProjectReference Include="..\..\..\src\Messaging\Vulthil.Messaging.RabbitMq\Vulthil.Messaging.RabbitMq.csproj" />
 		<ProjectReference Include="..\..\..\src\SharedKernel\Vulthil.SharedKernel.Infrastructure.Npgsql\Vulthil.SharedKernel.Infrastructure.Npgsql.csproj" />
+		<ProjectReference Include="..\..\..\src\Varig\Vulthil.Varig\Vulthil.Varig.csproj" />
+		<ProjectReference Include="..\..\..\src\Varig\Vulthil.Varig.Messaging\Vulthil.Varig.Messaging.csproj" />
 		<ProjectReference Include="..\Orders.Application\Orders.Application.csproj" />
 	</ItemGroup>
 	

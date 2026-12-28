@@ -1,0 +1,10 @@
+<Project>
+	<Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+	<PropertyGroup>
+		<!-- Varig.Npgsql, which keeps the workflow runs of this service, needs EF Core 11 on net11.0. See EfCoreVersion in
+		     Directory.Packages.props. -->
+		<UseNewestEfCore>true</UseNewestEfCore>
+	</PropertyGroup>
+
+</Project>

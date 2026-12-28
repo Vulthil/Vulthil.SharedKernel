@@ -20,10 +20,11 @@
     <!-- An application on .NET 11 chooses its EF Core major: the packages bring EF Core 10, and an application that
          references an EF Core 11 provider runs them on EF Core 11. So the src projects compile against EF Core 10 on
          every TFM, and the compiled assemblies must run on both majors. The tests cover this: the projects in tests/ set
-         UseNewestEfCore and run on EF Core 11 on net11.0, and the samples keep the default, EF Core 10 on net11.0. The
-         EF Core 11 providers of the tests are in eng/Packages.props. -->
+         UseNewestEfCore and run on EF Core 11 on net11.0, and the samples keep the default, EF Core 10 on net11.0. Only
+         the Orders sample sets UseNewestEfCore too, because Varig.Npgsql needs EF Core 11 on net11.0, 11.0.1 or later.
+         The EF Core 11 providers are in eng/Packages.props. -->
     <EfCoreVersion>$(Net10FrameworkVersion)</EfCoreVersion>
-    <EfCoreVersion Condition="'$(UseNewestEfCore)' == 'true'">$(FrameworkVersion)</EfCoreVersion>
+    <EfCoreVersion Condition="'$(UseNewestEfCore)' == 'true' and '$(TargetFramework)' == 'net11.0'">11.0.1</EfCoreVersion>
     <!-- EF floor of the non-provider src packages, applied via VersionOverride on their EF Core PackageReference items:
          they compile against the EF line of the oldest TFM and their published dependency groups floor there. The
          floor must equal the compile version AND the compiled assembly must run on every EF version the floor admits.

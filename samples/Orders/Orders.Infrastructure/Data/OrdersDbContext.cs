@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 using Microsoft.EntityFrameworkCore.Storage;
+using Varig.EntityFrameworkCore;
 using Vulthil.Messaging.Inbox.EntityFrameworkCore;
 using Vulthil.Messaging.Inbox.Relational;
 using Vulthil.SharedKernel.Infrastructure.Npgsql;
@@ -16,6 +17,7 @@ namespace Orders.Infrastructure.Data;
 /// The context the service runs on. It derives from <see cref="DbContext"/> directly: <c>AddDbContext</c> gives the
 /// host its unit of work, <see cref="ISaveOutboxMessages"/> makes it the outbox store, and
 /// <see cref="ISaveInboxMessages"/> lets the relational inbox write its markers in the consumer's transaction.
+/// <c>ApplyVarig</c> maps the tables in which Varig keeps the runs of the checkout saga.
 /// </summary>
 public sealed class OrdersDbContext(DbContextOptions<OrdersDbContext> options) : DbContext(options), IOrdersDbContext, ISaveOutboxMessages, ISaveInboxMessages
 {
@@ -30,6 +32,7 @@ public sealed class OrdersDbContext(DbContextOptions<OrdersDbContext> options) :
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(OrdersDbContext).Assembly);
         modelBuilder.ApplyNpgsqlOutbox();
         modelBuilder.ApplyRelationalInbox();
+        modelBuilder.ApplyVarig();
     }
 }
 

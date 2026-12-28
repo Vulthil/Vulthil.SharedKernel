@@ -44,6 +44,7 @@
     <Project Path="samples/Catalog/Catalog.Tests/Catalog.Tests.csproj" />
   </Folder>
   <Folder Name="/samples/Orders/">
+    <File Path="samples/Orders/Directory.Build.props" />
     <Project Path="samples/Orders/Orders.Application/Orders.Application.csproj" />
     <Project Path="samples/Orders/Orders.Domain/Orders.Domain.csproj" />
     <Project Path="samples/Orders/Orders.Infrastructure/Orders.Infrastructure.csproj" />

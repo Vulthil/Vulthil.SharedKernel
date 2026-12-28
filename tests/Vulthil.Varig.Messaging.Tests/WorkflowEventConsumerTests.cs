@@ -6,8 +6,8 @@ namespace Vulthil.Varig.Messaging.Tests;
 
 /// <summary>
 /// Pins the consumer of <see cref="WorkflowEventQueueConfiguratorExtensions.AddWorkflowEvent{TEvent}"/>: an event wakes
-/// the workflow that waits for it once per message id, a store failure is tried again, and a malformed event fails at
-/// once.
+/// the workflow that waits for it once per message id, or starts the workflow that is registered to start on it, a store
+/// failure is tried again, and a malformed event fails at once.
 /// </summary>
 public sealed class WorkflowEventConsumerTests : BaseUnitTestCase
 {
@@ -24,6 +24,36 @@ public sealed class WorkflowEventConsumerTests : BaseUnitTestCase
 
         // Assert
         (await application.Workflows.GetResultAsync<string>("order-1", CancellationToken)).ShouldBe("paid 12");
+    }
+
+    [Fact]
+    public async Task AnEventThatStartsAWorkflowStartsItAndReachesItsWait()
+    {
+        // Arrange
+        await using var application = BusApplication.Create(configureVarig: StartPaymentWorkflowOnPayment);
+
+        // Act
+        await application.PublishAsync(new PaymentReceived("order-1", 12m), "payment-1", CancellationToken);
+        await application.Workflows.RunUntilIdleAsync(CancellationToken);
+
+        // Assert
+        (await application.Workflows.GetResultAsync<string>("order-1", CancellationToken)).ShouldBe("paid 12");
+    }
+
+    [Fact]
+    public async Task AnEventThatStartsAWorkflowButHasTheIdOfAnotherWorkflowFailsAtOnce()
+    {
+        // Arrange
+        await using var application = BusApplication.Create(configureVarig: StartPaymentWorkflowOnPayment);
+        await application.Workflows.StartAsync<ShippingWorkflow>("order-1", new OrderInput("order-1"), CancellationToken);
+
+        // Act
+        await application.PublishAsync(new PaymentReceived("order-1", 12m), "payment-1", CancellationToken);
+
+        // Assert
+        application.Client.ReceiveCalls.ShouldBe(1);
+        application.Harness.Published<Fault<PaymentReceived>>().ShouldHaveSingleItem().Message.ExceptionType
+            .ShouldBe(typeof(ArgumentException).FullName);
     }
 
     [Fact]
@@ -152,4 +182,7 @@ public sealed class WorkflowEventConsumerTests : BaseUnitTestCase
         application.Client.ReceiveCalls.ShouldBe(1);
         application.Harness.Published<Fault<PaymentReceived>>().ShouldHaveSingleItem();
     }
+
+    private static void StartPaymentWorkflowOnPayment(VarigBuilder varig) =>
+        varig.StartOnEvent<PaymentReceived, PaymentWorkflow>(payment => new OrderInput(payment.OrderId!));
 }

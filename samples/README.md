@@ -5,7 +5,7 @@ databases and one RabbitMQ broker. The samples run on .NET 11, because `Outcome`
 
 | Sample | Storage | What it shows |
 |---|---|---|
-| [Orders](Orders) | PostgreSQL | Layered service: endpoints and a controller, the CQRS pipeline, transactional outbox and relational inbox, consume and publish filters, HTTP clients for external services, a send to Shipments |
+| [Orders](Orders) | PostgreSQL | Layered service: endpoints and a controller, the CQRS pipeline, transactional outbox and relational inbox, consume and publish filters, HTTP clients for external services, a send to Shipments, a saga on Varig |
 | [Shipments](Shipments) | MySQL | Ordered (partitioned) processing, polymorphic consumers, request/reply, faults, configuration-driven topology, a restartable background service, a custom retention sweep |
 | [Catalog](Catalog) | Cosmos DB | Cosmos outbox and inbox, and a module assembly ([Catalog.Search](Catalog/Catalog.Search)) registered with the per-assembly entry points |
 | [Storefront](Storefront) | none | Blazor front end that calls the three services and reads every answer into a `Result` |
@@ -37,6 +37,22 @@ them with HTTP mocks.
 
 The Storefront gets Bootstrap through LibMan: `libman.json` pins the version, and the build downloads the files into
 `wwwroot/lib`, which git ignores. The first build therefore needs internet access.
+
+## Orders: the checkout saga
+
+An order can also ship through a checkout. The [checkout saga](Orders/Orders.Application/Checkout/CheckoutSaga.cs) is a
+[Varig](https://github.com/Vulthil/Varig) workflow:
+
+1. `POST /api/orders/{id}/checkout` opens the checkout, and `POST /api/payments` reports a payment. Send them in any
+   order: the first one starts the saga.
+2. When both came, the saga marks the order as shipped and sends `CreateShipment` to Shipments.
+3. `DELETE /api/orders/{id}/checkout` asks the saga to stop. The saga cancels the checkout and gives the money back. It
+   does the same when the payment does not come within 3 days.
+
+The payment provider does not exist in the sample, so call its webhook `POST /api/payments` yourself. The requests are in
+[Orders.http](Orders/Orders/Orders.http). The Storefront ships an order without a checkout.
+
+Orders uses EF Core 11, because Varig's PostgreSQL store needs it on .NET 11. The other services use EF Core 10.
 
 ## Tests
 
@@ -133,6 +149,17 @@ dotnet test --project samples/Shipments/Shipments.Tests
 | Relational inbox on PostgreSQL and MySQL | [OrdersDbContext.cs](Orders/Orders.Infrastructure/Data/OrdersDbContext.cs), [ShipmentsDbContext.cs](Shipments/Shipments/Infrastructure/ShipmentsDbContext.cs) |
 | Cosmos inbox | [CatalogDbContext.cs](Catalog/Catalog/Infrastructure/CatalogDbContext.cs) |
 
+### Workflows
+
+| Feature | Where |
+|---|---|
+| A saga: events in any order, a time limit, undo actions, a send to another service | [CheckoutSaga.cs](Orders/Orders.Application/Checkout/CheckoutSaga.cs) |
+| `StartOnEvent`, `AddEvent` and `AddMessage`, in one method that the service and the tests share | [CheckoutVarigBuilderExtensions.cs](Orders/Orders.Application/Checkout/CheckoutVarigBuilderExtensions.cs) |
+| `UseSharedKernel` with `WakeOn`, `UseVulthilMessaging` with `SendTo`, `AddWorkflowEvent` | [Orders DI](Orders/Orders.Infrastructure/DependencyInjection.cs) |
+| Workflow runs in the service's own database | [OrdersDbContext.cs](Orders/Orders.Infrastructure/Data/OrdersDbContext.cs) |
+| Commands as workflow steps that can run again | [CompleteCheckoutCommand.cs](Orders/Orders.Application/Checkout/CompleteCheckoutCommand.cs), [CancelCheckoutCommand.cs](Orders/Orders.Application/Checkout/CancelCheckoutCommand.cs) |
+| Workflow traces and metrics | [Orders/Program.cs](Orders/Orders/Program.cs) |
+
 ### Hosting
 
 | Feature | Where |
@@ -154,6 +181,7 @@ dotnet test --project samples/Shipments/Shipments.Tests
 | `IResettableTestState` | [InMemoryCustomerNotifier.cs](Shipments/Shipments.Tests/Fixtures/InMemoryCustomerNotifier.cs) |
 | Messaging test harness: `ReplaceTransportWithTestHarness`, `Published`, `Sent`, `Requested`, `Respond`, `Handle` | [HarnessWebApplicationFactory.cs](Shipments/Shipments.Tests/Fixtures/HarnessWebApplicationFactory.cs), [ShippingTests.cs](Orders/Orders.Tests/ShippingTests.cs), [CreateShipmentTests.cs](Shipments/Shipments.Tests/CreateShipmentTests.cs), [TrackingTests.cs](Shipments/Shipments.Tests/TrackingTests.cs) |
 | `Polling.WaitAsync` with `Result`, `bool` and `PollingOptions`; `GetResponseAsync` | [TrackingTests.cs](Shipments/Shipments.Tests/TrackingTests.cs), [CatalogTests.cs](Catalog/Catalog.Tests/CatalogTests.cs) |
+| `WorkflowTestHost`: a saga with a test clock and simulated crashes | [CheckoutSagaTests.cs](Orders/Orders.Tests/Unit/CheckoutSagaTests.cs) |
 
 ## Not in the samples
 

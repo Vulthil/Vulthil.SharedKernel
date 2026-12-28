@@ -61,4 +61,112 @@ public sealed class OrderTests : BaseUnitTestCase
         exception.Error.Type.ShouldBe(ErrorType.Conflict);
         order.ShippedAtUtc.ShouldBe(Now);
     }
+
+    [Fact]
+    public void CheckOut_opens_the_checkout_and_raises_OrderCheckedOutDomainEvent()
+    {
+        // Arrange
+        var order = Order.Place("Espresso machine").Value;
+        order.ClearDomainEvents();
+
+        // Act
+        var result = order.CheckOut("Ada Lovelace");
+
+        // Assert
+        result.IsSuccess.ShouldBeTrue();
+        order.Checkout.ShouldBe(CheckoutStatus.Open);
+        order.DomainEvents.ShouldHaveSingleItem().ShouldBe(new OrderCheckedOutDomainEvent(order.Id, "Ada Lovelace"));
+    }
+
+    [Fact]
+    public void CheckOut_of_a_shipped_order_fails()
+    {
+        // Arrange
+        var order = Order.Place("Espresso machine").Value;
+        order.MarkShipped(Now);
+
+        // Act
+        var result = order.CheckOut("Ada Lovelace");
+
+        // Assert
+        result.Error.ShouldBe(OrderErrors.AlreadyShipped(order.Id.Value));
+    }
+
+    [Fact]
+    public void CheckOut_after_a_canceled_checkout_fails()
+    {
+        // Arrange
+        var order = Order.Place("Espresso machine").Value;
+        order.CheckOut("Ada Lovelace");
+        order.CancelCheckout();
+
+        // Act
+        var result = order.CheckOut("Ada Lovelace");
+
+        // Assert
+        result.Error.ShouldBe(OrderErrors.AlreadyCheckedOut(order.Id.Value));
+    }
+
+    [Fact]
+    public void MarkShipped_during_a_checkout_throws_a_domain_exception_with_a_conflict_error()
+    {
+        // Arrange
+        var order = Order.Place("Espresso machine").Value;
+        order.CheckOut("Ada Lovelace");
+
+        // Act
+        var exception = Should.Throw<OrderInCheckoutException>(() => order.MarkShipped(Now));
+
+        // Assert
+        exception.Error.Type.ShouldBe(ErrorType.Conflict);
+        order.ShippedAtUtc.ShouldBeNull();
+    }
+
+    [Fact]
+    public void CompleteCheckout_twice_keeps_the_first_shipping_time()
+    {
+        // Arrange
+        var order = Order.Place("Espresso machine").Value;
+        order.CheckOut("Ada Lovelace");
+        order.CompleteCheckout(Now);
+
+        // Act
+        var result = order.CompleteCheckout(Now.AddMinutes(1));
+
+        // Assert
+        result.IsSuccess.ShouldBeTrue();
+        order.Checkout.ShouldBe(CheckoutStatus.Completed);
+        order.ShippedAtUtc.ShouldBe(Now);
+    }
+
+    [Fact]
+    public void CancelCheckout_of_a_completed_checkout_fails()
+    {
+        // Arrange
+        var order = Order.Place("Espresso machine").Value;
+        order.CheckOut("Ada Lovelace");
+        order.CompleteCheckout(Now);
+
+        // Act
+        var result = order.CancelCheckout();
+
+        // Assert
+        result.Error.ShouldBe(OrderErrors.AlreadyShipped(order.Id.Value));
+        order.Checkout.ShouldBe(CheckoutStatus.Completed);
+    }
+
+    [Fact]
+    public void RequestCheckoutCancellation_without_an_open_checkout_fails_without_an_event()
+    {
+        // Arrange
+        var order = Order.Place("Espresso machine").Value;
+        order.ClearDomainEvents();
+
+        // Act
+        var result = order.RequestCheckoutCancellation();
+
+        // Assert
+        result.Error.ShouldBe(OrderErrors.NoOpenCheckout(order.Id.Value));
+        order.DomainEvents.ShouldBeEmpty();
+    }
 }

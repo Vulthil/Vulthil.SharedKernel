@@ -26,8 +26,8 @@ updates:
       # from properties in Directory.Packages.props. FrameworkVersion is TFM-conditional (10.0.x on net10.0, 11.0.x on
       # net11.0); Dependabot cannot evaluate the conditions, so it rewrites only one definition and tears the legs
       # apart or forces one TFM's major onto the other. The EF Core of the packages (EfCoreVersion and
-      # EfCoreMinimumVersion) derives from the net10.0 leg and the EF Core of the tests from the leg of each TFM, so
-      # only a deliberate edit moves EF Core across a major.
+      # EfCoreMinimumVersion) derives from the net10.0 leg, and the EF Core 11 of the tests on net11.0 has a version of
+      # its own, so only a deliberate edit moves EF Core across a major.
       # The train is hand-managed as a single lockstep bump of every leg; NuGetAudit still fails CI on advisories.
       - dependency-name: "Microsoft.AspNetCore.Mvc.Testing"
       - dependency-name: "Microsoft.AspNetCore.OpenApi"

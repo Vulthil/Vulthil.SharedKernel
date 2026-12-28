@@ -27,6 +27,9 @@ public static class WorkflowEventQueueConfiguratorExtensions
     /// <para>
     /// The consumer has a retry policy of its own, so the queue's <c>UseRetry</c> does not apply to it.
     /// </para>
+    /// <para>
+    /// An event that is registered with Varig's <c>StartOnEvent</c> also starts its workflow, when no run has the id yet.
+    /// </para>
     /// </remarks>
     /// <exception cref="ArgumentNullException"><paramref name="queue"/> is <see langword="null"/>.</exception>
     public static IQueueConfigurator AddWorkflowEvent<TEvent>(this IQueueConfigurator queue, Action<RetryPolicyConfigurator>? configureRetry = null)

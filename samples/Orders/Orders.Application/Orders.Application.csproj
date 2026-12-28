@@ -2,6 +2,10 @@
 
 	<ItemGroup>
 		<PackageReference Include="Microsoft.EntityFrameworkCore" />
+		<PackageReference Include="Varig" />
+		<PackageReference Include="Varig.Analyzers">
+			<PrivateAssets>all</PrivateAssets>
+		</PackageReference>
 	</ItemGroup>
 	
 	<ItemGroup>

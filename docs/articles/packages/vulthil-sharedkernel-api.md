@@ -162,6 +162,14 @@ if (!OpenApiDocumentBuild.IsRunning)
 Register all services as usual, also the ones that need such a system. A parameter of an endpoint whose type is not
 registered counts as the request body.
 
+### Make a client from the document
+
+[Vulthil.SharedKernel.Http](vulthil-sharedkernel-http.md#generate-clients-from-an-openapi-document) generates typed clients
+from the document. Each method returns a `Result` or an `Outcome`, with the errors of the service.
+
+For other generators, such as NSwag, Kiota or Refitter, give the same file to them. Their methods usually throw an exception
+for an answer that failed.
+
 ### Controller-based endpoints
 
 Derive from `BaseController` for the standard `[ApiController]`/route conventions and a `Logger` property resolved for the concrete controller type (no constructor logger argument required). Controllers can return typed results directly for OpenAPI documentation:

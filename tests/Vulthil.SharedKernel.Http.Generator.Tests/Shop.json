@@ -1,0 +1,285 @@
+{
+  "openapi": "3.1.1",
+  "info": { "title": "Shop", "version": "1.0.0" },
+  "paths": {
+    "/api/orders": {
+      "get": {
+        "tags": ["Orders"],
+        "operationId": "GetOrders",
+        "summary": "Finds the orders of a tenant.",
+        "parameters": [
+          { "name": "status", "in": "query", "schema": { "$ref": "#/components/schemas/CheckoutStatus" } },
+          { "name": "tags", "in": "query", "schema": { "type": "array", "items": { "type": "string" } } },
+          { "name": "placedAfter", "in": "query", "schema": { "type": "string", "format": "date-time" } },
+          { "name": "archived", "in": "query", "schema": { "type": "boolean" } },
+          { "name": "page-size", "in": "query", "schema": { "pattern": "^-?(?:0|[1-9]\\d*)$", "type": ["integer", "string"], "format": "int32" } },
+          { "name": "X-Tenant", "in": "header", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "OK", "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/OrderDto" } } } } }
+        }
+      },
+      "post": {
+        "tags": ["Orders"],
+        "operationId": "PlaceOrder",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PlaceOrderRequest" } } } },
+        "responses": {
+          "201": { "description": "Created", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PlaceOrderResponse" } } } },
+          "400": { "description": "Bad Request", "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/HttpValidationProblemDetails" } } } }
+        }
+      }
+    },
+    "/api/orders/{id}": {
+      "parameters": [
+        { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+      ],
+      "get": {
+        "tags": ["Orders"],
+        "operationId": "GetOrder",
+        "responses": {
+          "200": { "description": "OK", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/OrderDto" } } } },
+          "404": { "description": "Not Found", "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/ProblemDetails" } } } }
+        }
+      },
+      "delete": {
+        "tags": ["Orders"],
+        "operationId": "CancelOrder",
+        "responses": {
+          "204": { "description": "No Content" },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    { "$ref": "#/components/schemas/ProblemDetails" },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "errorData": {
+                          "oneOf": [{ "$ref": "#/components/schemas/OrderNotFoundData" }],
+                          "discriminator": { "propertyName": "$type", "mapping": { "OrderNotFound": "#/components/schemas/OrderNotFoundData" } }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    { "$ref": "#/components/schemas/ProblemDetails" },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "errorData": {
+                          "oneOf": [{ "$ref": "#/components/schemas/AlreadyShippedData" }],
+                          "discriminator": { "propertyName": "$type", "mapping": { "AlreadyShipped": "#/components/schemas/AlreadyShippedData" } }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/orders/{id}/lines": {
+      "patch": {
+        "tags": ["Orders"],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "requestBody": { "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/LineDto" } } } } },
+        "responses": { "202": { "description": "Accepted" } }
+      }
+    },
+    "/products": {
+      "post": {
+        "tags": ["Products"],
+        "operationId": "AddProduct",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ProductDto" } } } },
+        "responses": {
+          "201": { "description": "Created", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ProductDto" } } } },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    { "$ref": "#/components/schemas/ProblemDetails" },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "errorData": {
+                          "oneOf": [{ "$ref": "#/components/schemas/SkuTakenData" }],
+                          "discriminator": { "propertyName": "$type", "mapping": { "SkuTaken": "#/components/schemas/SkuTakenData" } }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/products/{sku}": {
+      "get": {
+        "tags": ["Products"],
+        "operationId": "GetProduct",
+        "parameters": [
+          { "name": "sku", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "OK", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ProductDto" } } } }
+        }
+      }
+    },
+    "/products/{sku}/packaging": {
+      "get": {
+        "tags": ["Products"],
+        "operationId": "GetPackaging",
+        "parameters": [
+          { "name": "sku", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "OK", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Packaging" } } } }
+        }
+      },
+      "put": {
+        "tags": ["Products"],
+        "operationId": "SetPackaging",
+        "parameters": [
+          { "name": "sku", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Packaging" } } } },
+        "responses": { "204": { "description": "No Content" } }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AlreadyShippedData": {
+        "allOf": [
+          { "$ref": "#/components/schemas/ErrorData" },
+          { "required": ["$type", "shippedAtUtc"], "type": "object", "properties": { "$type": { "enum": ["AlreadyShipped"], "type": "string" }, "shippedAtUtc": { "type": "string", "format": "date-time" } } }
+        ]
+      },
+      "CheckoutStatus": { "enum": ["Open", "in-progress", "Completed"], "type": "string" },
+      "ErrorData": {
+        "required": ["$type"],
+        "type": "object",
+        "properties": { "$type": { "type": "string" } },
+        "discriminator": {
+          "propertyName": "$type",
+          "mapping": {
+            "AlreadyShipped": "#/components/schemas/AlreadyShippedData",
+            "OrderNotFound": "#/components/schemas/OrderNotFoundData",
+            "SkuTaken": "#/components/schemas/SkuTakenData"
+          }
+        }
+      },
+      "FulfillmentStatus": {
+        "required": ["$type", "changedAtUtc"],
+        "type": "object",
+        "properties": { "$type": { "type": "string" }, "changedAtUtc": { "type": "string", "format": "date-time" } },
+        "discriminator": {
+          "propertyName": "$type",
+          "mapping": { "Failed": "#/components/schemas/FulfillmentStatusFailed", "Sent": "#/components/schemas/FulfillmentStatusSent" }
+        }
+      },
+      "FulfillmentStatusFailed": {
+        "allOf": [
+          { "$ref": "#/components/schemas/FulfillmentStatus" },
+          { "required": ["reason"], "type": "object", "properties": { "reason": { "type": "string" } } }
+        ]
+      },
+      "FulfillmentStatusSent": {
+        "allOf": [
+          { "$ref": "#/components/schemas/FulfillmentStatus" },
+          { "required": ["carrier"], "type": "object", "properties": { "carrier": { "type": "string" } } }
+        ]
+      },
+      "HttpValidationProblemDetails": { "type": "object", "properties": { "title": { "type": ["null", "string"] } } },
+      "LineDto": {
+        "required": ["sku", "amount", "price"],
+        "type": "object",
+        "properties": {
+          "sku": { "type": "string" },
+          "amount": { "type": "integer", "format": "int32" },
+          "price": { "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$", "type": ["number", "string"], "format": "decimal" }
+        }
+      },
+      "OrderDto": {
+        "description": "An order & its <lines>.",
+        "required": ["id", "checkout", "shippedAtUtc", "lines", "size", "labels", "address"],
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "checkout": { "$ref": "#/components/schemas/CheckoutStatus" },
+          "shippedAtUtc": { "description": "Empty until the order ships.", "type": ["null", "string"], "format": "date-time" },
+          "lines": { "type": "array", "items": { "$ref": "#/components/schemas/LineDto" } },
+          "size": { "$ref": "#/components/schemas/Size" },
+          "labels": { "type": "object", "additionalProperties": { "type": "string" } },
+          "address": { "required": ["city"], "type": "object", "properties": { "city": { "type": "string" } } },
+          "status": { "oneOf": [{ "type": "null" }, { "$ref": "#/components/schemas/FulfillmentStatus" }] },
+          "replaces": { "oneOf": [{ "type": "null" }, { "$ref": "#/components/schemas/OrderDto" }] }
+        }
+      },
+      "OrderNotFoundData": {
+        "allOf": [
+          { "$ref": "#/components/schemas/ErrorData" },
+          { "required": ["$type", "orderId"], "type": "object", "properties": { "$type": { "enum": ["OrderNotFound"], "type": "string" }, "orderId": { "type": "string", "format": "uuid" } } }
+        ]
+      },
+      "Packaging": {
+        "type": "object",
+        "anyOf": [
+          { "$ref": "#/components/schemas/PackagingBox" },
+          { "$ref": "#/components/schemas/PackagingBag" },
+          { "$ref": "#/components/schemas/PackagingBase" }
+        ],
+        "discriminator": {
+          "propertyName": "kind",
+          "mapping": { "box": "#/components/schemas/PackagingBox", "bag": "#/components/schemas/PackagingBag" }
+        }
+      },
+      "PackagingBag": {
+        "required": ["kind", "weight", "isPaper"],
+        "properties": { "kind": { "enum": ["bag"], "type": "string" }, "weight": { "type": "number", "format": "double" }, "isPaper": { "type": "boolean" } }
+      },
+      "PackagingBase": {
+        "required": ["weight"],
+        "properties": { "weight": { "type": "number", "format": "double" } }
+      },
+      "PackagingBox": {
+        "required": ["kind", "weight", "height"],
+        "properties": { "kind": { "enum": ["box"], "type": "string" }, "weight": { "type": "number", "format": "double" }, "height": { "type": "integer", "format": "int32" } }
+      },
+      "PlaceOrderRequest": {
+        "required": ["description"],
+        "type": "object",
+        "properties": { "description": { "type": "string" }, "comment": { "type": "string" }, "deliverOn": { "type": ["null", "string"], "format": "date" } }
+      },
+      "PlaceOrderResponse": { "required": ["id"], "type": "object", "properties": { "id": { "type": "string", "format": "uuid" } } },
+      "ProblemDetails": { "type": "object", "properties": { "title": { "type": ["null", "string"] } } },
+      "ProductDto": { "required": ["sku"], "type": "object", "properties": { "sku": { "type": "string" } } },
+      "Size": { "type": "integer" },
+      "SkuTakenData": {
+        "allOf": [
+          { "$ref": "#/components/schemas/ErrorData" },
+          { "required": ["$type", "sku"], "type": "object", "properties": { "$type": { "enum": ["SkuTaken"], "type": "string" }, "sku": { "type": "string" } } }
+        ]
+      }
+    }
+  }
+}

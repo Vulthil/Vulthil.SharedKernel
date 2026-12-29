@@ -95,6 +95,7 @@
     <Project Path="src/SharedKernel/Vulthil.SharedKernel/Vulthil.SharedKernel.csproj" />
     <Project Path="src/SharedKernel/Vulthil.SharedKernel.Api/Vulthil.SharedKernel.Api.csproj" />
     <Project Path="src/SharedKernel/Vulthil.SharedKernel.Application/Vulthil.SharedKernel.Application.csproj" />
+    <Project Path="src/SharedKernel/Vulthil.SharedKernel.Http.Generator/Vulthil.SharedKernel.Http.Generator.csproj" />
     <Project Path="src/SharedKernel/Vulthil.SharedKernel.Http/Vulthil.SharedKernel.Http.csproj" />
     <Project Path="src/SharedKernel/Vulthil.SharedKernel.Infrastructure/Vulthil.SharedKernel.Infrastructure.csproj" />
     <Project Path="src/SharedKernel/Vulthil.SharedKernel.Infrastructure.Cosmos/Vulthil.SharedKernel.Infrastructure.Cosmos.csproj" />
@@ -142,6 +143,7 @@
     <Project Path="tests/Vulthil.SharedKernel.Tests/Vulthil.SharedKernel.Tests.csproj" />
     <Project Path="tests/Vulthil.SharedKernel.Application.Tests/Vulthil.SharedKernel.Application.Tests.csproj" />
     <Project Path="tests/Vulthil.SharedKernel.Api.Tests/Vulthil.SharedKernel.Api.Tests.csproj" />
+    <Project Path="tests/Vulthil.SharedKernel.Http.Generator.Tests/Vulthil.SharedKernel.Http.Generator.Tests.csproj" />
     <Project Path="tests/Vulthil.SharedKernel.Http.Tests/Vulthil.SharedKernel.Http.Tests.csproj" />
   </Folder>
   <Folder Name="/tests/Outbox/">

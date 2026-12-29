@@ -1,0 +1,27 @@
+<Project>
+
+  <!-- The source generator of this package reads each OpenApiClient item: the path of an OpenAPI document, with an
+       optional Name (default: the name of the file) and Namespace (default: the root namespace of the project). -->
+  <ItemGroup>
+    <CompilerVisibleItemMetadata Include="AdditionalFiles" MetadataName="OpenApiClientName" />
+    <CompilerVisibleItemMetadata Include="AdditionalFiles" MetadataName="OpenApiClientNamespace" />
+  </ItemGroup>
+
+  <ItemDefinitionGroup>
+    <OpenApiClient>
+      <Name>%(Filename)</Name>
+      <Namespace>$(RootNamespace)</Namespace>
+    </OpenApiClient>
+  </ItemDefinitionGroup>
+
+  <ItemGroup>
+    <AdditionalFiles Include="@(OpenApiClient)" OpenApiClientName="%(Name)" OpenApiClientNamespace="%(Namespace)" />
+  </ItemGroup>
+
+  <!-- Without this error, the build says only that the types of the client do not exist. An IDE loads the project before
+       the first build, when a document that a build writes is not there yet. -->
+  <Target Name="RequireOpenApiClientDocuments" BeforeTargets="CoreCompile" Condition="'@(OpenApiClient)' != '' and '$(DesignTimeBuild)' != 'true'">
+    <Error Condition="!Exists('%(OpenApiClient.FullPath)')" Text="The OpenAPI document '%(OpenApiClient.Identity)' does not exist, so $(MSBuildProjectName) has no client for it. When the build of another project writes the document, reference that project with ReferenceOutputAssembly=&quot;false&quot;, so it builds first." />
+  </Target>
+
+</Project>

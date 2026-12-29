@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Promotes unshipped public API entries into the shipped surface.
+"""Promotes unshipped public API entries and analyzer rules into the shipped files.
 
 The Microsoft.CodeAnalysis.PublicApiAnalyzers tracks each assembly's public
 surface across a pair of files: PublicAPI.Shipped.txt (released APIs) and
@@ -15,10 +15,15 @@ order, not sorted), so promotion adds no reordering churn. The count of
 promoted files is written to the GITHUB_OUTPUT "promoted" key for the caller.
 
 The search root is one family's folder (e.g. src/Messaging), since each family
-is released on its own. When --version is given, this also bumps the
-PackageValidationBaselineVersion in that folder's Directory.Build.props to that
-version, so the family's next pack validates against the release that just
-shipped instead of going stale.
+is released on its own. When --version is given, this also:
+
+- moves the rules of every AnalyzerReleases.Unshipped.md under the search root
+  into the sibling AnalyzerReleases.Shipped.md, below a "## Release <version>"
+  heading, and resets the unshipped file to its leading comments. An analyzer
+  or source generator project tracks its diagnostics in this pair of files.
+- bumps the PackageValidationBaselineVersion in that folder's
+  Directory.Build.props to that version, so the family's next pack validates
+  against the release that just shipped instead of going stale.
 """
 import argparse
 import glob
@@ -30,6 +35,9 @@ NULLABLE_HEADER = "#nullable enable"
 REMOVED_PREFIX = "*REMOVED*"
 UNSHIPPED_NAME = "PublicAPI.Unshipped.txt"
 SHIPPED_NAME = "PublicAPI.Shipped.txt"
+UNSHIPPED_RULES_NAME = "AnalyzerReleases.Unshipped.md"
+SHIPPED_RULES_NAME = "AnalyzerReleases.Shipped.md"
+RULES_COMMENT_PREFIX = ";"
 BASELINE_FILE_NAME = "Directory.Build.props"
 BASELINE_PATTERN = re.compile(
     r"(<PackageValidationBaselineVersion>)[^<]*(</PackageValidationBaselineVersion>)"
@@ -94,6 +102,34 @@ def promote(unshipped_path):
     return True
 
 
+def read_rules(path):
+    with open(path, encoding="utf-8-sig") as handle:
+        lines = handle.read().splitlines()
+    first_rule_line = next(
+        (index for index, line in enumerate(lines) if line.strip() and not line.startswith(RULES_COMMENT_PREFIX)),
+        len(lines),
+    )
+    return "\n".join(lines[:first_rule_line]).strip(), "\n".join(lines[first_rule_line:]).strip()
+
+
+def promote_rules(unshipped_path, version):
+    shipped_path = os.path.join(os.path.dirname(unshipped_path), SHIPPED_RULES_NAME)
+
+    comments, rules = read_rules(unshipped_path)
+    if not rules:
+        return False
+
+    with open(shipped_path, encoding="utf-8-sig") as handle:
+        shipped = handle.read().rstrip()
+
+    with open(shipped_path, "w", encoding="utf-8", newline="\n") as handle:
+        handle.write(f"{shipped}\n\n## Release {version}\n\n{rules}\n")
+    with open(unshipped_path, "w", encoding="utf-8", newline="\n") as handle:
+        handle.write(f"{comments}\n")
+    print(f"Promoted analyzer rules: {unshipped_path} -> {shipped_path}")
+    return True
+
+
 def bump_validation_baseline(version, path):
     with open(path, encoding="utf-8") as handle:
         content = handle.read()
@@ -112,7 +148,7 @@ def bump_validation_baseline(version, path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", required=True, help="Family folder to scan, e.g. src/Messaging")
-    parser.add_argument("--version", help="Version just released; also bumps PackageValidationBaselineVersion")
+    parser.add_argument("--version", help="Version just released; also promotes analyzer rules and bumps PackageValidationBaselineVersion")
     args = parser.parse_args()
 
     pattern = os.path.join(args.root, "**", UNSHIPPED_NAME)
@@ -123,6 +159,10 @@ def main():
     print(f"Promoted public API in {promoted} project(s).")
 
     if args.version:
+        rules_pattern = os.path.join(args.root, "**", UNSHIPPED_RULES_NAME)
+        for path in sorted(glob.glob(rules_pattern, recursive=True)):
+            promote_rules(path, args.version)
+
         bump_validation_baseline(args.version, os.path.join(args.root, BASELINE_FILE_NAME))
 
     output = os.environ.get("GITHUB_OUTPUT")

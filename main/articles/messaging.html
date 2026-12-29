@@ -251,11 +251,13 @@ represents the value). A header published as <code>AddHeader(&quot;tenant&quot;,
 again in the consumer. Values without a JSON primitive form keep their JSON shape: objects and
 arrays surface as <code>JsonElement</code>, and types JSON serializes as strings (e.g. <code>Guid</code>,
 <code>DateTimeOffset</code>) surface as that string.</p>
-<p>RabbitMQ limits what a producer can put in a header: a string, a boolean, a number (not <code>ulong</code>),
-or a dictionary or list of these. A direct publish, send or request with another type, such as a
-<code>Guid</code> or a <code>DateTimeOffset</code>, throws, so convert the value to a string first. The
-<a href="outbox-pattern.html#transactional-bus-publish-outbox">transactional outbox</a> can relay a <code>Guid</code> or a date,
-because it stores them as strings, but it cannot relay a dictionary or a list to RabbitMQ.</p>
+<p>A header can hold any value that the message serializer can write as JSON, also through the
+<a href="outbox-pattern.html#transactional-bus-publish-outbox">transactional outbox</a>. A consumer can forward the
+headers it received with <code>AddHeaders(context.Headers)</code>. The RabbitMQ transport also writes each header
+as an AMQP header, for broker tools and for consumers that do not read the envelope. AMQP has no type
+for some values, such as a <code>Guid</code>, a <code>DateTimeOffset</code>, a <code>ulong</code>, a record, or a <code>decimal</code> with too
+many digits. The AMQP header then holds the JSON form of the value: a string, a number, a table or a
+list.</p>
 <p>A bare-AMQP message from a non-Vulthil producer carries its headers as AMQP field values instead.
 The RabbitMQ client delivers a string header as a UTF-8 byte array, and the consume side turns it
 back into a <code>string</code>. Every other value keeps the type the client gives it (for example <code>int</code>,

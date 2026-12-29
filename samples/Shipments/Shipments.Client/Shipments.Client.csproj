@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<OpenApiDocument>../Shipments/obj/Shipments.json</OpenApiDocument>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Microsoft.Extensions.Http" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\SharedKernel\Vulthil.SharedKernel.Http\Vulthil.SharedKernel.Http.csproj" />
+		<!-- For the build order only: the client needs the OpenAPI document of the service, and not its assembly. -->
+		<ProjectReference Include="..\Shipments\Shipments.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
+	</ItemGroup>
+
+	<Import Project="..\..\ClientGeneration\OpenApiClient.targets" />
+
+</Project>

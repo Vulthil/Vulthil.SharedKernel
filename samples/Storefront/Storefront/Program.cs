@@ -1,4 +1,6 @@
+using Orders.Client;
 using ServiceDefaults;
+using Shipments.Client;
 using Storefront.Api;
 using Storefront.Components;
 
@@ -10,8 +12,8 @@ builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
 // Service discovery resolves the Aspire resource names to the services' addresses.
-builder.Services.AddHttpClient<OrdersApi>(client => client.BaseAddress = new Uri($"https+http://{ServiceNames.OrdersServiceName}"));
-builder.Services.AddHttpClient<ShipmentsApi>(client => client.BaseAddress = new Uri($"https+http://{ServiceNames.ShipmentsServiceName}"));
+builder.Services.AddOrdersClients(new Uri($"https+http://{ServiceNames.OrdersServiceName}"));
+builder.Services.AddShipmentsClient(new Uri($"https+http://{ServiceNames.ShipmentsServiceName}"));
 builder.Services.AddHttpClient<CatalogApi>(client => client.BaseAddress = new Uri($"https+http://{ServiceNames.CatalogServiceName}"));
 
 var app = builder.Build();

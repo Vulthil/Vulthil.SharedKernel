@@ -30,6 +30,8 @@
     <!-- Samples only: restores the Storefront's front-end libraries from libman.json during the build. -->
     <PackageVersion Include="Microsoft.Web.LibraryManager.Build" Version="3.0.114" />
     <PackageVersion Include="Nerdbank.GitVersioning" Version="3.10.94" />
+    <!-- Samples only: makes the clients of the sample services from their OpenAPI documents. -->
+    <PackageVersion Include="NSwag.MSBuild" Version="14.8.0" />
     <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.22.0" />
     <PackageVersion Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.22.0" />
     <PackageVersion Include="OpenTelemetry.Instrumentation.Http" Version="1.22.0" />

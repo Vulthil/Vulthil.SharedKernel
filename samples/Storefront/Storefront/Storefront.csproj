@@ -11,6 +11,8 @@
 	<ItemGroup>
 		<ProjectReference Include="..\..\..\src\SharedKernel\Vulthil.SharedKernel.Http\Vulthil.SharedKernel.Http.csproj" />
 		<ProjectReference Include="..\..\AppHost\ServiceDefaults\ServiceDefaults.csproj" />
+		<ProjectReference Include="..\..\Orders\Orders.Client\Orders.Client.csproj" />
+		<ProjectReference Include="..\..\Shipments\Shipments.Client\Shipments.Client.csproj" />
 	</ItemGroup>
 
 	<!-- LibMan writes wwwroot/lib during the build, after the wwwroot glob was evaluated. Adding the files here puts

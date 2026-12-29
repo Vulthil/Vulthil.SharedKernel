@@ -43,9 +43,15 @@
     <Project Path="samples/Catalog/Catalog.Search/Catalog.Search.csproj" />
     <Project Path="samples/Catalog/Catalog.Tests/Catalog.Tests.csproj" />
   </Folder>
+  <Folder Name="/samples/ClientGeneration/">
+    <File Path="samples/ClientGeneration/nswag.json" />
+    <File Path="samples/ClientGeneration/OpenApiClient.targets" />
+    <File Path="samples/ClientGeneration/Templates/Client.Class.liquid" />
+  </Folder>
   <Folder Name="/samples/Orders/">
     <File Path="samples/Orders/Directory.Build.props" />
     <Project Path="samples/Orders/Orders.Application/Orders.Application.csproj" />
+    <Project Path="samples/Orders/Orders.Client/Orders.Client.csproj" />
     <Project Path="samples/Orders/Orders.Domain/Orders.Domain.csproj" />
     <Project Path="samples/Orders/Orders.Infrastructure/Orders.Infrastructure.csproj" />
     <Project Path="samples/Orders/Orders.Tests/Orders.Tests.csproj" />
@@ -53,6 +59,7 @@
   </Folder>
   <Folder Name="/samples/Shipments/">
     <Project Path="samples/Shipments/Shipments/Shipments.csproj" />
+    <Project Path="samples/Shipments/Shipments.Client/Shipments.Client.csproj" />
     <Project Path="samples/Shipments/Shipments.Tests/Shipments.Tests.csproj" />
   </Folder>
   <Folder Name="/samples/Storefront/">

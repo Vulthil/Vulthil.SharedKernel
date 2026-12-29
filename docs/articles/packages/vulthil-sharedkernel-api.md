@@ -162,6 +162,20 @@ if (!OpenApiDocumentBuild.IsRunning)
 Register all services as usual, also the ones that need such a system. A parameter of an endpoint whose type is not
 registered counts as the request body.
 
+### Make a client from the document
+
+Give the file to a client generator, such as NSwag, Kiota or Refitter. The samples do it with NSwag, in a client project for
+each service:
+
+- The client project references the service with `ReferenceOutputAssembly="false"`, so the service writes the document
+  first.
+- NSwag makes the types and the methods. A template of about 50 lines gives each answer to
+  [Vulthil.SharedKernel.Http](vulthil-sharedkernel-http.md), so a method returns a `Result` and does not throw an exception.
+- One method registers the clients: `services.AddOrdersClients(new Uri("https://orders"))`.
+
+See [Clients made from the OpenAPI documents](https://github.com/Vulthil/Vulthil.SharedKernel/tree/main/samples#clients-made-from-the-openapi-documents)
+in the samples. Copy the `ClientGeneration` folder to use it in your own solution.
+
 ### Controller-based endpoints
 
 Derive from `BaseController` for the standard `[ApiController]`/route conventions and a `Logger` property resolved for the concrete controller type (no constructor logger argument required). Controllers can return typed results directly for OpenAPI documentation:

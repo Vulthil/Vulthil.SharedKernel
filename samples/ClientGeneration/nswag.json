@@ -1,0 +1,33 @@
+{
+  "runtime": "Default",
+  "documentGenerator": {
+    "fromDocument": {
+      "url": "$(Input)"
+    }
+  },
+  "codeGenerators": {
+    "openApiToCSharpClient": {
+      "output": "$(Output)",
+      "namespace": "$(Namespace)",
+      "templateDirectory": "$(Templates)",
+      "className": "{controller}Client",
+      "operationGenerationMode": "MultipleClientsFromFirstTagAndOperationName",
+      "generateClientInterfaces": false,
+      "generateExceptionClasses": false,
+      "injectHttpClient": true,
+      "useBaseUrl": false,
+      "jsonLibrary": "SystemTextJson",
+      "classStyle": "Record",
+      "generateNativeRecords": true,
+      "generateNullableReferenceTypes": true,
+      "generateOptionalPropertiesAsNullable": true,
+      "generateDataAnnotations": false,
+      "dateTimeType": "System.DateTimeOffset",
+      "arrayType": "System.Collections.Generic.IReadOnlyList",
+      "arrayInstanceType": "System.Collections.Generic.List",
+      "arrayBaseType": "System.Collections.Generic.List",
+      "responseArrayType": "System.Collections.Generic.IReadOnlyList",
+      "excludedTypeNames": [ "ProblemDetails", "HttpValidationProblemDetails" ]
+    }
+  }
+}

@@ -24,7 +24,7 @@ public sealed class FulfillmentsController(ISender sender) : BaseController
     /// </summary>
     /// <param name="cancellationToken">A token to observe for cancellation.</param>
     /// <returns>200 OK with the in-progress fulfillments, or a 500 problem response for an unhandled exception.</returns>
-    [HttpGet("in-progress")]
+    [HttpGet("in-progress", Name = "GetInProgressFulfillments")]
     [ProducesResponseType<List<FulfillmentDto>>(StatusCodes.Status200OK)]
     [ProducesError(ErrorType.Failure)]
     public async Task<IActionResult> GetInProgress(CancellationToken cancellationToken)
@@ -39,7 +39,7 @@ public sealed class FulfillmentsController(ISender sender) : BaseController
     /// <param name="id">The id of the fulfillment.</param>
     /// <param name="cancellationToken">A token to observe for cancellation.</param>
     /// <returns>200 OK with the fulfillment, or a 404 problem response.</returns>
-    [HttpGet("{id:guid}")]
+    [HttpGet("{id:guid}", Name = "GetFulfillment")]
     public async Task<Results<Ok<FulfillmentDto>, ProblemHttpResult<FulfillmentNotFound>>> GetById(Guid id, CancellationToken cancellationToken)
     {
         Logger.LogInformation("Getting fulfillment {FulfillmentId}", id);

@@ -96,7 +96,7 @@
 
   <h1 id="Vulthil_Messaging_Inbox_InboxConfiguratorExtensions" data-uid="Vulthil.Messaging.Inbox.InboxConfiguratorExtensions" class="text-break">
     <span dir="auto">Class InboxConfiguratorExtensions</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.Inbox/InboxConfiguratorExtensions.cs/#L15"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.Inbox/InboxConfiguratorExtensions.cs/#L16"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -157,7 +157,8 @@
   <h2 id="Vulthil_Messaging_Inbox_InboxConfiguratorExtensions_remarks">Remarks</h2>
   <div class="markdown level0 remarks"><p>Opt-in is per message type: the idempotency guard is applied to every consumer of <code>TMessage</code>. A
 registered <a class="xref" href="Vulthil.Messaging.Inbox.IIdempotencyStore.html">IIdempotencyStore</a> is required at consume time — reference
-<code>Vulthil.Messaging.Inbox.Relational</code> (or supply your own store) to provide one.</p>
+<code>Vulthil.Messaging.Inbox.Relational</code> or <code>Vulthil.Messaging.Inbox.Cosmos</code> (or supply your own store) to
+provide one.</p>
 </div>
 
 
@@ -169,7 +170,7 @@ registered <a class="xref" href="Vulthil.Messaging.Inbox.IIdempotencyStore.html"
 
   <h3 id="Vulthil_Messaging_Inbox_InboxConfiguratorExtensions_AddIdempotentInbox__1_Vulthil_Messaging_IMessagingConfigurator_System_Func_Vulthil_Messaging_Abstractions_Consumers_IMessageContext___0__System_String__" data-uid="Vulthil.Messaging.Inbox.InboxConfiguratorExtensions.AddIdempotentInbox``1(Vulthil.Messaging.IMessagingConfigurator,System.Func{Vulthil.Messaging.Abstractions.Consumers.IMessageContext{``0},System.String})">
     <span dir="auto">AddIdempotentInbox&lt;TMessage&gt;(IMessagingConfigurator, Func&lt;IMessageContext&lt;TMessage&gt;, string?&gt;?)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.Inbox/InboxConfiguratorExtensions.cs/#L44"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.Inbox/InboxConfiguratorExtensions.cs/#L45"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Enables idempotent processing for deliveries of <code class="typeparamref">TMessage</code>. The guard skips messages
@@ -238,7 +239,7 @@ registered its own <a class="xref" href="Vulthil.Messaging.Inbox.IInboxKeySelect
 </article>
 
         <div class="contribution d-print-none">
-          <a href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.Inbox/InboxConfiguratorExtensions.cs/#L15" class="edit-link">Edit this page</a>
+          <a href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.Inbox/InboxConfiguratorExtensions.cs/#L16" class="edit-link">Edit this page</a>
         </div>
 
 

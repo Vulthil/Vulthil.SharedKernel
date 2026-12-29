@@ -122,8 +122,9 @@ separate store with a different (effectively-once) mechanism.</p>
 </code></pre>
 <p><code>InboxMessage</code> maps validly by convention (<code>MessageId</code> is an annotated 256-character key); <code>ApplyRelationalInbox()</code>
 makes that mapping explicit in <code>OnModelCreating</code>, where any table customization belongs.
-On SQL Server, message ids that differ only in case need a binary collation, see
-<a href="vulthil-sharedkernel-infrastructure-sqlserver.html#the-inbox-on-sql-server">The inbox on SQL Server</a>.
+On SQL Server and MySQL, message ids that differ only in case need a binary collation, see
+<a href="vulthil-sharedkernel-infrastructure-sqlserver.html#the-inbox-on-sql-server">The inbox on SQL Server</a> and
+<a href="vulthil-sharedkernel-infrastructure-mysql.html#the-inbox-on-mysql">The inbox on MySQL</a>.
 The consumer and the store must resolve the same scoped <code>DbContext</code> instance (the default with <code>AddDbContext</code>).
 Add an EF Core migration for the <code>InboxMessage</code> table as you would for any entity. See the
 <a href="../inbox-pattern.html">Inbox Pattern</a> article

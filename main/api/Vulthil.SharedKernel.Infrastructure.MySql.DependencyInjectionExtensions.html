@@ -215,9 +215,9 @@ naming convention. It runs after the MySQL provider is selected.</p>
 
 
   <h4 class="section" id="Vulthil_SharedKernel_Infrastructure_MySql_DependencyInjectionExtensions_UseMySql__1_Vulthil_SharedKernel_Infrastructure_IDatabaseInfrastructureConfigurator___0__System_String_System_Action_Microsoft_EntityFrameworkCore_Infrastructure_MySqlDbContextOptionsBuilder__System_Action_Microsoft_EntityFrameworkCore_DbContextOptionsBuilder___remarks">Remarks</h4>
-  <div class="markdown level1 remarks"><p>The <code>Microting.EntityFrameworkCore.MySql</code> provider is registered directly and the MySQL server version is
-detected from the connection at startup (<code>ServerVersion.AutoDetect</code>), so the database must be reachable
-when the host starts. The underlying registrations are deferred until the configuration chain has executed, so
+  <div class="markdown level1 remarks"><p>The <code>Microting.EntityFrameworkCore.MySql</code> provider is registered directly. <code>ServerVersion.AutoDetect</code>
+reads the MySQL server version from the database when the first context is created, so the database must be
+reachable then. The underlying registrations are deferred until the configuration chain has executed, so
 the order of <code>UseMySql</code>, <code>EnableOutboxProcessing</code>, and <code>UseOutboxStore</code> does not matter.</p>
 </div>
 

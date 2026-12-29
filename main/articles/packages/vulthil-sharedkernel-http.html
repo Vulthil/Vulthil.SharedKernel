@@ -133,7 +133,9 @@ builder.Services.AddCatalogClients(new Uri(&quot;https://catalog&quot;));
 }
 </code></pre>
 <ul>
-<li><strong>Clients:</strong> each tag of the document is one client. The endpoints with the tag <code>Products</code> are in <code>ProductsClient</code>.</li>
+<li><strong>Clients:</strong> each tag of the document is one client. The endpoints with the tag <code>Products</code> are in <code>ProductsClient</code>. For an
+endpoint with several tags, only the first one counts. Endpoints without a tag are in a client with the name of the
+service, here <code>CatalogClient</code>.</li>
 <li><strong>Methods:</strong> the name comes from the operation id, which <code>WithName(&quot;GetProduct&quot;)</code> sets. Without one, it comes from the verb
 and the path: <code>GET /products/{id}</code> is <code>GetByIdAsync</code>.</li>
 <li><strong>Answers:</strong> each method returns a <code>Result</code>, or an <code>Outcome</code> when the document has <a href="#errors">public errors</a>. A method
@@ -207,7 +209,7 @@ On .NET 10, use <code>outcome.Error is AddProductError.SkuTaken taken</code>.</l
 </table>
 <p>A case that the client does not know yet comes back as the base record. A member that the client does not know is ignored.</p>
 <h4 id="your-own-code-in-a-client">Your own code in a client</h4>
-<p>The clients and the records are <code>partial</code>. A partial class can use the <code>httpClient</code> of the generated part:</p>
+<p>The clients and the records of the types are <code>partial</code>, and the error records are not. A partial class can use the <code>httpClient</code> of the generated part:</p>
 <pre><code class="lang-csharp">public sealed partial class ProductsClient
 {
     public Task&lt;Result&gt; UploadPhotoAsync(Guid id, Stream photo, CancellationToken cancellationToken) =&gt;
@@ -264,8 +266,8 @@ public sealed record UnknownSku(string Sku) : StockError(&quot;Inventory.Unknown
 Outcome&lt;StockLevel, StockError&gt; outcome = await httpClient.GetAsync($&quot;stock/{sku}&quot;, cancellationToken)
     .ToOutcomeAsync&lt;StockLevel, StockError&gt;(error =&gt; new InventoryUnavailable(), cancellationToken);
 </code></pre>
-<p><code>UnknownSku</code> comes back with its <code>Sku</code>. The function chooses the error for every failure that is not a public record of
-<code>StockError</code>, such as a timeout.</p>
+<p><code>UnknownSku</code> comes back with its <code>Sku</code>, and a <code>ValidationError</code> comes back as a <code>ValidationError</code>. The function chooses the
+error for every other failure, such as a timeout.</p>
 <h3 id="json-options">JSON options</h3>
 <p>Each method that reads a value or an error record has an overload with <code>JsonSerializerOptions</code>. Use it when the API does not
 have the default JSON options of ASP.NET Core. The other overloads use <code>JsonSerializerOptions.Web</code>.</p>

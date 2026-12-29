@@ -104,13 +104,13 @@
 <li>Call <code>UseMySql(&quot;ConnectionStringKey&quot;)</code> on the database infrastructure configurator – it registers a pooled EF Core context for the named connection string, selects the MySQL outbox store, and (when outbox processing is enabled) wires the commit-time relay trigger</li>
 <li>Call <code>modelBuilder.ApplyMySqlOutbox()</code> in <code>OnModelCreating</code> for the MySQL-tuned outbox mapping: <code>longtext</code> content, a composite pending-message index (MySQL has no filtered indexes), and a <code>Type</code> column with no length limit, because it stores the message type's full name, which includes the full assembly name of every generic type argument</li>
 <li>Order between <code>UseMySql</code>, <code>EnableOutboxProcessing</code>, and <code>UseOutboxStore</code> does not matter; the configurator defers the underlying registrations until the full chain has executed, and the MySQL outbox store is applied only as a default – a custom store selected via <code>UseOutboxStore</code> is always preserved</li>
-<li>The relay's locking fetch SQL is composed from the model's mapped identifiers, so custom outbox table or column names (a naming convention, <code>ToTable</code>, or <code>HasColumnName</code>) are supported, and the relay dispatches strictly in <code>(OccurredOnUtc, Id)</code> order</li>
+<li>The relay's locking fetch SQL is composed from the model's mapped identifiers, so custom outbox table or column names (a naming convention, <code>ToTable</code>, or <code>HasColumnName</code>) are supported. Each batch is fetched in <code>(OccurredOnUtc, Id)</code> order; see <a href="../outbox-pattern.html#how-it-works">Outbox Pattern</a> for what can change the order of delivery</li>
 <li>Retrying execution strategies are fully supported – the outbox processor runs its transactional unit inside the context's execution strategy (<code>Database.CreateExecutionStrategy().ExecuteAsync</code>)</li>
 <li>The package brings EF Core 10. On .NET 11 the application can use EF Core 11 instead: reference <code>Microting.EntityFrameworkCore.MySql</code> 11, see <a href="vulthil-sharedkernel-infrastructure.html#choosing-the-ef-core-version">Choosing the EF Core version</a></li>
 </ul>
 <h2 id="provider">Provider</h2>
 <p>The MySQL EF Core provider is <a href="https://www.nuget.org/packages/Microting.EntityFrameworkCore.MySql"><code>Microting.EntityFrameworkCore.MySql</code></a>, registered directly.</p>
-<p>The MySQL server version is detected from the connection at startup via <code>ServerVersion.AutoDetect</code>, so the database must be reachable when the host starts.</p>
+<p><code>ServerVersion.AutoDetect</code> reads the MySQL server version from the database when the first context is created, so the database must be reachable then. With <code>MigrateAsync</code> on startup, that is before the host starts.</p>
 <h2 id="usage">Usage</h2>
 <h3 id="registration">Registration</h3>
 <pre><code class="lang-csharp">builder.AddDbContext&lt;AppDbContext&gt;(config =&gt; config
@@ -136,6 +136,12 @@ add interceptors or a naming convention; it runs after the MySQL provider is sel
 await app.MigrateAsync&lt;AppDbContext&gt;();
 app.Run();
 </code></pre>
+<h2 id="several-relays">Several relays</h2>
+<p>Several instances of a service can relay from one outbox table at the same time. Each relay locks the rows it claims
+until its batch commits, and the other relays skip those rows and claim the next ones.</p>
+<p>This needs the index of <code>ApplyMySqlOutbox</code>. Without it, MySQL reads and locks every pending row, so one relay holds them
+all and the others get nothing until it commits. With the default isolation level (<code>REPEATABLE READ</code>), a transaction that
+writes an outbox row then also waits for that commit.</p>
 <h2 id="errors-in-a-relayed-handler">Errors in a relayed handler</h2>
 <p>When a handler fails, the relay rolls the transaction back to the savepoint it set before the handler ran, and goes on
 with the next message (see <a href="../outbox-pattern.html#dispatch-scope">Dispatch scope</a>). MySQL has two lock errors, and they
@@ -148,6 +154,16 @@ the batch, marks no message as processed, and counts a retry only for the failed
 error. With the server option <code>innodb_rollback_on_timeout</code> on (off is the default), it rolls back the whole
 transaction, and the relay acts as after a deadlock</li>
 </ul>
+<h2 id="the-inbox-on-mysql">The inbox on MySQL</h2>
+<p><code>AddRelationalInbox&lt;T&gt;()</code> and <code>ApplyRelationalInbox()</code> work on MySQL without extra setup. The default collation of MySQL 8
+(<code>utf8mb4_0900_ai_ci</code>) ignores the case and the accents of letters, so it takes the message ids <code>order-Ab1</code> and
+<code>order-aB1</code> for the same message, and the inbox skips the second one. The default ids of the framework are GUIDs and are
+not affected. When your ids differ only in case or in accents, give the key a binary collation:</p>
+<pre><code class="lang-csharp">modelBuilder.ApplyRelationalInbox();
+modelBuilder.Entity&lt;InboxMessage&gt;()
+    .Property(message =&gt; message.MessageId)
+    .UseCollation(&quot;utf8mb4_0900_bin&quot;);
+</code></pre>
 
 </article>
 

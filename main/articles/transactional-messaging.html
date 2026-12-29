@@ -168,8 +168,9 @@ context needs no base class, because <code>AddDbContext</code> gives the host an
 is annotated as a bounded key — so a missing <code>Apply*</code> call does not break the model. What the calls add is the
 provider-optimized layout: for PostgreSQL a <code>jsonb</code> content column and a filtered index over the pending rows, for
 MySQL a <code>longtext</code> column and a composite pending index, for SQL Server an <code>nvarchar(max)</code> column and a filtered index
-over the pending rows, for Cosmos the dedicated inbox container and partition key.
-Without them the relay and the inbox still work, only on the conventional table.</p>
+over the pending rows, for Cosmos the dedicated inbox container and partition key, and the ETag of the outbox rows.
+Without them the relay and the inbox still work on the conventional table, with
+<a href="outbox-pattern.html#dbcontext-requirements">limits on MySQL, SQL Server and Cosmos DB</a>.</p>
 <h2 id="2-the-host">2. The host</h2>
 <pre><code class="lang-csharp">var builder = WebApplication.CreateBuilder(args);
 
@@ -264,7 +265,8 @@ rows in that transaction.</li>
 <li>On the consumer side the inbox filter checks the id, runs the consumer inside a transaction, and commits the
 marker together with the consumer's writes. Each consumer has its own marker. A redelivery finds the marker and is skipped.</li>
 </ol>
-<p>The <code>samples/Orders</code> service wires exactly this against PostgreSQL and RabbitMQ, and <code>samples/Shipments</code> against MySQL.</p>
+<p>The <code>samples/Orders</code> service wires exactly this against PostgreSQL and RabbitMQ. <code>samples/Shipments</code> wires the outbox and
+the inbox against MySQL, without transactional commands.</p>
 <h2 id="custom-stores">Custom stores</h2>
 <ul>
 <li><strong>Outbox</strong>: register your own <code>IOutboxStore</code> with <code>UseOutboxStore&lt;TStore&gt;()</code>. The provider extensions propose

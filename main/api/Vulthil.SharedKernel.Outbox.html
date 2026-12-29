@@ -115,7 +115,8 @@ persistence host (e.g. <code>Vulthil.SharedKernel.Infrastructure</code>) calls t
     </dl>
     <dl class="jumplist">
       <dt><a class="xref" href="Vulthil.SharedKernel.Outbox.OutboxMessage.html">OutboxMessage</a></dt>
-      <dd><p>Represents a serialized domain event stored for reliable outbox-based delivery.</p>
+      <dd><p>Represents a serialized message stored for reliable outbox-based delivery. Its <a class="xref" href="Vulthil.SharedKernel.Outbox.OutboxMessage.html#Vulthil_SharedKernel_Outbox_OutboxMessage_Destination">Destination</a> tells where the
+relay delivers it, for example to the domain event handlers or to the message broker.</p>
 </dd>
     </dl>
     <dl class="jumplist">

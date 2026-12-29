@@ -2221,7 +2221,7 @@
       "Uid": null,
       "IsMRef": true,
       "Title": "Vulthil.SharedKernel.Application.CommandValidationException",
-      "Summary": "<p sourcefile=\"api/Vulthil.SharedKernel.Application.CommandValidationException.yml\" sourcestartlinenumber=\"1\">The <xref href=\"FluentValidation.ValidationException\" data-throw-if-not-resolved=\"false\"></xref> the validation pipeline behavior throws when a command that does not return a\n<xref href=\"Vulthil.Results.Result\" data-throw-if-not-resolved=\"false\"></xref> fails validation, because such a command has no in-band way to report the failure. It carries\nthe failures as a <xref href=\"Vulthil.Results.ValidationError\" data-throw-if-not-resolved=\"false\"></xref> through <xref href=\"Vulthil.Results.IHasError\" data-throw-if-not-resolved=\"false\"></xref>, so the exception handler of\n<code>Vulthil.SharedKernel.Api</code> answers it with the same 400 validation problem a failed result produces. Code that\ncatches <xref href=\"FluentValidation.ValidationException\" data-throw-if-not-resolved=\"false\"></xref> keeps working.</p>\n"
+      "Summary": "<p sourcefile=\"api/Vulthil.SharedKernel.Application.CommandValidationException.yml\" sourcestartlinenumber=\"1\">The <xref href=\"FluentValidation.ValidationException\" data-throw-if-not-resolved=\"false\"></xref> the validation pipeline behavior throws when a command that returns neither a\n<xref href=\"Vulthil.Results.Result\" data-throw-if-not-resolved=\"false\"></xref> nor an <xref href=\"Vulthil.Results.Outcome%602\" data-throw-if-not-resolved=\"false\"></xref> fails validation, because such a command has no in-band way to report the failure. It carries\nthe failures as a <xref href=\"Vulthil.Results.ValidationError\" data-throw-if-not-resolved=\"false\"></xref> through <xref href=\"Vulthil.Results.IHasError\" data-throw-if-not-resolved=\"false\"></xref>, so the exception handler of\n<code>Vulthil.SharedKernel.Api</code> answers it with the same 400 validation problem a failed result produces. Code that\ncatches <xref href=\"FluentValidation.ValidationException\" data-throw-if-not-resolved=\"false\"></xref> keeps working.</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -3439,7 +3439,7 @@
       "Uid": null,
       "IsMRef": true,
       "Title": "Vulthil.SharedKernel.Outbox.OutboxMessage",
-      "Summary": "<p sourcefile=\"api/Vulthil.SharedKernel.Outbox.OutboxMessage.yml\" sourcestartlinenumber=\"1\">Represents a serialized domain event stored for reliable outbox-based delivery.</p>\n"
+      "Summary": "<p sourcefile=\"api/Vulthil.SharedKernel.Outbox.OutboxMessage.yml\" sourcestartlinenumber=\"1\">Represents a serialized message stored for reliable outbox-based delivery. Its <xref href=\"Vulthil.SharedKernel.Outbox.OutboxMessage.Destination\" data-throw-if-not-resolved=\"false\"></xref> tells where the\nrelay delivers it, for example to the domain event handlers or to the message broker.</p>\n"
     },
     {
       "type": "ManagedReference",

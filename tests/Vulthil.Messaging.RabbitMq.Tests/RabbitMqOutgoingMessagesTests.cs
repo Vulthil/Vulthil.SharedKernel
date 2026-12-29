@@ -154,6 +154,181 @@ public sealed class RabbitMqOutgoingMessagesTests : BaseUnitTestCase
     }
 
     [Fact]
+    public void AJsonObjectHeaderGoesOnTheWireAsATableOfAmqpValuesOnEveryLevel()
+    {
+        // Arrange
+        var context = new PublishContext();
+        context.AddHeader("customer", Json("""
+            {"name":"Acme","level":3,"id":5000000000,"ratio":1.5,"active":true,"blocked":false,"parent":null,"address":{"zip":"1000"},"tags":["vip",{"rank":1}]}
+            """));
+
+        // Act
+        var publish = RabbitMqOutgoingMessages.Publish(new OrderPlaced("A-1"), context, NewConfiguration(), JsonOptions);
+
+        // Assert
+        var table = WireHeader(publish, "customer").ShouldBeOfType<Dictionary<string, object?>>();
+        table.Keys.ShouldBe(["name", "level", "id", "ratio", "active", "blocked", "parent", "address", "tags"]);
+        table["name"].ShouldBeOfType<string>().ShouldBe("Acme");
+        table["level"].ShouldBeOfType<int>().ShouldBe(3);
+        table["id"].ShouldBeOfType<long>().ShouldBe(5_000_000_000L);
+        table["ratio"].ShouldBeOfType<double>().ShouldBe(1.5);
+        table["active"].ShouldBeOfType<bool>().ShouldBeTrue();
+        table["blocked"].ShouldBeOfType<bool>().ShouldBeFalse();
+        table["parent"].ShouldBeNull();
+        table["address"].ShouldBeOfType<Dictionary<string, object?>>().ShouldContainKeyAndValue("zip", "1000");
+        var tags = table["tags"].ShouldBeOfType<List<object?>>();
+        tags[0].ShouldBe("vip");
+        tags[1].ShouldBeOfType<Dictionary<string, object?>>().ShouldContainKeyAndValue("rank", 1);
+    }
+
+    [Fact]
+    public void AJsonHeaderIsConvertedForAPublishASendAndARequest()
+    {
+        // Arrange
+        var publishContext = new PublishContext();
+        publishContext.AddHeader("tags", Json("""["vip",2]"""));
+        var requestContext = new RequestContext();
+        requestContext.AddHeader("tags", Json("""["vip",2]"""));
+
+        // Act
+        var publish = RabbitMqOutgoingMessages.Publish(new OrderPlaced("A-1"), publishContext, NewConfiguration(), JsonOptions);
+        var send = RabbitMqOutgoingMessages.Send(new OrderPlaced("A-1"), publishContext, NewConfiguration(), "billing", JsonOptions);
+        var request = RabbitMqOutgoingMessages.Request(new OrderPlaced("A-1"), requestContext, NewConfiguration(), "request-1", "reply-queue", TimeSpan.FromSeconds(5), JsonOptions);
+
+        // Assert
+        WireHeader(publish, "tags").ShouldBeOfType<List<object?>>().ShouldBe(["vip", 2]);
+        WireHeader(send, "tags").ShouldBeOfType<List<object?>>().ShouldBe(["vip", 2]);
+        WireHeader(request, "tags").ShouldBeOfType<List<object?>>().ShouldBe(["vip", 2]);
+    }
+
+    [Theory]
+    [InlineData("\"acme\"", "acme")]
+    [InlineData("42", 42)]
+    [InlineData("true", true)]
+    [InlineData("null", null)]
+    public void AJsonPrimitiveHeaderGoesOnTheWireAsTheValueItHolds(string json, object? expected)
+    {
+        // Arrange
+        var context = new PublishContext();
+        context.AddHeader("value", Json(json));
+
+        // Act
+        var publish = RabbitMqOutgoingMessages.Publish(new OrderPlaced("A-1"), context, NewConfiguration(), JsonOptions);
+
+        // Assert
+        WireHeader(publish, "value").ShouldBe(expected);
+    }
+
+    [Fact]
+    public void AJsonObjectHeaderThatRepeatsANameGoesOnTheWireWithTheLastValue()
+    {
+        // Arrange
+        var context = new PublishContext();
+        context.AddHeader("customer", Json("""{"name":"Old","name":"New"}"""));
+
+        // Act
+        var publish = RabbitMqOutgoingMessages.Publish(new OrderPlaced("A-1"), context, NewConfiguration(), JsonOptions);
+
+        // Assert
+        WireHeader(publish, "customer").ShouldBeOfType<Dictionary<string, object?>>().ShouldContainKeyAndValue("name", "New");
+    }
+
+    [Fact]
+    public void AJsonHeaderStaysJsonInTheEnvelope()
+    {
+        // Arrange
+        var context = new PublishContext();
+        context.AddHeader("customer", Json("""{"name":"Acme","tags":["vip",1.50]}"""));
+
+        // Act
+        var publish = RabbitMqOutgoingMessages.Publish(new OrderPlaced("A-1"), context, NewConfiguration(), JsonOptions);
+
+        // Assert
+        Envelope(publish.Message).Headers.ShouldNotBeNull()["customer"].ShouldBeOfType<JsonElement>()
+            .GetRawText().ShouldBe("""{"name":"Acme","tags":["vip",1.50]}""");
+    }
+
+    [Fact]
+    public void AHeaderOfATypeTheClientWritesGoesOnTheWireUnchanged()
+    {
+        // Arrange
+        object?[] values =
+        [
+            null, "acme", true, (byte)1, (sbyte)1, (short)1, (ushort)1, 1, 1U, 1L, 1.5F, 1.5, 19.95m,
+            new byte[] { 1 }, new AmqpTimestamp(1), new BinaryTableValue([1]),
+        ];
+        var context = new PublishContext();
+        context.AddHeaders(values.Select((value, index) => KeyValuePair.Create($"header-{index}", value)));
+
+        // Act
+        var publish = RabbitMqOutgoingMessages.Publish(new OrderPlaced("A-1"), context, NewConfiguration(), JsonOptions);
+
+        // Assert
+        publish.Message.Properties.Headers.ShouldNotBeNull().Values.ShouldBe(values);
+    }
+
+    [Fact]
+    public void AHeaderOfATypeTheClientCannotWriteGoesOnTheWireInItsJsonForm()
+    {
+        // Arrange
+        var context = new PublishContext();
+        context.AddHeader("batch", Guid.Parse("11111111-2222-3333-4444-555555555555"));
+        context.AddHeader("day", new DateTimeOffset(2030, 1, 2, 3, 4, 5, TimeSpan.Zero));
+        context.AddHeader("source", new Uri("https://example.test/orders"));
+        context.AddHeader("position", 5_000_000_000UL);
+        context.AddHeader("total", 42_949_672.96m);
+        context.AddHeader("regions", new HashSet<string> { "eu" });
+        context.AddHeader("order", new OrderPlaced("A-1"));
+
+        // Act
+        var publish = RabbitMqOutgoingMessages.Publish(new OrderPlaced("A-1"), context, NewConfiguration(), JsonOptions);
+
+        // Assert
+        WireHeader(publish, "batch").ShouldBe("11111111-2222-3333-4444-555555555555");
+        WireHeader(publish, "day").ShouldBe("2030-01-02T03:04:05+00:00");
+        WireHeader(publish, "source").ShouldBe("https://example.test/orders");
+        WireHeader(publish, "position").ShouldBeOfType<long>().ShouldBe(5_000_000_000L);
+        WireHeader(publish, "total").ShouldBeOfType<double>().ShouldBe(42_949_672.96);
+        WireHeader(publish, "regions").ShouldBeOfType<List<object?>>().ShouldBe(["eu"]);
+        WireHeader(publish, "order").ShouldBeOfType<Dictionary<string, object?>>().ShouldContainKeyAndValue("orderId", "A-1");
+    }
+
+    [Fact]
+    public void AValueInsideADictionaryOrAListHeaderFollowsTheSameRules()
+    {
+        // Arrange
+        var id = Guid.Parse("11111111-2222-3333-4444-555555555555");
+        var context = new PublishContext();
+        context.AddHeader("batches", new Dictionary<Guid, object?> { [id] = new List<object?> { id, 7L, Json("""{"rank":1}""") } });
+
+        // Act
+        var publish = RabbitMqOutgoingMessages.Publish(new OrderPlaced("A-1"), context, NewConfiguration(), JsonOptions);
+
+        // Assert
+        var table = WireHeader(publish, "batches").ShouldBeOfType<Dictionary<string, object?>>();
+        var list = table[id.ToString()].ShouldBeOfType<List<object?>>();
+        list[0].ShouldBe(id.ToString());
+        list[1].ShouldBeOfType<long>().ShouldBe(7L);
+        list[2].ShouldBeOfType<Dictionary<string, object?>>().ShouldContainKeyAndValue("rank", 1);
+    }
+
+    [Fact]
+    public void AHeaderThatContainsItselfFailsThePublish()
+    {
+        // Arrange
+        var cycle = new Dictionary<string, object?>();
+        cycle["self"] = cycle;
+        var context = new PublishContext();
+        context.AddHeader("cycle", cycle);
+
+        // Act
+        var publish = () => RabbitMqOutgoingMessages.Publish(new OrderPlaced("A-1"), context, NewConfiguration(), JsonOptions);
+
+        // Assert
+        publish.ShouldThrow<JsonException>();
+    }
+
+    [Fact]
     public void ARetryDropsTheDeliveryTimeSoOnlyTheRetryDelayCounts()
     {
         // Arrange
@@ -451,6 +626,11 @@ public sealed class RabbitMqOutgoingMessagesTests : BaseUnitTestCase
     }
 
     private static MessageConfiguration NewConfiguration() => new(OrdersExchange);
+
+    private static JsonElement Json(string json) => JsonSerializer.Deserialize<JsonElement>(json);
+
+    private static object? WireHeader(RabbitMqProducedMessage message, string name) =>
+        message.Message.Properties.Headers.ShouldNotBeNull()[name];
 
     private static MessageEnvelope Envelope(RabbitMqOutgoingMessage message) =>
         JsonSerializer.Deserialize<MessageEnvelope>(message.Body.Span, JsonOptions).ShouldNotBeNull();

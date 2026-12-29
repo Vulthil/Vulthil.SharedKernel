@@ -26,6 +26,8 @@ namespace Vulthil.Messaging.RabbitMq;
 /// <see cref="MessageHeaders.DeliveryTime"/> header, as the 64-bit number the broker reads. A retry re-publish drops
 /// the header, so only the retry delay counts. A replay and a copy for a dead-letter queue drop it too, so the broker
 /// does not hold them.</description></item>
+/// <item><description>A header value of a type the client cannot write goes into the AMQP headers in its JSON form (see
+/// <see cref="AmqpFieldValue"/>). The envelope carries every header as JSON.</description></item>
 /// </list>
 /// </summary>
 internal static class RabbitMqOutgoingMessages
@@ -129,7 +131,7 @@ internal static class RabbitMqOutgoingMessages
         var ids = ResolveIds(message, context, messageConfiguration);
         var exchange = messageConfiguration.Exchange;
 
-        var properties = CreateProperties(ids.UrnString, ids.MessageId, context.Headers);
+        var (properties, body) = CreateWithEnvelope(message, context, ids, jsonOptions, requestId);
         properties.CorrelationId = requestId;
         properties.ReplyTo = RabbitMqAddress.ResolveRoutingKey(context.ResponseAddress) ?? replyQueue;
         if (timeout != Timeout.InfiniteTimeSpan)
@@ -137,7 +139,6 @@ internal static class RabbitMqOutgoingMessages
             properties.Expiration = RabbitMqConstants.FormatExpiration(timeout);
         }
 
-        var body = SerializeEnvelope(message, context, ids, jsonOptions, requestId);
         var request = new RabbitMqOutgoingMessage(exchange, ResolveRoutingKey(message, context, messageConfiguration), Mandatory: false, properties, body);
         return new RabbitMqProducedMessage(request, ids, "request", exchange);
     }
@@ -326,7 +327,7 @@ internal static class RabbitMqOutgoingMessages
     {
         var ids = ResolveIds(message, context, messageConfiguration);
 
-        var properties = CreateProperties(ids.UrnString, ids.MessageId, context.Headers);
+        var (properties, body) = CreateWithEnvelope(message, context, ids, jsonOptions, requestId: null);
         properties.ReplyTo = RabbitMqAddress.ResolveRoutingKey(context.ResponseAddress);
         properties.CorrelationId = ids.CorrelationId;
         properties.Persistent = true;
@@ -337,7 +338,7 @@ internal static class RabbitMqOutgoingMessages
             properties.Headers![MessageHeaders.DeliveryTime] = deliveryTime.ToUnixTimeMilliseconds();
         }
 
-        return (ids, properties, SerializeEnvelope(message, context, ids, jsonOptions, requestId: null));
+        return (ids, properties, body);
     }
 
     private static string ResolveRoutingKey<TMessage>(TMessage message, PublishContext context, MessageConfiguration messageConfiguration)
@@ -346,12 +347,27 @@ internal static class RabbitMqOutgoingMessages
             ?? messageConfiguration.RoutingKeyFormatter?.Invoke(message)
             ?? string.Empty;
 
-    private static BasicProperties CreateProperties(string type, string messageId, IReadOnlyDictionary<string, object?>? headers) => new()
+    private static (BasicProperties Properties, byte[] Body) CreateWithEnvelope<TMessage>(
+        TMessage message,
+        PublishContext context,
+        RabbitMqMessageIds ids,
+        JsonSerializerOptions jsonOptions,
+        string? requestId)
+        where TMessage : notnull
+    {
+        // The envelope goes first: its serializer throws on a header value that contains itself, and the conversion to AMQP
+        // headers would follow such a value until the stack overflows.
+        var body = SerializeEnvelope(message, context, ids, jsonOptions, requestId);
+        var headers = context.Headers.ToDictionary(header => header.Key, header => AmqpFieldValue.From(header.Value, jsonOptions));
+        return (CreateProperties(ids.UrnString, ids.MessageId, headers), body);
+    }
+
+    private static BasicProperties CreateProperties(string type, string messageId, Dictionary<string, object?>? headers) => new()
     {
         Type = type,
         MessageId = messageId,
         ContentType = RabbitMqConstants.ContentType,
-        Headers = headers is null ? null : new Dictionary<string, object?>(headers),
+        Headers = headers,
         Timestamp = new AmqpTimestamp(DateTimeOffset.UtcNow.ToUnixTimeSeconds()),
     };
 

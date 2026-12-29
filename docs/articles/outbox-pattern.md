@@ -316,8 +316,8 @@ headers, and the current trace context (`TraceParent`/`TraceState`, when tracing
 and re-applied on relay — the relayed publish runs under an activity linked to the capturing trace. Headers persist
 as JSON, so a string, a boolean or a number is the same in `IMessageContext.Headers` for a relayed message and a
 directly-published one. A consumer that reads the raw AMQP headers can see a smaller number type (a `long` that fits in
-an `int`). Do not use a dictionary or a list as a header value with RabbitMQ: the relay cannot publish it, so the row is
-retried and then dead-lettered (see [Header values](messaging.md#header-values-on-the-consume-side)).
+an `int`), also inside a dictionary or a list. See [Header values](messaging.md#header-values-on-the-consume-side) for the
+values that a header can hold.
 
 A [delivery time](messaging.md#delayed-messages) is stored with the row too. It is absolute, so it does not move when
 the commit or the relay is late, and the relay publishes the message right after the commit: the broker holds it, not

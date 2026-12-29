@@ -2,8 +2,9 @@
 """Discovers the package families under src/.
 
 A family is a folder directly under src/ that holds a version.json. Every project folder inside it is one package of
-the family, and all of them share the version that Nerdbank.GitVersioning computes from that version.json. The
-family's tag prefix is the folder name in lower case, so a release of src/Messaging is tagged messaging/vX.Y.Z.
+the family, except a project that sets IsPackable to false, such as a source generator that ships inside the package of
+another project. All of them share the version that Nerdbank.GitVersioning computes from that version.json. The family's
+tag prefix is the folder name in lower case, so a release of src/Messaging is tagged messaging/vX.Y.Z.
 """
 import json
 import os
@@ -15,6 +16,7 @@ SRC_ROOT = "src"
 VERSION_FILE = "version.json"
 REPO_ROOT_PREFIX = ":/"
 PROJECT_REFERENCE = re.compile(r'<ProjectReference\s+Include="([^"]+)"')
+NOT_PACKABLE = re.compile(r"<IsPackable>\s*false\s*</IsPackable>", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -33,12 +35,21 @@ class Family:
         return f"Vulthil.{self.name}"
 
     @property
+    def packages(self):
+        """The projects that dotnet pack makes a package of."""
+        return tuple(project for project in self.projects if not NOT_PACKABLE.search(self.project_content(project)))
+
+    @property
     def version_file(self):
         return os.path.join(self.directory, VERSION_FILE)
 
     @property
     def baseline_file(self):
         return os.path.join(self.directory, "Directory.Build.props")
+
+    def project_content(self, project):
+        with open(os.path.join(self.directory, project, f"{project}.csproj"), encoding="utf-8-sig") as handle:
+            return handle.read()
 
     def tag(self, version):
         return f"{self.tag_prefix}/v{version}"
@@ -91,9 +102,7 @@ class Family:
         result = {}
         for project in self.projects:
             project_dir = os.path.join(self.directory, project)
-            with open(os.path.join(project_dir, f"{project}.csproj"), encoding="utf-8-sig") as handle:
-                content = handle.read()
-            for include in PROJECT_REFERENCE.findall(content):
+            for include in PROJECT_REFERENCE.findall(self.project_content(project)):
                 target = os.path.normpath(os.path.join(project_dir, PureWindowsPath(include).as_posix()))
                 for other in all_families:
                     if other.name != self.name and target.startswith(os.path.normpath(other.directory) + os.sep):

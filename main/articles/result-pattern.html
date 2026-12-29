@@ -721,14 +721,15 @@ Problem error.</li>
 <li>A validation problem that ASP.NET Core creates by itself has no codes, so each inner error has the code <code>Http.400</code>.</li>
 </ul>
 <h3 id="use-it-with-other-clients">Use it with other clients</h3>
-<p>The package does not generate a client. A client that gives you a <code>Task&lt;HttpResponseMessage&gt;</code> works directly, for example
+<p>The package can <a href="packages/vulthil-sharedkernel-http.html#generate-clients-from-an-openapi-document">generate the clients</a> from
+an OpenAPI document. Any other client that gives you a <code>Task&lt;HttpResponseMessage&gt;</code> works directly, for example
 a Refit interface method with that return type. For a client that throws an exception with the status code and the body,
 read the error from those two:</p>
 <pre><code class="lang-csharp">Error error = HttpErrors.FromResponse(statusCode, body);
 </code></pre>
 <p>The body is the text of the answer. Without it, the error has only the code of the status, such as <code>Http.404</code>.</p>
-<p>To give other teams a typed client, put a class such as <code>ShipmentsClient</code> in a package together with its contracts and the
-error records. The consumers then get the same records as the service.</p>
+<p>To give other teams a typed client, put the generated clients in a package. You can also write a class such as
+<code>ShipmentsClient</code> by hand, and share its contracts and the error records with the service.</p>
 
 </article>
 

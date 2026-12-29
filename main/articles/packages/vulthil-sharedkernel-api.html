@@ -264,6 +264,11 @@ build:</p>
 </code></pre>
 <p>Register all services as usual, also the ones that need such a system. A parameter of an endpoint whose type is not
 registered counts as the request body.</p>
+<h3 id="make-a-client-from-the-document">Make a client from the document</h3>
+<p><a href="vulthil-sharedkernel-http.html#generate-clients-from-an-openapi-document">Vulthil.SharedKernel.Http</a> generates typed clients
+from the document. Each method returns a <code>Result</code> or an <code>Outcome</code>, with the errors of the service.</p>
+<p>For other generators, such as NSwag, Kiota or Refitter, give the same file to them. Their methods usually throw an exception
+for an answer that failed.</p>
 <h3 id="controller-based-endpoints">Controller-based endpoints</h3>
 <p>Derive from <code>BaseController</code> for the standard <code>[ApiController]</code>/route conventions and a <code>Logger</code> property resolved for the concrete controller type (no constructor logger argument required). Controllers can return typed results directly for OpenAPI documentation:</p>
 <pre><code class="lang-csharp">public sealed class UsersController(ISender sender) : BaseController

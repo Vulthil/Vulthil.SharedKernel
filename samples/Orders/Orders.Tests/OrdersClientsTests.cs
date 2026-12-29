@@ -1,6 +1,7 @@
 using System.Net;
 using Microsoft.Extensions.DependencyInjection;
 using Orders.Client;
+using Orders.Endpoints;
 using Orders.ExternalServices;
 using Orders.Tests.Fixtures;
 using Shouldly;
@@ -10,8 +11,8 @@ using Vulthil.Results;
 namespace Orders.Tests;
 
 /// <summary>
-/// The generated clients call the real service, so a test fails when the OpenAPI document or a generated type does not
-/// match the JSON that the service sends.
+/// The clients call the real service, and the tests call each method. So a test fails when a path that is written by hand is
+/// wrong, or when a type from the OpenAPI document does not match the JSON of the service.
 /// </summary>
 public sealed class OrdersClientsTests(OrdersWebApplicationFactory factory, ITestOutputHelper testOutputHelper)
     : OrdersTestCase(factory, testOutputHelper)
@@ -39,6 +40,93 @@ public sealed class OrdersClientsTests(OrdersWebApplicationFactory factory, ITes
     }
 
     [Fact]
+    public async Task GetOrders_reads_the_orders_that_PlaceOrders_placed()
+    {
+        // Arrange
+        await using var clients = CreateClients();
+        var ordersClient = clients.GetRequiredService<OrdersClient>();
+
+        // Act
+        var placed = await ordersClient.PlaceOrdersAsync(new PlaceOrdersRequest(["Tea", "Coffee"]), CancellationToken);
+        var orders = await ordersClient.GetOrdersAsync(CancellationToken);
+
+        // Assert
+        placed.IsSuccess.ShouldBeTrue();
+        orders.Value.Orders.Select(order => order.Id).ShouldBe(placed.Value.Ids, ignoreOrder: true);
+        orders.Value.Orders.Select(order => order.Description).ShouldBe(["Tea", "Coffee"], ignoreOrder: true);
+    }
+
+    [Fact]
+    public async Task ChangeOrderDescription_changes_the_order()
+    {
+        // Arrange
+        await using var clients = CreateClients();
+        var ordersClient = clients.GetRequiredService<OrdersClient>();
+        var placed = await ordersClient.PlaceOrderAsync(new PlaceOrderRequest("Tea"), CancellationToken);
+
+        // Act
+        var changed = await ordersClient.ChangeOrderDescriptionAsync(placed.Value.Id, new ChangeOrderDescriptionRequest("Coffee"), CancellationToken);
+
+        // Assert
+        changed.IsSuccess.ShouldBeTrue();
+        (await ordersClient.GetOrderAsync(placed.Value.Id, CancellationToken)).Value.Description.ShouldBe("Coffee");
+    }
+
+    [Fact]
+    public async Task ShipOrder_ships_the_order()
+    {
+        // Arrange
+        await using var clients = CreateClients();
+        var ordersClient = clients.GetRequiredService<OrdersClient>();
+        var placed = await ordersClient.PlaceOrderAsync(new PlaceOrderRequest("Tea"), CancellationToken);
+
+        // Act
+        var shipped = await ordersClient.ShipOrderAsync(placed.Value.Id, new ShipOrderRequest("Ada"), CancellationToken);
+
+        // Assert
+        shipped.IsSuccess.ShouldBeTrue();
+        (await ordersClient.GetOrderAsync(placed.Value.Id, CancellationToken)).Value.ShippedAtUtc.ShouldNotBeNull();
+    }
+
+    [Fact]
+    public async Task CancelCheckout_cancels_the_checkout_that_CheckOutOrder_started()
+    {
+        // Arrange
+        await using var clients = CreateClients();
+        var ordersClient = clients.GetRequiredService<OrdersClient>();
+        var placed = await ordersClient.PlaceOrderAsync(new PlaceOrderRequest("Tea"), CancellationToken);
+
+        // Act
+        var checkedOut = await ordersClient.CheckOutOrderAsync(placed.Value.Id, new CheckOutOrderRequest("Ada"), CancellationToken);
+        var canceled = await ordersClient.CancelCheckoutAsync(placed.Value.Id, CancellationToken);
+
+        // Assert
+        checkedOut.IsSuccess.ShouldBeTrue();
+        canceled.IsSuccess.ShouldBeTrue();
+        var order = await Polling.WaitAsync(
+            TimeSpan.FromSeconds(20),
+            async () => (await ordersClient.GetOrderAsync(placed.Value.Id, CancellationToken))
+                .Ensure(found => found.Checkout is CheckoutStatus.Canceled, Error.Conflict("Checkout.Open", "The checkout is still open.")),
+            cancellationToken: CancellationToken);
+        order.IsSuccess.ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task ReceivePayment_returns_the_validation_error_of_the_service()
+    {
+        // Arrange
+        await using var clients = CreateClients();
+        var request = new ReceivePaymentRequest(amount: 0m, orderId: Guid.NewGuid(), paymentId: "payment-1");
+
+        // Act
+        var received = await clients.GetRequiredService<OrdersClient>().ReceivePaymentAsync(request, CancellationToken);
+
+        // Assert
+        received.IsFailure.ShouldBeTrue();
+        received.Error.Type.ShouldBe(ErrorType.Validation);
+    }
+
+    [Fact]
     public async Task GetOrder_returns_the_error_of_the_service_for_an_unknown_order()
     {
         // Arrange
@@ -50,6 +138,7 @@ public sealed class OrdersClientsTests(OrdersWebApplicationFactory factory, ITes
         // Assert
         order.IsFailure.ShouldBeTrue();
         order.Error.Type.ShouldBe(ErrorType.NotFound);
+        order.Error.Code.ShouldBe("Order.NotFound");
     }
 
     [Fact]
@@ -69,7 +158,42 @@ public sealed class OrdersClientsTests(OrdersWebApplicationFactory factory, ITes
     }
 
     [Fact]
-    public async Task The_controller_has_a_client_of_its_own()
+    public async Task GetStock_reads_the_stock_of_a_sku_with_a_space()
+    {
+        // Arrange
+        HttpMock(GetStock.InventoryClientName)
+            .On(HttpMethod.Get, "/stock/CUP%201")
+            .RespondWithJson(HttpStatusCode.OK, """{ "sku": "CUP 1", "available": 7 }""");
+        await using var clients = CreateClients();
+
+        // Act
+        var stock = await clients.GetRequiredService<OrdersClient>().GetStockAsync("CUP 1", CancellationToken);
+
+        // Assert
+        stock.Value.Available.ShouldBe(7);
+    }
+
+    [Fact]
+    public async Task GetInProgress_reads_the_fulfillment_of_a_new_order()
+    {
+        // Arrange
+        await using var clients = CreateClients();
+        var placed = await clients.GetRequiredService<OrdersClient>().PlaceOrderAsync(new PlaceOrderRequest("Tea"), CancellationToken);
+
+        // Act
+        var fulfillments = await Polling.WaitAsync(
+            TimeSpan.FromSeconds(10),
+            async () => (await clients.GetRequiredService<FulfillmentsClient>().GetInProgressAsync(CancellationToken))
+                .Ensure(found => found.Count > 0, Error.NotFound("Fulfillment.NotFound", "The fulfillment does not exist yet.")),
+            cancellationToken: CancellationToken);
+
+        // Assert
+        fulfillments.IsSuccess.ShouldBeTrue();
+        fulfillments.Value.ShouldHaveSingleItem().OrderId.ShouldBe(placed.Value.Id);
+    }
+
+    [Fact]
+    public async Task GetFulfillment_returns_the_error_of_the_service_for_an_unknown_fulfillment()
     {
         // Arrange
         await using var clients = CreateClients();
@@ -80,6 +204,7 @@ public sealed class OrdersClientsTests(OrdersWebApplicationFactory factory, ITes
         // Assert
         fulfillment.IsFailure.ShouldBeTrue();
         fulfillment.Error.Type.ShouldBe(ErrorType.NotFound);
+        fulfillment.Error.Code.ShouldBe("Fulfillment.NotFound");
     }
 
     private ServiceProvider CreateClients() => new ServiceCollection()

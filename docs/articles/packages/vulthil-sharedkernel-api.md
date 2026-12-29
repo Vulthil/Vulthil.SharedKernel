@@ -164,16 +164,27 @@ registered counts as the request body.
 
 ### Make a client from the document
 
-Give the file to a client generator, such as NSwag, Kiota or Refitter. The samples do it with NSwag, in a client project for
-each service:
+Give the file to a client generator, such as NSwag, Kiota or Refitter. It can make a full client, whose methods usually throw an
+exception for an answer that failed. The samples want a `Result` from each method, so there NSwag makes only the types, in a
+client project for each service:
 
 - The client project references the service with `ReferenceOutputAssembly="false"`, so the service writes the document
   first.
-- NSwag makes the types and the methods. A template of about 50 lines gives each answer to
-  [Vulthil.SharedKernel.Http](vulthil-sharedkernel-http.md), so a method returns a `Result` and does not throw an exception.
+- NSwag makes the types of the requests and answers.
+- The methods are written by hand. Each one sends a request and gives the answer to
+  [Vulthil.SharedKernel.Http](vulthil-sharedkernel-http.md):
+
+```csharp
+public Task<Result<OrderDto>> GetOrderAsync(Guid orderId, CancellationToken cancellationToken) =>
+    httpClient.GetAsync($"api/orders/{orderId}", cancellationToken)
+        .ToResultAsync<OrderDto>(cancellationToken);
+```
+
 - One method registers the clients: `services.AddOrdersClients(new Uri("https://orders"))`.
 
-See [Clients made from the OpenAPI documents](https://github.com/Vulthil/Vulthil.SharedKernel/tree/main/samples#clients-made-from-the-openapi-documents)
+A changed type changes the client in the same build. A changed path does not, so test each method against the service.
+
+See [Clients with types from the OpenAPI documents](https://github.com/Vulthil/Vulthil.SharedKernel/tree/main/samples#clients-with-types-from-the-openapi-documents)
 in the samples. Copy the `ClientGeneration` folder to use it in your own solution.
 
 ### Controller-based endpoints

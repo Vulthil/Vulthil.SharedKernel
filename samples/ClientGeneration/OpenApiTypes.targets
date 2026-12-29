@@ -1,0 +1,43 @@
+<Project>
+
+	<!-- Makes the C# types of the requests and answers from the OpenAPI document of a service, in each build of a client
+	     project. The project sets OpenApiDocument, and references the service without its assembly, so that the service
+	     writes the document first. -->
+	<PropertyGroup>
+		<OpenApiTypesSettings>$(MSBuildThisFileDirectory)nswag.json</OpenApiTypesSettings>
+		<OpenApiTypesInput>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(OpenApiDocument)'))</OpenApiTypesInput>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="NSwag.MSBuild" PrivateAssets="all" />
+	</ItemGroup>
+
+	<!-- A design-time build in an IDE does not build the service, so the document can be missing there. -->
+	<Target Name="GenerateOpenApiTypes"
+			DependsOnTargets="ResolveProjectReferences;_SetOpenApiTypesOutput"
+			BeforeTargets="BeforeCompile;CoreCompile"
+			Condition="'$(DesignTimeBuild)' != 'true'"
+			Inputs="$(OpenApiTypesInput);$(OpenApiTypesSettings);$(MSBuildThisFileFullPath);$(MSBuildProjectFullPath)"
+			Outputs="$(OpenApiTypesOutput)">
+		<!-- The tool is built for .NET 10. The roll-forward lets it run on a machine that has only a newer .NET. -->
+		<Exec Command="$(NSwagExe_Net100) run &quot;$(OpenApiTypesSettings)&quot; &quot;/variables:Input=$(OpenApiTypesInput),Output=$(OpenApiTypesOutput),Namespace=$(RootNamespace)&quot;"
+			  EnvironmentVariables="DOTNET_ROLL_FORWARD=Major"
+			  StandardOutputImportance="low" />
+		<!-- NSwag does not write a file that stays the same. Its old time would make each later build run NSwag again. -->
+		<Touch Files="$(OpenApiTypesOutput)" />
+	</Target>
+
+	<Target Name="CompileOpenApiTypes" AfterTargets="GenerateOpenApiTypes" BeforeTargets="BeforeCompile;CoreCompile" DependsOnTargets="_SetOpenApiTypesOutput">
+		<ItemGroup Condition="Exists('$(OpenApiTypesOutput)')">
+			<Compile Include="$(OpenApiTypesOutput)" />
+			<FileWrites Include="$(OpenApiTypesOutput)" />
+		</ItemGroup>
+	</Target>
+
+	<Target Name="_SetOpenApiTypesOutput">
+		<PropertyGroup>
+			<OpenApiTypesOutput>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)', 'OpenApiTypes.g.cs'))</OpenApiTypesOutput>
+		</PropertyGroup>
+	</Target>
+
+</Project>

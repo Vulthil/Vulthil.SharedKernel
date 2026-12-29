@@ -45,8 +45,7 @@
   </Folder>
   <Folder Name="/samples/ClientGeneration/">
     <File Path="samples/ClientGeneration/nswag.json" />
-    <File Path="samples/ClientGeneration/OpenApiClient.targets" />
-    <File Path="samples/ClientGeneration/Templates/Client.Class.liquid" />
+    <File Path="samples/ClientGeneration/OpenApiTypes.targets" />
   </Folder>
   <Folder Name="/samples/Orders/">
     <File Path="samples/Orders/Directory.Build.props" />

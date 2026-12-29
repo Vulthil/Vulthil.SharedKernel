@@ -8,7 +8,7 @@ Use `Vulthil.SharedKernel.Http` in the callers of an API that answers with `Vult
 - Building a typed client for other teams, with the errors of the API as records
 
 The package needs only `Vulthil.Results`, so it also works in a console, desktop or browser application. It is not a client
-generator, and it does not send requests. A generated client can use it too: see
+generator, and it does not send requests. For a client whose types come from an OpenAPI document, see
 [Make a client from the document](vulthil-sharedkernel-api.md#make-a-client-from-the-document).
 
 ## Pattern

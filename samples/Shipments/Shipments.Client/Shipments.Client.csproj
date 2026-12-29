@@ -14,6 +14,6 @@
 		<ProjectReference Include="..\Shipments\Shipments.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
 	</ItemGroup>
 
-	<Import Project="..\..\ClientGeneration\OpenApiClient.targets" />
+	<Import Project="..\..\ClientGeneration\OpenApiTypes.targets" />
 
 </Project>

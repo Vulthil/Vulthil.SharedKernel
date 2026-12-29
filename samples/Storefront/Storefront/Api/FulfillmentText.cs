@@ -3,7 +3,7 @@ using Orders.Client;
 namespace Storefront.Api;
 
 /// <summary>
-/// The text that the pages show for the fulfillment of an order. The generated client has one type for each status.
+/// The text that the pages show for the fulfillment of an order. The Orders client has one type for each status.
 /// </summary>
 public static class FulfillmentText
 {

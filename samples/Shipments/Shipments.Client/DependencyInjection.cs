@@ -5,7 +5,7 @@ namespace Shipments.Client;
 public static class DependencyInjection
 {
     /// <summary>
-    /// Registers the generated client of the Shipments API as a typed client.
+    /// Registers the client of the Shipments API as a typed client.
     /// </summary>
     /// <param name="services">The service collection.</param>
     /// <param name="baseAddress">The address of the Shipments service.</param>

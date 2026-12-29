@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<ItemGroup>
+		<!-- The source generator in Vulthil.SharedKernel.Http makes the clients from this document. The build of the service
+		     writes it. -->
+		<OpenApiClient Include="../Orders/obj/Orders.json" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Microsoft.Extensions.Http" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\src\SharedKernel\Vulthil.SharedKernel.Http\Vulthil.SharedKernel.Http.csproj" />
+		<!-- For the build order only: the client needs the OpenAPI document of the service, and not its assembly. -->
+		<ProjectReference Include="..\Orders\Orders.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
+	</ItemGroup>
+
+</Project>

@@ -1,6 +1,6 @@
 @page "/orders"
 @rendermode InteractiveServer
-@inject OrdersApi OrdersApi
+@inject OrdersClient OrdersClient
 
 <PageTitle>Orders</PageTitle>
 
@@ -55,7 +55,7 @@ else
                 <tr>
                     <td><a href="orders/@order.Id">@order.Description</a></td>
                     <td>@(order.ShippedAtUtc?.ToLocalTime().ToString("g") ?? "–")</td>
-                    <td>@order.FulfillmentStatus</td>
+                    <td>@FulfillmentText.Of(order)</td>
                     <td>
                         <button class="btn btn-sm btn-success" disabled="@(order.ShippedAtUtc is not null || string.IsNullOrWhiteSpace(_recipient))"
                                 @onclick="() => ShipAsync(order.Id)">Ship</button>
@@ -67,7 +67,7 @@ else
 }
 
 @code {
-    private IReadOnlyList<OrderView>? _orders;
+    private IReadOnlyList<OrderDto>? _orders;
     private Error? _error;
     private string _description = string.Empty;
     private string _recipient = "Ada Lovelace";
@@ -76,16 +76,16 @@ else
 
     private async Task LoadOrdersAsync()
     {
-        var orders = await OrdersApi.GetOrdersAsync(CancellationToken.None);
-        orders.Match(list => { _orders = list; }, error => { _error ??= error; });
+        var orders = await OrdersClient.GetOrdersAsync(CancellationToken.None);
+        orders.Match(response => { _orders = response.Orders; }, error => { _error ??= error; });
     }
 
     private Task PlaceAsync() => RunAsync(async () =>
-        (await OrdersApi.PlaceOrderAsync(_description, CancellationToken.None))
+        (await OrdersClient.PlaceOrderAsync(new PlaceOrderRequest { Description = _description }, CancellationToken.None))
             .Tap(_ => _description = string.Empty)
             .Bind(_ => Result.Success()));
 
-    private Task ShipAsync(Guid orderId) => RunAsync(() => OrdersApi.ShipOrderAsync(orderId, _recipient, CancellationToken.None));
+    private Task ShipAsync(Guid orderId) => RunAsync(() => OrdersClient.ShipOrderAsync(orderId, new ShipOrderRequest { Recipient = _recipient }, CancellationToken.None));
 
     private async Task RunAsync(Func<Task<Result>> action)
     {

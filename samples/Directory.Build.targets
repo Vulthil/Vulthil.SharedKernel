@@ -1,0 +1,11 @@
+<Project>
+	<Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.targets', '$(MSBuildThisFileDirectory)../'))" />
+
+	<!-- The samples reference the projects instead of the packages, so they do not get this file and the source generator
+	     from NuGet. -->
+	<Import Project="$(MSBuildThisFileDirectory)..\src\SharedKernel\Vulthil.SharedKernel.Http\build\Vulthil.SharedKernel.Http.targets" />
+	<ItemGroup Condition="'@(OpenApiClient)' != ''">
+		<ProjectReference Include="$(MSBuildThisFileDirectory)..\src\SharedKernel\Vulthil.SharedKernel.Http.Generator\Vulthil.SharedKernel.Http.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
+	</ItemGroup>
+
+</Project>

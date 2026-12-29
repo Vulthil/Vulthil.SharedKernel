@@ -1,6 +1,7 @@
 @page "/products"
 @rendermode InteractiveServer
-@inject CatalogApi CatalogApi
+@inject ProductsClient ProductsClient
+@inject SearchClient SearchClient
 
 <PageTitle>Products</PageTitle>
 
@@ -52,36 +53,36 @@
 
 @code {
     private Error? _error;
-    private SkuTaken? _takenSku;
+    private AddProductError.SkuTaken? _takenSku;
     private string _sku = string.Empty;
     private string _name = string.Empty;
     private decimal _price = 9.95m;
     private Guid? _added;
     private string _term = string.Empty;
-    private IReadOnlyList<ProductView>? _results;
+    private IReadOnlyList<ProductSearchResult>? _results;
 
     private async Task AddAsync()
     {
         (_error, _takenSku, _added) = (null, null, null);
-        var outcome = await CatalogApi.AddProductAsync(_sku, _name, _price, CancellationToken.None);
-        if (outcome is CreatedId created)
+        var request = new AddProductRequest { Sku = _sku, Name = _name, Price = _price };
+        switch (await ProductsClient.AddProductAsync(request, CancellationToken.None))
         {
-            _added = created.Id;
-        }
-        else if (outcome.Error is SkuTaken taken)
-        {
-            _takenSku = taken;
-        }
-        else
-        {
-            _error = outcome.Error;
+            case AddProductResponse added:
+                _added = added.Id;
+                break;
+            case AddProductError.SkuTaken taken:
+                _takenSku = taken;
+                break;
+            case Error error:
+                _error = error;
+                break;
         }
     }
 
     private async Task SearchAsync()
     {
         _error = null;
-        var results = await CatalogApi.SearchAsync(_term, CancellationToken.None);
+        var results = await SearchClient.SearchProductsAsync(_term, CancellationToken.None);
         results.Match(found => { _results = found; }, error => { _error = error; });
     }
 }

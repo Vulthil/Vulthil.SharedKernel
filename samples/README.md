@@ -8,7 +8,7 @@ databases and one RabbitMQ broker. The samples run on .NET 11, because `Outcome`
 | [Orders](Orders) | PostgreSQL | Layered service: endpoints and a controller, the CQRS pipeline, transactional outbox and relational inbox, consume and publish filters, HTTP clients for external services, a send to Shipments, a saga on Varig |
 | [Shipments](Shipments) | MySQL | Ordered (partitioned) processing, polymorphic consumers, request/reply, faults, configuration-driven topology, a restartable background service, a custom retention sweep |
 | [Catalog](Catalog) | Cosmos DB | Cosmos outbox and inbox, and a module assembly ([Catalog.Search](Catalog/Catalog.Search)) registered with the per-assembly entry points |
-| [Storefront](Storefront) | none | Blazor front end that calls the three services and reads every answer into a `Result` |
+| [Storefront](Storefront) | none | Blazor front end that calls the three services with their generated clients, which return a `Result` or an `Outcome` |
 
 ## Run
 
@@ -37,6 +37,25 @@ them with HTTP mocks.
 
 The Storefront gets Bootstrap through LibMan: `libman.json` pins the version, and the build downloads the files into
 `wwwroot/lib`, which git ignores. The first build therefore needs internet access.
+
+## Clients from the OpenAPI documents
+
+[Orders.Client](Orders/Orders.Client), [Shipments.Client](Shipments/Shipments.Client) and
+[Catalog.Client](Catalog/Catalog.Client) are the clients of the three services. They have no code of their own, only a project
+file:
+
+1. The build of the service writes its OpenAPI document (`OpenApiGenerateDocuments` in its project file).
+2. The client project points to that document with an `OpenApiClient` item. The source generator in
+   `Vulthil.SharedKernel.Http` makes the clients, their types and the registration.
+3. The Storefront calls `AddOrdersClients`, `AddShipmentsClients` and `AddCatalogClients`, and injects the clients in its
+   pages.
+
+A changed endpoint changes the client in the same build, so a page that uses it wrong does not compile. The page
+[Products.razor](Storefront/Storefront/Components/Pages/Products.razor) shows how a client gives a `[PublicError]` back as its
+own record.
+
+For a client in NuGet, set `IsPackable` to `true` in the client project. A consumer in another repository then needs only
+that package.
 
 ## Orders: the checkout saga
 
@@ -109,11 +128,11 @@ dotnet test --project samples/Shipments/Shipments.Tests
 | `ToIResult`, `ToCreatedAtRouteHttpResult` for an outcome, which document its errors for OpenAPI | [ChangeOrderDescription.cs](Orders/Orders/Endpoints/ChangeOrderDescription.cs), [AddProduct.cs](Catalog/Catalog/Endpoints/AddProduct.cs) |
 | `CustomResults.Problem` | [ShipOrder.cs](Orders/Orders/Endpoints/ShipOrder.cs) |
 | `[PublicError]`, which sends the properties of an error record to the client | [AddProductError.cs](Catalog/Catalog/Domain/AddProductError.cs) |
-| `ToResultAsync`: the answer of a service read back into a `Result` | [OrdersApi.cs](Storefront/Storefront/Api/OrdersApi.cs), [ShipmentsApi.cs](Storefront/Storefront/Api/ShipmentsApi.cs) |
-| `ToOutcomeAsync`: a public error read back into its own record | [CatalogApi.cs](Storefront/Storefront/Api/CatalogApi.cs), [AddProductError.cs](Storefront/Storefront/Api/AddProductError.cs), [Products.razor](Storefront/Storefront/Components/Pages/Products.razor) |
+| The OpenAPI document written in the build, without a broker or a database | [Orders.csproj](Orders/Orders/Orders.csproj), [Shipments.csproj](Shipments/Shipments/Shipments.csproj), [Catalog.csproj](Catalog/Catalog/Catalog.csproj) |
+| `OpenApiClient`: clients generated from that document, and their registration | [Orders.Client](Orders/Orders.Client), [Shipments.Client](Shipments/Shipments.Client), [Catalog.Client](Catalog/Catalog.Client), [Storefront/Program.cs](Storefront/Storefront/Program.cs) |
+| A public error that comes back as its own record in the client | [Products.razor](Storefront/Storefront/Components/Pages/Products.razor), [CatalogClientsTests.cs](Catalog/Catalog.Tests/CatalogClientsTests.cs) |
 | `BaseController`, `ToActionResult` with `[ProducesError]`, typed results that document their errors | [FulfillmentsController.cs](Orders/Orders/Fulfillments/FulfillmentsController.cs) |
 | `AddProblemDetailsHandling`, `AddOpenApiServices` | any `Program.cs` |
-| The OpenAPI document written in the build, without a broker or a database | [Orders.csproj](Orders/Orders/Orders.csproj), [Shipments.csproj](Shipments/Shipments/Shipments.csproj), [Catalog.csproj](Catalog/Catalog/Catalog.csproj) |
 | `AddGracefulShutdown`, its readiness check on the `/health` endpoint of [ServiceDefaults](AppHost/ServiceDefaults/Extensions.cs) | [Orders/Program.cs](Orders/Orders/Program.cs), [Shipments/Program.cs](Shipments/Shipments/Program.cs), [Catalog/Program.cs](Catalog/Catalog/Program.cs) |
 
 ### Persistence and outbox
@@ -177,6 +196,7 @@ dotnet test --project samples/Shipments/Shipments.Tests
 | `ContainerHost`, PostgreSQL, MySQL and RabbitMQ containers | [Orders.Tests/Fixtures](Orders/Orders.Tests/Fixtures), [Shipments.Tests/Fixtures](Shipments/Shipments.Tests/Fixtures) |
 | `CosmosTestContainerFixture` | [CatalogCosmosContainer.cs](Catalog/Catalog.Tests/Fixtures/CatalogCosmosContainer.cs) |
 | `BaseWebApplicationFactory`, `ShouldUseContainer`, `ConfigureCustomWebHost` | [HarnessWebApplicationFactory.cs](Shipments/Shipments.Tests/Fixtures/HarnessWebApplicationFactory.cs) |
+| A generated client that calls the real service | [OrdersClientsTests.cs](Orders/Orders.Tests/OrdersClientsTests.cs), [ShipmentsClientTests.cs](Shipments/Shipments.Tests/ShipmentsClientTests.cs), [CatalogClientsTests.cs](Catalog/Catalog.Tests/CatalogClientsTests.cs) |
 | HTTP mocks for typed and named clients, called through real endpoints | [ExternalServicesTests.cs](Orders/Orders.Tests/ExternalServicesTests.cs) |
 | A service replaced for one test (`Use<TimeProvider>`) | [FulfillmentIntegrationTests.cs](Orders/Orders.Tests/FulfillmentIntegrationTests.cs) |
 | `IResettableTestState` | [InMemoryCustomerNotifier.cs](Shipments/Shipments.Tests/Fixtures/InMemoryCustomerNotifier.cs) |

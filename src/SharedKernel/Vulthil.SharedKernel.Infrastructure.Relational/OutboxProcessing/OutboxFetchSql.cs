@@ -23,8 +23,8 @@ public sealed class OutboxFetchSql
     public string Table { get; }
 
     /// <summary>
-    /// Gets the condition for the <c>WHERE</c> clause: the rows that are neither processed nor dead-lettered and have
-    /// retries left.
+    /// Gets the condition for the <c>WHERE</c> clause: the rows that are neither processed nor dead-lettered and whose
+    /// retry count is below the limit of the fetch.
     /// </summary>
     public string PendingFilter { get; }
 

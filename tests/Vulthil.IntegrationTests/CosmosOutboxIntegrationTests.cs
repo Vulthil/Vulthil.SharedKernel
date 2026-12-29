@@ -74,6 +74,37 @@ public sealed class CosmosOutboxIntegrationTests(CosmosWebApplicationFactory fac
     }
 
     [Fact]
+    public async Task APendingMessageAtOrAboveALoweredRetryLimitIsRelayedOnceMoreAndDeadLetteredWhenThatFails()
+    {
+        // Arrange
+        var failing = NewMessage(DateTimeOffset.UtcNow);
+        failing.RetryCount = 3;
+        var succeeding = NewMessage(DateTimeOffset.UtcNow);
+        succeeding.RetryCount = 4;
+        await SeedAsync([failing, succeeding]);
+        await using var relayScope = Factory.Services.CreateAsyncScope();
+        var store = NewStore(relayScope.ServiceProvider.GetRequiredService<CosmosProbeDbContext>());
+
+        // Act
+        var outcome = await store.RelayBatchWithOutcomeAsync(
+            (message, _) => Task.FromResult<string?>(message.Id == failing.Id ? "boom" : null),
+            CancellationToken,
+            maxRetries: 3);
+
+        // Assert
+        outcome.Relayed.ShouldBe(1);
+        outcome.DeadLetteredIds.ShouldBe([failing.Id]);
+        var rows = await QueryMessagesAsync();
+        var deadLettered = rows.Single(row => row.Id == failing.Id);
+        deadLettered.FailedOnUtc.ShouldNotBeNull();
+        deadLettered.RetryCount.ShouldBe(4);
+        deadLettered.Error.ShouldBe("boom");
+        var delivered = rows.Single(row => row.Id == succeeding.Id);
+        delivered.ProcessedOnUtc.ShouldNotBeNull();
+        delivered.FailedOnUtc.ShouldBeNull();
+    }
+
+    [Fact]
     public async Task RetentionDeleteRemovesAtMostBatchSizeRowsPerCall()
     {
         // Arrange

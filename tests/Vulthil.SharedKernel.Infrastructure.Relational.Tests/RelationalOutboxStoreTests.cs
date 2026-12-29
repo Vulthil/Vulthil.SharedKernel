@@ -283,6 +283,32 @@ public sealed class RelationalOutboxStoreTests : BaseUnitTestCase
     }
 
     [Fact]
+    public async Task APendingMessageAtOrAboveALoweredRetryLimitIsDeadLetteredWhenItFailsAgain()
+    {
+        // Arrange
+        var atTheLimit = NewMessage();
+        atTheLimit.RetryCount = 3;
+        var aboveTheLimit = NewMessage();
+        aboveTheLimit.RetryCount = 4;
+        await using var seed = NewPlainContext();
+        seed.OutboxMessages.AddRange(atTheLimit, aboveTheLimit);
+        await seed.SaveChangesAsync(CancellationToken);
+        await using var context = NewPlainContext();
+        var store = NewPlainStore(context);
+
+        // Act
+        var outcome = await store.RelayBatchWithOutcomeAsync((_, _) => Task.FromResult<string?>("boom"), CancellationToken, maxRetries: 3);
+
+        // Assert
+        outcome.DeadLetteredIds.ShouldBe([atTheLimit.Id, aboveTheLimit.Id], ignoreOrder: true);
+        await using var verify = NewPlainContext();
+        var rows = await verify.OutboxMessages.ToListAsync(CancellationToken);
+        rows.ShouldAllBe(row => row.FailedOnUtc != null && row.ProcessedOnUtc == null && row.Error == "boom");
+        rows.Single(row => row.Id == atTheLimit.Id).RetryCount.ShouldBe(4);
+        rows.Single(row => row.Id == aboveTheLimit.Id).RetryCount.ShouldBe(5);
+    }
+
+    [Fact]
     public async Task DeleteProcessedKeepsADeadLetteredRowNewerThanTheDeadLetteredCutoff()
     {
         // Arrange

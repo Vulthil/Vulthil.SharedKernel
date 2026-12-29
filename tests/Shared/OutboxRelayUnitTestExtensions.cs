@@ -1,10 +1,10 @@
 namespace Vulthil.SharedKernel.Outbox.Testing;
 
 /// <summary>
-/// Drives one relay unit of a store the way the relay cycle does in sequence — claim a batch, dispatch each claimed
-/// message in turn as a step of the unit, record the outcomes, and record the failure of a step that ended the transaction
-/// in a unit of its own — so store tests exercise a store's transactional boundary without the engine. Linked into every
-/// test project that tests a store directly.
+/// Drives one relay unit of a store the way the relay cycle does in sequence — claim a batch of pending messages with any
+/// retry count, dispatch each claimed message in turn as a step of the unit, record the outcomes, and record the failure
+/// of a step that ended the transaction in a unit of its own — so store tests exercise a store's transactional boundary
+/// without the engine. Linked into every test project that tests a store directly.
 /// </summary>
 internal static class OutboxRelayUnitTestExtensions
 {
@@ -18,7 +18,7 @@ internal static class OutboxRelayUnitTestExtensions
     /// </param>
     /// <param name="cancellationToken">A token to observe for cancellation.</param>
     /// <param name="batchSize">The maximum number of messages to claim.</param>
-    /// <param name="maxRetries">The retry limit for claiming and dead-lettering.</param>
+    /// <param name="maxRetries">The retry limit for dead-lettering.</param>
     public static async Task<int> RelayBatchAsync(
         this IOutboxStore store,
         Func<OutboxMessageData, CancellationToken, Task<string?>> dispatch,
@@ -38,7 +38,7 @@ internal static class OutboxRelayUnitTestExtensions
     /// </param>
     /// <param name="cancellationToken">A token to observe for cancellation.</param>
     /// <param name="batchSize">The maximum number of messages to claim.</param>
-    /// <param name="maxRetries">The retry limit for claiming and dead-lettering.</param>
+    /// <param name="maxRetries">The retry limit for dead-lettering.</param>
     public static async Task<RelayBatchOutcome> RelayBatchWithOutcomeAsync(
         this IOutboxStore store,
         Func<OutboxMessageData, CancellationToken, Task<string?>> dispatch,
@@ -52,7 +52,7 @@ internal static class OutboxRelayUnitTestExtensions
             return await store.RunRelayUnitAsync(
                 async (unit, token) =>
                 {
-                    var batch = await unit.ClaimAsync(batchSize, maxRetries, token);
+                    var batch = await unit.ClaimAsync(batchSize, maxRetries: int.MaxValue, token);
                     if (batch.Count == 0)
                     {
                         return new RelayBatchOutcome(0, []);

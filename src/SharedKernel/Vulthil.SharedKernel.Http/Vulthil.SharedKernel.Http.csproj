@@ -1,8 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
 	<PropertyGroup>
-		<Description>Turns the HTTP answers of a Vulthil.SharedKernel.Api service back into Result and Outcome values.</Description>
-		<PackageTags>http;httpclient;problemdetails;rfc7807;result;outcome;error-handling;client</PackageTags>
+		<Description>Turns the HTTP answers of a Vulthil.SharedKernel.Api service back into Result and Outcome values, and generates typed clients from an OpenAPI document.</Description>
+		<PackageTags>http;httpclient;openapi;source-generator;client;problemdetails;rfc7807;result;outcome;error-handling</PackageTags>
 	</PropertyGroup>
 
 	<ItemGroup>
@@ -11,6 +11,13 @@
 
 	<ItemGroup>
 		<ProjectReference Include="..\..\Results\Vulthil.Results\Vulthil.Results.csproj" />
+		<!-- Builds the source generator first. It is a part of this package, not a dependency. -->
+		<ProjectReference Include="..\Vulthil.SharedKernel.Http.Generator\Vulthil.SharedKernel.Http.Generator.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<None Include="build\*" Pack="true" PackagePath="build\" />
+		<None Include="..\Vulthil.SharedKernel.Http.Generator\bin\$(Configuration)\netstandard2.0\Vulthil.SharedKernel.Http.Generator.dll" Pack="true" PackagePath="analyzers\dotnet\cs\" Visible="false" />
 	</ItemGroup>
 
 </Project>

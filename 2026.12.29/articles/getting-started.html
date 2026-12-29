@@ -221,6 +221,16 @@
 <td>Cosmos idempotency store (effectively-once)</td>
 </tr>
 <tr>
+<td>Workflows</td>
+<td><code>Vulthil.Varig</code></td>
+<td><a href="https://github.com/Vulthil/Varig">Varig</a> workflows that commands and domain events start</td>
+</tr>
+<tr>
+<td>Workflows</td>
+<td><code>Vulthil.Varig.Messaging</code></td>
+<td>Varig workflows that send and receive messages on the <code>Vulthil.Messaging</code> bus</td>
+</tr>
+<tr>
 <td>Testing</td>
 <td><code>Vulthil.xUnit</code></td>
 <td>Base test classes, auto-mocking, and Testcontainers integration</td>
@@ -258,6 +268,7 @@ builder.Services.AddApplication(options =&gt;
 // Infrastructure layer – EF Core context with outbox.
 // AddDbContext is an extension on IHostApplicationBuilder; the provider
 // extension (UseNpgsql) registers the EF Core context itself.
+// AppDbContext implements ISaveOutboxMessages, which the outbox needs.
 builder.AddDbContext&lt;AppDbContext&gt;(config =&gt; config
     .UseNpgsql(&quot;Default&quot;)
     .EnableOutboxProcessing());
@@ -273,16 +284,17 @@ app.Run();
 </code></pre>
 <h2 id="samples">Samples</h2>
 <p>The repository's <code>samples</code> folder holds a small shop: three services and a front end that run together under one
-Aspire AppHost (<code>samples/AppHost</code>). <code>samples/README.md</code> maps every package feature to the sample file that shows it.</p>
+Aspire AppHost (<code>samples/AppHost</code>). <code>samples/README.md</code> maps the package features to the sample files that show them.</p>
 <ul>
 <li><strong>Orders</strong> – PostgreSQL and RabbitMQ: minimal API endpoints and an MVC controller, the CQRS pipeline, the
-transactional outbox and the relational inbox, consume and publish filters, HTTP clients for external services, and
-a point-to-point send to the Shipments service.</li>
+transactional outbox and the relational inbox, consume and publish filters, HTTP clients for external services, a
+point-to-point send to the Shipments service, and a checkout saga on Varig.</li>
 <li><strong>Shipments</strong> – MySQL and RabbitMQ: ordered processing with a partitioner, polymorphic consumers, request/reply,
 faults, configuration-driven topology, a restartable background service and a custom retention sweep.</li>
 <li><strong>Catalog</strong> – Cosmos DB and RabbitMQ: the Cosmos outbox and inbox, and a module assembly registered with the
 per-assembly entry points.</li>
-<li><strong>Storefront</strong> – a Blazor front end that calls the three services and reads each answer into a <code>Result</code>.</li>
+<li><strong>Storefront</strong> – a Blazor front end that calls the three services with their generated clients, which return a <code>Result</code>
+or an <code>Outcome</code>.</li>
 </ul>
 <p>Each service has a test project that shows <code>Vulthil.xUnit</code>, the messaging test harness and <code>Vulthil.Extensions.Testing</code>.</p>
 <h2 id="next-steps">Next Steps</h2>

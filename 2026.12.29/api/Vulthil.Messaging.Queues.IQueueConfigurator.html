@@ -287,8 +287,8 @@ or call <a class="xref" href="Vulthil.Messaging.Queues.IQueueConfigurator.html#V
   <dl class="parameters">
     <dt><code>routingKey</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
     <dd><p>The binding pattern. When <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a>, the broker receives an empty string —
-fanout/headers exchanges ignore it; direct exchanges only deliver messages with an empty
-published routing key; topic exchanges match no patterns. For non-empty needs, supply a specific
+fanout/headers exchanges ignore it; direct and topic exchanges only deliver messages with an empty
+published routing key. For non-empty needs, supply a specific
 pattern (e.g. <code>&quot;order.created&quot;</code> for direct, <code>&quot;order.*&quot;</code> for topic).</p>
 </dd>
   </dl>

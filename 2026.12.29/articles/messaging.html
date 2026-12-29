@@ -116,6 +116,14 @@
 <td>RabbitMQ transport implementation</td>
 </tr>
 <tr>
+<td><code>Vulthil.Messaging.Outbox</code></td>
+<td>Saves published and sent messages in the database transaction, see <a href="outbox-pattern.html#transactional-bus-publish-outbox">Outbox Pattern</a></td>
+</tr>
+<tr>
+<td><code>Vulthil.Messaging.Inbox</code> and its stores (<code>.Relational</code>, <code>.Cosmos</code>)</td>
+<td>Skips messages that a consumer already handled, see <a href="inbox-pattern.html">Inbox Pattern</a></td>
+</tr>
+<tr>
 <td><code>Vulthil.Messaging.TestHarness</code></td>
 <td>In-memory transport for integration tests</td>
 </tr>
@@ -175,6 +183,9 @@ then merged with whatever code-side calls add; code wins on conflict.</p>
     });
 });
 </code></pre>
+<p><code>UseRabbitMq()</code> reads the connection string <code>ConnectionStrings:rabbitMq</code>. Pass another name with
+<code>UseRabbitMq(&quot;my-broker&quot;)</code>, see
+<a href="packages/vulthil-messaging-rabbitmq.html#connection">Connection</a>.</p>
 <p>A queue name can be configured in more than one place, for example by two modules: every <code>ConfigureQueue</code> call
 with that name adds to the same queue. A consumer runs once per delivery. Registering the same consumer again with
 equal retry settings has no effect, and registering it with a different retry policy throws during configuration.
@@ -199,6 +210,8 @@ accepted does not report success. <code>Publish</code> (pub/sub over a fanout/to
 mandatory — zero subscribers is normal — whereas <code>Send</code> (point-to-point) <em>is</em> mandatory, so a
 missing destination queue surfaces as a failure rather than being silently dropped.</p>
 </blockquote>
+<p><code>IPublisher</code> and <code>ISendEndpointProvider</code> are scoped, because the publish filters run in the caller's scope. A
+singleton or a hosted service creates a scope (<code>IServiceScopeFactory.CreateAsyncScope()</code>) and resolves them from it.</p>
 <h3 id="publishing-from-inside-a-consumer">Publishing from inside a consumer</h3>
 <p><code>IMessageContext</code> exposes <code>PublishAsync</code> directly, so consumers can emit follow-up
 messages without injecting <code>IPublisher</code>. The outgoing message gets its correlation
@@ -206,7 +219,9 @@ metadata from the incoming one automatically: <code>CorrelationId</code> is copi
 is copied (when the incoming message has none, its <code>CorrelationId</code> is used), and
 <code>InitiatorId</code> is set to the incoming message's <code>MessageId</code>, so each message names the
 message that caused it. The optional <code>configure</code> callback runs after this, so explicit
-values override the inherited ones.</p>
+values override the inherited ones. The inherited <code>CorrelationId</code> wins over the
+<code>UseCorrelationId</code> selector of the message type, so call <code>SetCorrelationId</code> in the callback
+when the message needs another one.</p>
 <pre><code class="lang-csharp">public sealed class OrderCreatedConsumer : IConsumer&lt;OrderCreatedEvent&gt;
 {
     public async Task ConsumeAsync(
@@ -236,6 +251,13 @@ represents the value). A header published as <code>AddHeader(&quot;tenant&quot;,
 again in the consumer. Values without a JSON primitive form keep their JSON shape: objects and
 arrays surface as <code>JsonElement</code>, and types JSON serializes as strings (e.g. <code>Guid</code>,
 <code>DateTimeOffset</code>) surface as that string.</p>
+<p>A header can hold any value that the message serializer can write as JSON, also through the
+<a href="outbox-pattern.html#transactional-bus-publish-outbox">transactional outbox</a>. A consumer can forward the
+headers it received with <code>AddHeaders(context.Headers)</code>. The RabbitMQ transport also writes each header
+as an AMQP header, for broker tools and for consumers that do not read the envelope. AMQP has no type
+for some values, such as a <code>Guid</code>, a <code>DateTimeOffset</code>, a <code>ulong</code>, a record, or a <code>decimal</code> with too
+many digits. The AMQP header then holds the JSON form of the value: a string, a number, a table or a
+list.</p>
 <p>A bare-AMQP message from a non-Vulthil producer carries its headers as AMQP field values instead.
 The RabbitMQ client delivers a string header as a UTF-8 byte array, and the consume side turns it
 back into a <code>string</code>. Every other value keeps the type the client gives it (for example <code>int</code>,
@@ -379,8 +401,8 @@ middleware shape:</p>
     });
 });
 </code></pre>
-<p>Filters are resolved per delivery from the same scope as the consumer, so they
-may depend on scoped services (e.g. <c>DbContext</c>, scoped <c>ILogger&lt;T&gt;</c>).
+<p>Filters are resolved for each attempt of each consumer, from the same scope as that
+consumer, so they may depend on scoped services (e.g. a <code>DbContext</code>).
 Multiple filters compose in registration order — the first registered is the
 outermost.</p>
 <p>The filters run once for each consumer of a message. <code>IMessageContext.ConsumerType</code> is the
@@ -477,6 +499,8 @@ share a partition key are processed one at a time and in publish order, while de
 with different keys run concurrently.</p>
 <pre><code class="lang-csharp">builder.AddMessaging(m =&gt;
 {
+    m.UseRabbitMq();
+
     // Order OrderUpdated deliveries per OrderId across 16 lanes.
     m.UsePartitioner&lt;OrderUpdated&gt;(partitionCount: 16, ctx =&gt; ctx.Message.OrderId.ToString());
 
@@ -512,12 +536,15 @@ so the partition key is read and the delivery assigned to its lane in arrival or
 <li>Hands each delivery to the key's lane and immediately returns, so the next delivery is
 laned in order while lanes process <strong>concurrently</strong> (cross-key parallelism).</li>
 <li><strong>Acknowledges each message when its lane finishes</strong> (deferred ack). <code>PrefetchCount</code>
-bounds the number of in-flight deliveries and therefore the effective parallelism.</li>
+bounds the number of in-flight deliveries, and the partition count sets the number of
+lanes. Both limit the effective parallelism.</li>
 </ol>
 <p>Notes:</p>
 <ul>
 <li>For a partitioned queue, <code>ConcurrencyLimit</code> does not drive dispatch (it is forced to
-ordered single dispatch); tune throughput with <code>PrefetchCount</code> instead.</li>
+ordered single dispatch); tune throughput with <code>PrefetchCount</code> and the partition count instead.</li>
+<li>A key always uses the same lane, and several keys can share one. A slow message then also
+holds back the other keys of its lane.</li>
 <li>A delivery whose selected key is <code>null</code> or empty is processed without lane
 serialization (it still runs off the receive loop, so it does not block ordering of
 other keys).</li>
@@ -669,22 +696,26 @@ consumer's policy is in-memory; otherwise it goes through the retry queue.</li>
 terminally: its <code>Fault&lt;T&gt;</code> is published immediately, while the delivery stays live for any
 consumers still retrying.</li>
 </ul>
+<p><code>UseDeadLetterQueue()</code> names the dead-letter exchange and the dead-letter queue <code>{queue}.Error</code>.
+Pass <code>queueName</code> and <code>exchangeName</code> to give them other names.</p>
 <p>On exhaustion the message is dead-lettered (when a dead-letter queue is configured) in both
 modes — precisely, the delivery is nacked for dead-lettering when its <strong>final</strong> retry round ends
 with a terminal failure. A consumer that failed terminally in an earlier round (while others kept
 retrying and eventually succeeded) is reported through its published fault, not through the
 dead-letter queue. After you fix the cause, you can
 <a href="#replaying-dead-lettered-messages">send the dead-lettered messages again</a>.</p>
-<p>When the host shuts down while a delivery is dispatched, the delivery is left unsettled so the
-broker delivers it again: no fault is published for the interrupted attempt, and an interrupted
-request consumer sends no reply. A consumer's own <code>OperationCanceledException</code> while the host keeps
-running is an ordinary failure and is retried.</p>
+<p>When a consumer still runs at the shutdown deadline (see <a href="#stopping-consumers">Stopping Consumers</a>)
+or when its channel closes, its <code>CancellationToken</code> is canceled. When the consumer stops on it, the
+delivery is left unsettled so the broker delivers it again: no fault is published for that attempt, and
+a request consumer sends no reply. A consumer's own <code>OperationCanceledException</code> before that is an
+ordinary failure, so the retry policy applies.</p>
 <p>The worker writes <code>x-retry-count</code> as a number. A delivery can also carry it as text — the RabbitMQ
 management UI, for example, sends header values as strings by default — and the text counts when it
 is a whole number. Any other value counts as round 0, so the consumers run as on a first delivery.</p>
 <h3 id="ignored-exceptions">Ignored exceptions</h3>
 <p><code>r.Ignore&lt;TException&gt;()</code> (or the <code>IgnoreExceptions</code> list in configuration) exempts exception
-types from retrying — a matching failure is immediately terminal. The ignore list is resolved
+types from retrying — a matching failure is immediately terminal. Only the exact type matches: an
+exception that derives from an ignored type is retried, so list each type. The ignore list is resolved
 once, on first use; config-supplied names outside the core library must be <strong>assembly-qualified</strong>
 (<code>&quot;Acme.Orders.PricingException, Acme.Orders&quot;</code>), and a name that cannot be resolved is skipped
 with a startup warning — the exceptions it was meant to exclude are retried.</p>
@@ -811,7 +842,8 @@ article.</p>
 <p>Routing keys flow through two distinct configuration sites, one on each side of the wire:</p>
 <ul>
 <li><strong>Producer side</strong> — <code>MessageConfiguration&lt;TMessage&gt;.UseRoutingKey(selector)</code> controls the key the
-publisher writes onto each outgoing message.</li>
+publisher writes onto each outgoing message. <code>context.SetRoutingKey(...)</code> in the <code>configure</code> callback of a
+publish overrides it for that message.</li>
 <li><strong>Consumer side</strong> — <code>q.Subscribe&lt;TMessage&gt;(routingKey)</code> controls the binding pattern the broker
 uses to filter deliveries for the queue.</li>
 </ul>
@@ -833,6 +865,7 @@ classic queue.</p>
 <pre><code class="lang-csharp">// Producer side: what the publisher writes on the wire.
 messaging.ConfigureMessage&lt;OrderCreatedEvent&gt;(message =&gt;
 {
+    message.ExchangeType = MessagingExchangeType.Topic; // a fanout exchange, the default, ignores the pattern
     message.UseRoutingKey(e =&gt; $&quot;order.{e.Region}&quot;);
     message.UseCorrelationId(e =&gt; e.OrderId.ToString());
 });
@@ -844,6 +877,8 @@ messaging.ConfigureQueue(&quot;order-projector&quot;, q =&gt;
     q.AddConsumer&lt;OrderProjector&gt;();
 });
 </code></pre>
+<p>The producer and the consumer both declare the message exchange. When they are two services, give the message the same
+exchange settings in both.</p>
 <h2 id="message-configuration">Message Configuration</h2>
 <p>Each message type is associated with a <code>MessageConfiguration</code> that controls the
 exchange name, exchange type, durability, routing/correlation formatters used
@@ -884,6 +919,9 @@ type name, so a receiver can tell sibling types apart, and a queue binds to each
 concrete type's own exchange. An <code>Exchange</code> or <code>Urn</code> set on the base applies to
 the base type itself only. The nearest configured base wins, and a derived type's
 own <code>ConfigureMessage</code> call replaces the inherited settings.</p>
+<p>Call <code>ConfigureMessage&lt;TBase&gt;</code> before the <code>ConfigureQueue</code> calls that use the derived
+types. <code>ConfigureQueue</code> fixes the settings of the types that its queue consumes, so a
+later call for the base type does not change them.</p>
 <pre><code class="lang-csharp">messaging.ConfigureMessage&lt;OrderEvent&gt;(m =&gt;
 {
     m.ExchangeType = MessagingExchangeType.Topic;
@@ -900,16 +938,22 @@ fields rather than relying on AMQP <code>BasicProperties</code> headers:</p>
   &quot;correlationId&quot;:  &quot;a3f1...&quot;,
   &quot;conversationId&quot;: &quot;a3f1...&quot;,
   &quot;initiatorId&quot;:    &quot;01931d7d-...&quot;,
-  &quot;sourceAddress&quot;:  &quot;queue:order-service&quot;,
   &quot;messageType&quot;:    &quot;urn:message:Acme.Orders:OrderPlaced&quot;,
-  &quot;message&quot;:        { &quot;orderId&quot;: &quot;abc&quot;, &quot;amount&quot;: 100 },
+  &quot;message&quot;:        { &quot;OrderId&quot;: &quot;abc&quot;, &quot;Amount&quot;: 100 },
   &quot;sentTime&quot;:       &quot;2026-05-27T12:00:00Z&quot;,
   &quot;headers&quot;:        { &quot;tenant&quot;: &quot;acme&quot; }
 }
 </code></pre>
 <p><code>BasicProperties.MessageId</code>, <code>CorrelationId</code>, and <code>Type</code> (= URN) are still
 mirrored into AMQP for broker tooling and trace propagation, but the envelope
-is the source of truth.</p>
+is the source of truth. On a request, the AMQP <code>CorrelationId</code> is the request id
+instead (see <a href="#reply-wire-format--correlation">Reply wire format &amp; correlation</a>).</p>
+<p>The payload in <code>message</code> uses the property names of the C# type, and the receiver
+matches them case-sensitively. To use other JSON settings, for example camelCase
+names, set the same options in every service that sends or receives the messages:</p>
+<pre><code class="lang-csharp">messaging.ConfigureMessagingOptions(options =&gt;
+    options.JsonSerializerOptions = new JsonSerializerOptions(JsonSerializerDefaults.Web));
+</code></pre>
 <p>Every message the transport creates — publishes, sends, requests, RPC replies
 and faults — also carries <code>ContentType</code> (<code>application/json</code>) and a
 <code>Timestamp</code>. A reply carries its envelope's <code>MessageId</code> and the request's AMQP
@@ -919,7 +963,8 @@ replies and faults are not. A retry re-publish keeps the properties of the
 delivery it re-publishes.</p>
 <p>External producers that emit bare JSON (no envelope) are accepted on the
 receive path — the worker probes the body and falls back to using
-<code>BasicProperties.Type</code> as the type identity.</p>
+<code>BasicProperties.Type</code> as the type identity: the URN or the full name of the C#
+type. Without a <code>Type</code>, it uses the name of the exchange.</p>
 <h2 id="subscriptions-and-polymorphism">Subscriptions and Polymorphism</h2>
 <p>Topology and dispatch are separated:</p>
 <ul>
@@ -973,8 +1018,8 @@ The message still goes to its concrete type's exchange, and its body carries
 every member of the concrete type, on a direct publish or send and through the
 outbox alike.</p>
 <h3 id="validation-at-composition-time">Validation at composition time</h3>
-<p>After <code>ConfigureQueue</code> returns, a build pass validates the queue's wiring and
-throws with a descriptive message if anything is incoherent:</p>
+<p>At the end of each <code>ConfigureQueue</code> call, a build pass validates the queue's wiring
+and throws with a descriptive message if anything is incoherent:</p>
 <ul>
 <li>A consumer with no matching concrete subscription (e.g. <code>IConsumer&lt;IOrderEvent&gt;</code>
 but no <code>Subscribe&lt;TConcrete&gt;</code> for any implementer).</li>
@@ -1265,14 +1310,15 @@ setting and both values. The error then says how to fix it:</p>
 <tr>
 <td>1518</td>
 <td>The fault exchange</td>
-<td>Delete it, or set <code>MessagingOptions.FaultExchangeName</code> to another name.</td>
+<td>Delete it, or set <code>Messaging:Options:FaultExchangeName</code> to another name.</td>
 </tr>
 </tbody>
 </table>
 <p>With <code>RecreateChangedQueues</code> on, the bus consumes a changed queue or queue
 exchange as it is, so it logs no error for them. The one error it logs then is
 1519, for a queue that needs a single active consumer and has none on the broker
-(see <a href="#what-to-know">What to know</a>).</p>
+(see <a href="#what-to-know">What to know</a>). An exclusive queue is the exception: the bus
+never re-creates one, so it still logs 1513 or 1514 for it and does not start.</p>
 <h2 id="configuration-driven-setup">Configuration-driven Setup</h2>
 <p>Queue and message settings can be defined entirely in <code>appsettings.json</code>. The
 <code>AddMessaging</code> call loads every section under <code>Messaging:Queues:*</code> and
@@ -1309,11 +1355,17 @@ instances, with code taking precedence on conflict.</p>
 }
 </code></pre>
 <h3 id="config-only-setup">Config-only setup</h3>
-<p>A service can declare its topology purely in <code>appsettings.json</code> and skip the code
-side entirely — useful for publisher-only services or environments where queue
-shape is owned by ops:</p>
+<p>A service that only publishes can keep its messaging settings in
+<code>appsettings.json</code>. It needs no queue, only <code>Messaging:Messages</code> and
+<code>Messaging:Options</code>. The routing-key and correlation-id selectors and the JSON
+settings are the exception: they need code.</p>
 <pre><code class="lang-csharp">builder.AddMessaging(m =&gt; m.UseRabbitMq());
 </code></pre>
+<p>Consumers and subscriptions always come from code. Do not list a queue under
+<code>Messaging:Queues</code> in a service that has no consumer for it. The bus consumes
+every configured queue, so this service takes messages away from the real
+consumer. A message that no consumer of the service handles goes to the
+dead-letter queue, or is lost when the queue has none.</p>
 <h3 id="code-only-override">Code-only override</h3>
 <p>Code values always win over configuration values:</p>
 <pre><code class="lang-csharp">builder.AddMessaging(m =&gt;
@@ -1335,7 +1387,7 @@ shape is owned by ops:</p>
 </code></pre>
 <h2 id="observability">Observability</h2>
 <p>The RabbitMQ transport emits an <code>ActivitySource</code> named <code>&quot;Vulthil.Messaging.RabbitMq&quot;</code>
-with <code>Producer</code>/<code>Consumer</code> spans for publish, request, and receive operations. Tag
+with <code>Producer</code>/<code>Consumer</code> spans for publish, send, request, and receive operations. Tag
 conventions follow the OpenTelemetry messaging semantic conventions, with a few
 Vulthil-specific tags (<code>vulthil.messaging.message_type</code>, <code>.retry_count</code>,
 <code>.queue</code>).</p>
@@ -1346,11 +1398,13 @@ RabbitMQ tracing in Aspire suppresses the Vulthil spans too. If you bring your o
 <pre><code class="lang-csharp">builder.Services.AddOpenTelemetry()
     .WithTracing(tracing =&gt; tracing.AddVulthilRabbitMqInstrumentation());
 </code></pre>
-<p>Consumer failures and retries are logged by the core <code>DeliveryDispatcher</code> (event ids 2200–2202). The
-RabbitMQ transport opens a logging scope for each delivery that carries the queue, the routing key and
-the message type, so those entries show where the failure happened when your logging provider
-includes scopes. Every failed attempt is also recorded as an exception event on the delivery's
+<p>Failures and retries of one-way consumers are logged by the core <code>DeliveryDispatcher</code> (event ids
+2200–2202). The RabbitMQ transport opens a logging scope for each delivery that carries the queue, the
+routing key and the message type, so those entries show where the failure happened when your logging
+provider includes scopes. Every failed attempt is also recorded as an exception event on the delivery's
 <code>receive</code> span.</p>
+<p>A request consumer that throws has none of these entries and no exception event, because its exception
+goes back to the requester. The <a href="#built-in-filters">built-in logging filter</a> logs it as a warning (event id 2002).</p>
 <p>W3C trace context (<code>traceparent</code> / <code>tracestate</code>) propagation is handled by
 <code>RabbitMQ.Client</code> itself, so producer-side activities link to consumer-side
 activities on the receiving service without any extra setup.</p>
@@ -1393,7 +1447,7 @@ these counters: RabbitMQ, the test harness and custom transports.</p>
 <tr>
 <td><code>vulthil.messaging.consumer</code></td>
 <td>All counters</td>
-<td>The class names of the consumer and its message, joined by a colon. The log entries 2200 and 2202 show the same text, so you can search the log for it</td>
+<td>The class names of the consumer and its message, joined by a colon. For a one-way consumer, the log entries 2200 and 2202 show the same text, so you can search the log for it</td>
 </tr>
 <tr>
 <td><code>error.type</code></td>
@@ -1412,7 +1466,7 @@ with an unknown type or a body that is not valid, is not counted either.</p>
 </code></pre>
 <p>If you build a <code>MeterProviderBuilder</code> yourself, use <code>metrics.AddVulthilMessagingInstrumentation()</code>.</p>
 <h2 id="health-checks">Health Checks</h2>
-<p><code>UseRabbitMq</code> also registers a startup health check named
+<p><code>UseRabbitMq</code> also registers a health check named
 <code>&quot;vulthil_messaging_rabbitmq_bus&quot;</code> (tagged <code>ready</code>, <code>messaging</code>, <code>rabbitmq</code>). It
 reports:</p>
 <ul>
@@ -1490,8 +1544,9 @@ RabbitMQ and on the in-memory test harness.</p>
 <p>A request consumer runs exactly once per request: a thrown exception becomes the fault reply
 rather than entering the retry machinery, so retry policies do not apply to request consumers
 (see <a href="#retries">Retries</a>) — retry on the requesting side when a request should be re-attempted.
-When the host shuts down while a request consumer runs, no reply is sent and the request stays
-unsettled, so another instance can answer it, or the requester times out.</p>
+When a request consumer still runs at the shutdown deadline (see <a href="#stopping-consumers">Stopping Consumers</a>),
+its <code>CancellationToken</code> is canceled. When it stops on it, no reply is sent and the request stays unsettled, so
+another instance can answer it, or the requester times out.</p>
 <h2 id="writing-a-custom-transport">Writing a Custom Transport</h2>
 <p><code>Vulthil.Messaging</code> is also a <em>build-your-own-transport</em> SDK. The transport-agnostic
 primitives live in the <strong><code>Vulthil.Messaging.Transport</code></strong> namespace, so a transport for a
@@ -1573,8 +1628,10 @@ every delivery rule of step 3 itself. It must also set <code>MessageContext.Cons
 <h3 id="2-produce">2. Produce</h3>
 <p>Implement the two raw terminals and register them: <code>ITransportPublisher</code>, and <code>ITransportSendEndpointProvider</code>,
 which hands out one <code>ITransportSendEndpoint</code> per destination address. <code>AddPublishFiltering</code> then puts the public
-<code>IPublisher</code> and <code>ISendEndpointProvider</code> in front of them:</p>
-<pre><code class="lang-csharp">services.AddSingleton&lt;ITransportPublisher, MyPublisher&gt;();
+<code>IPublisher</code> and <code>ISendEndpointProvider</code> in front of them. Register the transport itself too, because the host does not
+start without an <code>ITransport</code>:</p>
+<pre><code class="lang-csharp">services.AddSingleton&lt;ITransport, MyTransport&gt;();
+services.AddSingleton&lt;ITransportPublisher, MyPublisher&gt;();
 services.AddSingleton&lt;ITransportSendEndpointProvider, MySendEndpointProvider&gt;();
 services.AddPublishFiltering();
 </code></pre>
@@ -1583,14 +1640,21 @@ it a message id. Then it calls the terminal with the message and that resolved c
 same terminal with the context it stored, without the filters. The terminal reads the resolved properties
 (<code>MessageId</code>, <code>CorrelationId</code>, <code>RoutingKey</code>, <code>Headers</code>, …) and wraps the message in a <code>MessageEnvelope</code>.
 <code>MessageEnvelopeFactory.Create</code> promotes the context's metadata to typed envelope fields and serializes the payload
-as the message's runtime type:</p>
+as the message's runtime type. <code>CorrelationId</code> and <code>RoutingKey</code> are <code>null</code> when the caller did not set them, so apply the
+selectors of the message configuration then:</p>
 <pre><code class="lang-csharp">public async Task PublishAsync(object message, PublishContext context, CancellationToken cancellationToken)
 {
     var configuration = provider.GetMessageConfiguration(message.GetType());
+    var messageId = context.MessageId ?? Guid.CreateVersion7().ToString();
+    var correlationId = context.CorrelationId
+        ?? configuration.CorrelationIdFormatter?.Invoke(message)
+        ?? Guid.CreateVersion7().ToString();
+    var routingKey = context.RoutingKey ?? configuration.RoutingKeyFormatter?.Invoke(message) ?? string.Empty;
+
     var envelope = MessageEnvelopeFactory.Create(
         message, context, messageId, correlationId, configuration.Urn, provider.JsonSerializerOptions);
     var body = JsonSerializer.SerializeToUtf8Bytes(envelope, provider.JsonSerializerOptions);
-    await broker.PublishAsync(configuration.Exchange, body, cancellationToken);
+    await broker.PublishAsync(configuration.Exchange, routingKey, body, cancellationToken);
 }
 </code></pre>
 <p>Select the message configuration by the runtime type too (<code>message.GetType()</code>), so the URN and the body describe

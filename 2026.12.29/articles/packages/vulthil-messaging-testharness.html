@@ -119,7 +119,8 @@ request consumer's exception becomes a failed <code>Result&lt;TResponse&gt;</cod
 <li>The harness registers an <code>IDeadLetterReplayer</code>: a message that failed for good on a queue with a dead-letter queue is
 kept, and a replay delivers it to that queue again</li>
 <li>Keep assertions on <code>ITestHarness</code> deterministic and explicit; <code>Clear()</code> between phases</li>
-<li><code>Vulthil.xUnit</code> resets the harness after each test: it clears the captured and the dead-lettered messages and removes the stubs (see
+<li><code>Vulthil.xUnit</code> resets the harness after each test: it clears the captured messages, the dead-lettered messages and
+the messages that wait for their delivery time, and removes the stubs (see
 <a href="../testing.html#resetting-between-tests">Resetting between tests</a>)</li>
 </ul>
 <h2 id="usage">Usage</h2>
@@ -131,8 +132,9 @@ builder.AddMessaging(messaging =&gt;
     messaging.UseTestHarness();
 });
 using var host = builder.Build();
+using var scope = host.Services.CreateScope();
 
-var publisher = host.Services.GetRequiredService&lt;IPublisher&gt;();
+var publisher = scope.ServiceProvider.GetRequiredService&lt;IPublisher&gt;();
 var harness = host.Services.GetRequiredService&lt;ITestHarness&gt;();
 
 await publisher.PublishAsync(new OrderCreatedEvent(orderId));

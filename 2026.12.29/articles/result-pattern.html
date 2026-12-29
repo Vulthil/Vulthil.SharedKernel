@@ -597,8 +597,8 @@ implements <code>IHasError</code> is answered with the same problem response as 
 <ul>
 <li>A <code>DomainException</code> carries the <code>Error</code> it was created with, so
 <code>DomainException(Error.Conflict(&quot;User.AlreadyInactive&quot;, …))</code> gives <code>409 Conflict</code>.</li>
-<li>The validation pipeline throws a <code>CommandValidationException</code> for a command that does not return a <code>Result</code>; it
-carries the <code>ValidationError</code>, so the client gets the same <code>400</code> validation problem as a failed result.</li>
+<li>The validation pipeline throws a <code>CommandValidationException</code> for a command that returns neither a <code>Result</code> nor an
+<code>Outcome</code>; it carries the <code>ValidationError</code>, so the client gets the same <code>400</code> validation problem as a failed result.</li>
 <li>An exception of your own can implement <code>IHasError</code> to be answered the same way.</li>
 </ul>
 <p>Every other exception is answered with a generic <code>500</code> whose body never includes the exception message. The handler
@@ -679,7 +679,7 @@ httpClient.PostAsJsonAsync(&quot;products&quot;, request, cancellationToken)
     .ToOutcomeAsync&lt;CreatedId, AddProductError&gt;(error =&gt; error, cancellationToken);
 </code></pre>
 <h3 id="when-there-is-no-usable-answer">When there is no usable answer</h3>
-<p>A call without a usable answer is a failed result too, with the type <code>Failure</code> and one of these codes:</p>
+<p>A call without a usable answer is a failed result too, with one of these codes. The first four have the type <code>Failure</code>:</p>
 <table>
 <thead>
 <tr>

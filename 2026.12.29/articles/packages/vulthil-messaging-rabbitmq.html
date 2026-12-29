@@ -118,6 +118,16 @@
     });
 });
 </code></pre>
+<h3 id="connection">Connection</h3>
+<p><code>UseRabbitMq()</code> uses the Aspire client for RabbitMQ and reads the connection string <code>ConnectionStrings:rabbitMq</code>. In an
+Aspire AppHost, give the RabbitMQ resource the same name. The optional parameters change the name, the settings of the
+Aspire client and the <code>ConnectionFactory</code>:</p>
+<pre><code class="lang-csharp">messaging.UseRabbitMq(
+    &quot;my-broker&quot;,
+    configureSettings: settings =&gt; settings.DisableHealthChecks = true,
+    configureConnectionFactory: factory =&gt; factory.ClientProvidedName = &quot;orders&quot;);
+</code></pre>
+<h3 id="exchange-type">Exchange type</h3>
 <p>A queue's own exchange must stay <code>Fanout</code>: <code>UseRabbitMq</code> checks this at startup and stops the host otherwise. To route
 selectively, set the exchange type of the message and subscribe with a binding pattern (see
 <a href="../messaging.html#routing-keys">Messaging — Routing Keys</a>).</p>
@@ -150,7 +160,8 @@ instance, and the others stand by. Then at most <code>PrefetchCount</code> messa
 <code>ConcurrencyLimit = 1</code> (see
 <a href="../messaging.html#ordering-across-instances-single-active-consumer">Ordering across instances</a>).</li>
 <li><strong>Partitioned queue:</strong> forced to a single channel with ordered dispatch, so <code>ConcurrencyLimit</code> does not apply.
-Parallelism comes from the partition lanes (one sequential lane per key), bounded by <code>PrefetchCount</code>.</li>
+Parallelism comes from the partition lanes, so <code>PrefetchCount</code> and the partition count both limit it. A key always
+uses the same lane, and several keys can share one.</li>
 </ul>
 <h3 id="transport-options">Transport options</h3>
 <p>Transport tuning binds from the <code>Messaging:RabbitMq</code> section and can be overridden in
@@ -170,6 +181,10 @@ each leased channel awaits its own publisher confirm — so <code>PublishChannel
     options.PublishChannelPoolSize = 32;
 });
 </code></pre>
+<p>The same section holds the options that keep the topology on the broker up to date: <code>RemoveStaleBindings</code>,
+<code>RecreateChangedQueues</code>, <code>ManagementUri</code> and <code>TopologyCheckInterval</code>. See
+<a href="../messaging.html#removing-stale-bindings">Messaging — Removing Stale Bindings</a> and
+<a href="../messaging.html#re-creating-changed-queues">Messaging — Re-creating Changed Queues</a>.</p>
 <h3 id="delayed-messages">Delayed messages</h3>
 <p>A message with a delivery time (<code>context.SetDeliveryTime(...)</code>) waits in the broker until then. This needs RabbitMQ 4.4
 or later on every node, and a quorum queue. The publish throws <code>NotSupportedException</code> on an older broker and on
@@ -188,8 +203,9 @@ request/reply listener's reply queue. A request in flight <em>during</em> a disc
 lost with the connection — and is retried by your own policy, not the transport.</p>
 <h3 id="tracing-and-health-checks">Tracing and health checks</h3>
 <p><code>UseRabbitMq</code> registers an OpenTelemetry <code>ActivitySource</code>
-(<code>&quot;Vulthil.Messaging.RabbitMq&quot;</code>) and a startup health check
-(<code>&quot;vulthil_messaging_rabbitmq_bus&quot;</code>). Both registrations are gated on the Aspire
+(<code>&quot;Vulthil.Messaging.RabbitMq&quot;</code>) and a health check
+(<code>&quot;vulthil_messaging_rabbitmq_bus&quot;</code>). The check is <code>Unhealthy</code> until the bus has
+started, and later while a consumer channel is closed and waits to consume again. Both registrations are gated on the Aspire
 client's <code>DisableTracing</code> / <code>DisableHealthChecks</code> flags, so the toggles propagate
 through to the Vulthil instrumentation. See
 <a href="../messaging.html#observability">Messaging — Observability</a> and

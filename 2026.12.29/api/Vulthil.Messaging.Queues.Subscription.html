@@ -195,7 +195,7 @@
     <dt><code>RoutingKey</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
     <dd><p>The binding pattern used by the broker to filter deliveries. <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> = the broker
 receives an empty pattern: fanout/headers exchanges ignore it, direct/topic exchanges only match
-messages published with an empty (direct) or unmatchable (topic) routing key. Supply a specific
+messages published with an empty routing key. Supply a specific
 pattern (e.g. <code>&quot;order.created&quot;</code> for direct, <code>&quot;order.*&quot;</code> for topic) when needed.</p>
 </dd>
   </dl>
@@ -256,7 +256,7 @@ pattern (e.g. <code>&quot;order.created&quot;</code> for direct, <code>&quot;ord
 
   <div class="markdown level1 summary"><p>The binding pattern used by the broker to filter deliveries. <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> = the broker
 receives an empty pattern: fanout/headers exchanges ignore it, direct/topic exchanges only match
-messages published with an empty (direct) or unmatchable (topic) routing key. Supply a specific
+messages published with an empty routing key. Supply a specific
 pattern (e.g. <code>&quot;order.created&quot;</code> for direct, <code>&quot;order.*&quot;</code> for topic) when needed.</p>
 </div>
   <div class="markdown level1 conceptual"></div>

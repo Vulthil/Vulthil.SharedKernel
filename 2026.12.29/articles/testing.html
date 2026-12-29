@@ -317,6 +317,8 @@ public sealed class AppWebFactory(AppContainerHost containerHost) : BaseWebAppli
     public override string ConnectionString =&gt; Container.GetConnectionString();
     public override string ConnectionStringKey =&gt; &quot;search&quot;;
 
+    // CreateIndexAsync and DeleteIndexAsync are your own methods that call the API of the search server.
+
     public override ITestContainer CreateScope(string scopeId) =&gt; new IndexScope(this, scopeId);
 
     private sealed class IndexScope(SearchTestContainer container, string index)
@@ -373,6 +375,7 @@ public async Task Uses_external_forecast()
 <p>When several rules match a request, the rule registered <strong>first</strong> wins. Moq and NSubstitute work the other way
 around: there the last setup wins. Register specific rules before general ones.</p>
 </div>
+<p>A request that no rule matches gets <code>501 Not Implemented</code>. The body names the method and the URI of the request.</p>
 <p><code>ReceivedRequests</code> keeps the method, the URI, the headers and the body of each request. Header names are
 case-insensitive:</p>
 <pre><code class="lang-csharp">var request = HttpMock&lt;IWeatherClient&gt;().ReceivedRequests.ShouldHaveSingleItem();
@@ -492,8 +495,9 @@ builder.AddMessaging(messaging =&gt;
     messaging.UseTestHarness();
 });
 using var host = builder.Build();
+using var scope = host.Services.CreateScope();
 
-var publisher = host.Services.GetRequiredService&lt;IPublisher&gt;();
+var publisher = scope.ServiceProvider.GetRequiredService&lt;IPublisher&gt;();
 var harness = host.Services.GetRequiredService&lt;ITestHarness&gt;();
 
 await publisher.PublishAsync(new OrderCreatedEvent(orderId));
@@ -505,7 +509,7 @@ harness.Consumed&lt;OrderCreatedEvent&gt;().ShouldHaveSingleItem();
 matching <code>CapturedMessage&lt;T&gt;</code> items — <code>.Message</code> is the payload, <code>.Envelope</code> the wire metadata), plus <code>Clear()</code>.</p>
 <p>A send does not write its address into the envelope, so a <code>Sent&lt;T&gt;()</code> item carries it as <code>.DestinationAddress</code>. A
 test can check where a message was sent, also when the address names a queue of another service:</p>
-<pre><code class="lang-csharp">var sendEndpoints = host.Services.GetRequiredService&lt;ISendEndpointProvider&gt;();
+<pre><code class="lang-csharp">var sendEndpoints = scope.ServiceProvider.GetRequiredService&lt;ISendEndpointProvider&gt;();
 var endpoint = await sendEndpoints.GetSendEndpointAsync(new Uri(&quot;queue:billing-commands&quot;));
 await endpoint.SendAsync(new ChargeOrderCommand(orderId));
 

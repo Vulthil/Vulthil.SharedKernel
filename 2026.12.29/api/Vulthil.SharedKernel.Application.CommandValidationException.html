@@ -6,7 +6,7 @@
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
       <meta name="title" content="Class CommandValidationException | Vulthil.SharedKernel ">
       
-      <meta name="description" content="The  the validation pipeline behavior throws when a command that does not return a  fails validation, because such a command has no in-band way to report the failure. It carries the failures as a  through , so the exception handler of Vulthil.SharedKernel.Api answers it with the same 400 validation problem a failed result produces. Code that catches  keeps working.">
+      <meta name="description" content="The  the validation pipeline behavior throws when a command that returns neither a  nor an  fails validation, because such a command has no in-band way to report the failure. It carries the failures as a  through , so the exception handler of Vulthil.SharedKernel.Api answers it with the same 400 validation problem a failed result produces. Code that catches  keeps working.">
       <link rel="icon" href="../images/favicon.ico">
       <link rel="stylesheet" href="../public/docfx.min.css">
       <link rel="stylesheet" href="../public/main.css">
@@ -104,8 +104,8 @@
   <dl><dt>Assembly</dt><dd>Vulthil.SharedKernel.Application.dll</dd></dl>
   </div>
 
-  <div class="markdown summary"><p>The <span class="xref">FluentValidation.ValidationException</span> the validation pipeline behavior throws when a command that does not return a
-<a class="xref" href="Vulthil.Results.Result.html">Result</a> fails validation, because such a command has no in-band way to report the failure. It carries
+  <div class="markdown summary"><p>The <span class="xref">FluentValidation.ValidationException</span> the validation pipeline behavior throws when a command that returns neither a
+<a class="xref" href="Vulthil.Results.Result.html">Result</a> nor an <a class="xref" href="Vulthil.Results.Outcome-2.html">Outcome&lt;TValue, TError&gt;</a> fails validation, because such a command has no in-band way to report the failure. It carries
 the failures as a <a class="xref" href="Vulthil.Results.ValidationError.html">ValidationError</a> through <a class="xref" href="Vulthil.Results.IHasError.html">IHasError</a>, so the exception handler of
 <code>Vulthil.SharedKernel.Api</code> answers it with the same 400 validation problem a failed result produces. Code that
 catches <span class="xref">FluentValidation.ValidationException</span> keeps working.</p>

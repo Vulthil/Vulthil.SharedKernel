@@ -141,8 +141,8 @@ to be composed without modifying transport or consumer code.</p>
   <div class="markdown level0 remarks"><p>Filters are composed in registration order: the first registered filter is the
 outermost. A filter may short-circuit the pipeline by not invoking the
 <code>next</code> delegate, e.g. to reject a message based on a validation rule.
-Filters are resolved per delivery from the same scope as the consumer, so they may
-depend on scoped services (e.g. <code>DbContext</code>, scoped <code>ILogger&lt;T&gt;</code>).</p>
+Filters are resolved for each attempt of each consumer, from the same scope as that consumer, so they may
+depend on scoped services (e.g. a <code>DbContext</code>).</p>
 </div>
 
 

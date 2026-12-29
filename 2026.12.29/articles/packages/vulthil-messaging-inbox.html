@@ -98,7 +98,8 @@ package deduplicates redeliveries by recording which messages were handled and s
 With a <strong>transactional store</strong> the marker commits in the same transaction as the consumer's business writes,
 giving <strong>exactly-once processing</strong>; without one (e.g. Cosmos) the guarantee is <strong>effectively-once</strong>.</p>
 <p>Persistence-agnostic: it defines the <code>IIdempotencyStore</code> contract and the filter. Provide a store via
-<code>Vulthil.Messaging.Inbox.Relational</code> (relational reference implementation) or your own.</p>
+<code>Vulthil.Messaging.Inbox.Relational</code> (relational reference implementation), <code>Vulthil.Messaging.Inbox.Cosmos</code>, or your
+own.</p>
 <h2 id="when-to-use">When to use</h2>
 <ul>
 <li>Consumers whose side effects are not naturally idempotent (creating records, sending notifications, charging)</li>

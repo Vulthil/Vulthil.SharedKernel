@@ -241,7 +241,8 @@ the document:</p>
   &lt;OpenApiGenerateDocuments&gt;true&lt;/OpenApiGenerateDocuments&gt;
 &lt;/PropertyGroup&gt;
 </code></pre>
-<p>The file is <code>obj/&lt;project name&gt;.json</code>. Set <code>OpenApiDocumentsDirectory</code> to write it to another folder.</p>
+<p>The file is <code>obj/&lt;project name&gt;.json</code>. A document that <code>AddOpenApiServices</code> gives another name than <code>v1</code> is in
+<code>obj/&lt;project name&gt;_&lt;document name&gt;.json</code>, with the document name in lower case. Set <code>OpenApiDocumentsDirectory</code> to write it to another folder.</p>
 <p>The Microsoft package <code>Microsoft.Extensions.ApiDescription.Server</code> does the work. It comes with <code>Vulthil.SharedKernel.Api</code>,
 which turns it off in every project that does not set the property, also when the project references the Microsoft package
 itself. The service needs its own <code>PackageReference</code> to <code>Vulthil.SharedKernel.Api</code>: if it gets the package only through
@@ -295,6 +296,7 @@ for an answer that failed.</p>
     }
 }
 </code></pre>
+<p><code>ToActionResultAsync(this)</code> does the same directly on the task that <code>SendAsync</code> returns.</p>
 <h3 id="graceful-shutdown">Graceful shutdown</h3>
 <p>When a platform stops an instance, for example in a rolling deploy, the router in front of it learns this a few
 seconds later. In that time a request can still reach the instance after its web server has closed. Add the graceful

@@ -109,6 +109,8 @@
 <h3 id="registering-queues-and-consumers">Registering queues and consumers</h3>
 <pre><code class="lang-csharp">builder.AddMessaging(messaging =&gt;
 {
+    messaging.UseRabbitMq(); // from Vulthil.Messaging.RabbitMq; the host does not start without a transport
+
     messaging.ConfigureQueue(&quot;order-events&quot;, queue =&gt;
     {
         queue.AddConsumer&lt;OrderCreatedConsumer&gt;();
@@ -129,6 +131,7 @@
 <h3 id="routing-key-configuration">Routing key configuration</h3>
 <pre><code class="lang-csharp">messaging.ConfigureMessage&lt;OrderCreatedEvent&gt;(message =&gt;
 {
+    message.ExchangeType = MessagingExchangeType.Topic; // a fanout exchange, the default, ignores the key
     message.UseRoutingKey(e =&gt; $&quot;order.{e.Region}&quot;);
     message.UseCorrelationId(e =&gt; e.OrderId.ToString());
 });
@@ -145,9 +148,10 @@ default for that consumer alone:</p>
 <code>queue.Subscribe&lt;OrderCreatedEvent&gt;(&quot;order.eu&quot;)</code> (see <a href="../messaging.html#routing-keys">Messaging — Routing Keys</a>).</p>
 <h3 id="configuration-driven-setup">Configuration-driven setup</h3>
 <p>Queue and message settings under <code>Messaging:Queues:*</code> and <code>Messaging:Messages:*</code>
-are loaded from <code>IConfiguration</code> before the configurator action runs, so a service
-can be configured entirely via <code>appsettings.json</code>. Code calls merge on top of the
-loaded values, with code winning on conflict. See
+are loaded from <code>IConfiguration</code> before the configurator action runs, so these
+settings can live in <code>appsettings.json</code>. Consumers, subscriptions, and the routing-key
+and correlation-id selectors always come from code. Code calls merge on top of the loaded values, with code winning on
+conflict. See
 <a href="../messaging.html#configuration-driven-setup">Messaging — Configuration-driven Setup</a>.</p>
 <h3 id="metrics">Metrics</h3>
 <p><code>AddMessaging</code> registers three counters with OpenTelemetry: <code>vulthil.messaging.consumed</code>, <code>vulthil.messaging.retried</code>
@@ -164,7 +168,8 @@ denote the same destination.</p>
 <p>The metadata a publish context carries (<code>ConversationId</code>, <code>InitiatorId</code>, <code>SourceAddress</code>, <code>DestinationAddress</code>,
 <code>ResponseAddress</code>, <code>FaultAddress</code>) travels under reserved header keys that the envelope promotes to typed fields. The
 names are the constants on <code>Vulthil.Messaging.Transport.MessageHeaders</code>, and <code>MessageHeaders.IsReserved(key)</code> tells
-whether a key is one of them — a custom header must not reuse these keys.</p>
+whether a key is one of them — a custom header must not reuse these keys. <code>MessageHeaders.DeliveryTime</code> is reserved
+too, but it does not become a field of the envelope.</p>
 <h3 id="publish-and-send-terminals">Publish and send terminals</h3>
 <p>A transport implements two raw terminals: <code>ITransportPublisher</code>, and <code>ITransportSendEndpointProvider</code>, which hands out
 one <code>ITransportSendEndpoint</code> per address. It registers them and calls <code>AddPublishFiltering</code>, which puts the public

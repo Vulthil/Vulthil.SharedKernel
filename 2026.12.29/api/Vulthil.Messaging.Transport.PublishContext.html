@@ -288,7 +288,7 @@ transport that cannot hold a message until then must refuse to publish it.</p>
   <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/PublishContext.cs/#L36"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>Gets or sets the address of the endpoint the message is sent to; stamped by the transport.</p>
+  <div class="markdown level1 summary"><p>Gets or sets the address of the endpoint the message is sent to, or <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> if none was set. A send does not set it.</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 
@@ -512,7 +512,7 @@ transport that cannot hold a message until then must refuse to publish it.</p>
   <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/PublishContext.cs/#L34"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>Gets or sets the address of the endpoint that produced the message; stamped by the transport.</p>
+  <div class="markdown level1 summary"><p>Gets or sets the address of the endpoint that produced the message, or <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> if none was set.</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 

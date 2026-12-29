@@ -117,7 +117,7 @@ within a batch is not preserved at all. Consumers that need ordering must not re
         .EnableOutboxProcessing(o =&gt;
         {
             o.BatchSize = 10;   // Messages fetched per poll cycle
-            o.MaxRetries = 3;   // Retries before a message is dead-lettered
+            o.MaxRetries = 3;   // Delivery attempts before a message is dead-lettered
         });
 });
 </code></pre>
@@ -143,6 +143,10 @@ base class:</p>
 <p>Apply the provider-optimized mapping in <code>OnModelCreating</code> by calling your provider's extension — <code>ApplyNpgsqlOutbox()</code>, <code>ApplyMySqlOutbox()</code>, <code>ApplySqlServerOutbox()</code>, or <code>ApplyCosmosOutbox()</code> (as shown above). The agnostic <code>ApplyOutbox()</code> is available for custom providers.</p>
 <p>If the provider call is missing, the entity is still mapped by convention (the context exposes the <code>DbSet</code> and
 <code>Id</code> is a conventional key), so the relay works — but without the provider's column types and pending-message index.
+On <a href="packages/vulthil-sharedkernel-infrastructure-sqlserver.html#several-relays">SQL Server</a> and
+<a href="packages/vulthil-sharedkernel-infrastructure-mysql.html#several-relays">MySQL</a> several relays then cannot share the work, and
+on Cosmos DB the retention sweep <a href="packages/vulthil-sharedkernel-infrastructure-cosmos.html#notes-on-cosmos-behavior">can delete a row</a>
+that a replay makes pending at the same time.
 The mapping deliberately stays in <code>OnModelCreating</code> rather than being applied by the host registration: design-time
 tooling (<code>dotnet ef migrations add</code>, a design-time factory) builds the context without the host's services, and EF
 Core 9+ refuses to migrate a model with pending changes, so the model must be complete in code.</p>
@@ -176,7 +180,7 @@ concurrent relay instances double-dispatch the same messages.</p>
 <tr>
 <td><code>MaxRetries</code></td>
 <td>3</td>
-<td>Publish attempts before a message is dead-lettered (<code>FailedOnUtc</code> set, no longer relayed)</td>
+<td>Delivery attempts, the first one included, before a message is dead-lettered (<code>FailedOnUtc</code> set, no longer relayed)</td>
 </tr>
 <tr>
 <td><code>EnableParallelPublishing</code></td>
@@ -186,7 +190,7 @@ concurrent relay instances double-dispatch the same messages.</p>
 <tr>
 <td><code>MaxDegreeOfParallelism</code></td>
 <td>4</td>
-<td>Maximum concurrent dispatches when <code>EnableParallelPublishing</code> is enabled</td>
+<td>Maximum concurrent dispatches when <code>EnableParallelPublishing</code> is enabled (1 to 100)</td>
 </tr>
 <tr>
 <td><code>PollingInterval</code></td>
@@ -203,8 +207,20 @@ concurrent relay instances double-dispatch the same messages.</p>
 <td><code>true</code></td>
 <td>Carry the originating trace identifier when publishing</td>
 </tr>
+<tr>
+<td><code>EnableMetrics</code></td>
+<td><code>true</code></td>
+<td>Register the relay's meter with OpenTelemetry (see <a href="#observability">Observability</a>)</td>
+</tr>
+<tr>
+<td><code>Retention</code></td>
+<td>off</td>
+<td>The sweep that deletes old rows (see <a href="#retention">Retention</a>)</td>
+</tr>
 </tbody>
 </table>
+<p>You can lower <code>MaxRetries</code> while rows are pending. A pending row that already failed that many times gets one more attempt.
+When that attempt fails, the row is dead-lettered, logged and counted like any other row.</p>
 <h3 id="dispatch-scope">Dispatch scope</h3>
 <p>Each relay cycle runs in its own DI scope, and the store opens the relay transaction on that scope's <code>DbContext</code>.</p>
 <ul>
@@ -360,14 +376,15 @@ same method instead of overwriting the application's selection.</p>
 <ol>
 <li>Open the transaction (inside the store's retrying execution strategy, if it uses one).</li>
 <li>Call the unit with an <code>IOutboxRelayUnit</code>. Its <code>ClaimAsync</code> fetches up to the requested number of pending messages
-below the retry limit, and locks them where the provider can. Its <code>RunStepAsync</code> runs the dispatch of one claimed
-message that shares the relay's scope (dispatched in sequence): when the step completes, it saves the changes the
+with a retry count below its <code>maxRetries</code> argument, and locks them where the provider can. The engine passes
+<code>int.MaxValue</code> there, so it also claims a message that is at or above a lowered <code>MaxRetries</code>. Its <code>RunStepAsync</code>
+runs the dispatch of one claimed message that shares the relay's scope (dispatched in sequence): when the step completes, it saves the changes the
 step left pending, so they commit with the batch; when the step or that save throws, it undoes the step's work
 without ending the transaction (a rollback to a savepoint where the provider has one, and the step's tracked
 changes forgotten) and rethrows. When the transaction itself is over, it throws <code>OutboxTransactionEndedException</code>;
 the engine lets that exception leave the unit and records the failure in a unit of its own. A store without a relay transaction (Cosmos DB) saves each step's changes at once
 and, when a step throws, only forgets the tracked changes. Its <code>RecordAsync</code> marks the relayed messages
-processed, records each failure, dead-letters a message that reaches the retry limit, and returns the ids of the
+processed, records each failure, dead-letters a message that is at or above the retry limit, and returns the ids of the
 messages it dead-lettered. It ignores a failure of a message that is no longer pending. The engine counts them on <code>vulthil.outbox.dead_lettered</code> once the unit commits.</li>
 <li>Commit when the unit returns, and roll back when it throws.</li>
 </ol>
@@ -388,7 +405,8 @@ relay cycle routes it to the registered <code>IOutboxDispatcher</code> whose <co
 in-process domain-event dispatcher is registered by default; other sinks plug in and coexist in the <strong>same</strong> outbox
 table and relay, so an application never carries more than one outbox table regardless of how many sinks it uses.</p>
 <p>Every row stores its message type by name: the type's full name (<code>Type.FullName</code>), without the assembly, so a row
-stays readable when the assembly version changes. <code>OutboxMessageTypes.NameOf</code> produces the name, and
+stays readable when the assembly version changes. The name of a generic type is the exception: it holds the assembly
+name and version of each type argument. <code>OutboxMessageTypes.NameOf</code> produces the name, and
 <code>OutboxMessageTypes.Resolve</code> finds the type again among the assemblies loaded in the relay process, so a custom sink
 reads rows the same way the built-in dispatchers do. The relay fails a row when no loaded assembly defines its type,
 or when two loaded assemblies define different types with that name; the row is then retried like any other failure.
@@ -421,9 +439,10 @@ never captured (a request awaiting a synchronous reply cannot be deferred to a r
 <p>The capture preserves the publish faithfully: the message id, correlation id, routing key, send destination, custom
 headers, and the current trace context (<code>TraceParent</code>/<code>TraceState</code>, when tracing is enabled) are stored with the row
 and re-applied on relay — the relayed publish runs under an activity linked to the capturing trace. Headers persist
-as JSON, so a relayed message and a directly-published one carry identical header bytes on the wire and surface
-identically to consumers; only CLR types with no JSON primitive form (e.g. a <code>Guid</code> header value) are re-published
-in their JSON-serialized form rather than as the original CLR type.</p>
+as JSON, so a string, a boolean or a number is the same in <code>IMessageContext.Headers</code> for a relayed message and a
+directly-published one. A consumer that reads the raw AMQP headers can see a smaller number type (a <code>long</code> that fits in
+an <code>int</code>), also inside a dictionary or a list. See <a href="messaging.html#header-values-on-the-consume-side">Header values</a> for the
+values that a header can hold.</p>
 <p>A <a href="messaging.html#delayed-messages">delivery time</a> is stored with the row too. It is absolute, so it does not move when
 the commit or the relay is late, and the relay publishes the message right after the commit: the broker holds it, not
 the outbox table. A broker that cannot hold the message is a failure at the relay, not at the publish call. The row is

@@ -96,7 +96,7 @@
 
   <h1 id="Vulthil_SharedKernel_Outbox_OutboxMessageTypes" data-uid="Vulthil.SharedKernel.Outbox.OutboxMessageTypes" class="text-break">
     <span dir="auto">Class OutboxMessageTypes</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Outbox/OutboxMessageTypes.cs/#L13"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Outbox/OutboxMessageTypes.cs/#L14"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -157,7 +157,8 @@ type again when the relay reads the row. Every capture and every dispatcher uses
 
   <h2 id="Vulthil_SharedKernel_Outbox_OutboxMessageTypes_remarks">Remarks</h2>
   <div class="markdown level0 remarks"><p>A row stores the type's <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.type.fullname">FullName</a>, without the assembly, so a row stays readable when the
-assembly version changes. The lookup searches every assembly loaded in the process and caches the result per name.</p>
+assembly version changes. The name of a generic type is the exception: it holds the assembly name and version of each
+type argument. The lookup searches every assembly loaded in the process and caches the result per name.</p>
 </div>
 
 
@@ -169,7 +170,7 @@ assembly version changes. The lookup searches every assembly loaded in the proce
 
   <h3 id="Vulthil_SharedKernel_Outbox_OutboxMessageTypes_NameOf_System_Type_" data-uid="Vulthil.SharedKernel.Outbox.OutboxMessageTypes.NameOf(System.Type)">
     <span dir="auto">NameOf(Type)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Outbox/OutboxMessageTypes.cs/#L23"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Outbox/OutboxMessageTypes.cs/#L24"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Returns the name an outbox row stores for <code class="paramref">type</code>.</p>
@@ -214,7 +215,7 @@ assembly version changes. The lookup searches every assembly loaded in the proce
 
   <h3 id="Vulthil_SharedKernel_Outbox_OutboxMessageTypes_Resolve_System_String_" data-uid="Vulthil.SharedKernel.Outbox.OutboxMessageTypes.Resolve(System.String)">
     <span dir="auto">Resolve(string)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Outbox/OutboxMessageTypes.cs/#L41"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Outbox/OutboxMessageTypes.cs/#L42"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Finds the type that an outbox row's type name refers to, among the assemblies loaded in the process. A type that
@@ -261,7 +262,7 @@ assembly it names.</p>
 </article>
 
         <div class="contribution d-print-none">
-          <a href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Outbox/OutboxMessageTypes.cs/#L13" class="edit-link">Edit this page</a>
+          <a href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Outbox/OutboxMessageTypes.cs/#L14" class="edit-link">Edit this page</a>
         </div>
 
 

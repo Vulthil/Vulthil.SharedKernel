@@ -190,8 +190,8 @@ context with no live transport binding (e.g. a fault snapshot) throws when a pub
   <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging/Transport/MessageContext.cs/#L22"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>Gets the cancellation token associated with the current delivery. Combines the transport's stop signal
-with the consumer scope, allowing handlers to observe both.</p>
+  <div class="markdown level1 summary"><p>Gets the cancellation token of the current delivery. It fires when the transport ends the delivery before the
+consumer finishes, for example at the deadline of a stop or when a broker transport loses its channel.</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 
@@ -439,14 +439,20 @@ consumer uses this type to tell them apart.</p>
 
 
   <h4 class="section" id="Vulthil_Messaging_Transport_MessageContext_Headers_remarks">Remarks</h4>
-  <div class="markdown level1 remarks"><p>Values are normalized when the context is built, so every consume path (envelope, bare AMQP, outbox
-relay) surfaces the same CLR primitives: strings arrive as <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>, booleans as
+  <div class="markdown level1 remarks"><p>
+Values are normalized when the context is built, so the headers of an envelope that traveled as JSON, also of one
+that the outbox relayed, surface as the same CLR primitives: strings arrive as <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>, booleans as
 <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a>, and numbers as <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a>, <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int64">long</a>, or <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.double">double</a> —
 the narrowest of the three that represents the value. Header values published as non-primitive
 objects have no CLR type on the wire and surface in their JSON form: as a
 <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.text.json.jsonelement">JsonElement</a> when published as an object or array, or as a
 <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a> for types JSON represents as strings (e.g. <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.guid">Guid</a>,
-<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.datetimeoffset">DateTimeOffset</a>).</p>
+<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.datetimeoffset">DateTimeOffset</a>).
+</p>
+<p>
+The headers of a message without an envelope keep the types that the broker client gives them. The exception is a
+string header on RabbitMQ: the client gives it as bytes, and it surfaces as a <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>.
+</p>
 </div>
 
 

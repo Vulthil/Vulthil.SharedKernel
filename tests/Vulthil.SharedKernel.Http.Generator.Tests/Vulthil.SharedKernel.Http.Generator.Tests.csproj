@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<Import Project="$([MSBuild]::GetPathOfFileAbove('Vulthil.TestRunner.props', '$(MSBuildThisFileDirectory)'))" />
+
+	<!-- The generator makes these clients when the test project builds. -->
+	<ItemGroup>
+		<OpenApiClient Include="Shop.json" Namespace="Shop.Client" />
+		<OpenApiClient Include="Warehouse.json" Namespace="Warehouse.Client" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<!-- A compiler that knows C# 15. -->
+		<PackageReference Include="Microsoft.CodeAnalysis.CSharp" VersionOverride="5.9.0" />
+		<PackageReference Include="Microsoft.Extensions.Http" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\src\SharedKernel\Vulthil.SharedKernel.Http\Vulthil.SharedKernel.Http.csproj" />
+		<ProjectReference Include="..\..\src\SharedKernel\Vulthil.SharedKernel.Http.Generator\Vulthil.SharedKernel.Http.Generator.csproj" OutputItemType="Analyzer" />
+	</ItemGroup>
+
+	<!-- The tests reference the project instead of the package, so they do not get this file from NuGet. -->
+	<Import Project="..\..\src\SharedKernel\Vulthil.SharedKernel.Http\build\Vulthil.SharedKernel.Http.targets" />
+
+</Project>

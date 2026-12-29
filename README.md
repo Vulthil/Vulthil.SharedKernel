@@ -138,7 +138,7 @@ every package in a family shares the family's version.
 |---|---|---|
 | **Vulthil.SharedKernel.Application** | [![NuGet](https://img.shields.io/nuget/v/Vulthil.SharedKernel.Application)](https://www.nuget.org/packages/Vulthil.SharedKernel.Application) | CQRS handlers, pipeline behaviors, and FluentValidation integration. |
 | **Vulthil.SharedKernel.Api** | [![NuGet](https://img.shields.io/nuget/v/Vulthil.SharedKernel.Api)](https://www.nuget.org/packages/Vulthil.SharedKernel.Api) | Minimal-API endpoint helpers and `Result`- and `Outcome`-to-HTTP conversion. |
-| **Vulthil.SharedKernel.Http** | [![NuGet](https://img.shields.io/nuget/v/Vulthil.SharedKernel.Http)](https://www.nuget.org/packages/Vulthil.SharedKernel.Http) | Reads the answers of such an API back into `Result` and `Outcome`, for any client that uses `HttpClient`. |
+| **Vulthil.SharedKernel.Http** | [![NuGet](https://img.shields.io/nuget/v/Vulthil.SharedKernel.Http)](https://www.nuget.org/packages/Vulthil.SharedKernel.Http) | Reads the answers of such an API back into `Result` and `Outcome`, and generates typed clients from an OpenAPI document. |
 
 **Persistence & Outbox**
 

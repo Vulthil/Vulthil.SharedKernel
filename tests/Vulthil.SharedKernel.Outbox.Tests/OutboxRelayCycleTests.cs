@@ -43,7 +43,7 @@ public sealed class OutboxRelayCycleTests : BaseUnitTestCase
     }
 
     [Fact]
-    public async Task ClaimsAndRecordsWithTheConfiguredBatchSizeAndRetryLimit()
+    public async Task ClaimsMessagesWithAnyRetryCountAndRecordsWithTheConfiguredRetryLimit()
     {
         // Arrange
         UseOptions(new OutboxProcessingOptions { BatchSize = 5, MaxRetries = 7 });
@@ -54,7 +54,7 @@ public sealed class OutboxRelayCycleTests : BaseUnitTestCase
         await Target.RunAsync(CancellationToken);
 
         // Assert
-        store.Claims.ShouldHaveSingleItem().ShouldBe((5, 7));
+        store.Claims.ShouldHaveSingleItem().ShouldBe((5, int.MaxValue));
         store.RecordCount.ShouldBe(1);
         store.RecordedMaxRetries.ShouldBe(7);
     }

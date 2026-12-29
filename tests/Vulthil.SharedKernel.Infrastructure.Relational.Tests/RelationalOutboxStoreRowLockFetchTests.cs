@@ -95,17 +95,18 @@ public sealed class RelationalOutboxStoreRowLockFetchTests : BaseUnitTestCase
     }
 
     [Fact]
-    public async Task FetchSkipsProcessedDeadLetteredAndRetryExhaustedMessages()
+    public async Task FetchSkipsProcessedMessagesDeadLetteredMessagesAndMessagesAtTheRetryLimitOfTheClaim()
     {
         // Arrange
-        const int maxRetries = 3;
+        const int MaxRetries = 3;
         var pending = NewMessage(Epoch);
+        pending.RetryCount = MaxRetries - 1;
         var processedAlready = NewMessage(Epoch.AddMinutes(1));
         processedAlready.ProcessedOnUtc = Epoch.AddMinutes(2);
         var deadLettered = NewMessage(Epoch.AddMinutes(3));
         deadLettered.FailedOnUtc = Epoch.AddMinutes(4);
         var exhausted = NewMessage(Epoch.AddMinutes(5));
-        exhausted.RetryCount = maxRetries;
+        exhausted.RetryCount = MaxRetries;
         await using (var seed = NewContext())
         {
             seed.OutboxMessages.AddRange(pending, processedAlready, deadLettered, exhausted);
@@ -114,17 +115,12 @@ public sealed class RelationalOutboxStoreRowLockFetchTests : BaseUnitTestCase
 
         await using var context = NewContext();
         var store = NewStore(context, string.Empty);
-        var dispatched = new List<Guid>();
 
         // Act
-        await store.RelayBatchAsync((message, _) =>
-        {
-            dispatched.Add(message.Id);
-            return Task.FromResult<string?>(null);
-        }, CancellationToken, maxRetries: maxRetries);
+        var claimed = await store.RunRelayUnitAsync((unit, token) => unit.ClaimAsync(batchSize: 10, MaxRetries, token), CancellationToken);
 
         // Assert
-        dispatched.ShouldBe([pending.Id]);
+        claimed.ShouldHaveSingleItem().Id.ShouldBe(pending.Id);
     }
 
     [Fact]

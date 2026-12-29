@@ -92,6 +92,37 @@ public sealed class TransactionalOutboxIntegrationTests(TestHarnessWebApplicatio
     }
 
     [Fact]
+    public async Task TheRunningRelayDeadLettersAFailingMessageThatIsAlreadyAtTheRetryLimit()
+    {
+        // Arrange
+        var message = new OutboxMessage
+        {
+            Type = "No.Such.Message",
+            Content = "{}",
+            OccurredOnUtc = DateTimeOffset.UtcNow,
+            Destination = OutboxDestination.DomainEvent,
+            RetryCount = new OutboxProcessingOptions().MaxRetries,
+        };
+        var dbContext = ScopedServices.GetRequiredService<TestHostDbContext>();
+        dbContext.OutboxMessages.Add(message);
+
+        // Act
+        await dbContext.SaveChangesAsync(CancellationToken);
+        var polled = await Polling.WaitAsync(TimeSpan.FromSeconds(15), async () =>
+        {
+            var row = await dbContext.OutboxMessages.AsNoTracking().SingleAsync(stored => stored.Id == message.Id, CancellationToken);
+            return row.FailedOnUtc is not null
+                ? Result.Success(row)
+                : Result.Failure<OutboxMessage>(Error.NotFound("Outbox.StillPending", "The message is not dead-lettered yet."));
+        }, CancellationToken);
+
+        // Assert
+        polled.IsSuccess.ShouldBeTrue();
+        polled.Value.RetryCount.ShouldBe(message.RetryCount + 1);
+        polled.Value.Error.ShouldNotBeNull().ShouldContain("No.Such.Message");
+    }
+
+    [Fact]
     public async Task RollingBackATransactionNeverRelaysTheCapturedMessage()
     {
         // Arrange

@@ -22,7 +22,8 @@ public sealed class OutboxProcessingOptions
     public int BatchSize { get; set; } = 10;
     /// <summary>
     /// Gets the maximum number of delivery attempts before a message is dead-lettered — its <c>FailedOnUtc</c>
-    /// is set and it is no longer relayed. Default is 3.
+    /// is set and it is no longer relayed. Default is 3. When you lower it, a pending message that already failed that
+    /// many times gets one more attempt, and is dead-lettered when that attempt fails.
     /// </summary>
     public int MaxRetries { get; set; } = 3;
     /// <summary>

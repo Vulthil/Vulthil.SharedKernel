@@ -9,6 +9,9 @@ namespace Vulthil.SharedKernel.Outbox;
 /// Runs one relay cycle — claim a batch, dispatch each message, record the outcomes — inside one relay unit of the
 /// store (see <see cref="IOutboxStore.RunRelayUnitAsync{TResult}"/>). It owns the dispatch rules:
 /// <list type="bullet">
+/// <item><description>Every pending message is claimed, whatever its retry count. A message can be at or above
+/// <see cref="OutboxProcessingOptions.MaxRetries"/> and still pending when that limit was lowered. It gets one more
+/// attempt, because only a recorded failure dead-letters a message.</description></item>
 /// <item><description>Each message goes to the <see cref="IOutboxDispatcher"/> that handles its destination.</description></item>
 /// <item><description>In sequence, a message is dispatched in the relay's own scope as a step of the unit (see
 /// <see cref="IOutboxRelayUnit.RunStepAsync"/>), so a handler's writes and its transactional publishes join the relay
@@ -30,6 +33,8 @@ internal sealed class OutboxRelayCycle(
     IOptions<OutboxProcessingOptions> options,
     ILogger<OutboxRelayCycle> logger)
 {
+    private const int NoRetryLimit = int.MaxValue;
+
     internal async Task<OutboxRelayCycleResult> RunAsync(CancellationToken cancellationToken)
     {
         var cycle = await RunUnitAsync(cancellationToken).ConfigureAwait(false);
@@ -52,8 +57,7 @@ internal sealed class OutboxRelayCycle(
             return await store.RunRelayUnitAsync(
                 async (unit, token) =>
                 {
-                    var settings = options.Value;
-                    batch = await unit.ClaimAsync(settings.BatchSize, settings.MaxRetries, token).ConfigureAwait(false);
+                    batch = await unit.ClaimAsync(options.Value.BatchSize, NoRetryLimit, token).ConfigureAwait(false);
                     return await RelayAsync(unit, batch, token).ConfigureAwait(false);
                 },
                 cancellationToken).ConfigureAwait(false);

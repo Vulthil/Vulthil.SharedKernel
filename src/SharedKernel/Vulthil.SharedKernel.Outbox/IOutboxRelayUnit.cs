@@ -12,7 +12,11 @@ public interface IOutboxRelayUnit
     /// rows that no concurrent relay unit can claim until this unit's transaction ends.
     /// </summary>
     /// <param name="batchSize">The maximum number of messages to claim.</param>
-    /// <param name="maxRetries">Messages at or above this retry count are not claimed.</param>
+    /// <param name="maxRetries">
+    /// Messages at or above this retry count are not claimed. The engine passes <see cref="int.MaxValue"/>, so a pending
+    /// message that is at or above <see cref="OutboxProcessingOptions.MaxRetries"/> because that limit was lowered gets one
+    /// more attempt instead of staying pending forever.
+    /// </param>
     /// <param name="cancellationToken">A token to observe for cancellation.</param>
     /// <returns>The claimed messages, oldest first.</returns>
     Task<IReadOnlyList<OutboxMessageData>> ClaimAsync(int batchSize, int maxRetries, CancellationToken cancellationToken);
@@ -36,12 +40,16 @@ public interface IOutboxRelayUnit
     /// <summary>
     /// Records the outcomes of claimed messages: each message in <paramref name="relayedIds"/> is marked processed, and
     /// each failure records its error and increments the message's retry count. A failure that brings the retry count
-    /// to <paramref name="maxRetries"/> dead-letters the message. A failure of a message that is already processed or
-    /// dead-lettered changes nothing: after a transaction that ended early, another relay can finish the message first.
+    /// to <paramref name="maxRetries"/> or above it dead-letters the message. A failure of a message that is already
+    /// processed or dead-lettered changes nothing: after a transaction that ended early, another relay can finish the
+    /// message first.
     /// </summary>
     /// <param name="relayedIds">The identifiers of the messages that were delivered.</param>
     /// <param name="failures">The messages whose delivery failed, with the error to record.</param>
-    /// <param name="maxRetries">A failed message whose retry count reaches this value is dead-lettered.</param>
+    /// <param name="maxRetries">
+    /// A failed message whose new retry count is at or above this value is dead-lettered. The count can be above it when
+    /// <see cref="OutboxProcessingOptions.MaxRetries"/> was lowered.
+    /// </param>
     /// <param name="cancellationToken">A token to observe for cancellation.</param>
     /// <returns>
     /// The identifiers of the messages this call dead-lettered, or an empty list when it dead-lettered none. The engine

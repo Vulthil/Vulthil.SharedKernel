@@ -100,8 +100,8 @@ concurrent relay instances double-dispatch the same messages.
 | `EnableMetrics` | `true` | Register the relay's meter with OpenTelemetry (see [Observability](#observability)) |
 | `Retention` | off | The sweep that deletes old rows (see [Retention](#retention)) |
 
-Take care when you lower `MaxRetries`. A pending row that already failed that many times is no longer relayed, and it is
-not dead-lettered either, so no log entry and no counter shows it. To relay such a row, set its `RetryCount` to 0.
+You can lower `MaxRetries` while rows are pending. A pending row that already failed that many times gets one more attempt.
+When that attempt fails, the row is dead-lettered, logged and counted like any other row.
 
 ### Dispatch scope
 
@@ -239,14 +239,15 @@ The store owns the relay's transactional boundary; the engine owns the relay cyc
 
 1. Open the transaction (inside the store's retrying execution strategy, if it uses one).
 2. Call the unit with an `IOutboxRelayUnit`. Its `ClaimAsync` fetches up to the requested number of pending messages
-   below the retry limit, and locks them where the provider can. Its `RunStepAsync` runs the dispatch of one claimed
-   message that shares the relay's scope (dispatched in sequence): when the step completes, it saves the changes the
+   with a retry count below its `maxRetries` argument, and locks them where the provider can. The engine passes
+   `int.MaxValue` there, so it also claims a message that is at or above a lowered `MaxRetries`. Its `RunStepAsync`
+   runs the dispatch of one claimed message that shares the relay's scope (dispatched in sequence): when the step completes, it saves the changes the
    step left pending, so they commit with the batch; when the step or that save throws, it undoes the step's work
    without ending the transaction (a rollback to a savepoint where the provider has one, and the step's tracked
    changes forgotten) and rethrows. When the transaction itself is over, it throws `OutboxTransactionEndedException`;
    the engine lets that exception leave the unit and records the failure in a unit of its own. A store without a relay transaction (Cosmos DB) saves each step's changes at once
    and, when a step throws, only forgets the tracked changes. Its `RecordAsync` marks the relayed messages
-   processed, records each failure, dead-letters a message that reaches the retry limit, and returns the ids of the
+   processed, records each failure, dead-letters a message that is at or above the retry limit, and returns the ids of the
    messages it dead-lettered. It ignores a failure of a message that is no longer pending. The engine counts them on `vulthil.outbox.dead_lettered` once the unit commits.
 3. Commit when the unit returns, and roll back when it throws.
 

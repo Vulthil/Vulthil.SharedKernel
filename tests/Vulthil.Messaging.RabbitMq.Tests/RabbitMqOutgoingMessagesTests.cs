@@ -254,7 +254,7 @@ public sealed class RabbitMqOutgoingMessagesTests : BaseUnitTestCase
         // Arrange
         object?[] values =
         [
-            null, "acme", true, (byte)1, (sbyte)1, (short)1, (ushort)1, 1, 1U, 1L, 1.5F, 1.5, 19.95m,
+            null, "acme", true, (byte)1, (sbyte)1, (short)1, (ushort)1, 1, 1U, 1L, 1.5F, 1.5, 19.95m, 2_147_483_647m, -2_147_483_647m,
             new byte[] { 1 }, new AmqpTimestamp(1), new BinaryTableValue([1]),
         ];
         var context = new PublishContext();
@@ -291,6 +291,26 @@ public sealed class RabbitMqOutgoingMessagesTests : BaseUnitTestCase
         WireHeader(publish, "total").ShouldBeOfType<double>().ShouldBe(42_949_672.96);
         WireHeader(publish, "regions").ShouldBeOfType<List<object?>>().ShouldBe(["eu"]);
         WireHeader(publish, "order").ShouldBeOfType<Dictionary<string, object?>>().ShouldContainKeyAndValue("orderId", "A-1");
+    }
+
+    [Fact]
+    public void ADecimalHeaderWithMoreDigitsThanAnAmqpDecimalHoldsGoesOnTheWireAsAnotherNumberType()
+    {
+        // Arrange
+        var context = new PublishContext();
+        context.AddHeader("first", 2_147_483_648m);
+        context.AddHeader("last", 4_294_967_295m);
+        context.AddHeader("negative", -3_000_000_000m);
+        context.AddHeader("fraction", 21_474_836.48m);
+
+        // Act
+        var publish = RabbitMqOutgoingMessages.Publish(new OrderPlaced("A-1"), context, NewConfiguration(), JsonOptions);
+
+        // Assert
+        WireHeader(publish, "first").ShouldBeOfType<long>().ShouldBe(2_147_483_648L);
+        WireHeader(publish, "last").ShouldBeOfType<long>().ShouldBe(4_294_967_295L);
+        WireHeader(publish, "negative").ShouldBeOfType<long>().ShouldBe(-3_000_000_000L);
+        WireHeader(publish, "fraction").ShouldBeOfType<double>().ShouldBe(21_474_836.48);
     }
 
     [Fact]

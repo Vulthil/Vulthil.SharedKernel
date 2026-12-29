@@ -27,9 +27,10 @@ internal static class AmqpFieldValue
     };
 
     /// <summary>
-    /// An AMQP decimal has 32 bits for its digits, and the client throws when a <see cref="decimal"/> needs more.
+    /// An AMQP decimal has 31 bits for its digits and one bit for its sign. When a <see cref="decimal"/> needs more, the
+    /// client throws or, depending on its version, writes another number without an error.
     /// </summary>
-    private static bool FitsAmqpDecimal(decimal value) => decimal.GetBits(value) is [_, 0, 0, _];
+    private static bool FitsAmqpDecimal(decimal value) => decimal.GetBits(value) is [>= 0, 0, 0, _];
 
     private static Dictionary<string, object?> ToTable(IDictionary dictionary, JsonSerializerOptions jsonOptions)
     {

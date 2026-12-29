@@ -50,7 +50,6 @@ public interface IMessageConfigurationProvider
 
     /// <summary>
     /// Gets the queue definitions that were assembled from configuration and code at <c>AddMessaging</c> time.
-    /// Returned as a snapshot; subsequent mutations to the underlying store are not reflected.
     /// </summary>
     IReadOnlyCollection<QueueDefinition> QueueDefinitions { get; }
 

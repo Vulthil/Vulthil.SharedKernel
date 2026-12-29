@@ -74,7 +74,7 @@ builder.AddMessaging(messaging =>
 });
 ```
 
-A registered `IIdempotencyStore` is required at consume time. Reference `Vulthil.Messaging.Inbox.Relational` for the relational implementation, or implement `IIdempotencyStore` yourself.
+A registered `IIdempotencyStore` is required at consume time. Reference `Vulthil.Messaging.Inbox.Relational` for a relational database or `Vulthil.Messaging.Inbox.Cosmos` for Cosmos DB, or implement `IIdempotencyStore` yourself.
 
 ### One key per message type
 
@@ -125,7 +125,7 @@ builder.Services.AddRelationalInbox<AppDbContext>(o =>
 });
 ```
 
-The sweep is registered only when `Retention.Enabled` is set. Choose `RetentionPeriod` comfortably longer than the broker's maximum redelivery delay — a marker removed while a duplicate could still arrive would let that duplicate through. A dead-lettered message that you [send again](messaging.md#replaying-dead-lettered-messages) is such a duplicate for each consumer that completed it, so also count the time that it can wait in the dead-letter queue. The sweep runs through the registered `IIdempotencyStore` when it implements `IInboxRetentionStore` (the relational and Cosmos EF Core stores do); the relational store deletes set-based with `ExecuteDelete`.
+The sweep is registered only when `Retention.Enabled` is set. It runs every `Retention.SweepInterval` (1 hour by default) and deletes the markers in batches of `Retention.BatchSize` (1000 by default). Choose `RetentionPeriod` comfortably longer than the broker's maximum redelivery delay — a marker removed while a duplicate could still arrive would let that duplicate through. A dead-lettered message that you [send again](messaging.md#replaying-dead-lettered-messages) is such a duplicate for each consumer that completed it, so also count the time that it can wait in the dead-letter queue. The sweep runs through the registered `IIdempotencyStore` when it implements `IInboxRetentionStore` (the relational and Cosmos EF Core stores do); the relational store deletes set-based with `ExecuteDelete`.
 
 ### Metrics
 

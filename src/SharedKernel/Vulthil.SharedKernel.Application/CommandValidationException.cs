@@ -6,8 +6,8 @@ using Vulthil.SharedKernel.Application.Behaviors;
 namespace Vulthil.SharedKernel.Application;
 
 /// <summary>
-/// The <see cref="ValidationException"/> the validation pipeline behavior throws when a command that does not return a
-/// <see cref="Result"/> fails validation, because such a command has no in-band way to report the failure. It carries
+/// The <see cref="ValidationException"/> the validation pipeline behavior throws when a command that returns neither a
+/// <see cref="Result"/> nor an <see cref="Outcome{TValue, TError}"/> fails validation, because such a command has no in-band way to report the failure. It carries
 /// the failures as a <see cref="ValidationError"/> through <see cref="IHasError"/>, so the exception handler of
 /// <c>Vulthil.SharedKernel.Api</c> answers it with the same 400 validation problem a failed result produces. Code that
 /// catches <see cref="ValidationException"/> keeps working.

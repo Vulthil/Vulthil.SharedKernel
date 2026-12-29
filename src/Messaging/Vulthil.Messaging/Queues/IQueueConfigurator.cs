@@ -37,8 +37,8 @@ public interface IQueueConfigurator
     /// <typeparam name="TMessage">A concrete (non-abstract, non-interface) message type.</typeparam>
     /// <param name="routingKey">
     /// The binding pattern. When <see langword="null"/>, the broker receives an empty string —
-    /// fanout/headers exchanges ignore it; direct exchanges only deliver messages with an empty
-    /// published routing key; topic exchanges match no patterns. For non-empty needs, supply a specific
+    /// fanout/headers exchanges ignore it; direct and topic exchanges only deliver messages with an empty
+    /// published routing key. For non-empty needs, supply a specific
     /// pattern (e.g. <c>"order.created"</c> for direct, <c>"order.*"</c> for topic).
     /// </param>
     IQueueConfigurator Subscribe<TMessage>(string? routingKey = null) where TMessage : class;

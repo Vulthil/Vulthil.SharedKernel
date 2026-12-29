@@ -20,15 +20,29 @@ body:
         - Vulthil.SharedKernel
         - Vulthil.SharedKernel.Application
         - Vulthil.SharedKernel.Infrastructure
+        - Vulthil.SharedKernel.Infrastructure.Relational
+        - Vulthil.SharedKernel.Infrastructure.Npgsql
+        - Vulthil.SharedKernel.Infrastructure.MySql
         - Vulthil.SharedKernel.Infrastructure.SqlServer
+        - Vulthil.SharedKernel.Infrastructure.Cosmos
+        - Vulthil.SharedKernel.Outbox
+        - Vulthil.SharedKernel.Outbox.EntityFrameworkCore
         - Vulthil.SharedKernel.Api
         - Vulthil.SharedKernel.Http
         - Vulthil.Messaging.Abstractions
         - Vulthil.Messaging
         - Vulthil.Messaging.RabbitMq
+        - Vulthil.Messaging.Outbox
+        - Vulthil.Messaging.Inbox
+        - Vulthil.Messaging.Inbox.EntityFrameworkCore
+        - Vulthil.Messaging.Inbox.Relational
+        - Vulthil.Messaging.Inbox.Cosmos
         - Vulthil.Messaging.TestHarness
+        - Vulthil.Extensions.Hosting
+        - Vulthil.Extensions.Retention
         - Vulthil.Extensions.Testing
         - Vulthil.xUnit
+        - Vulthil.xUnit.Cosmos
         - Vulthil.Varig
         - Vulthil.Varig.Messaging
         - New package / cross-cutting

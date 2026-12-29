@@ -29,7 +29,7 @@ The services talk to each other:
 3. The carrier simulator in Shipments publishes a scan every 5 seconds until the shipment is delivered.
 4. Shipments publishes `ShipmentDelivered`. Orders completes the order's fulfillment.
 
-The services share no assembly. Each declares its own message records, and the message URN (and, for a published
+The services share no message assembly. Each declares its own message records, and the message URN (and, for a published
 event, the exchange) is the contract.
 
 The shipping-rates and inventory services that Orders calls over HTTP do not exist in the sample; the tests replace
@@ -90,7 +90,7 @@ dotnet test --project samples/Shipments/Shipments.Tests
 | `AggregateRoot<TId>`, domain events | [Order.cs](Orders/Orders.Domain/Orders/Order.cs), [Shipment.cs](Shipments/Shipments/Domain/Shipment.cs) |
 | `Entity<TId>` child entity | [TrackingEvent.cs](Shipments/Shipments/Domain/TrackingEvent.cs) |
 | `DomainException` mapped to a problem response | [OrderAlreadyShippedException.cs](Orders/Orders.Domain/Orders/OrderAlreadyShippedException.cs), [ShipmentNotFoundException.cs](Shipments/Shipments/Domain/ShipmentNotFoundException.cs) |
-| `Error` factories (`Validation`, `Conflict`, `NotFound`, `Failure`) | [OrderErrors.cs](Orders/Orders.Domain/Orders/OrderErrors.cs), [ShipmentErrors.cs](Shipments/Shipments/Domain/ShipmentErrors.cs) |
+| `Error` factories (`Validation`, `Conflict`) | [OrderErrors.cs](Orders/Orders.Domain/Orders/OrderErrors.cs), [ShipmentErrors.cs](Shipments/Shipments/Domain/ShipmentErrors.cs) |
 | `Outcome` with a `closed` error record and `[ErrorType]` | [RescheduleDeliveryError.cs](Shipments/Shipments/Domain/RescheduleDeliveryError.cs), [AddProductError.cs](Catalog/Catalog/Domain/AddProductError.cs) |
 | `Outcome` with a `union` of error records that operations share | [ChangeDescriptionError.cs](Orders/Orders.Domain/Orders/ChangeDescriptionError.cs), [GetStock.cs](Orders/Orders/Endpoints/GetStock.cs) |
 | `Outcome` with one error record | [GetProductQuery.cs](Catalog/Catalog/Application/GetProductQuery.cs), [GetShipmentQuery.cs](Shipments/Shipments/Application/Shipments/GetShipmentQuery.cs) |
@@ -141,7 +141,7 @@ dotnet test --project samples/Shipments/Shipments.Tests
 |---|---|
 | A union type stored in one column and filtered in SQL | [FulfillmentConfiguration.cs](Orders/Orders.Infrastructure/Data/EntityConfigurations/FulfillmentConfiguration.cs), [GetInProgressFulfillmentsQuery.cs](Orders/Orders.Application/Fulfillments/GetInProgress/GetInProgressFulfillmentsQuery.cs) |
 | A plain `DbContext` with `ISaveOutboxMessages` and the unit of work from `AddDbContext` | [OrdersDbContext.cs](Orders/Orders.Infrastructure/Data/OrdersDbContext.cs), [ShipmentsDbContext.cs](Shipments/Shipments/Infrastructure/ShipmentsDbContext.cs), [CatalogDbContext.cs](Catalog/Catalog/Infrastructure/CatalogDbContext.cs) |
-| `UseNpgsql` with settings, `ApplyNpgsqlOutbox` | [Orders.Infrastructure/DependencyInjection.cs](Orders/Orders.Infrastructure/DependencyInjection.cs) |
+| `UseNpgsql` with settings, `ApplyNpgsqlOutbox` | [Orders.Infrastructure/DependencyInjection.cs](Orders/Orders.Infrastructure/DependencyInjection.cs), [OrdersDbContext.cs](Orders/Orders.Infrastructure/Data/OrdersDbContext.cs) |
 | `UseMySql` with settings, `ApplyMySqlOutbox`, EF migrations for MySQL | [Shipments/Infrastructure](Shipments/Shipments/Infrastructure) |
 | `UseCosmos` with settings, `ApplyCosmosOutbox`, `EnsureCreatedAsync` | [Catalog/Infrastructure](Catalog/Catalog/Infrastructure), [Catalog/Program.cs](Catalog/Catalog/Program.cs) |
 | `MigrateAsync` | [Orders/Program.cs](Orders/Orders/Program.cs), [Shipments/Program.cs](Shipments/Shipments/Program.cs) |
@@ -155,7 +155,7 @@ dotnet test --project samples/Shipments/Shipments.Tests
 | `IPublisher` with a context (`SetMessageId`, `SetCorrelationId`) | [ProductAddedDomainEventHandler.cs](Catalog/Catalog/Application/ProductAddedDomainEventHandler.cs) |
 | Point-to-point send with `ISendEndpointProvider` | [ShipOrderCommand.cs](Orders/Orders.Application/Orders/Ship/ShipOrderCommand.cs) |
 | Message URN, exchange, topic exchange, routing keys, correlation ids | [Orders DI](Orders/Orders.Infrastructure/DependencyInjection.cs), [Shipments DI](Shipments/Shipments/Infrastructure/DependencyInjection.cs) |
-| Base-type message configuration, polymorphic consumer, `SubscribeAll` | [TrackingUpdate.cs](Shipments/Shipments/Messages/TrackingUpdate.cs), [TrackingUpdateConsumer.cs](Shipments/Shipments/Application/Tracking/TrackingUpdateConsumer.cs) |
+| Base-type message configuration, polymorphic consumer, `SubscribeAll` | [TrackingUpdate.cs](Shipments/Shipments/Messages/TrackingUpdate.cs), [TrackingUpdateConsumer.cs](Shipments/Shipments/Application/Tracking/TrackingUpdateConsumer.cs), [Shipments DI](Shipments/Shipments/Infrastructure/DependencyInjection.cs) |
 | `UsePartitioner` with a shared `Partitioner`, `UseSingleActiveConsumer` | [Shipments DI](Shipments/Shipments/Infrastructure/DependencyInjection.cs) |
 | Retry: intervals, immediate, exponential, jitter, in-memory, ignored exceptions; dead-letter queues | [Orders DI](Orders/Orders.Infrastructure/DependencyInjection.cs), [Shipments DI](Shipments/Shipments/Infrastructure/DependencyInjection.cs) |
 | Faults (`Fault<T>`) | [TrackingTests.cs](Shipments/Shipments.Tests/TrackingTests.cs) |
@@ -205,6 +205,9 @@ dotnet test --project samples/Shipments/Shipments.Tests
 | `WorkflowTestHost`: a saga with a test clock and simulated crashes | [CheckoutSagaTests.cs](Orders/Orders.Tests/Unit/CheckoutSagaTests.cs) |
 
 ## Not in the samples
+
+`Vulthil.SharedKernel.Infrastructure.SqlServer` works like the PostgreSQL and MySQL packages, so no sample uses it. No
+sample sends a message with a delivery time or replays dead-lettered messages either.
 
 These are extension points for library and transport authors, not for an application:
 

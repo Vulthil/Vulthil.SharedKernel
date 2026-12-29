@@ -6,7 +6,8 @@ With a **transactional store** the marker commits in the same transaction as the
 giving **exactly-once processing**; without one (e.g. Cosmos) the guarantee is **effectively-once**.
 
 Persistence-agnostic: it defines the `IIdempotencyStore` contract and the filter. Provide a store via
-`Vulthil.Messaging.Inbox.Relational` (relational reference implementation) or your own.
+`Vulthil.Messaging.Inbox.Relational` (relational reference implementation), `Vulthil.Messaging.Inbox.Cosmos`, or your
+own.
 
 ## When to use
 

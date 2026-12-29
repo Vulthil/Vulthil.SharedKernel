@@ -1,7 +1,8 @@
 namespace Vulthil.SharedKernel.Outbox;
 
 /// <summary>
-/// Represents a serialized domain event stored for reliable outbox-based delivery.
+/// Represents a serialized message stored for reliable outbox-based delivery. Its <see cref="Destination"/> tells where the
+/// relay delivers it, for example to the domain event handlers or to the message broker.
 /// </summary>
 public sealed class OutboxMessage
 {
@@ -13,15 +14,15 @@ public sealed class OutboxMessage
     /// </summary>
     public Guid Id { get; init; } = Guid.CreateVersion7();
     /// <summary>
-    /// Gets the fully-qualified type name of the serialized domain event.
+    /// Gets the fully-qualified type name of the serialized message.
     /// </summary>
     public required string Type { get; init; }
     /// <summary>
-    /// Gets the JSON-serialized domain event content.
+    /// Gets the JSON-serialized message content.
     /// </summary>
     public required string Content { get; init; }
     /// <summary>
-    /// Gets the UTC timestamp when the domain event occurred.
+    /// Gets the UTC timestamp when the message was captured.
     /// </summary>
     public DateTimeOffset OccurredOnUtc { get; init; }
     /// <summary>
@@ -37,7 +38,8 @@ public sealed class OutboxMessage
     /// </summary>
     public DateTimeOffset? FailedOnUtc { get; set; }
     /// <summary>
-    /// Gets or sets the number of delivery attempts made for this message.
+    /// Gets or sets the number of failed delivery attempts of this message. A replay with
+    /// <see cref="IOutboxDeadLetterReplayer"/> sets it back to 0.
     /// </summary>
     public int RetryCount { get; set; }
     /// <summary>

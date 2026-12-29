@@ -8,7 +8,8 @@ namespace Vulthil.SharedKernel.Outbox;
 /// </summary>
 /// <remarks>
 /// A row stores the type's <see cref="Type.FullName"/>, without the assembly, so a row stays readable when the
-/// assembly version changes. The lookup searches every assembly loaded in the process and caches the result per name.
+/// assembly version changes. The name of a generic type is the exception: it holds the assembly name and version of each
+/// type argument. The lookup searches every assembly loaded in the process and caches the result per name.
 /// </remarks>
 public static class OutboxMessageTypes
 {

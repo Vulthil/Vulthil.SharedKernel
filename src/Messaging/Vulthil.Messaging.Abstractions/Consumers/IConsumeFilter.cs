@@ -19,8 +19,8 @@ public delegate Task ConsumeDelegate<in TMessage>(IMessageContext<TMessage> cont
 /// Filters are composed in registration order: the first registered filter is the
 /// outermost. A filter may short-circuit the pipeline by not invoking the
 /// <c>next</c> delegate, e.g. to reject a message based on a validation rule.
-/// Filters are resolved per delivery from the same scope as the consumer, so they may
-/// depend on scoped services (e.g. <c>DbContext</c>, scoped <c>ILogger&lt;T&gt;</c>).
+/// Filters are resolved for each attempt of each consumer, from the same scope as that consumer, so they may
+/// depend on scoped services (e.g. a <c>DbContext</c>).
 /// </remarks>
 public interface IConsumeFilter<TMessage> where TMessage : notnull
 {

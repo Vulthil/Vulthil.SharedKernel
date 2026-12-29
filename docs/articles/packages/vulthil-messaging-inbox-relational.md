@@ -36,8 +36,9 @@ builder.Services.AddRelationalInbox<AppDbContext>();
 
 `InboxMessage` maps validly by convention (`MessageId` is an annotated 256-character key); `ApplyRelationalInbox()`
 makes that mapping explicit in `OnModelCreating`, where any table customization belongs.
-On SQL Server, message ids that differ only in case need a binary collation, see
-[The inbox on SQL Server](vulthil-sharedkernel-infrastructure-sqlserver.md#the-inbox-on-sql-server).
+On SQL Server and MySQL, message ids that differ only in case need a binary collation, see
+[The inbox on SQL Server](vulthil-sharedkernel-infrastructure-sqlserver.md#the-inbox-on-sql-server) and
+[The inbox on MySQL](vulthil-sharedkernel-infrastructure-mysql.md#the-inbox-on-mysql).
 The consumer and the store must resolve the same scoped `DbContext` instance (the default with `AddDbContext`).
 Add an EF Core migration for the `InboxMessage` table as you would for any entity. See the
 [Inbox Pattern](../inbox-pattern.md) article

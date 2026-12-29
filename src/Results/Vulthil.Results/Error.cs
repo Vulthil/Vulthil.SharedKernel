@@ -21,7 +21,7 @@ public record Error
 
     /// <summary>
     /// Gets the machine-readable error code used to identify the error category (e.g., "User.NotFound").
-    /// A validation problem response lists it under <c>errorCodes</c>, keyed by <see cref="Field"/>; it can also be used
+    /// A problem response lists it under <c>errorCodes</c>, keyed by <see cref="Field"/>; it can also be used
     /// for programmatic error handling.
     /// </summary>
     public string Code { get; }
@@ -36,7 +36,7 @@ public record Error
     public ErrorType Type { get; }
     /// <summary>
     /// Gets the input field the error is about, such as <c>Email</c> or <c>Address.Street</c>, or <see langword="null"/>
-    /// when the error is not about one field. A validation problem response groups its messages and codes by this field,
+    /// when the error is not about one field. A problem response groups its messages and codes by this field,
     /// and lists an error without a field under the empty key. Set it with a <see langword="with"/> expression:
     /// <c>Error.Validation("Email.Required", "Email is required") with { Field = "Email" }</c>.
     /// </summary>

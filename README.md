@@ -117,7 +117,7 @@ await app.RunAsync();
 ```
 
 The [samples](samples) folder runs a small shop (three services and a Blazor front end) under one Aspire AppHost,
-and shows every package in use. Start with the [Getting Started](docs/articles/getting-started.md) guide.
+and shows every package in use except the SQL Server provider. Start with the [Getting Started](docs/articles/getting-started.md) guide.
 
 ## Packages
 

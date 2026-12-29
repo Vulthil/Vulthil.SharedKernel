@@ -133,7 +133,8 @@ the document:
 </PropertyGroup>
 ```
 
-The file is `obj/<project name>.json`. Set `OpenApiDocumentsDirectory` to write it to another folder.
+The file is `obj/<project name>.json`. A document that `AddOpenApiServices` gives another name than `v1` is in
+`obj/<project name>_<document name>.json`, with the document name in lower case. Set `OpenApiDocumentsDirectory` to write it to another folder.
 
 The Microsoft package `Microsoft.Extensions.ApiDescription.Server` does the work. It comes with `Vulthil.SharedKernel.Api`,
 which turns it off in every project that does not set the property, also when the project references the Microsoft package
@@ -202,6 +203,8 @@ public sealed class UsersController(ISender sender) : BaseController
     }
 }
 ```
+
+`ToActionResultAsync(this)` does the same directly on the task that `SendAsync` returns.
 
 ### Graceful shutdown
 

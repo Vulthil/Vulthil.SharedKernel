@@ -31,7 +31,7 @@ builder.AddDbContext<AppDbContext>(config =>
         .EnableOutboxProcessing(o =>
         {
             o.BatchSize = 10;   // Messages fetched per poll cycle
-            o.MaxRetries = 3;   // Retries before a message is dead-lettered
+            o.MaxRetries = 3;   // Delivery attempts before a message is dead-lettered
         });
 });
 ```
@@ -64,6 +64,10 @@ Apply the provider-optimized mapping in `OnModelCreating` by calling your provid
 
 If the provider call is missing, the entity is still mapped by convention (the context exposes the `DbSet` and
 `Id` is a conventional key), so the relay works — but without the provider's column types and pending-message index.
+On [SQL Server](packages/vulthil-sharedkernel-infrastructure-sqlserver.md#several-relays) and
+[MySQL](packages/vulthil-sharedkernel-infrastructure-mysql.md#several-relays) several relays then cannot share the work, and
+on Cosmos DB the retention sweep [can delete a row](packages/vulthil-sharedkernel-infrastructure-cosmos.md#notes-on-cosmos-behavior)
+that a replay makes pending at the same time.
 The mapping deliberately stays in `OnModelCreating` rather than being applied by the host registration: design-time
 tooling (`dotnet ef migrations add`, a design-time factory) builds the context without the host's services, and EF
 Core 9+ refuses to migrate a model with pending changes, so the model must be complete in code.
@@ -87,12 +91,17 @@ concurrent relay instances double-dispatch the same messages.
 | Property | Default | Description |
 |---|---|---|
 | `BatchSize` | 10 | Number of messages fetched per poll cycle |
-| `MaxRetries` | 3 | Publish attempts before a message is dead-lettered (`FailedOnUtc` set, no longer relayed) |
+| `MaxRetries` | 3 | Delivery attempts, the first one included, before a message is dead-lettered (`FailedOnUtc` set, no longer relayed) |
 | `EnableParallelPublishing` | `false` | Publish messages in parallel within a batch (each dispatch runs in its own DI scope) |
-| `MaxDegreeOfParallelism` | 4 | Maximum concurrent dispatches when `EnableParallelPublishing` is enabled |
+| `MaxDegreeOfParallelism` | 4 | Maximum concurrent dispatches when `EnableParallelPublishing` is enabled (1 to 100) |
 | `PollingInterval` | 2 seconds | Base wait between processing cycles (1 to 100 seconds) |
 | `MaxPollingInterval` | 60 seconds | Maximum back-off wait (1 to 300 seconds, at least `PollingInterval`). The wait doubles up to it after a cycle that relays nothing (no pending messages, or every fetched message failed) and after a cycle that faults (for example while the database is unavailable) |
 | `EnableTracing` | `true` | Carry the originating trace identifier when publishing |
+| `EnableMetrics` | `true` | Register the relay's meter with OpenTelemetry (see [Observability](#observability)) |
+| `Retention` | off | The sweep that deletes old rows (see [Retention](#retention)) |
+
+Take care when you lower `MaxRetries`. A pending row that already failed that many times is no longer relayed, and it is
+not dead-lettered either, so no log entry and no counter shows it. To relay such a row, set its `RetryCount` to 0.
 
 ### Dispatch scope
 
@@ -262,7 +271,8 @@ in-process domain-event dispatcher is registered by default; other sinks plug in
 table and relay, so an application never carries more than one outbox table regardless of how many sinks it uses.
 
 Every row stores its message type by name: the type's full name (`Type.FullName`), without the assembly, so a row
-stays readable when the assembly version changes. `OutboxMessageTypes.NameOf` produces the name, and
+stays readable when the assembly version changes. The name of a generic type is the exception: it holds the assembly
+name and version of each type argument. `OutboxMessageTypes.NameOf` produces the name, and
 `OutboxMessageTypes.Resolve` finds the type again among the assemblies loaded in the relay process, so a custom sink
 reads rows the same way the built-in dispatchers do. The relay fails a row when no loaded assembly defines its type,
 or when two loaded assemblies define different types with that name; the row is then retried like any other failure.
@@ -303,9 +313,10 @@ never captured (a request awaiting a synchronous reply cannot be deferred to a r
 The capture preserves the publish faithfully: the message id, correlation id, routing key, send destination, custom
 headers, and the current trace context (`TraceParent`/`TraceState`, when tracing is enabled) are stored with the row
 and re-applied on relay — the relayed publish runs under an activity linked to the capturing trace. Headers persist
-as JSON, so a relayed message and a directly-published one carry identical header bytes on the wire and surface
-identically to consumers; only CLR types with no JSON primitive form (e.g. a `Guid` header value) are re-published
-in their JSON-serialized form rather than as the original CLR type.
+as JSON, so a string, a boolean or a number is the same in `IMessageContext.Headers` for a relayed message and a
+directly-published one. A consumer that reads the raw AMQP headers can see a smaller number type (a `long` that fits in
+an `int`). Do not use a dictionary or a list as a header value with RabbitMQ: the relay cannot publish it, so the row is
+retried and then dead-lettered (see [Header values](messaging.md#header-values-on-the-consume-side)).
 
 A [delivery time](messaging.md#delayed-messages) is stored with the row too. It is absolute, so it does not move when
 the commit or the relay is late, and the relay publishes the message right after the commit: the broker holds it, not

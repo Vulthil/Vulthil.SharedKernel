@@ -9,7 +9,8 @@ transaction** as the consumer's business writes, giving **exactly-once processin
 the guarantee is **effectively-once** — see [Guarantees](#guarantees) below.
 
 This package is persistence-agnostic: it defines the `IIdempotencyStore` contract and the consume filter. Provide
-a store via `Vulthil.Messaging.Inbox.Relational` (relational reference implementation) or your own.
+a store via `Vulthil.Messaging.Inbox.Relational` (relational reference implementation),
+`Vulthil.Messaging.Inbox.Cosmos`, or your own.
 
 ## Usage
 

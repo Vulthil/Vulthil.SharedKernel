@@ -19,9 +19,9 @@ public static class DependencyInjectionExtensions
     /// processing is enabled, the commit-time relay trigger is wired as well.
     /// </summary>
     /// <remarks>
-    /// The <c>Microting.EntityFrameworkCore.MySql</c> provider is registered directly and the MySQL server version is
-    /// detected from the connection at startup (<c>ServerVersion.AutoDetect</c>), so the database must be reachable
-    /// when the host starts. The underlying registrations are deferred until the configuration chain has executed, so
+    /// The <c>Microting.EntityFrameworkCore.MySql</c> provider is registered directly. <c>ServerVersion.AutoDetect</c>
+    /// reads the MySQL server version from the database when the first context is created, so the database must be
+    /// reachable then. The underlying registrations are deferred until the configuration chain has executed, so
     /// the order of <c>UseMySql</c>, <c>EnableOutboxProcessing</c>, and <c>UseOutboxStore</c> does not matter.
     /// </remarks>
     /// <typeparam name="TDbContext">The application's <c>DbContext</c>; with outbox processing, it implements <c>ISaveOutboxMessages</c>.</typeparam>

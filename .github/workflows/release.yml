@@ -150,8 +150,9 @@ jobs:
 
   # The APIs that were unshipped are shipped as of this release, so for each
   # family released with a stable version fold each PublicAPI.Unshipped.txt
-  # into its sibling PublicAPI.Shipped.txt and open one PR for the result. A
-  # fresh checkout keeps the working tree free of build output so only the API
+  # into its sibling PublicAPI.Shipped.txt, and each AnalyzerReleases.Unshipped.md
+  # into its sibling AnalyzerReleases.Shipped.md, and open one PR for the result.
+  # A fresh checkout keeps the working tree free of build output so only these
   # files land in the PR. Direct pushes to main are blocked by the branch
   # ruleset, so this mirrors version-bump.yml and goes through a PR.
   # Previews are left out: the PublicAPI freeze and the
@@ -200,7 +201,7 @@ jobs:
             exit 1
           fi
 
-      - name: Promote unshipped public API
+      - name: Promote unshipped public API and analyzer rules
         run: |
           while read -r family; do
             python3 eng/mark_api_shipped.py \
@@ -259,7 +260,7 @@ jobs:
         run: |
           {
             echo "add<<EOF"
-            for path in 'src/**/PublicAPI.*.txt' 'src/**/CompatibilitySuppressions.xml' 'src/*/Directory.Build.props' 'src/*/version.json'; do
+            for path in 'src/**/PublicAPI.*.txt' 'src/**/AnalyzerReleases.*.md' 'src/**/CompatibilitySuppressions.xml' 'src/*/Directory.Build.props' 'src/*/version.json'; do
               if [ -n "$(git ls-files --cached --others --exclude-standard -- "$path")" ]; then
                 echo "$path"
               fi
@@ -285,6 +286,8 @@ jobs:
             Promotes the unshipped public API surface to shipped for **${{ steps.names.outputs.tags }}** and bumps each released family's `PackageValidationBaselineVersion` to match.
 
             Each `PublicAPI.Unshipped.txt` of the released families was folded into its sibling `PublicAPI.Shipped.txt` and reset to the `#nullable enable` header. Merge this so the next development cycle starts from a clean unshipped surface and package validation compares against the release that just shipped.
+
+            Each `AnalyzerReleases.Unshipped.md` with rules was moved into its sibling `AnalyzerReleases.Shipped.md` under the heading of the release.
 
             Any `CompatibilitySuppressions.xml` entry the new baselines no longer need was pruned (or the file removed, if none remain) in the same commit.
 

@@ -140,7 +140,7 @@
 
   <h3 id="Vulthil_SharedKernel_Outbox_IOutboxRelayUnit_ClaimAsync_System_Int32_System_Int32_System_Threading_CancellationToken_" data-uid="Vulthil.SharedKernel.Outbox.IOutboxRelayUnit.ClaimAsync(System.Int32,System.Int32,System.Threading.CancellationToken)">
     <span dir="auto">ClaimAsync(int, int, CancellationToken)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Outbox/IOutboxRelayUnit.cs/#L18"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Outbox/IOutboxRelayUnit.cs/#L22"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Claims up to <code class="paramref">batchSize</code> pending messages, oldest first: messages that are neither processed
@@ -159,7 +159,9 @@ rows that no concurrent relay unit can claim until this unit's transaction ends.
     <dd><p>The maximum number of messages to claim.</p>
 </dd>
     <dt><code>maxRetries</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
-    <dd><p>Messages at or above this retry count are not claimed.</p>
+    <dd><p>Messages at or above this retry count are not claimed. The engine passes <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32.maxvalue">MaxValue</a>, so a pending
+message that is at or above <a class="xref" href="Vulthil.SharedKernel.Outbox.OutboxProcessingOptions.html#Vulthil_SharedKernel_Outbox_OutboxProcessingOptions_MaxRetries">MaxRetries</a> because that limit was lowered gets one
+more attempt instead of staying pending forever.</p>
 </dd>
     <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
     <dd><p>A token to observe for cancellation.</p>
@@ -187,13 +189,14 @@ rows that no concurrent relay unit can claim until this unit's transaction ends.
 
   <h3 id="Vulthil_SharedKernel_Outbox_IOutboxRelayUnit_RecordAsync_System_Collections_Generic_IReadOnlyList_System_Guid__System_Collections_Generic_IReadOnlyList_Vulthil_SharedKernel_Outbox_OutboxMessageFailure__System_Int32_System_Threading_CancellationToken_" data-uid="Vulthil.SharedKernel.Outbox.IOutboxRelayUnit.RecordAsync(System.Collections.Generic.IReadOnlyList{System.Guid},System.Collections.Generic.IReadOnlyList{Vulthil.SharedKernel.Outbox.OutboxMessageFailure},System.Int32,System.Threading.CancellationToken)">
     <span dir="auto">RecordAsync(IReadOnlyList&lt;Guid&gt;, IReadOnlyList&lt;OutboxMessageFailure&gt;, int, CancellationToken)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Outbox/IOutboxRelayUnit.cs/#L50"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Outbox/IOutboxRelayUnit.cs/#L58"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Records the outcomes of claimed messages: each message in <code class="paramref">relayedIds</code> is marked processed, and
 each failure records its error and increments the message's retry count. A failure that brings the retry count
-to <code class="paramref">maxRetries</code> dead-letters the message. A failure of a message that is already processed or
-dead-lettered changes nothing: after a transaction that ended early, another relay can finish the message first.</p>
+to <code class="paramref">maxRetries</code> or above it dead-letters the message. A failure of a message that is already
+processed or dead-lettered changes nothing: after a transaction that ended early, another relay can finish the
+message first.</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 
@@ -210,7 +213,8 @@ dead-lettered changes nothing: after a transaction that ended early, another rel
     <dd><p>The messages whose delivery failed, with the error to record.</p>
 </dd>
     <dt><code>maxRetries</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
-    <dd><p>A failed message whose retry count reaches this value is dead-lettered.</p>
+    <dd><p>A failed message whose new retry count is at or above this value is dead-lettered. The count can be above it when
+<a class="xref" href="Vulthil.SharedKernel.Outbox.OutboxProcessingOptions.html#Vulthil_SharedKernel_Outbox_OutboxProcessingOptions_MaxRetries">MaxRetries</a> was lowered.</p>
 </dd>
     <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
     <dd><p>A token to observe for cancellation.</p>
@@ -239,7 +243,7 @@ counts them on the <code>vulthil.outbox.dead_lettered</code> counter once the un
 
   <h3 id="Vulthil_SharedKernel_Outbox_IOutboxRelayUnit_RunStepAsync_System_Func_System_Threading_CancellationToken_System_Threading_Tasks_Task__System_Threading_CancellationToken_" data-uid="Vulthil.SharedKernel.Outbox.IOutboxRelayUnit.RunStepAsync(System.Func{System.Threading.CancellationToken,System.Threading.Tasks.Task},System.Threading.CancellationToken)">
     <span dir="auto">RunStepAsync(Func&lt;CancellationToken, Task&gt;, CancellationToken)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Outbox/IOutboxRelayUnit.cs/#L34"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Outbox/IOutboxRelayUnit.cs/#L38"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Runs the dispatch of one claimed message as a step of this unit, for a dispatch that shares the relay's scope and

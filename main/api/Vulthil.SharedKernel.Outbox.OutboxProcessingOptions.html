@@ -200,7 +200,7 @@
 
   <h3 id="Vulthil_SharedKernel_Outbox_OutboxProcessingOptions_EnableMetrics" data-uid="Vulthil.SharedKernel.Outbox.OutboxProcessingOptions.EnableMetrics">
     <span dir="auto">EnableMetrics</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Outbox/OutboxProcessingOptions.cs/#L54"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Outbox/OutboxProcessingOptions.cs/#L55"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets or sets a value indicating whether outbox relay metrics (the <code>vulthil.outbox.*</code> counters on the
@@ -233,7 +233,7 @@
 
   <h3 id="Vulthil_SharedKernel_Outbox_OutboxProcessingOptions_EnableParallelPublishing" data-uid="Vulthil.SharedKernel.Outbox.OutboxProcessingOptions.EnableParallelPublishing">
     <span dir="auto">EnableParallelPublishing</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Outbox/OutboxProcessingOptions.cs/#L33"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Outbox/OutboxProcessingOptions.cs/#L34"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets a value indicating whether messages within a batch should be published in parallel.
@@ -267,7 +267,7 @@ relay's <code>DbContext</code>, and concurrency is bounded by <a class="xref" hr
 
   <h3 id="Vulthil_SharedKernel_Outbox_OutboxProcessingOptions_EnableTracing" data-uid="Vulthil.SharedKernel.Outbox.OutboxProcessingOptions.EnableTracing">
     <span dir="auto">EnableTracing</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Outbox/OutboxProcessingOptions.cs/#L48"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Outbox/OutboxProcessingOptions.cs/#L49"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets or sets a value indicating whether Trace Identifiers should be included when publishing outbox messages.
@@ -304,7 +304,7 @@ Default: <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/b
 
   <h3 id="Vulthil_SharedKernel_Outbox_OutboxProcessingOptions_MaxDegreeOfParallelism" data-uid="Vulthil.SharedKernel.Outbox.OutboxProcessingOptions.MaxDegreeOfParallelism">
     <span dir="auto">MaxDegreeOfParallelism</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Outbox/OutboxProcessingOptions.cs/#L38"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Outbox/OutboxProcessingOptions.cs/#L39"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets the maximum number of messages dispatched concurrently when <a class="xref" href="Vulthil.SharedKernel.Outbox.OutboxProcessingOptions.html#Vulthil_SharedKernel_Outbox_OutboxProcessingOptions_EnableParallelPublishing">EnableParallelPublishing</a> is
@@ -371,11 +371,12 @@ enabled. Default is 4. Ignored when parallel publishing is disabled.</p>
 
   <h3 id="Vulthil_SharedKernel_Outbox_OutboxProcessingOptions_MaxRetries" data-uid="Vulthil.SharedKernel.Outbox.OutboxProcessingOptions.MaxRetries">
     <span dir="auto">MaxRetries</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Outbox/OutboxProcessingOptions.cs/#L27"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Outbox/OutboxProcessingOptions.cs/#L28"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets the maximum number of delivery attempts before a message is dead-lettered — its <code>FailedOnUtc</code>
-is set and it is no longer relayed. Default is 3.</p>
+is set and it is no longer relayed. Default is 3. When you lower it, a pending message that already failed that
+many times gets one more attempt, and is dead-lettered when that attempt fails.</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 
@@ -437,7 +438,7 @@ is set and it is no longer relayed. Default is 3.</p>
 
   <h3 id="Vulthil_SharedKernel_Outbox_OutboxProcessingOptions_Retention" data-uid="Vulthil.SharedKernel.Outbox.OutboxProcessingOptions.Retention">
     <span dir="auto">Retention</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Outbox/OutboxProcessingOptions.cs/#L61"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Outbox/OutboxProcessingOptions.cs/#L62"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets the retention sweep configuration. Set <a class="xref" href="Vulthil.SharedKernel.Outbox.OutboxRetentionOptions.html#Vulthil_SharedKernel_Outbox_OutboxRetentionOptions_Enabled">Enabled</a> to periodically

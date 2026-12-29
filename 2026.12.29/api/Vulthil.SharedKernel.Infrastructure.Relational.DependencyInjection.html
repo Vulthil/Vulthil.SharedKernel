@@ -170,7 +170,7 @@ and apply any pending migrations. Use these methods to automate database updates
 
   <h3 id="Vulthil_SharedKernel_Infrastructure_Relational_DependencyInjection_MigrateAsync__1_Microsoft_Extensions_Hosting_IHost_" data-uid="Vulthil.SharedKernel.Infrastructure.Relational.DependencyInjection.MigrateAsync``1(Microsoft.Extensions.Hosting.IHost)">
     <span dir="auto">MigrateAsync&lt;TDbContext&gt;(IHost)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure.Relational/DependencyInjection.cs/#L21"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure.Relational/DependencyInjection.cs/#L24"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Applies any pending EF Core migrations for <code class="typeparamref">TDbContext</code>.</p>
@@ -206,6 +206,9 @@ and apply any pending migrations. Use these methods to automate database updates
 
 
 
+  <h4 class="section" id="Vulthil_SharedKernel_Infrastructure_Relational_DependencyInjection_MigrateAsync__1_Microsoft_Extensions_Hosting_IHost__remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>Does nothing while a build runs the application to read its OpenAPI document, because the build has no database.</p>
+</div>
 
 
 
@@ -214,7 +217,7 @@ and apply any pending migrations. Use these methods to automate database updates
 
   <h3 id="Vulthil_SharedKernel_Infrastructure_Relational_DependencyInjection_MigrateAsync__1_System_IServiceProvider_" data-uid="Vulthil.SharedKernel.Infrastructure.Relational.DependencyInjection.MigrateAsync``1(System.IServiceProvider)">
     <span dir="auto">MigrateAsync&lt;TDbContext&gt;(IServiceProvider)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure.Relational/DependencyInjection.cs/#L30"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure.Relational/DependencyInjection.cs/#L36"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Applies any pending EF Core migrations for <code class="typeparamref">TDbContext</code> using the provided service provider.</p>
@@ -250,6 +253,9 @@ and apply any pending migrations. Use these methods to automate database updates
 
 
 
+  <h4 class="section" id="Vulthil_SharedKernel_Infrastructure_Relational_DependencyInjection_MigrateAsync__1_System_IServiceProvider__remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>Does nothing while a build runs the application to read its OpenAPI document, because the build has no database.</p>
+</div>
 
 
 

@@ -293,7 +293,7 @@ the <code>AddDbContext</code> calls.
 
   <h3 id="Vulthil_SharedKernel_Infrastructure_DependencyInjection_EnsureCreatedAsync__1_Microsoft_Extensions_Hosting_IHost_" data-uid="Vulthil.SharedKernel.Infrastructure.DependencyInjection.EnsureCreatedAsync``1(Microsoft.Extensions.Hosting.IHost)">
     <span dir="auto">EnsureCreatedAsync&lt;TDbContext&gt;(IHost)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure/DependencyInjection.cs/#L153"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure/DependencyInjection.cs/#L156"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Ensures the database for <code class="typeparamref">TDbContext</code> has been created.</p>
@@ -329,6 +329,9 @@ the <code>AddDbContext</code> calls.
 
 
 
+  <h4 class="section" id="Vulthil_SharedKernel_Infrastructure_DependencyInjection_EnsureCreatedAsync__1_Microsoft_Extensions_Hosting_IHost__remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>Does nothing while a build runs the application to read its OpenAPI document, because the build has no database.</p>
+</div>
 
 
 
@@ -337,7 +340,7 @@ the <code>AddDbContext</code> calls.
 
   <h3 id="Vulthil_SharedKernel_Infrastructure_DependencyInjection_EnsureCreatedAsync__1_System_IServiceProvider_" data-uid="Vulthil.SharedKernel.Infrastructure.DependencyInjection.EnsureCreatedAsync``1(System.IServiceProvider)">
     <span dir="auto">EnsureCreatedAsync&lt;TDbContext&gt;(IServiceProvider)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure/DependencyInjection.cs/#L162"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Infrastructure/DependencyInjection.cs/#L168"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Ensures the database for <code class="typeparamref">TDbContext</code> has been created using the provided service provider.</p>
@@ -373,6 +376,9 @@ the <code>AddDbContext</code> calls.
 
 
 
+  <h4 class="section" id="Vulthil_SharedKernel_Infrastructure_DependencyInjection_EnsureCreatedAsync__1_System_IServiceProvider__remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>Does nothing while a build runs the application to read its OpenAPI document, because the build has no database.</p>
+</div>
 
 
 

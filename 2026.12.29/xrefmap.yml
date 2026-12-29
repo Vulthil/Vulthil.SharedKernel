@@ -9112,6 +9112,25 @@ references:
   isSpec: "True"
   fullName: Vulthil.SharedKernel.Api.IEndpoint.MapEndpoint
   nameWithType: IEndpoint.MapEndpoint
+- uid: Vulthil.SharedKernel.Api.OpenApiDocumentBuild
+  name: OpenApiDocumentBuild
+  href: api/Vulthil.SharedKernel.Api.OpenApiDocumentBuild.html
+  commentId: T:Vulthil.SharedKernel.Api.OpenApiDocumentBuild
+  fullName: Vulthil.SharedKernel.Api.OpenApiDocumentBuild
+  nameWithType: OpenApiDocumentBuild
+- uid: Vulthil.SharedKernel.Api.OpenApiDocumentBuild.IsRunning
+  name: IsRunning
+  href: api/Vulthil.SharedKernel.Api.OpenApiDocumentBuild.html#Vulthil_SharedKernel_Api_OpenApiDocumentBuild_IsRunning
+  commentId: P:Vulthil.SharedKernel.Api.OpenApiDocumentBuild.IsRunning
+  fullName: Vulthil.SharedKernel.Api.OpenApiDocumentBuild.IsRunning
+  nameWithType: OpenApiDocumentBuild.IsRunning
+- uid: Vulthil.SharedKernel.Api.OpenApiDocumentBuild.IsRunning*
+  name: IsRunning
+  href: api/Vulthil.SharedKernel.Api.OpenApiDocumentBuild.html#Vulthil_SharedKernel_Api_OpenApiDocumentBuild_IsRunning_
+  commentId: Overload:Vulthil.SharedKernel.Api.OpenApiDocumentBuild.IsRunning
+  isSpec: "True"
+  fullName: Vulthil.SharedKernel.Api.OpenApiDocumentBuild.IsRunning
+  nameWithType: OpenApiDocumentBuild.IsRunning
 - uid: Vulthil.SharedKernel.Api.OutcomeHttpExtensions
   name: OutcomeHttpExtensions
   href: api/Vulthil.SharedKernel.Api.OutcomeHttpExtensions.html

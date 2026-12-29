@@ -1,3 +1,1 @@
 #nullable enable
-static Vulthil.SharedKernel.Api.OpenApiDocumentBuild.IsRunning.get -> bool
-Vulthil.SharedKernel.Api.OpenApiDocumentBuild

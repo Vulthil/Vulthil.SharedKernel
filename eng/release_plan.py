@@ -185,7 +185,7 @@ def plan(args):
                 "title": f"{family.display_name} {version}",
                 "prerelease": "-" in version,
                 "notes": full_notes_file.replace(os.sep, "/"),
-                "packages": list(family.projects),
+                "packages": list(family.packages),
             }
         )
         print(f"{family.name}: releasing {version} as {tag}.")

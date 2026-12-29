@@ -25,7 +25,7 @@ Focused usage guidance for each package in `src`. Pick the page that matches the
 ## API
 
 - [Vulthil.SharedKernel.Api](vulthil-sharedkernel-api.md) – minimal API endpoint conventions and `Result` and `Outcome` → HTTP mapping.
-- [Vulthil.SharedKernel.Http](vulthil-sharedkernel-http.md) – HTTP answer → `Result` and `Outcome` mapping for the callers of an API.
+- [Vulthil.SharedKernel.Http](vulthil-sharedkernel-http.md) – HTTP answer → `Result` and `Outcome` mapping for the callers of an API, and typed clients generated from an OpenAPI document.
 
 ## Hosting
 

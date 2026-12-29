@@ -562,7 +562,8 @@ to show. `HttpErrors` has their codes as constants.
 
 ### Use it with other clients
 
-The package does not generate a client. A client that gives you a `Task<HttpResponseMessage>` works directly, for example
+The package can [generate the clients](packages/vulthil-sharedkernel-http.md#generate-clients-from-an-openapi-document) from
+an OpenAPI document. Any other client that gives you a `Task<HttpResponseMessage>` works directly, for example
 a Refit interface method with that return type. For a client that throws an exception with the status code and the body,
 read the error from those two:
 
@@ -572,5 +573,5 @@ Error error = HttpErrors.FromResponse(statusCode, body);
 
 The body is the text of the answer. Without it, the error has only the code of the status, such as `Http.404`.
 
-To give other teams a typed client, put a class such as `ShipmentsClient` in a package together with its contracts and the
-error records. The consumers then get the same records as the service.
+To give other teams a typed client, put the generated clients in a package. You can also write a class such as
+`ShipmentsClient` by hand, and share its contracts and the error records with the service.

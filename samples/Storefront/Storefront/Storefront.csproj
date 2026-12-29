@@ -9,8 +9,8 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<ProjectReference Include="..\..\..\src\SharedKernel\Vulthil.SharedKernel.Http\Vulthil.SharedKernel.Http.csproj" />
 		<ProjectReference Include="..\..\AppHost\ServiceDefaults\ServiceDefaults.csproj" />
+		<ProjectReference Include="..\..\Catalog\Catalog.Client\Catalog.Client.csproj" />
 		<ProjectReference Include="..\..\Orders\Orders.Client\Orders.Client.csproj" />
 		<ProjectReference Include="..\..\Shipments\Shipments.Client\Shipments.Client.csproj" />
 	</ItemGroup>

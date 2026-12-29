@@ -26,6 +26,7 @@
 		<ProjectReference Include="..\..\..\src\Messaging\Vulthil.Messaging.TestHarness\Vulthil.Messaging.TestHarness.csproj" />
 		<ProjectReference Include="..\..\..\src\Testing\Vulthil.xUnit.Cosmos\Vulthil.xUnit.Cosmos.csproj" />
 		<ProjectReference Include="..\..\..\src\Testing\Vulthil.xUnit\Vulthil.xUnit.csproj" />
+		<ProjectReference Include="..\Catalog.Client\Catalog.Client.csproj" />
 		<ProjectReference Include="..\Catalog\Catalog.csproj" />
 	</ItemGroup>
 

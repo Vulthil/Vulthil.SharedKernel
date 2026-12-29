@@ -11,8 +11,8 @@ using Vulthil.Results;
 namespace Orders.Tests;
 
 /// <summary>
-/// The clients call the real service, and the tests call each method. So a test fails when a path that is written by hand is
-/// wrong, or when a type from the OpenAPI document does not match the JSON of the service.
+/// The clients come from the OpenAPI document of the service, and call the real service here. So a test fails when the
+/// document does not tell the truth about the service.
 /// </summary>
 public sealed class OrdersClientsTests(OrdersWebApplicationFactory factory, ITestOutputHelper testOutputHelper)
     : OrdersTestCase(factory, testOutputHelper)
@@ -23,7 +23,7 @@ public sealed class OrdersClientsTests(OrdersWebApplicationFactory factory, ITes
         // Arrange
         await using var clients = CreateClients();
         var ordersClient = clients.GetRequiredService<OrdersClient>();
-        var placed = await ordersClient.PlaceOrderAsync(new PlaceOrderRequest("Tea"), CancellationToken);
+        var placed = await ordersClient.PlaceOrderAsync(new PlaceOrderRequest { Description = "Tea" }, CancellationToken);
 
         // Act
         var order = await Polling.WaitAsync(
@@ -47,7 +47,7 @@ public sealed class OrdersClientsTests(OrdersWebApplicationFactory factory, ITes
         var ordersClient = clients.GetRequiredService<OrdersClient>();
 
         // Act
-        var placed = await ordersClient.PlaceOrdersAsync(new PlaceOrdersRequest(["Tea", "Coffee"]), CancellationToken);
+        var placed = await ordersClient.PlaceOrdersAsync(new PlaceOrdersRequest { Descriptions = ["Tea", "Coffee"] }, CancellationToken);
         var orders = await ordersClient.GetOrdersAsync(CancellationToken);
 
         // Assert
@@ -62,10 +62,10 @@ public sealed class OrdersClientsTests(OrdersWebApplicationFactory factory, ITes
         // Arrange
         await using var clients = CreateClients();
         var ordersClient = clients.GetRequiredService<OrdersClient>();
-        var placed = await ordersClient.PlaceOrderAsync(new PlaceOrderRequest("Tea"), CancellationToken);
+        var placed = await ordersClient.PlaceOrderAsync(new PlaceOrderRequest { Description = "Tea" }, CancellationToken);
 
         // Act
-        var changed = await ordersClient.ChangeOrderDescriptionAsync(placed.Value.Id, new ChangeOrderDescriptionRequest("Coffee"), CancellationToken);
+        var changed = await ordersClient.ChangeOrderDescriptionAsync(placed.Value.Id, new ChangeOrderDescriptionRequest { Description = "Coffee" }, CancellationToken);
 
         // Assert
         changed.IsSuccess.ShouldBeTrue();
@@ -78,10 +78,10 @@ public sealed class OrdersClientsTests(OrdersWebApplicationFactory factory, ITes
         // Arrange
         await using var clients = CreateClients();
         var ordersClient = clients.GetRequiredService<OrdersClient>();
-        var placed = await ordersClient.PlaceOrderAsync(new PlaceOrderRequest("Tea"), CancellationToken);
+        var placed = await ordersClient.PlaceOrderAsync(new PlaceOrderRequest { Description = "Tea" }, CancellationToken);
 
         // Act
-        var shipped = await ordersClient.ShipOrderAsync(placed.Value.Id, new ShipOrderRequest("Ada"), CancellationToken);
+        var shipped = await ordersClient.ShipOrderAsync(placed.Value.Id, new ShipOrderRequest { Recipient = "Ada" }, CancellationToken);
 
         // Assert
         shipped.IsSuccess.ShouldBeTrue();
@@ -94,10 +94,10 @@ public sealed class OrdersClientsTests(OrdersWebApplicationFactory factory, ITes
         // Arrange
         await using var clients = CreateClients();
         var ordersClient = clients.GetRequiredService<OrdersClient>();
-        var placed = await ordersClient.PlaceOrderAsync(new PlaceOrderRequest("Tea"), CancellationToken);
+        var placed = await ordersClient.PlaceOrderAsync(new PlaceOrderRequest { Description = "Tea" }, CancellationToken);
 
         // Act
-        var checkedOut = await ordersClient.CheckOutOrderAsync(placed.Value.Id, new CheckOutOrderRequest("Ada"), CancellationToken);
+        var checkedOut = await ordersClient.CheckOutOrderAsync(placed.Value.Id, new CheckOutOrderRequest { Recipient = "Ada" }, CancellationToken);
         var canceled = await ordersClient.CancelCheckoutAsync(placed.Value.Id, CancellationToken);
 
         // Assert
@@ -116,7 +116,7 @@ public sealed class OrdersClientsTests(OrdersWebApplicationFactory factory, ITes
     {
         // Arrange
         await using var clients = CreateClients();
-        var request = new ReceivePaymentRequest(amount: 0m, orderId: Guid.NewGuid(), paymentId: "payment-1");
+        var request = new ReceivePaymentRequest { Amount = 0m, OrderId = Guid.NewGuid(), PaymentId = "payment-1" };
 
         // Act
         var received = await clients.GetRequiredService<OrdersClient>().ReceivePaymentAsync(request, CancellationToken);
@@ -178,7 +178,7 @@ public sealed class OrdersClientsTests(OrdersWebApplicationFactory factory, ITes
     {
         // Arrange
         await using var clients = CreateClients();
-        var placed = await clients.GetRequiredService<OrdersClient>().PlaceOrderAsync(new PlaceOrderRequest("Tea"), CancellationToken);
+        var placed = await clients.GetRequiredService<OrdersClient>().PlaceOrderAsync(new PlaceOrderRequest { Description = "Tea" }, CancellationToken);
 
         // Act
         var fulfillments = await Polling.WaitAsync(
@@ -193,13 +193,13 @@ public sealed class OrdersClientsTests(OrdersWebApplicationFactory factory, ITes
     }
 
     [Fact]
-    public async Task GetFulfillment_returns_the_error_of_the_service_for_an_unknown_fulfillment()
+    public async Task GetById_returns_the_error_of_the_service_for_an_unknown_fulfillment()
     {
         // Arrange
         await using var clients = CreateClients();
 
         // Act
-        var fulfillment = await clients.GetRequiredService<FulfillmentsClient>().GetFulfillmentAsync(Guid.NewGuid(), CancellationToken);
+        var fulfillment = await clients.GetRequiredService<FulfillmentsClient>().GetByIdAsync(Guid.NewGuid(), CancellationToken);
 
         // Assert
         fulfillment.IsFailure.ShouldBeTrue();
@@ -208,7 +208,6 @@ public sealed class OrdersClientsTests(OrdersWebApplicationFactory factory, ITes
     }
 
     private ServiceProvider CreateClients() => new ServiceCollection()
-        .AddOrdersClients(new Uri("http://localhost"))
-        .ConfigureHttpClientDefaults(http => http.ConfigurePrimaryHttpMessageHandler(() => Factory.Server.CreateHandler()))
+        .AddOrdersClients(new Uri("http://localhost"), client => client.ConfigurePrimaryHttpMessageHandler(() => Factory.Server.CreateHandler()))
         .BuildServiceProvider();
 }

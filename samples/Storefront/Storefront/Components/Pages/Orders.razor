@@ -81,11 +81,11 @@ else
     }
 
     private Task PlaceAsync() => RunAsync(async () =>
-        (await OrdersClient.PlaceOrderAsync(new PlaceOrderRequest(_description), CancellationToken.None))
+        (await OrdersClient.PlaceOrderAsync(new PlaceOrderRequest { Description = _description }, CancellationToken.None))
             .Tap(_ => _description = string.Empty)
             .Bind(_ => Result.Success()));
 
-    private Task ShipAsync(Guid orderId) => RunAsync(() => OrdersClient.ShipOrderAsync(orderId, new ShipOrderRequest(_recipient), CancellationToken.None));
+    private Task ShipAsync(Guid orderId) => RunAsync(() => OrdersClient.ShipOrderAsync(orderId, new ShipOrderRequest { Recipient = _recipient }, CancellationToken.None));
 
     private async Task RunAsync(Func<Task<Result>> action)
     {

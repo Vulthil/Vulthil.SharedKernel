@@ -164,28 +164,11 @@ registered counts as the request body.
 
 ### Make a client from the document
 
-Give the file to a client generator, such as NSwag, Kiota or Refitter. It can make a full client, whose methods usually throw an
-exception for an answer that failed. The samples want a `Result` from each method, so there NSwag makes only the types, in a
-client project for each service:
+[Vulthil.SharedKernel.Http](vulthil-sharedkernel-http.md#generate-clients-from-an-openapi-document) generates typed clients
+from the document. Each method returns a `Result` or an `Outcome`, with the errors of the service.
 
-- The client project references the service with `ReferenceOutputAssembly="false"`, so the service writes the document
-  first.
-- NSwag makes the types of the requests and answers.
-- The methods are written by hand. Each one sends a request and gives the answer to
-  [Vulthil.SharedKernel.Http](vulthil-sharedkernel-http.md):
-
-```csharp
-public Task<Result<OrderDto>> GetOrderAsync(Guid orderId, CancellationToken cancellationToken) =>
-    httpClient.GetAsync($"api/orders/{orderId}", cancellationToken)
-        .ToResultAsync<OrderDto>(cancellationToken);
-```
-
-- One method registers the clients: `services.AddOrdersClients(new Uri("https://orders"))`.
-
-A changed type changes the client in the same build. A changed path does not, so test each method against the service.
-
-See [Clients with types from the OpenAPI documents](https://github.com/Vulthil/Vulthil.SharedKernel/tree/main/samples#clients-with-types-from-the-openapi-documents)
-in the samples. Copy the `ClientGeneration` folder to use it in your own solution.
+For other generators, such as NSwag, Kiota or Refitter, give the same file to them. Their methods usually throw an exception
+for an answer that failed.
 
 ### Controller-based endpoints
 

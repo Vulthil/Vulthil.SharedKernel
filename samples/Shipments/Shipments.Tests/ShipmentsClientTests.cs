@@ -8,8 +8,8 @@ using Vulthil.Results;
 namespace Shipments.Tests;
 
 /// <summary>
-/// The client calls the real service, and the tests call each method. So a test fails when a path that is written by hand is
-/// wrong, or when a type from the OpenAPI document does not match the JSON of the service.
+/// The client comes from the OpenAPI document of the service, and calls the real service here. So a test fails when the
+/// document does not tell the truth about the service.
 /// </summary>
 public sealed class ShipmentsClientTests(HarnessWebApplicationFactory factory, ITestOutputHelper testOutputHelper)
     : HarnessTestCase(factory, testOutputHelper)
@@ -56,7 +56,7 @@ public sealed class ShipmentsClientTests(HarnessWebApplicationFactory factory, I
     {
         // Arrange
         await using var clients = CreateClients();
-        var request = new RescheduleDeliveryRequest(DateTimeOffset.UtcNow.AddDays(1));
+        var request = new RescheduleDeliveryRequest { EstimatedDeliveryUtc = DateTimeOffset.UtcNow.AddDays(1) };
 
         // Act
         var result = await clients.GetRequiredService<ShipmentsClient>().RescheduleDeliveryAsync(Guid.NewGuid(), request, CancellationToken);
@@ -68,7 +68,6 @@ public sealed class ShipmentsClientTests(HarnessWebApplicationFactory factory, I
     }
 
     private ServiceProvider CreateClients() => new ServiceCollection()
-        .AddShipmentsClient(new Uri("http://localhost"))
-        .ConfigureHttpClientDefaults(http => http.ConfigurePrimaryHttpMessageHandler(() => Factory.Server.CreateHandler()))
+        .AddShipmentsClients(new Uri("http://localhost"), client => client.ConfigurePrimaryHttpMessageHandler(() => Factory.Server.CreateHandler()))
         .BuildServiceProvider();
 }

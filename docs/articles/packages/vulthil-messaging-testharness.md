@@ -27,7 +27,8 @@ queue configuration that a real transport would.
 - The harness registers an `IDeadLetterReplayer`: a message that failed for good on a queue with a dead-letter queue is
   kept, and a replay delivers it to that queue again
 - Keep assertions on `ITestHarness` deterministic and explicit; `Clear()` between phases
-- `Vulthil.xUnit` resets the harness after each test: it clears the captured and the dead-lettered messages and removes the stubs (see
+- `Vulthil.xUnit` resets the harness after each test: it clears the captured messages, the dead-lettered messages and
+  the messages that wait for their delivery time, and removes the stubs (see
   [Resetting between tests](../testing.md#resetting-between-tests))
 
 ## Usage
@@ -42,8 +43,9 @@ builder.AddMessaging(messaging =>
     messaging.UseTestHarness();
 });
 using var host = builder.Build();
+using var scope = host.Services.CreateScope();
 
-var publisher = host.Services.GetRequiredService<IPublisher>();
+var publisher = scope.ServiceProvider.GetRequiredService<IPublisher>();
 var harness = host.Services.GetRequiredService<ITestHarness>();
 
 await publisher.PublishAsync(new OrderCreatedEvent(orderId));

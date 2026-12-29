@@ -52,8 +52,9 @@ Both entities are valid by convention alone — `OutboxMessage.Id` is a conventi
 is annotated as a bounded key — so a missing `Apply*` call does not break the model. What the calls add is the
 provider-optimized layout: for PostgreSQL a `jsonb` content column and a filtered index over the pending rows, for
 MySQL a `longtext` column and a composite pending index, for SQL Server an `nvarchar(max)` column and a filtered index
-over the pending rows, for Cosmos the dedicated inbox container and partition key.
-Without them the relay and the inbox still work, only on the conventional table.
+over the pending rows, for Cosmos the dedicated inbox container and partition key, and the ETag of the outbox rows.
+Without them the relay and the inbox still work on the conventional table, with
+[limits on MySQL, SQL Server and Cosmos DB](outbox-pattern.md#dbcontext-requirements).
 
 ## 2. The host
 
@@ -126,7 +127,8 @@ the guarantee per store.
 4. On the consumer side the inbox filter checks the id, runs the consumer inside a transaction, and commits the
    marker together with the consumer's writes. Each consumer has its own marker. A redelivery finds the marker and is skipped.
 
-The `samples/Orders` service wires exactly this against PostgreSQL and RabbitMQ, and `samples/Shipments` against MySQL.
+The `samples/Orders` service wires exactly this against PostgreSQL and RabbitMQ. `samples/Shipments` wires the outbox and
+the inbox against MySQL, without transactional commands.
 
 ## Custom stores
 

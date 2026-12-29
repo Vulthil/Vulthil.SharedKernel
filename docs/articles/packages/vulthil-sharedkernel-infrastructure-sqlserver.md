@@ -97,7 +97,7 @@ does not use savepoints when it is on, so the relay cannot undo what a failed ha
 
 ## Order of messages
 
-The relay dispatches in `(OccurredOnUtc, Id)` order. Rows with exactly the same `OccurredOnUtc` have a fixed order
+The relay fetches in `(OccurredOnUtc, Id)` order. Rows with exactly the same `OccurredOnUtc` have a fixed order
 between them, but it is not the order of their creation: SQL Server compares the last bytes of a `uniqueidentifier`
 first, and those bytes are random in a version-7 `Id`. Every captured message gets its own timestamp with a precision of
 100 nanoseconds, so equal timestamps are rare.

@@ -54,7 +54,9 @@ public sealed class ProductPage(ProductsClient products)
 }
 ```
 
-- **Clients:** each tag of the document is one client. The endpoints with the tag `Products` are in `ProductsClient`.
+- **Clients:** each tag of the document is one client. The endpoints with the tag `Products` are in `ProductsClient`. For an
+  endpoint with several tags, only the first one counts. Endpoints without a tag are in a client with the name of the
+  service, here `CatalogClient`.
 - **Methods:** the name comes from the operation id, which `WithName("GetProduct")` sets. Without one, it comes from the verb
   and the path: `GET /products/{id}` is `GetByIdAsync`.
 - **Answers:** each method returns a `Result`, or an `Outcome` when the document has [public errors](#errors). A method
@@ -120,7 +122,7 @@ A case that the client does not know yet comes back as the base record. A member
 
 #### Your own code in a client
 
-The clients and the records are `partial`. A partial class can use the `httpClient` of the generated part:
+The clients and the records of the types are `partial`, and the error records are not. A partial class can use the `httpClient` of the generated part:
 
 ```csharp
 public sealed partial class ProductsClient
@@ -171,8 +173,8 @@ Outcome<StockLevel, StockError> outcome = await httpClient.GetAsync($"stock/{sku
     .ToOutcomeAsync<StockLevel, StockError>(error => new InventoryUnavailable(), cancellationToken);
 ```
 
-`UnknownSku` comes back with its `Sku`. The function chooses the error for every failure that is not a public record of
-`StockError`, such as a timeout.
+`UnknownSku` comes back with its `Sku`, and a `ValidationError` comes back as a `ValidationError`. The function chooses the
+error for every other failure, such as a timeout.
 
 ### JSON options
 

@@ -30,9 +30,9 @@ public class PublishContext : IPublishContext
     public string? ConversationId { get => GetString(MessageHeaders.ConversationId); private set => _headers[MessageHeaders.ConversationId] = value; }
     /// <summary>Gets the identifier of the message that initiated this chain, or <see langword="null"/> if none was set.</summary>
     public string? InitiatorId { get => GetString(MessageHeaders.InitiatorId); private set => _headers[MessageHeaders.InitiatorId] = value; }
-    /// <summary>Gets or sets the address of the endpoint that produced the message; stamped by the transport.</summary>
+    /// <summary>Gets or sets the address of the endpoint that produced the message, or <see langword="null"/> if none was set.</summary>
     public Uri? SourceAddress { get => GetAddress(MessageHeaders.SourceAddress); set => SetAddress(MessageHeaders.SourceAddress, value); }
-    /// <summary>Gets or sets the address of the endpoint the message is sent to; stamped by the transport.</summary>
+    /// <summary>Gets or sets the address of the endpoint the message is sent to, or <see langword="null"/> if none was set. A send does not set it.</summary>
     public Uri? DestinationAddress { get => GetAddress(MessageHeaders.DestinationAddress); set => SetAddress(MessageHeaders.DestinationAddress, value); }
     /// <summary>Gets the address where replies should be sent, or <see langword="null"/> if none was set.</summary>
     public Uri? ResponseAddress { get => GetAddress(MessageHeaders.ResponseAddress); private set => SetAddress(MessageHeaders.ResponseAddress, value); }

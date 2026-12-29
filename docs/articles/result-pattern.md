@@ -440,8 +440,8 @@ implements `IHasError` is answered with the same problem response as a failed re
 
 - A `DomainException` carries the `Error` it was created with, so
   `DomainException(Error.Conflict("User.AlreadyInactive", …))` gives `409 Conflict`.
-- The validation pipeline throws a `CommandValidationException` for a command that does not return a `Result`; it
-  carries the `ValidationError`, so the client gets the same `400` validation problem as a failed result.
+- The validation pipeline throws a `CommandValidationException` for a command that returns neither a `Result` nor an
+  `Outcome`; it carries the `ValidationError`, so the client gets the same `400` validation problem as a failed result.
 - An exception of your own can implement `IHasError` to be answered the same way.
 
 Every other exception is answered with a generic `500` whose body never includes the exception message. The handler
@@ -540,7 +540,7 @@ httpClient.PostAsJsonAsync("products", request, cancellationToken)
 
 ### When there is no usable answer
 
-A call without a usable answer is a failed result too, with the type `Failure` and one of these codes:
+A call without a usable answer is a failed result too, with one of these codes. The first four have the type `Failure`:
 
 | Code | When |
 |---|---|

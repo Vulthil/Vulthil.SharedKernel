@@ -10,7 +10,8 @@ namespace Vulthil.Messaging.Inbox;
 /// <remarks>
 /// Opt-in is per message type: the idempotency guard is applied to every consumer of <c>TMessage</c>. A
 /// registered <see cref="IIdempotencyStore"/> is required at consume time — reference
-/// <c>Vulthil.Messaging.Inbox.Relational</c> (or supply your own store) to provide one.
+/// <c>Vulthil.Messaging.Inbox.Relational</c> or <c>Vulthil.Messaging.Inbox.Cosmos</c> (or supply your own store) to
+/// provide one.
 /// </remarks>
 public static class InboxConfiguratorExtensions
 {

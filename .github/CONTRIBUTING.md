@@ -20,8 +20,8 @@ the approach before you invest significant effort.
 
 ## Prerequisites
 
-- [.NET SDK 11.0.100](https://dotnet.microsoft.com/download) or later, and the .NET 10 runtime for the `net10.0` test runs (see [`global.json`](../global.json)).
-- A RabbitMQ instance (or Docker) is only required for the messaging integration tests.
+- The [.NET SDK](https://dotnet.microsoft.com/download) version in [`global.json`](../global.json) or later, and the .NET 10 runtime for the `net10.0` test runs.
+- Docker, for the integration tests and the sample tests: they run their databases and brokers in containers. The unit tests do not need it.
 
 ## Getting Started
 
@@ -115,8 +115,9 @@ Before opening a PR, please confirm:
 - [ ] Commits follow the Conventional Commits format.
 
 Fill out the [pull request template](PULL_REQUEST_TEMPLATE.md) so reviewers have the
-context they need. Continuous integration runs the build and full test suite on every PR;
-all checks must pass before a change can be merged.
+context they need. Continuous integration runs the build and full test suite on every PR,
+except on a PR that changes only the `docs/` folder; all checks must pass before a change
+can be merged.
 
 ## License
 

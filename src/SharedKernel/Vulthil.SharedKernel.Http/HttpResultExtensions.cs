@@ -75,8 +75,8 @@ public static class HttpResultExtensions
     /// <inheritdoc cref="ToOutcomeAsync{TValue, TError}(Task{HttpResponseMessage}, Func{Error, TError}, JsonSerializerOptions, CancellationToken)" path="/remarks"/>
     /// <typeparam name="TError">The type that lists the errors of the operation.</typeparam>
     /// <param name="responseTask">The task of the request.</param>
-    /// <param name="onUnlistedError">Chooses the error for a failure that is not one of the public records of
-    /// <typeparamref name="TError"/>.</param>
+    /// <param name="onUnlistedError">Chooses the error for a failure that is neither a <see cref="ValidationError"/> nor one
+    /// of the public records of <typeparamref name="TError"/>.</param>
     /// <param name="options">The options to read the error record with. Without them, the method uses
     /// <see cref="JsonSerializerOptions.Web"/>.</param>
     /// <param name="cancellationToken">A token to cancel the reading of the answer.</param>
@@ -123,8 +123,8 @@ public static class HttpResultExtensions
     /// <typeparam name="TValue">The type of the JSON body of a successful answer.</typeparam>
     /// <typeparam name="TError">The type that lists the errors of the operation.</typeparam>
     /// <param name="responseTask">The task of the request.</param>
-    /// <param name="onUnlistedError">Chooses the error for a failure that is not one of the public records of
-    /// <typeparamref name="TError"/>.</param>
+    /// <param name="onUnlistedError">Chooses the error for a failure that is neither a <see cref="ValidationError"/> nor one
+    /// of the public records of <typeparamref name="TError"/>.</param>
     /// <param name="options">The options to read the value and the error record with. Without them, the
     /// method uses <see cref="JsonSerializerOptions.Web"/>.</param>
     /// <param name="cancellationToken">A token to cancel the reading of the answer.</param>

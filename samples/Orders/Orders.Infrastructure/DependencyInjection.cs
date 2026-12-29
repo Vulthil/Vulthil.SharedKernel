@@ -131,8 +131,8 @@ public static class DependencyInjection
 
     private static void ConfigureShipping(IMessagingConfigurator messaging)
     {
-        // The Shipments sample owns these contracts; this service shares no assembly with it, so the URN (and, for
-        // the published event, the exchange) is what both services agree on.
+        // The Shipments sample owns these contracts; this service shares no message assembly with it, so the URN (and,
+        // for the published event, the exchange) is what both services agree on.
         messaging.ConfigureMessage<CreateShipment>(message => message.Urn = new Uri(CreateShipment.Urn));
         messaging.ConfigureMessage<ShipmentDelivered>(message =>
         {

@@ -60,7 +60,7 @@ public sealed record ConsumerRegistration : Registration;
 /// <param name="RoutingKey">
 /// The binding pattern used by the broker to filter deliveries. <see langword="null"/> = the broker
 /// receives an empty pattern: fanout/headers exchanges ignore it, direct/topic exchanges only match
-/// messages published with an empty (direct) or unmatchable (topic) routing key. Supply a specific
+/// messages published with an empty routing key. Supply a specific
 /// pattern (e.g. <c>"order.created"</c> for direct, <c>"order.*"</c> for topic) when needed.
 /// </param>
 public sealed record Subscription(MessageType MessageType, string? RoutingKey = null);

@@ -196,7 +196,7 @@ internal static partial class MessagingLog
     public static partial void PublishedExchangeSettingsRefused(ILogger logger, string exchange, string reason);
 
     [LoggerMessage(EventId = 1518, Level = LogLevel.Error,
-        Message = "The broker refused the fault exchange '{Exchange}' because it exists with other settings: {Reason}. The bus declares it as a durable topic exchange: delete it, or set MessagingOptions.FaultExchangeName to another name.")]
+        Message = "The broker refused the fault exchange '{Exchange}' because it exists with other settings: {Reason}. The bus declares it as a durable topic exchange: delete it, or set Messaging:Options:FaultExchangeName to another name.")]
     public static partial void FaultExchangeSettingsRefused(ILogger logger, string exchange, string reason);
 
     [LoggerMessage(EventId = 1519, Level = LogLevel.Error,

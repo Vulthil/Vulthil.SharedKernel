@@ -247,6 +247,8 @@ public sealed class SearchTestContainer : TestContainerFixtureWithConnectionStri
     public override string ConnectionString => Container.GetConnectionString();
     public override string ConnectionStringKey => "search";
 
+    // CreateIndexAsync and DeleteIndexAsync are your own methods that call the API of the search server.
+
     public override ITestContainer CreateScope(string scopeId) => new IndexScope(this, scopeId);
 
     private sealed class IndexScope(SearchTestContainer container, string index)
@@ -312,6 +314,8 @@ public async Task Uses_external_forecast()
 > [!IMPORTANT]
 > When several rules match a request, the rule registered **first** wins. Moq and NSubstitute work the other way
 > around: there the last setup wins. Register specific rules before general ones.
+
+A request that no rule matches gets `501 Not Implemented`. The body names the method and the URI of the request.
 
 `ReceivedRequests` keeps the method, the URI, the headers and the body of each request. Header names are
 case-insensitive:
@@ -451,8 +455,9 @@ builder.AddMessaging(messaging =>
     messaging.UseTestHarness();
 });
 using var host = builder.Build();
+using var scope = host.Services.CreateScope();
 
-var publisher = host.Services.GetRequiredService<IPublisher>();
+var publisher = scope.ServiceProvider.GetRequiredService<IPublisher>();
 var harness = host.Services.GetRequiredService<ITestHarness>();
 
 await publisher.PublishAsync(new OrderCreatedEvent(orderId));
@@ -468,7 +473,7 @@ A send does not write its address into the envelope, so a `Sent<T>()` item carri
 test can check where a message was sent, also when the address names a queue of another service:
 
 ```csharp
-var sendEndpoints = host.Services.GetRequiredService<ISendEndpointProvider>();
+var sendEndpoints = scope.ServiceProvider.GetRequiredService<ISendEndpointProvider>();
 var endpoint = await sendEndpoints.GetSendEndpointAsync(new Uri("queue:billing-commands"));
 await endpoint.SendAsync(new ChargeOrderCommand(orderId));
 

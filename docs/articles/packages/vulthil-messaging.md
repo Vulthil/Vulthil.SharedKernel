@@ -20,6 +20,8 @@ Use `Vulthil.Messaging` to configure messaging pipelines and hosted consumers.
 ```csharp
 builder.AddMessaging(messaging =>
 {
+    messaging.UseRabbitMq(); // from Vulthil.Messaging.RabbitMq; the host does not start without a transport
+
     messaging.ConfigureQueue("order-events", queue =>
     {
         queue.AddConsumer<OrderCreatedConsumer>();
@@ -43,6 +45,7 @@ builder.AddMessaging(messaging =>
 ```csharp
 messaging.ConfigureMessage<OrderCreatedEvent>(message =>
 {
+    message.ExchangeType = MessagingExchangeType.Topic; // a fanout exchange, the default, ignores the key
     message.UseRoutingKey(e => $"order.{e.Region}");
     message.UseCorrelationId(e => e.OrderId.ToString());
 });
@@ -66,9 +69,10 @@ Binding patterns are configured per queue, not per consumer — use
 ### Configuration-driven setup
 
 Queue and message settings under `Messaging:Queues:*` and `Messaging:Messages:*`
-are loaded from `IConfiguration` before the configurator action runs, so a service
-can be configured entirely via `appsettings.json`. Code calls merge on top of the
-loaded values, with code winning on conflict. See
+are loaded from `IConfiguration` before the configurator action runs, so these
+settings can live in `appsettings.json`. Consumers, subscriptions, and the routing-key
+and correlation-id selectors always come from code. Code calls merge on top of the loaded values, with code winning on
+conflict. See
 [Messaging — Configuration-driven Setup](../messaging.md#configuration-driven-setup).
 
 ### Metrics
@@ -90,7 +94,8 @@ denote the same destination.
 The metadata a publish context carries (`ConversationId`, `InitiatorId`, `SourceAddress`, `DestinationAddress`,
 `ResponseAddress`, `FaultAddress`) travels under reserved header keys that the envelope promotes to typed fields. The
 names are the constants on `Vulthil.Messaging.Transport.MessageHeaders`, and `MessageHeaders.IsReserved(key)` tells
-whether a key is one of them — a custom header must not reuse these keys.
+whether a key is one of them — a custom header must not reuse these keys. `MessageHeaders.DeliveryTime` is reserved
+too, but it does not become a field of the envelope.
 
 ### Publish and send terminals
 

@@ -97,7 +97,8 @@ public sealed class RetryPolicyConfigurator
     }
 
     /// <summary>
-    /// Adds an exception type to the ignore list; matching exceptions will not trigger retries.
+    /// Adds an exception type to the ignore list; exceptions of exactly this type will not trigger retries. An exception
+    /// that derives from it is still retried, so add each type.
     /// </summary>
     /// <typeparam name="TException">The exception type to ignore.</typeparam>
     /// <returns>The same configurator, for chaining.</returns>

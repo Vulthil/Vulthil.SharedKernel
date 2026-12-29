@@ -19,9 +19,9 @@ internal sealed record BrokerOutboxMetadata
 
     /// <summary>
     /// The captured publish headers as JSON (see <see cref="CaptureHeaders"/>). The relay restores them with
-    /// <see cref="RestoreHeaders"/>, so a relayed message's headers match a directly-published message's on the wire,
-    /// but CLR types with no JSON representation (e.g. <see cref="Guid"/>) are not rematerialized as their original
-    /// type.
+    /// <see cref="RestoreHeaders"/>, so a relayed message's headers match a directly-published message's in the envelope.
+    /// The transport's own headers can differ in type: a number comes back as the narrowest type that holds it, and a CLR
+    /// type with no JSON representation (e.g. <see cref="Guid"/>) comes back in its JSON form.
     /// </summary>
     [JsonConverter(typeof(VerbatimKeysConverter))]
     public Dictionary<string, JsonElement>? Headers { get; init; }
@@ -36,7 +36,7 @@ internal sealed record BrokerOutboxMetadata
 
     // The rule of HeaderValueNormalizer, which is internal to Vulthil.Messaging: a relayed header reaches the transport
     // as the CLR primitive a consumer normalizes it to (the narrowest number type that holds the value), so the relay
-    // writes the same wire bytes as a direct publish. Objects and arrays stay JSON and serialize back verbatim.
+    // writes the same envelope headers as a direct publish. Objects and arrays stay JSON and serialize back verbatim.
     private static object? ToHeaderValue(JsonElement value) => value.ValueKind switch
     {
         JsonValueKind.String => value.GetString(),

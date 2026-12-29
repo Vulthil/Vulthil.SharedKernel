@@ -56,14 +56,20 @@ public interface IMessageContext
     /// Gets the transport headers associated with the message, containing custom metadata.
     /// </summary>
     /// <remarks>
-    /// Values are normalized when the context is built, so every consume path (envelope, bare AMQP, outbox
-    /// relay) surfaces the same CLR primitives: strings arrive as <see cref="string"/>, booleans as
+    /// <para>
+    /// Values are normalized when the context is built, so the headers of an envelope that traveled as JSON, also of one
+    /// that the outbox relayed, surface as the same CLR primitives: strings arrive as <see cref="string"/>, booleans as
     /// <see cref="bool"/>, and numbers as <see cref="int"/>, <see cref="long"/>, or <see cref="double"/> —
     /// the narrowest of the three that represents the value. Header values published as non-primitive
     /// objects have no CLR type on the wire and surface in their JSON form: as a
     /// <see cref="System.Text.Json.JsonElement"/> when published as an object or array, or as a
     /// <see cref="string"/> for types JSON represents as strings (e.g. <see cref="Guid"/>,
     /// <see cref="DateTimeOffset"/>).
+    /// </para>
+    /// <para>
+    /// The headers of a message without an envelope keep the types that the broker client gives them. The exception is a
+    /// string header on RabbitMQ: the client gives it as bytes, and it surfaces as a <see cref="string"/>.
+    /// </para>
     /// </remarks>
     IReadOnlyDictionary<string, object?> Headers { get; }
 
@@ -96,8 +102,8 @@ public interface IMessageContext
     Type? ConsumerType => null;
 
     /// <summary>
-    /// Gets the cancellation token associated with the current delivery. Combines the transport's stop signal
-    /// with the consumer scope, allowing handlers to observe both.
+    /// Gets the cancellation token of the current delivery. It fires when the transport ends the delivery before the
+    /// consumer finishes, for example at the deadline of a stop or when a broker transport loses its channel.
     /// </summary>
     CancellationToken CancellationToken { get; }
 

@@ -30,6 +30,21 @@ builder.AddMessaging(messaging =>
 });
 ```
 
+### Connection
+
+`UseRabbitMq()` uses the Aspire client for RabbitMQ and reads the connection string `ConnectionStrings:rabbitMq`. In an
+Aspire AppHost, give the RabbitMQ resource the same name. The optional parameters change the name, the settings of the
+Aspire client and the `ConnectionFactory`:
+
+```csharp
+messaging.UseRabbitMq(
+    "my-broker",
+    configureSettings: settings => settings.DisableHealthChecks = true,
+    configureConnectionFactory: factory => factory.ClientProvidedName = "orders");
+```
+
+### Exchange type
+
 A queue's own exchange must stay `Fanout`: `UseRabbitMq` checks this at startup and stops the host otherwise. To route
 selectively, set the exchange type of the message and subscribe with a binding pattern (see
 [Messaging — Routing Keys](../messaging.md#routing-keys)).
@@ -68,7 +83,8 @@ is lower.
   `ConcurrencyLimit = 1` (see
   [Ordering across instances](../messaging.md#ordering-across-instances-single-active-consumer)).
 - **Partitioned queue:** forced to a single channel with ordered dispatch, so `ConcurrencyLimit` does not apply.
-  Parallelism comes from the partition lanes (one sequential lane per key), bounded by `PrefetchCount`.
+  Parallelism comes from the partition lanes, so `PrefetchCount` and the partition count both limit it. A key always
+  uses the same lane, and several keys can share one.
 
 ### Transport options
 
@@ -93,6 +109,11 @@ messaging.UseRabbitMq(configureTransport: options =>
     options.PublishChannelPoolSize = 32;
 });
 ```
+
+The same section holds the options that keep the topology on the broker up to date: `RemoveStaleBindings`,
+`RecreateChangedQueues`, `ManagementUri` and `TopologyCheckInterval`. See
+[Messaging — Removing Stale Bindings](../messaging.md#removing-stale-bindings) and
+[Messaging — Re-creating Changed Queues](../messaging.md#re-creating-changed-queues).
 
 ### Delayed messages
 
@@ -122,8 +143,9 @@ lost with the connection — and is retried by your own policy, not the transpor
 ### Tracing and health checks
 
 `UseRabbitMq` registers an OpenTelemetry `ActivitySource`
-(`"Vulthil.Messaging.RabbitMq"`) and a startup health check
-(`"vulthil_messaging_rabbitmq_bus"`). Both registrations are gated on the Aspire
+(`"Vulthil.Messaging.RabbitMq"`) and a health check
+(`"vulthil_messaging_rabbitmq_bus"`). The check is `Unhealthy` until the bus has
+started, and later while a consumer channel is closed and waits to consume again. Both registrations are gated on the Aspire
 client's `DisableTracing` / `DisableHealthChecks` flags, so the toggles propagate
 through to the Vulthil instrumentation. See
 [Messaging — Observability](../messaging.md#observability) and

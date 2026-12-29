@@ -480,16 +480,18 @@ public sealed class OpenApiClientGeneratorTests : BaseUnitTestCase
         run.ShouldCompile();
     }
 
-    [Fact]
-    public void AnErrorRecordCanHaveTheNameOfAKeyword()
+    [Theory]
+    [InlineData("event")]
+    [InlineData("required")]
+    public void AnErrorRecordCanHaveTheNameOfAKeyword(string keyword)
     {
         // Act
         var run = Run(DocumentWith(
-            """{ "responses": { "409": { "content": { "application/problem+json": { "schema": { "properties": { "errorData": { "discriminator": { "propertyName": "$type", "mapping": { "event": "Taken" } } } } } } } } } }""",
+            $$"""{ "responses": { "409": { "content": { "application/problem+json": { "schema": { "properties": { "errorData": { "discriminator": { "propertyName": "$type", "mapping": { "{{keyword}}": "Taken" } } } } } } } } } }""",
             """{ "Taken": { "type": "object" } }"""));
 
         // Assert
-        run.Code.ShouldContain("public sealed record @event(");
+        run.Code.ShouldContain($"public sealed record @{keyword}(");
         run.ShouldCompile();
     }
 

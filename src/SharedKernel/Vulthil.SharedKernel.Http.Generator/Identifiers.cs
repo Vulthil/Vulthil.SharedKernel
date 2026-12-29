@@ -52,8 +52,11 @@ internal sealed class Identifiers(params IEnumerable<string> reserved)
     }
 
     /// <summary>
-    /// Writes a parameter name, which can be a keyword of C#.
+    /// Writes a name that can be a keyword of C#. A word such as <c>required</c> is a keyword only in some places, but it
+    /// cannot be the name of a type.
     /// </summary>
     public static string Escape(string identifier) =>
-        SyntaxFacts.GetKeywordKind(identifier) == SyntaxKind.None ? identifier : "@" + identifier;
+        SyntaxFacts.GetKeywordKind(identifier) == SyntaxKind.None && SyntaxFacts.GetContextualKeywordKind(identifier) == SyntaxKind.None
+            ? identifier
+            : "@" + identifier;
 }

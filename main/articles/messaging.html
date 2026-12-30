@@ -835,9 +835,12 @@ messages, and a message class renamed on the consumer side without <code>m.Urn</
 its producers send. A subscription removed from the code leaves its binding on the broker, so its
 messages keep arriving, take this path, and collect in the dead-letter queue. Turn on
 <a href="#removing-stale-bindings"><code>RemoveStaleBindings</code></a> to remove such bindings.</li>
-<li><strong>Undeserializable body</strong> (malformed JSON, or a body that deserializes to <code>null</code>): the delivery is
-<strong>nacked without requeue</strong>, with an error log. When the queue has a dead-letter queue configured
-(<code>q.UseDeadLetterQueue()</code>), the broker moves it there; otherwise it is discarded.</li>
+<li><strong>Undeserializable body</strong> (malformed JSON, a body that deserializes to <code>null</code>, or a constructor or a
+JSON converter of the message that throws): the delivery is <strong>nacked without requeue</strong>, with an error
+log that has the exception. When the queue has a dead-letter queue configured
+(<code>q.UseDeadLetterQueue()</code>), the broker moves it there; otherwise it is discarded. A constructor that
+checks its arguments therefore dead-letters each message that breaks the rule, also a message that was
+valid when an older version sent it.</li>
 <li><strong>Unreadable metadata</strong> (a header or an envelope field the worker cannot parse, such as an address
 that is not a valid URI): the delivery is <strong>nacked without requeue</strong>, with an error log, like an
 undeserializable body. Any other failure outside the consumers that would leave the delivery
@@ -1018,7 +1021,10 @@ delivery it re-publishes.</p>
 <p>External producers that emit bare JSON (no envelope) are accepted on the
 receive path — the worker probes the body and falls back to using
 <code>BasicProperties.Type</code> as the type identity: the URN or the full name of the C#
-type. Without a <code>Type</code>, it uses the name of the exchange.</p>
+type. Without a <code>Type</code>, it uses the name of the exchange. A body is an envelope
+when it has a <code>message</code> and a <code>messageType</code> that is an absolute URI. The worker
+does not read an envelope with another invalid field as bare JSON; it
+<a href="#poison-deliveries">rejects the delivery</a>.</p>
 <h2 id="subscriptions-and-polymorphism">Subscriptions and Polymorphism</h2>
 <p>Topology and dispatch are separated:</p>
 <ul>

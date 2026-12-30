@@ -476,14 +476,15 @@ completed never runs twice. Retries run back-to-back, without the configured del
 <li>Every attempt gets its own DI scope.</li>
 <li>A one-way consumer that has failed for good publishes a <code>Fault&lt;T&gt;</code>, while the publish call itself completes
 normally. The fault is observable via <code>Published&lt;Fault&lt;TMessage&gt;&gt;()</code> and runs any <code>Handle&lt;Fault&lt;TMessage&gt;&gt;</code>
-stub, but, as on the broker, it never reaches a registered <code>IConsumer&lt;Fault&lt;TMessage&gt;&gt;</code>.</li>
+stub, but, as on the broker, it never reaches a registered <code>IConsumer&lt;Fault&lt;TMessage&gt;&gt;</code>. A stub that throws does not
+change the delivery (see <a href="#stubs-that-throw">Stubs that throw</a>).</li>
 <li>When the queue has a dead-letter queue (<code>UseDeadLetterQueue()</code>), the harness keeps the message that failed for good.
 The application's <code>IDeadLetterReplayer</code> then delivers it to that queue again, by the same rules as on the broker:
 every consumer of the queue runs, and a message that fails again is kept again. The consumers have run when the
 replay call completes. A shared dead-letter queue is not simulated: the harness keeps the messages for each queue.</li>
 <li>When the caller's cancellation token ends a delivery, a publish or send throws <code>OperationCanceledException</code> and
 a request returns a <code>Messaging.Request.Cancelled</code> failure. A consumer's own <code>OperationCanceledException</code> is an
-ordinary failure and is retried.</li>
+ordinary failure and is retried. A stub's own is thrown after the delivery, as any other exception of a stub.</li>
 </ul>
 <h3 id="composing-a-harness-unitcomponent-tests">Composing a harness (unit/component tests)</h3>
 <p>Call <code>UseTestHarness()</code> in place of a broker transport, then resolve <code>ITestHarness</code> alongside the usual
@@ -578,6 +579,31 @@ result.Value.TemperatureC.ShouldBe(20);
 <p>A request with neither a responder nor a registered request consumer <strong>times out</strong> with a
 <code>Messaging.Request.Timeout</code> failure — just as it would against a real broker, where no consumer means no reply;
 a request consumer that throws surfaces as a <code>Messaging.Request.Failure</code>.</p>
+<h3 id="stubs-that-throw">Stubs that throw</h3>
+<p>A <code>Handle&lt;T&gt;</code> stub can contain an assertion. When the stub throws, the harness first completes the delivery: every queue
+gets the message, every consumer and every other stub runs, every fault is captured, and a message that failed for good
+is kept for a replay. Only then does the call throw the exception:</p>
+<ul>
+<li>The publish, send, or replay call that ran the stub throws it. For a message with a delivery time,
+<code>WaitForDueMessagesAsync()</code> throws it.</li>
+<li>A single exception is thrown itself. Several come in one <code>AggregateException</code>, in the order in which the stubs threw
+them.</li>
+<li>A replay delivers all of its messages before it throws, so only a message that failed again is left for the next one.</li>
+<li>When the caller's cancellation token ends the delivery, the call throws <code>OperationCanceledException</code>. What the stubs
+threw before that is its <code>InnerException</code>.</li>
+</ul>
+<pre><code class="lang-csharp">harness.Handle&lt;Fault&lt;OrderCreatedEvent&gt;&gt;(context =&gt;
+{
+    context.Message.ExceptionMessage.ShouldBe(&quot;Out of stock&quot;);
+    return Task.CompletedTask;
+});
+
+// Throws the exception of the assertion when the fault has another message.
+await publisher.PublishAsync(new OrderCreatedEvent(orderId));
+</code></pre>
+<p>The exception goes to the caller of the publish. When that is not the test but a consumer or the outbox relay, that
+caller sees a publish that failed, and handles it with its own retries. In such a test, collect the messages in the stub
+and assert on them in the test body.</p>
 <h3 id="swapping-the-transport-in-integration-tests">Swapping the transport in integration tests</h3>
 <p>To exercise the production composition root without a broker, call <code>ReplaceTransportWithTestHarness()</code> from the
 test host's service hook (for example a <code>WebApplicationFactory</code>). It swaps the registered transport for the

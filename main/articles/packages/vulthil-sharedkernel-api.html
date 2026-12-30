@@ -222,11 +222,15 @@ then has the wrong types or cannot read an answer. <code>AddOpenApiServices</cod
 </tr>
 <tr>
 <td>A <code>[JsonPolymorphic]</code> type with a discriminator</td>
-<td>A base schema with the discriminator. The schema of each case inherits from it with <code>allOf</code></td>
+<td>A base schema with the discriminator, which is a text, a number or both, the same as in the JSON. The schema of each case inherits from it with <code>allOf</code></td>
 </tr>
 <tr>
 <td>A case that is a list or a dictionary, such as <code>class Fees : List&lt;Money&gt;, IStock</code></td>
 <td>A schema with a name, the same as for any other case. The items of the list are in <code>$values</code></td>
+</tr>
+<tr>
+<td>A type with <code>[JsonExtensionData]</code>, or a case that is a dictionary with values of any type, such as <code>class Bag : Dictionary&lt;string, object&gt;, IStock</code></td>
+<td>An empty <code>additionalProperties</code>, because the JSON can have other members with any value. A generated client then keeps them</td>
 </tr>
 <tr>
 <td>A type that comes a second time, such as the second <code>List&lt;List&lt;int&gt;&gt;</code> of a type, or a class inside a class that comes again</td>
@@ -250,7 +254,10 @@ then has the wrong types or cannot read an answer. <code>AddOpenApiServices</cod
 <li><strong>A type with cases is a base type in the client.</strong> The client can check the case with <code>is</code>, as in the service. A
 generator that makes a union from <code>anyOf</code> gets a base type here too.</li>
 <li><strong>Some types with cases stay <code>anyOf</code>:</strong> a type whose cases are sent without the discriminator, a type with a case that
-is a dictionary, and a type whose cases allow no other JSON properties (<code>JsonUnmappedMemberHandling.Disallow</code>).</li>
+is a dictionary with values of one type, and a type whose cases allow no other JSON properties
+(<code>JsonUnmappedMemberHandling.Disallow</code>).</li>
+<li><strong>The schema of <code>ProblemDetails</code> does not show its <code>Extensions</code></strong>, because a client ignores the members of a problem that
+it does not know.</li>
 <li><strong>A nullable struct</strong> such as <code>Money?</code> has the same schema as the struct, with the facts of this table in its members.</li>
 <li><strong>A type in a C# union</strong> has the same schema as in any other answer, with the facts of this table in its members.</li>
 <li><strong>A C# union with a case that can be null</strong>, such as <code>union Payment(Money?, Refusal)</code>, can be <code>null</code> in the JSON, so its

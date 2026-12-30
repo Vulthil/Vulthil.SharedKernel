@@ -198,6 +198,10 @@ On .NET 10, use <code>outcome.Error is AddProductError.SkuTaken taken</code>.</l
 <td>An enum</td>
 </tr>
 <tr>
+<td>An object with properties and an empty <code>additionalProperties</code></td>
+<td>A record that has the members without a property in <code>AdditionalProperties</code>, and that sends them back</td>
+</tr>
+<tr>
 <td><code>uuid</code>, <code>date-time</code>, <code>date</code>, <code>time</code>, <code>uri</code></td>
 <td><code>Guid</code>, <code>DateTimeOffset</code>, <code>DateOnly</code>, <code>TimeOnly</code>, <code>Uri</code></td>
 </tr>
@@ -207,7 +211,8 @@ On .NET 10, use <code>outcome.Error is AddProductError.SkuTaken taken</code>.</l
 </tr>
 </tbody>
 </table>
-<p>A case that the client does not know yet comes back as the base record. A member that the client does not know is ignored.</p>
+<p>A case that the client does not know yet comes back as the base record. A member that the client does not know is ignored,
+except when the record has <code>AdditionalProperties</code>.</p>
 <p>A case without a value for the <code>discriminator</code> has no record of its own: it is the base record, which also has the
 properties of that case. Such a property can be null, unless every case has it. A case that is a list has its items in
 <code>Values</code>.</p>

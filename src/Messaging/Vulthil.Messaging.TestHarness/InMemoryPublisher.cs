@@ -26,11 +26,13 @@ internal sealed class InMemoryPublisher : ITransportPublisher
         ArgumentNullException.ThrowIfNull(message);
         ArgumentNullException.ThrowIfNull(context);
 
+        var configuration = _provider.GetMessageConfiguration(message.GetType());
         var envelope = OutgoingEnvelope.Build(_provider, message, context);
+        var published = new InMemoryMessage(envelope, OutgoingEnvelope.ResolveRoutingKey(message, context, configuration));
         _harness.RecordPublished(message, envelope, context.DeliveryTime);
         await _delayedDeliveries.DeliverAsync(
             context.DeliveryTime,
-            (failures, deliveryEnd) => _transport.DeliverPublishedAsync(envelope, failures, deliveryEnd),
+            (failures, deliveryEnd) => _transport.DeliverPublishedAsync(published, configuration, failures, deliveryEnd),
             cancellationToken).ConfigureAwait(false);
     }
 }

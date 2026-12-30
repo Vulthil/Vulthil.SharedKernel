@@ -8,10 +8,10 @@ using Vulthil.Messaging.Transport;
 namespace Vulthil.Messaging.TestHarness;
 
 /// <summary>Runs a registered ad-hoc stub for a delivered message of a known type.</summary>
-internal delegate Task AdHocHandler(IServiceProvider scope, MessageEnvelope envelope, CancellationToken cancellationToken);
+internal delegate Task AdHocHandler(IServiceProvider scope, InMemoryMessage message, CancellationToken cancellationToken);
 
 /// <summary>Runs a registered ad-hoc responder for a delivered request, returning the reply envelope.</summary>
-internal delegate MessageEnvelope AdHocResponder(IServiceProvider scope, MessageEnvelope envelope, CancellationToken cancellationToken);
+internal delegate MessageEnvelope AdHocResponder(IServiceProvider scope, InMemoryMessage message, CancellationToken cancellationToken);
 
 /// <summary>
 /// Default <see cref="ITestHarness"/>: a thread-safe in-memory log of produced/consumed messages plus the
@@ -32,7 +32,7 @@ internal sealed class TestHarness : ITestHarness, IResettableTestState
 
     private readonly ConcurrentDictionary<Uri, ImmutableList<AdHocHandler>> _handlers = new();
     private readonly ConcurrentDictionary<Uri, AdHocResponder> _responders = new();
-    private readonly ConcurrentDictionary<string, ImmutableList<MessageEnvelope>> _deadLettered = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, ImmutableList<InMemoryMessage>> _deadLettered = new(StringComparer.Ordinal);
 
     public TestHarness(IMessageConfigurationProvider provider, DelayedDeliveries delayedDeliveries)
     {
@@ -90,11 +90,11 @@ internal sealed class TestHarness : ITestHarness, IResettableTestState
     internal void RecordConsumed(object message, MessageEnvelope envelope) => _consumed.Enqueue(new RecordedMessage(message, envelope));
     internal void RecordRequested(object message, MessageEnvelope envelope) => _requested.Enqueue(new RecordedMessage(message, envelope));
 
-    internal IReadOnlyList<MessageEnvelope> DeadLetteredIn(string queueName) => _deadLettered.GetValueOrDefault(queueName, []);
-    internal void KeepDeadLettered(string queueName, MessageEnvelope envelope)
-        => _deadLettered.AddOrUpdate(queueName, _ => [envelope], (_, kept) => kept.Add(envelope));
-    internal void RemoveDeadLettered(string queueName, MessageEnvelope envelope)
-        => _deadLettered.AddOrUpdate(queueName, [], (_, kept) => kept.Remove(envelope));
+    internal IReadOnlyList<InMemoryMessage> DeadLetteredIn(string queueName) => _deadLettered.GetValueOrDefault(queueName, []);
+    internal void KeepDeadLettered(string queueName, InMemoryMessage message)
+        => _deadLettered.AddOrUpdate(queueName, _ => [message], (_, kept) => kept.Add(message));
+    internal void RemoveDeadLettered(string queueName, InMemoryMessage message)
+        => _deadLettered.AddOrUpdate(queueName, [], (_, kept) => kept.Remove(message));
 
     internal IReadOnlyList<AdHocHandler> HandlersFor(Uri urn)
         => _handlers.TryGetValue(urn, out var handlers) ? handlers : [];
@@ -102,28 +102,28 @@ internal sealed class TestHarness : ITestHarness, IResettableTestState
     internal AdHocResponder? ResponderFor(Uri urn) => _responders.GetValueOrDefault(urn);
 
     private AdHocHandler BuildHandler<TMessage>(Func<IMessageContext<TMessage>, Task> handler) where TMessage : notnull
-        => (scope, envelope, ct) =>
+        => (scope, message, ct) =>
         {
-            var message = (TMessage)InMemoryContext.Deserialize(envelope, typeof(TMessage), _provider);
-            var context = InMemoryContext.Create(scope, message, envelope, ct);
+            var body = (TMessage)InMemoryContext.Deserialize(message, typeof(TMessage), _provider);
+            var context = InMemoryContext.Create(scope, body, message, ct);
             return handler(context);
         };
 
     private AdHocResponder BuildResponder<TRequest, TResponse>(Func<IMessageContext<TRequest>, TResponse> responder)
         where TRequest : notnull
         where TResponse : notnull
-        => (scope, envelope, ct) =>
+        => (scope, message, ct) =>
         {
-            var request = (TRequest)InMemoryContext.Deserialize(envelope, typeof(TRequest), _provider);
-            var context = InMemoryContext.Create(scope, request, envelope, ct);
+            var body = (TRequest)InMemoryContext.Deserialize(message, typeof(TRequest), _provider);
+            var context = InMemoryContext.Create(scope, body, message, ct);
 
             try
             {
-                return RpcReply.Success(responder(context), _provider, envelope.RequestId, envelope.CorrelationId);
+                return RpcReply.Success(responder(context), _provider, message.Envelope.RequestId, message.Envelope.CorrelationId);
             }
             catch (Exception ex)
             {
-                return RpcReply.Fault(ex, _provider, envelope.RequestId, envelope.CorrelationId);
+                return RpcReply.Fault(ex, _provider, message.Envelope.RequestId, message.Envelope.CorrelationId);
             }
         };
 

@@ -416,18 +416,26 @@ so assertions need no polling. The exception is a message with a
 
 The harness routes messages as the broker does:
 
-- A publish reaches every queue that consumes the message. Each queue gets its own copy and retries its consumers
-  in rounds of its own.
+- A publish reaches every queue that has a matching subscription. As on RabbitMQ, a fanout or headers exchange ignores
+  the [routing key](messaging.md#routing-keys), a direct exchange needs the same key, and a topic exchange compares the
+  key with the pattern (`*` and `#`). Each queue gets its own copy and retries its consumers in rounds of its own.
+- A message whose key matches no subscription reaches no queue. `Published<T>()` still captures it. The `Handle<T>` and
+  `Respond` stubs run with any key, because the harness does not know the subscriptions of the service that they stand
+  in for.
+- `context.RoutingKey` is the key of the publish. For a send, it is the name of the queue.
 - A send reaches only the queue that its address names: `queue:<name>`, or the path of an `amqp://`, `amqps://`, or
   `rabbitmq://` address. Queue names match case-sensitively.
 - A send to a queue that the application does not configure runs none of its consumers, because on a broker that
   queue can belong to another service. `Sent<T>()` still captures the message, and the `Handle<T>` stubs still run.
 - A send to a queue of the application that has no consumer for the message is
   [rejected by that queue](#messages-that-no-consumer-handles).
-- A request reaches every queue that consumes its type, so an `IConsumer<TRequest>` runs too. A request consumer also
-  runs for a message that is published or sent, but then nobody gets its reply.
+- A request is routed as a publish, so an `IConsumer<TRequest>` gets it too, and a request whose key matches no
+  subscription gets no reply. A request consumer also runs for a message that is published or sent, but then nobody gets
+  its reply.
 
-Partition lanes are not simulated: dispatch is inline and ordered by call.
+Partition lanes are not simulated: dispatch is inline and ordered by call. The harness still calls the key selector of
+`UsePartitioner`, because a queue rejects a message when the selector throws (see
+[Messages that cannot be read](#messages-that-cannot-be-read)).
 
 The harness runs each delivery through the core `DeliveryDispatcher`, the same delivery rules the RabbitMQ transport
 and any custom transport use (see [Writing a Custom Transport](messaging.md#writing-a-custom-transport)):
@@ -628,11 +636,26 @@ On a broker, the log and the dead-letter queue show such a message. In a test, t
 exception, by the same rules as for [a stub that throws](#stubs-that-throw). A consumer that publishes the message
 finishes, and the outermost call throws.
 
-The same is true when a delivery fails outside of the consumers, for example when a scoped service throws while the scope
-of the consumer ends.
+The same is true when a delivery fails outside of the consumers: when the key selector of `UsePartitioner` throws, or when
+a scoped service throws while the scope of the consumer ends.
 
 Nobody answers a request that cannot be read, so a consumer that makes one gets a `Messaging.Request.Timeout` failure.
 The outermost call throws the exception. When the test itself makes the request, the request call throws it.
+
+### What the harness does not simulate
+
+- **A fault address that names a queue of the application** (`SetFaultAddress`): the harness only captures the fault.
+  RabbitMQ sends it to that queue, which has no consumer for it and dead-letters it.
+- **A reply address** (`SetResponseAddress`): the harness gives the reply to the requester, and drops the reply to a send.
+  RabbitMQ sends the reply to that address, so the requester gets a timeout.
+- **The timeout of a request**: the harness waits until the request consumer is done. On RabbitMQ, a slow consumer gives a
+  `Messaging.Request.Timeout` failure.
+- **A consumer on a dead-letter queue**: the harness only keeps the message for a replay. On RabbitMQ, that consumer gets
+  the message.
+- **The fault type of a consumer of an interface or a base type**: for an `IConsumer<IOrderEvent>`, the harness captures a
+  `Fault<IOrderEvent>`. On RabbitMQ, the fault has the type of the message, such as `OrderCreated`.
+- **A `Respond` stub for a message that is published or sent**: the stub answers only requests. The message runs the real
+  request consumer, as on RabbitMQ.
 
 ### Swapping the transport in integration tests
 

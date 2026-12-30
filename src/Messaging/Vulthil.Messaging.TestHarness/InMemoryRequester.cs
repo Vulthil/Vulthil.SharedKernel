@@ -13,6 +13,8 @@ namespace Vulthil.Messaging.TestHarness;
 /// </summary>
 internal sealed class InMemoryRequester : IRequester
 {
+    private const string ReplyQueue = "test-harness-replies";
+
     private readonly IMessageConfigurationProvider _provider;
     private readonly InMemoryTransport _transport;
     private readonly TestHarness _harness;
@@ -44,30 +46,38 @@ internal sealed class InMemoryRequester : IRequester
             await configureContext(context).ConfigureAwait(false);
         }
 
-        MessageEnvelope envelope;
+        var configuration = _provider.GetMessageConfiguration(message.GetType());
+        InMemoryMessage request;
         try
         {
-            envelope = OutgoingEnvelope.Build(_provider, message, context, requestId: Guid.CreateVersion7().ToString());
+            request = new InMemoryMessage(
+                OutgoingEnvelope.Build(_provider, message, context, requestId: Guid.CreateVersion7().ToString()),
+                OutgoingEnvelope.ResolveRoutingKey(message, context, configuration),
+                ReplyQueue);
         }
         catch (Exception exception)
         {
             return Result.Failure<TResponse>(Error.Failure(RequestErrorCodes.Publish, $"Publishing error: {exception.Message}"));
         }
 
-        _harness.RecordRequested(message, envelope);
+        _harness.RecordRequested(message, request.Envelope);
 
         return await DeliveryFailures.RunAsync(
-            failures => DeliverAsync<TResponse>(envelope, failures, cancellationToken),
+            failures => DeliverAsync<TResponse>(request, configuration, failures, cancellationToken),
             cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task<Result<TResponse>> DeliverAsync<TResponse>(MessageEnvelope envelope, DeliveryFailures failures, CancellationToken cancellationToken)
+    private async Task<Result<TResponse>> DeliverAsync<TResponse>(
+        InMemoryMessage request,
+        MessageConfiguration configuration,
+        DeliveryFailures failures,
+        CancellationToken cancellationToken)
         where TResponse : notnull
     {
         MessageEnvelope? reply;
         try
         {
-            reply = await _transport.DeliverRequestAsync(envelope, failures, cancellationToken).ConfigureAwait(false);
+            reply = await _transport.DeliverRequestAsync(request, configuration, failures, cancellationToken).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -82,6 +92,6 @@ internal sealed class InMemoryRequester : IRequester
         => reply is null
             ? Result.Failure<TResponse>(Error.Failure(
                 RequestErrorCodes.Timeout,
-                "Request timed out — no consumer or responder is registered for the request type, or it could not read the request."))
+                "Request timed out — no consumer or responder got the request, or it could not read the request."))
             : RpcReply.ToResult<TResponse>(reply, _provider);
 }

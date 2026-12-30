@@ -4,8 +4,8 @@ namespace Vulthil.Messaging.TestHarness;
 
 /// <summary>
 /// Builds the wire <see cref="MessageEnvelope"/> for an outgoing message from an already-configured
-/// <see cref="PublishContext"/>, resolving the correlation id and message id the same way the broker transport
-/// does (explicit value, then the configured formatter, then a fresh GUID).
+/// <see cref="PublishContext"/>, resolving the correlation id, the message id and the routing key the same way the broker
+/// transport does (explicit value, then the configured formatter, then a fresh GUID, or an empty routing key).
 /// </summary>
 internal static class OutgoingEnvelope
 {
@@ -25,4 +25,10 @@ internal static class OutgoingEnvelope
         return MessageEnvelopeFactory.Create(
             message, context, messageId, correlationId, configuration.Urn, provider.JsonSerializerOptions, requestId);
     }
+
+    public static string ResolveRoutingKey<TMessage>(TMessage message, PublishContext context, MessageConfiguration configuration)
+        where TMessage : notnull
+        => context.RoutingKey
+            ?? configuration.RoutingKeyFormatter?.Invoke(message)
+            ?? string.Empty;
 }

@@ -33,7 +33,6 @@ internal sealed class DeliveryFailures
     public static async Task RunAsync(Func<DeliveryFailures, Task> deliver, CancellationToken deliveryEnd)
         => Throw(await new DeliveryFailures(_current.Value).CollectAsync(deliver, deliveryEnd).ConfigureAwait(false));
 
-    /// <inheritdoc cref="RunAsync(Func{DeliveryFailures, Task}, CancellationToken)"/>
     public static async Task<T> RunAsync<T>(Func<DeliveryFailures, Task<T>> deliver, CancellationToken deliveryEnd)
     {
         T result = default!;
@@ -41,11 +40,6 @@ internal sealed class DeliveryFailures
         return result;
     }
 
-    /// <summary>
-    /// Runs <paramref name="deliver"/> to its end as an outermost delivery, also when the caller runs inside another one, and
-    /// returns the exceptions that it added and the one that ended it early.
-    /// </summary>
-    /// <exception cref="OperationCanceledException"><paramref name="deliveryEnd"/> ended the delivery.</exception>
     public static Task<IReadOnlyList<Exception>> CollectOutermostAsync(Func<DeliveryFailures, Task> deliver, CancellationToken deliveryEnd)
         => new DeliveryFailures(outer: null).CollectAsync(deliver, deliveryEnd);
 

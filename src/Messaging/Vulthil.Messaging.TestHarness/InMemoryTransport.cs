@@ -178,11 +178,6 @@ internal sealed class InMemoryTransport : ITransport, IDeadLetterReplayer
         }
     }
 
-    /// <summary>
-    /// Reads the payload as the message type that <paramref name="queue"/> consumes. A payload that cannot be read is
-    /// dead-lettered with no retry and no fault, as a broker transport does. The exception is added to
-    /// <paramref name="failures"/>, because the test has no other sign that the consumers of the queue did not run.
-    /// </summary>
     private bool TryRead(
         InMemoryQueue queue,
         MessageExecutionPlan<DeliveryHandler> plan,
@@ -197,6 +192,8 @@ internal sealed class InMemoryTransport : ITransport, IDeadLetterReplayer
         }
         catch (Exception exception)
         {
+            // A broker transport dead-letters it too, with no retry and no fault. The test has no other sign that the
+            // consumers of the queue did not run.
             failures.Add(exception);
             DeadLetter(queue, envelope);
             message = null;

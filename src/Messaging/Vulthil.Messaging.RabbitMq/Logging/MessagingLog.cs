@@ -91,6 +91,14 @@ internal static partial class MessagingLog
         Message = "Queue '{Queue}' delivered a message {EarlySeconds:F0}s before its delivery time; the message is processed now. Only a quorum queue holds a message until its delivery time, and only when every node of the cluster runs RabbitMQ 4.4 or later. This warning is logged once for channel={ChannelIndex}.")]
     public static partial void DeliveredBeforeDeliveryTime(ILogger logger, string queue, double earlySeconds, int channelIndex);
 
+    [LoggerMessage(EventId = 1116, Level = LogLevel.Error,
+        Message = "The broker did not store the retry copy of a message on queue '{Queue}' (type='{MessageType}', routingKey='{RoutingKey}') in the queue's retry queue. Nacking without requeue, so the message goes to the dead-letter queue before its retries are used up.")]
+    public static partial void RetryCopyDeadLettered(ILogger logger, Exception exception, string queue, string messageType, string routingKey);
+
+    [LoggerMessage(EventId = 1117, Level = LogLevel.Error,
+        Message = "The broker did not store the retry copy of a message on queue '{Queue}' (type='{MessageType}', routingKey='{RoutingKey}') in the queue's retry queue. The queue has no dead-letter queue, so the message keeps its consumer slot and is retried in this process.")]
+    public static partial void RetryCopyRetriedInProcess(ILogger logger, Exception exception, string queue, string messageType, string routingKey);
+
     [LoggerMessage(EventId = 1200, Level = LogLevel.Debug,
         Message = "Publishing {MessageType} to exchange '{Exchange}' (routingKey='{RoutingKey}', messageId='{MessageId}')")]
     public static partial void Publishing(ILogger logger, string messageType, string exchange, string routingKey, string messageId);

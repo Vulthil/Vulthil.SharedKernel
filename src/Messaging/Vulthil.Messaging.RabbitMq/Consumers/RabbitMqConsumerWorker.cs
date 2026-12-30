@@ -11,6 +11,8 @@ using Vulthil.Messaging.Abstractions.Publishers;
 using Vulthil.Messaging.Queues;
 using Vulthil.Messaging.RabbitMq.HealthChecks;
 using Vulthil.Messaging.RabbitMq.Logging;
+using Vulthil.Messaging.RabbitMq.Publishing;
+using Vulthil.Messaging.RabbitMq.Topology;
 using Vulthil.Messaging.Transport;
 
 namespace Vulthil.Messaging.RabbitMq.Consumers;
@@ -26,6 +28,7 @@ internal sealed class RabbitMqConsumerWorker : IAsyncDisposable
     private readonly DeliveryDispatcher _dispatcher;
     private readonly QueueDefinition _queueDefinition;
     private readonly IChannel _channel;
+    private readonly IInternalPublisher _publisher;
     private readonly QueueDispatchPlans _plans;
     private readonly IMessageConfigurationProvider _messageConfigurationProvider;
     private readonly ILogger<RabbitMqConsumerWorker> _logger;
@@ -40,9 +43,9 @@ internal sealed class RabbitMqConsumerWorker : IAsyncDisposable
     private int _earlyDeliveryLogged;
 
     // RabbitMQ channels must not be used concurrently. Concurrent dispatch (and, on a partitioned queue, the
-    // lanes completing in parallel) settles deliveries (ack/nack/retry-republish/fault) and publishes RPC
-    // replies on this shared channel, so every channel write is serialized through this gate to avoid
-    // interleaved frames. Message processing stays parallel; only the brief settle/publish frames are serialized.
+    // lanes completing in parallel) settles deliveries (ack/nack) and publishes faults and RPC replies on this
+    // shared channel, so every channel write is serialized through this gate to avoid interleaved frames. Message
+    // processing stays parallel; only the brief settle/publish frames are serialized.
     private readonly SemaphoreSlim _channelGate = new(1, 1);
 
     // Set under the channel gate when the channel close begins, so a write either finishes before the close or sees
@@ -57,6 +60,7 @@ internal sealed class RabbitMqConsumerWorker : IAsyncDisposable
         DeliveryDispatcher dispatcher,
         QueueDefinition queue,
         IChannel channel,
+        IInternalPublisher publisher,
         QueueDispatchPlans plans,
         IMessageConfigurationProvider messageConfigurationProvider,
         ILogger<RabbitMqConsumerWorker> logger,
@@ -69,6 +73,7 @@ internal sealed class RabbitMqConsumerWorker : IAsyncDisposable
         _dispatcher = dispatcher;
         _queueDefinition = queue;
         _channel = channel;
+        _publisher = publisher;
         _plans = plans;
         _messageConfigurationProvider = messageConfigurationProvider;
         _logger = logger;
@@ -103,8 +108,9 @@ internal sealed class RabbitMqConsumerWorker : IAsyncDisposable
     private Task NackAsync(BasicDeliverEventArgs ea) => OnChannelAsync(() => _channel.BasicNackAsync(ea.DeliveryTag, false, requeue: false, CancellationToken.None));
 
     /// <summary>
-    /// Publishes on the shared consumer channel through the channel gate, so a reply, a fault or a retry
-    /// re-publish serializes with the acks and nacks settling other deliveries on this channel.
+    /// Publishes on the shared consumer channel through the channel gate, so a reply or a fault serializes with the
+    /// acks and nacks settling other deliveries on this channel. The channel has no publisher confirms, so nothing here
+    /// tells whether the broker took the message.
     /// </summary>
     private Task PublishThroughGateAsync(RabbitMqOutgoingMessage message)
         => OnChannelAsync(() => _channel.BasicPublishAsync(message.Exchange, message.RoutingKey, message.Mandatory, message.Properties, message.Body, CancellationToken.None));
@@ -441,11 +447,11 @@ internal sealed class RabbitMqConsumerWorker : IAsyncDisposable
         => _drain.IsStopping ? Task.CompletedTask : ProcessAsync(prepared);
 
     /// <summary>
-    /// Runs a prepared delivery through the <see cref="DeliveryDispatcher"/> and settles it the way the outcome
-    /// says: ack it, nack it for dead-lettering, re-publish it through the retry queue and ack it, or leave it
-    /// unsettled when shutdown ended the delivery, so the broker delivers it again. A delayed-retry re-delivery
-    /// dispatches only the handlers it names. A dispatch that throws instead of returning an outcome — for example on
-    /// metadata the worker cannot parse — rejects the delivery (see <see cref="RejectUnprocessableAsync"/>).
+    /// Dispatches a prepared delivery (see <see cref="DispatchAsync"/>) and settles it: ack it, nack it for
+    /// dead-lettering, or leave it unsettled when shutdown ended the delivery, so the broker delivers it again. A
+    /// delayed-retry re-delivery dispatches only the handlers it names. A dispatch that throws instead of returning an
+    /// outcome — for example on metadata the worker cannot parse — rejects the delivery (see
+    /// <see cref="RejectUnprocessableAsync"/>).
     /// </summary>
     /// <remarks>
     /// The delivery ends when its channel shuts down or at the stop deadline, whichever comes first; the stop itself
@@ -463,12 +469,12 @@ internal sealed class RabbitMqConsumerWorker : IAsyncDisposable
         }
 
         using var deliveryEnd = CancellationTokenSource.CreateLinkedTokenSource(ea.CancellationToken, _drain.Deadline);
-        DeliveryOutcome outcome;
+        DeliverySettlement settlement;
         try
         {
             using (MessagingLog.BeginDelivery(_logger, _queueDefinition.Name, ea.RoutingKey, prepared.DiagnosticTypeName))
             {
-                outcome = await _dispatcher.DispatchAsync(pending, prepared.Message, new DeliveryPort(this, prepared, deliveryEnd)).ConfigureAwait(false);
+                settlement = await DispatchAsync(pending, prepared, deliveryEnd, activity).ConfigureAwait(false);
             }
         }
         catch (Exception exception) when (!deliveryEnd.IsCancellationRequested)
@@ -479,8 +485,7 @@ internal sealed class RabbitMqConsumerWorker : IAsyncDisposable
             return;
         }
 
-        RecordOutcome(activity, outcome);
-        switch (outcome.Settlement)
+        switch (settlement)
         {
             case DeliverySettlement.Acknowledge:
                 await AckAsync(ea).ConfigureAwait(false);
@@ -488,11 +493,92 @@ internal sealed class RabbitMqConsumerWorker : IAsyncDisposable
             case DeliverySettlement.DeadLetter:
                 await NackAsync(ea).ConfigureAwait(false);
                 break;
-            case DeliverySettlement.RedeliverLater:
-                await RepublishForRetryAsync(outcome, ea).ConfigureAwait(false);
-                await AckAsync(ea).ConfigureAwait(false);
-                break;
         }
+    }
+
+    /// <summary>
+    /// Runs the handlers through the <see cref="DeliveryDispatcher"/> and returns how to settle the delivery. For a
+    /// delayed retry it publishes a copy of the delivery to the retry queue (see
+    /// <see cref="RabbitMqOutgoingMessages.Retry"/>), and returns <see cref="DeliverySettlement.Acknowledge"/> only after
+    /// the broker confirmed the copy, so the message is always in one of the two queues.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// The copy goes out on a channel of the publisher, which has publisher confirms. A publish to an exchange that does
+    /// not exist closes its channel, so on the consumer channel it would also end the consumer. The handlers have
+    /// finished and hold no publish channel at that point, so the wait for a free one cannot block itself.
+    /// </para>
+    /// <para>
+    /// When the delivery ends during the publish, nobody knows whether the broker stored the copy. The delivery stays
+    /// unsettled then: the message can arrive twice, but it is not lost.
+    /// </para>
+    /// </remarks>
+    private async Task<DeliverySettlement> DispatchAsync(
+        List<DeliveryHandler> pending,
+        PreparedDelivery prepared,
+        CancellationTokenSource deliveryEnd,
+        Activity? activity)
+    {
+        var ea = prepared.Delivery;
+        var port = new DeliveryPort(this, prepared, deliveryEnd, RabbitMqConstants.GetRetryCount(ea.BasicProperties.Headers), !_plans.IsPartitioned);
+        var outcome = await _dispatcher.DispatchAsync(pending, prepared.Message, port).ConfigureAwait(false);
+        RecordOutcome(activity, outcome);
+        if (outcome.Settlement != DeliverySettlement.RedeliverLater)
+        {
+            return outcome.Settlement;
+        }
+
+        try
+        {
+            var retryCopy = RabbitMqOutgoingMessages.Retry(
+                ea, _queueDefinition.Name, outcome.RedeliveryRetryCount, outcome.RedeliveryHandlerIdentities, outcome.RedeliveryDelay);
+            await _publisher.InternalSendAsync(retryCopy, deliveryEnd.Token).ConfigureAwait(false);
+            return DeliverySettlement.Acknowledge;
+        }
+        catch (Exception) when (deliveryEnd.IsCancellationRequested)
+        {
+            return DeliverySettlement.Abandon;
+        }
+        catch (Exception exception) when (RabbitMqQueueTopology.ResolveDeadLetter(_queueDefinition) is not null)
+        {
+            MessagingLog.RetryCopyDeadLettered(_logger, exception, _queueDefinition.Name, prepared.DiagnosticTypeName, ea.RoutingKey);
+            return DeliverySettlement.DeadLetter;
+        }
+        catch (Exception exception)
+        {
+            MessagingLog.RetryCopyRetriedInProcess(_logger, exception, _queueDefinition.Name, prepared.DiagnosticTypeName, ea.RoutingKey);
+            return await RetryInProcessAsync(outcome, prepared, deliveryEnd, activity).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>
+    /// Runs the retries that a delivery has left in this process, as an in-memory policy does: with the same wait, the
+    /// same handlers and the same retry budget as the retry copy that the broker did not store.
+    /// </summary>
+    /// <remarks>
+    /// This is for a queue without a dead-letter queue. A nack without requeue would lose a message that has retries left,
+    /// and a requeue would bring it back at once and in the same round, so the retries would never end.
+    /// </remarks>
+    private async Task<DeliverySettlement> RetryInProcessAsync(
+        DeliveryOutcome failed,
+        PreparedDelivery prepared,
+        CancellationTokenSource deliveryEnd,
+        Activity? activity)
+    {
+        var port = new DeliveryPort(this, prepared, deliveryEnd, failed.RedeliveryRetryCount, canRedeliverLater: false);
+        try
+        {
+            await port.WaitBeforeRetryAsync(failed.RedeliveryDelay).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (deliveryEnd.IsCancellationRequested)
+        {
+            return DeliverySettlement.Abandon;
+        }
+
+        var retrying = prepared.Plan.Handlers.Where(handler => failed.RedeliveryHandlerIdentities.Contains(handler.Identity)).ToList();
+        var outcome = await _dispatcher.DispatchAsync(retrying, prepared.Message, port).ConfigureAwait(false);
+        RecordOutcome(activity, outcome);
+        return outcome.Settlement;
     }
 
     /// <summary>
@@ -560,14 +646,6 @@ internal sealed class RabbitMqConsumerWorker : IAsyncDisposable
                 break;
         }
     }
-
-    /// <summary>
-    /// Re-publishes the delivery to the queue's retry queue for delayed re-delivery (see
-    /// <see cref="RabbitMqOutgoingMessages.Retry"/>); the caller acks the original delivery afterwards.
-    /// </summary>
-    private Task RepublishForRetryAsync(DeliveryOutcome outcome, BasicDeliverEventArgs ea)
-        => PublishThroughGateAsync(RabbitMqOutgoingMessages.Retry(
-            ea, _queueDefinition.Name, outcome.RedeliveryRetryCount, outcome.RedeliveryHandlerIdentities, outcome.RedeliveryDelay));
 
     private Activity? StartReceiveActivity(BasicDeliverEventArgs ea, string messageTypeName)
     {
@@ -829,21 +907,27 @@ internal sealed class RabbitMqConsumerWorker : IAsyncDisposable
     private sealed record PreparedDelivery(BasicDeliverEventArgs Delivery, RabbitMqPlan Plan, object Message, MessageEnvelope? Envelope, string DiagnosticTypeName);
 
     /// <summary>
-    /// The worker's <see cref="IDeliveryPort"/> for one delivery. The round comes from the delivery's
-    /// <c>x-retry-count</c> header, and the delivery ends through <paramref name="deliveryEnd"/>: when its channel shuts
-    /// down, at the stop deadline, or when the stop ends an in-process retry wait. A failed handler goes back through
-    /// the retry queue, unless the queue is partitioned: a partitioned queue keeps its order by retrying in-process.
+    /// The worker's <see cref="IDeliveryPort"/> for one delivery. The round is the one in the delivery's
+    /// <c>x-retry-count</c> header, or the next one when the broker did not store the retry copy. The delivery ends
+    /// through <paramref name="deliveryEnd"/>: when its channel shuts down, at the stop deadline, or when the stop ends an
+    /// in-process retry wait. A failed handler goes back through the retry queue, unless the queue is partitioned, because
+    /// a partitioned queue keeps its order by retrying in-process, or the broker did not store the retry copy.
     /// </summary>
-    private sealed class DeliveryPort(RabbitMqConsumerWorker worker, PreparedDelivery prepared, CancellationTokenSource deliveryEnd) : IDeliveryPort
+    private sealed class DeliveryPort(
+        RabbitMqConsumerWorker worker,
+        PreparedDelivery prepared,
+        CancellationTokenSource deliveryEnd,
+        int retryCount,
+        bool canRedeliverLater) : IDeliveryPort
     {
         private readonly RabbitMqConsumerWorker _worker = worker;
         private readonly PreparedDelivery _prepared = prepared;
 
-        public int RetryCount { get; } = RabbitMqConstants.GetRetryCount(prepared.Delivery.BasicProperties.Headers);
+        public int RetryCount { get; } = retryCount;
 
         public CancellationToken CancellationToken => deliveryEnd.Token;
 
-        public bool CanRedeliverLater => !_worker._plans.IsPartitioned;
+        public bool CanRedeliverLater { get; } = canRedeliverLater;
 
         public MessageContext<TMessage> CreateContext<TMessage>(TMessage message, IServiceProvider services, int retryCount)
             where TMessage : notnull

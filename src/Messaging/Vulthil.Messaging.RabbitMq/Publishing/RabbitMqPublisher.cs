@@ -43,9 +43,10 @@ internal sealed class RabbitMqPublisher : ITransportPublisher, IInternalPublishe
         => PublishOnPooledChannelAsync(message, messageConfiguration, cancellationToken);
 
     /// <remarks>
-    /// Sends point-to-point via the broker's default exchange, which always routes by queue name; the destination
-    /// queue is owned by the receiving service and is not declared here. The publish is mandatory, so a missing
-    /// destination queue makes the broker return the message and the awaited confirm throw a <c>PublishReturnException</c>.
+    /// A send goes via the broker's default exchange, which always routes by queue name, and a retry copy via its queue's
+    /// retry exchange; the consuming side owns the destination queue, so it is not declared here. The message is
+    /// mandatory, so a missing destination queue makes the broker return it and the awaited confirm throw a
+    /// <c>PublishReturnException</c>. A missing retry exchange closes the leased channel instead, which is then discarded.
     /// </remarks>
     public Task InternalSendAsync(
         RabbitMqOutgoingMessage message,

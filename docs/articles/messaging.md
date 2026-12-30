@@ -110,7 +110,9 @@ public sealed class PlaceOrderHandler(IPublisher publisher)
 > broker's acknowledgement and throws if the message is nacked, so a publish the broker never
 > accepted does not report success. `Publish` (pub/sub over a fanout/topic exchange) is *not*
 > mandatory — zero subscribers is normal — whereas `Send` (point-to-point) *is* mandatory, so a
-> missing destination queue surfaces as a failure rather than being silently dropped.
+> missing destination queue surfaces as a failure rather than being silently dropped. A consumer
+> hands a failed message to the retry queue under the same rules (see
+> [When the broker does not store the retry copy](#when-the-broker-does-not-store-the-retry-copy)).
 
 `IPublisher` and `ISendEndpointProvider` are scoped, because the publish filters run in the caller's scope. A
 singleton or a hosted service creates a scope (`IServiceScopeFactory.CreateAsyncScope()`) and resolves them from it.
@@ -615,11 +617,12 @@ and that wait is part of the same timeout.
 
 At that deadline the handlers that still run are canceled through their `CancellationToken`, and
 the stop returns without waiting for them; each channel closes after its last handler. Their
-messages stay unsettled and are delivered again. A handler that ignores the cancellation can still
-run when the host closes the connection; the next instance then gets its message again, and the
-later ones, while it still runs, so on a single active consumer queue the order no longer holds. A
-crash or a lost connection also delivers unsettled messages again, so make handlers idempotent
-(see *Idempotent receivers (inbox)*).
+messages stay unsettled and are delivered again. The same holds for a failed message that waits for
+the broker to confirm its [retry copy](#when-the-broker-does-not-store-the-retry-copy). A handler
+that ignores the cancellation can still run when the host closes the connection; the next instance
+then gets its message again, and the later ones, while it still runs, so on a single active consumer
+queue the order no longer holds. A crash or a lost connection also delivers unsettled messages again,
+so make handlers idempotent (see *Idempotent receivers (inbox)*).
 
 ### When the broker cancels a consumer
 
@@ -667,6 +670,28 @@ There are two execution modes:
 
 The RabbitMQ transport declares the `{queue}.Retry` exchange and queue only when the queue can use
 them: the queue is not partitioned, and at least one one-way consumer has a delayed re-delivery policy.
+
+### When the broker does not store the retry copy
+
+For a delayed re-delivery, the consumer publishes a copy of the message to the retry queue. It
+acknowledges the message only after the broker confirmed that copy, so the message is always in one
+of the two queues. When the connection is lost or the application stops between the two steps, the
+message can arrive twice, so make handlers idempotent (see *Idempotent receivers (inbox)*).
+
+The broker does not store the copy when, for example, the retry queue or its exchange was deleted, or
+the retry queue has a length limit and refuses new messages. The message then takes another way:
+
+| The queue has | What happens to the message | Error |
+|---|---|---|
+| A dead-letter queue | It goes to the dead-letter queue at once, before its retries are used up. A consumer that still had retries left publishes no fault. | 1116 |
+| No dead-letter queue | It is retried in this process, as with in-memory retry: the same delays, the same number of retries, and only the consumers that failed. It holds a consumer slot until then. | 1117 |
+
+Both errors carry the broker's reason. The bus declares the retry queue and its exchange when it
+starts, so a restart brings back what was deleted. You can then
+[send the dead-lettered messages again](#replaying-dead-lettered-messages).
+
+The copies use the publisher's channels, so they count toward
+[`PublishChannelPoolSize`](packages/vulthil-messaging-rabbitmq.md#transport-options).
 
 ### Several consumers on one delivery
 
@@ -800,8 +825,9 @@ no `Fault<T>` is published for them:
 - **Unreadable metadata** (a header or an envelope field the worker cannot parse, such as an address
   that is not a valid URI): the delivery is **nacked without requeue**, with an error log, like an
   undeserializable body. Any other failure outside the consumers that would leave the delivery
-  unsettled is handled the same way. During shutdown the delivery is left unsettled instead, so the
-  broker delivers it again.
+  unsettled is handled the same way, except a
+  [retry copy that the broker does not store](#when-the-broker-does-not-store-the-retry-copy). During
+  shutdown the delivery is left unsettled instead, so the broker delivers it again.
 
 ## Replaying Dead-lettered Messages
 

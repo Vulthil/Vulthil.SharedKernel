@@ -18,7 +18,7 @@ internal sealed class PolymorphicTypesDocumentTransformer : IOpenApiDocumentTran
             if (schema is OpenApiSchema { Discriminator.PropertyName: { } discriminatorName } baseSchema
                 && FindCases(baseSchema, discriminatorName, document) is { Count: > 0 } cases)
             {
-                MakeBaseSchema(baseSchema, discriminatorName);
+                MakeBaseSchema(baseSchema, discriminatorName, [.. cases.Select(caseSchema => caseSchema.Properties![discriminatorName])]);
                 foreach (var caseSchema in cases)
                 {
                     // The base has the discriminator. In a case too, an NSwag client would send it two times.
@@ -63,12 +63,26 @@ internal sealed class PolymorphicTypesDocumentTransformer : IOpenApiDocumentTran
         return cases;
     }
 
-    private static void MakeBaseSchema(OpenApiSchema schema, string discriminatorName)
+    private static void MakeBaseSchema(OpenApiSchema schema, string discriminatorName, IReadOnlyList<IOpenApiSchema> discriminators)
     {
         schema.AnyOf = null;
         schema.Type = JsonSchemaType.Object;
         schema.Properties ??= new Dictionary<string, IOpenApiSchema>(StringComparer.Ordinal);
-        schema.Properties[discriminatorName] = new OpenApiSchema { Type = JsonSchemaType.String };
+        schema.Properties[discriminatorName] = DescribeDiscriminator(discriminators);
+    }
+
+    // The mapping of the discriminator has each value as a text, also a number. When a type has both, only a list of the
+    // values says which ones are numbers.
+    private static OpenApiSchema DescribeDiscriminator(IReadOnlyList<IOpenApiSchema> discriminators)
+    {
+        var types = discriminators.Aggregate(default(JsonSchemaType), static (types, discriminator) => types | (discriminator.Type ?? JsonSchemaType.String));
+        var schema = new OpenApiSchema { Type = types };
+        if (types == (JsonSchemaType.String | JsonSchemaType.Integer))
+        {
+            schema.Enum = [.. discriminators.SelectMany(static discriminator => discriminator.Enum ?? [])];
+        }
+
+        return schema;
     }
 
     private static void InheritFrom(OpenApiSchemaReference baseReference, OpenApiSchema schema)

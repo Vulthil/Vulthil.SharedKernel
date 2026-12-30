@@ -68,6 +68,32 @@ public sealed class PolymorphicCasesOpenApiDocumentTests : BaseUnitTestCase
     }
 
     [Fact]
+    public async Task NumbersOfTheCasesAreNumbersInTheSchemaOfTheirType()
+    {
+        // Arrange & Act
+        var schemas = SchemasOf(await ReadDocumentAsync(static IScore () => null!));
+
+        // Assert
+        var score = schemas[Prefix + "IScore"]!;
+        score["discriminator"]!["mapping"]!.AsObject().Select(static entry => entry.Key).ShouldBe(["1", "-2"]);
+        var discriminator = score["properties"]!["$type"]!.AsObject();
+        discriminator.ToJsonString().ShouldBe("""{"type":"integer"}""");
+    }
+
+    [Fact]
+    public async Task TheSchemaOfATypeWithNumbersAndTextsListsTheValuesOfItsCases()
+    {
+        // Arrange & Act
+        var schemas = SchemasOf(await ReadDocumentAsync(static IGrade () => null!));
+
+        // Assert
+        var discriminator = schemas[Prefix + "IGrade"]!["properties"]!["$type"]!;
+        discriminator["type"]!.AsArray().Select(static type => (string?)type).ShouldBe(["integer", "string"]);
+        discriminator["enum"]!.ToJsonString().ShouldBe("""["a",2,"3"]""");
+        schemas[$"{Prefix}IGrade{Prefix}Points"]!["allOf"]![1]!["properties"]!.AsObject().Select(static entry => entry.Key).ShouldBe(["count"]);
+    }
+
+    [Fact]
     public async Task ATypeWithACaseThatIsADictionaryStaysAChoice()
     {
         // Arrange & Act
@@ -225,6 +251,25 @@ public sealed class PolymorphicCasesOpenApiDocumentTests : BaseUnitTestCase
     public sealed class LineCollection : List<string>, IMessage;
 
     public sealed record Number(int Value) : IMessage;
+
+    [JsonDerivedType(typeof(Win), 1)]
+    [JsonDerivedType(typeof(Loss), -2)]
+    public interface IScore;
+
+    public sealed record Win(int Goals) : IScore;
+
+    public sealed record Loss(string Reason) : IScore;
+
+    [JsonDerivedType(typeof(Letters), "a")]
+    [JsonDerivedType(typeof(Points), 2)]
+    [JsonDerivedType(typeof(Passed), "3")]
+    public interface IGrade;
+
+    public sealed record Letters(string Value) : IGrade;
+
+    public sealed record Points(int Count) : IGrade;
+
+    public sealed record Passed(bool Value) : IGrade;
 
     [JsonDerivedType(typeof(Whole.ItemCollection), "whole")]
     [JsonDerivedType(typeof(Exact.ItemCollection), "exact")]

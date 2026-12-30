@@ -415,8 +415,11 @@ internal sealed class TypeCatalog
     // Core leaves out both of them only when no case has a value, and `$type` is the name that it uses.
     private bool IsWithoutValues(JsonNode schema, string discriminatorName) => discriminatorName == "$type" && FindProperty(schema, discriminatorName) is null;
 
+    // The mapping has each value as a text, so only the schema of the discriminator says that the JSON has a number.
     private static bool IsNumber(string value, JsonNode? discriminator) =>
-        discriminator is not null && TypesOf(discriminator) is ["integer"] && int.TryParse(value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out _);
+        discriminator is not null
+        && int.TryParse(value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out _)
+        && (discriminator["enum"]?.Items.Any(item => item.Kind == JsonNodeKind.Literal && item.Value == value) ?? TypesOf(discriminator).Contains("integer"));
 
     private static bool HasAdditionalProperties(IReadOnlyList<JsonNode> parts) =>
         parts.Any(static part => part["additionalProperties"] is { Kind: JsonNodeKind.Object } or { IsTrue: true });

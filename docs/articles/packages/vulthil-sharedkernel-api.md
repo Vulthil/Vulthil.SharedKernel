@@ -113,7 +113,7 @@ then has the wrong types or cannot read an answer. `AddOpenApiServices` adds the
 |---|---|
 | An enum that is sent as text (`JsonStringEnumConverter`) | `type: string` next to its values |
 | A `decimal` | `format: decimal`, and not `double`, so money stays exact |
-| A `[JsonPolymorphic]` type with a discriminator | A base schema with the discriminator. The schema of each case inherits from it with `allOf` |
+| A `[JsonPolymorphic]` type with a discriminator | A base schema with the discriminator, which is a text, a number or both, the same as in the JSON. The schema of each case inherits from it with `allOf` |
 | A case that is a list or a dictionary, such as `class Fees : List<Money>, IStock` | A schema with a name, the same as for any other case. The items of the list are in `$values` |
 | A type that comes a second time, such as the second `List<List<int>>` of a type, or a class inside a class that comes again | Its complete schema. ASP.NET Core can write an empty schema for it |
 | An item of a list or a value of a dictionary that can be null, such as in `List<Money?>` | A choice between `null` and the schema of the struct or enum, the same as for a property of that type |

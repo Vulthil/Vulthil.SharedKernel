@@ -68,6 +68,17 @@ public sealed class GeneratedCasesTests : BaseUnitTestCase
     public Task ATypeWithNumbersForItsCasesIsReadAndWritten(string json, Type type) => ReadAndWriteAsync(Client.GetStepAsync, Client.SetStepAsync, json, type);
 
     [Theory]
+    [InlineData("""{"$type":1,"name":"Tom","friend":{"$type":-2,"age":3}}""", typeof(PetCat))]
+    [InlineData("""{"$type":-2,"age":3}""", typeof(PetDog))]
+    public Task ATypeWithOnlyNumbersForItsCasesIsReadAndWritten(string json, Type type) => ReadAndWriteAsync(Client.GetPetAsync, Client.SetPetAsync, json, type);
+
+    [Theory]
+    [InlineData("""{"$type":"a","text":"b"}""", typeof(IMixedText))]
+    [InlineData("""{"$type":2,"count":1,"inner":[{"$type":"a","text":"b"},{"$type":2,"count":0,"inner":[]}]}""", typeof(IMixedCount))]
+    [InlineData("""{"$type":"3","flag":true}""", typeof(IMixedFlag))]
+    public Task ATypeWithNumbersAndTextsForItsCasesIsReadAndWritten(string json, Type type) => ReadAndWriteAsync(Client.GetMixedAsync, Client.SetMixedAsync, json, type);
+
+    [Theory]
     [InlineData("""{"a":1,"b":2}""", typeof(ILabels))]
     [InlineData("""{"$type":"fixed","text":"a"}""", typeof(ILabelsFixed))]
     public Task ATypeWithADictionaryWithoutAValueIsReadAndWritten(string json, Type type) => ReadAndWriteAsync(Client.GetLabelsAsync, Client.SetLabelsAsync, json, type);

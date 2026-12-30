@@ -598,6 +598,30 @@ public sealed class OpenApiClientGeneratorTests : BaseUnitTestCase
         run.ShouldCompile();
     }
 
+    [Theory]
+    [InlineData("""{ "type": "integer" }""", "1")]
+    [InlineData("""{ "type": ["integer", "string"] }""", "1")]
+    [InlineData("""{ "type": ["integer", "string"], "enum": [1, "a"] }""", "1")]
+    [InlineData("""{ "enum": [1, "a"] }""", "1")]
+    [InlineData("""{ "type": ["integer", "string"], "enum": ["1", 2] }""", "\"1\"")]
+    [InlineData("""{ "type": "string" }""", "\"1\"")]
+    public void AValueOfTheDiscriminatorIsANumberWhenTheSchemaSaysSo(string discriminator, string value)
+    {
+        // Act
+        var run = Run(DocumentWithPet(
+            $$"""
+            {
+              "Pet": { "properties": { "$type": {{discriminator}} }, "discriminator": { "propertyName": "$type", "mapping": { "1": "#/components/schemas/Cat" } } },
+              "Cat": { "allOf": [{ "$ref": "#/components/schemas/Pet" }, { "properties": { "name": { "type": "string" } } }] }
+            }
+            """));
+
+        // Assert
+        run.Diagnostics.ShouldBeEmpty();
+        run.Code.ShouldContain($"JsonDerivedType(typeof(Cat), {value})");
+        run.ShouldCompile();
+    }
+
     [Fact]
     public void ADiscriminatorWithoutCasesIsAPropertyLikeAnyOther()
     {

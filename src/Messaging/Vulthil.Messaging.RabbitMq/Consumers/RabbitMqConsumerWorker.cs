@@ -400,22 +400,22 @@ internal sealed class RabbitMqConsumerWorker : IAsyncDisposable
             return Task.CompletedTask;
         }
 
-        WarnWhenDeliveredEarly(ea);
-        if (!_plans.IsPartitioned)
-        {
-            await ProcessAsync(prepared).ConfigureAwait(false);
-            return Task.CompletedTask;
-        }
-
         try
         {
-            return StartPartitionedProcessing(prepared);
+            WarnWhenDeliveredEarly(ea);
+            if (_plans.IsPartitioned)
+            {
+                return StartPartitionedProcessing(prepared);
+            }
         }
         catch (Exception exception) when (!ea.CancellationToken.IsCancellationRequested)
         {
             await RejectUnprocessableAsync(ea, prepared.DiagnosticTypeName, exception).ConfigureAwait(false);
             return Task.CompletedTask;
         }
+
+        await ProcessAsync(prepared).ConfigureAwait(false);
+        return Task.CompletedTask;
     }
 
     /// <remarks>
@@ -771,57 +771,73 @@ internal sealed class RabbitMqConsumerWorker : IAsyncDisposable
     /// </remarks>
     private async Task<PreparedDelivery?> TryPrepareAsync(BasicDeliverEventArgs ea)
     {
-        var bareTypeName = ea.BasicProperties.Type ?? ea.Exchange;
-        var envelope = TryParseEnvelope(ea.Body, _jsonOptions);
-
-        var plan = envelope is not null
-            ? _plans.GetPlanByUrn(envelope.MessageType)
-            : _plans.GetPlan(bareTypeName);
-
-        var diagnosticTypeName = envelope?.MessageType.AbsoluteUri ?? bareTypeName;
-
-        if (plan is null)
-        {
-            MessagingLog.NoExecutionPlan(_logger, _queueDefinition.Name, diagnosticTypeName, ea.RoutingKey);
-            await NackAsync(ea).ConfigureAwait(false);
-            return null;
-        }
-
+        var typeName = ea.BasicProperties.Type ?? ea.Exchange;
         try
         {
-            var message = (envelope is not null
-                ? envelope.Message.Deserialize(plan.MessageType.Type, _jsonOptions)
-                : JsonSerializer.Deserialize(ea.Body.Span, plan.MessageType.Type, _jsonOptions))
-                ?? throw new JsonException("Deserializer returned null.");
-            return new PreparedDelivery(ea, plan, message, envelope, diagnosticTypeName);
+            var envelope = ReadEnvelope(ea.Body, _jsonOptions);
+            typeName = envelope?.MessageType.AbsoluteUri ?? typeName;
+
+            var plan = envelope is not null
+                ? _plans.GetPlanByUrn(envelope.MessageType)
+                : _plans.GetPlan(typeName);
+
+            if (plan is not null)
+            {
+                var message = (envelope is not null
+                    ? envelope.Message.Deserialize(plan.MessageType.Type, _jsonOptions)
+                    : JsonSerializer.Deserialize(ea.Body.Span, plan.MessageType.Type, _jsonOptions))
+                    ?? throw new JsonException("Deserializer returned null.");
+                return new PreparedDelivery(ea, plan, message, envelope, typeName);
+            }
         }
-        catch (JsonException jsonEx)
+        catch (Exception exception) when (!ea.CancellationToken.IsCancellationRequested)
         {
-            MessagingLog.PoisonMessage(_logger, jsonEx, _queueDefinition.Name, diagnosticTypeName, ea.RoutingKey);
+            // The constructors and the converters of the application run here, so any exception can come out, not only a
+            // JsonException. A delivery that stays unsettled holds its prefetch slot until the channel closes, and the queue
+            // stops when every slot is held.
+            MessagingLog.PoisonMessage(_logger, exception, _queueDefinition.Name, typeName, ea.RoutingKey);
             await NackAsync(ea).ConfigureAwait(false);
             return null;
         }
+
+        MessagingLog.NoExecutionPlan(_logger, _queueDefinition.Name, typeName, ea.RoutingKey);
+        await NackAsync(ea).ConfigureAwait(false);
+        return null;
     }
 
     /// <summary>
-    /// Attempts to deserialize the body as a <see cref="MessageEnvelope"/>. Returns <see langword="null"/>
-    /// on any parse error or when the body is not envelope-shaped — the caller then takes the bare-JSON path.
+    /// Reads the body as a <see cref="MessageEnvelope"/>. Returns <see langword="null"/> when the body is not
+    /// envelope-shaped — the caller then takes the bare-JSON path. Throws for an envelope that cannot be read.
     /// </summary>
-    private static MessageEnvelope? TryParseEnvelope(ReadOnlyMemory<byte> body, JsonSerializerOptions options)
+    private static MessageEnvelope? ReadEnvelope(ReadOnlyMemory<byte> body, JsonSerializerOptions options)
     {
         try
         {
             var envelope = JsonSerializer.Deserialize<MessageEnvelope>(body.Span, options);
+            return envelope is { MessageType.IsAbsoluteUri: true, Message.ValueKind: not JsonValueKind.Undefined } ? envelope : null;
+        }
+        catch (Exception) when (!IsEnvelope(body, options))
+        {
+            // Only a body that is not an envelope may take the bare-JSON path. That path would read an envelope as the
+            // message itself, and the consumer would get a message without its values.
+            return null;
+        }
+    }
 
-            if (envelope is null || envelope.MessageType is null || envelope.Message.ValueKind == JsonValueKind.Undefined)
-            {
-                return null;
-            }
-            return envelope;
+    private static bool IsEnvelope(ReadOnlyMemory<byte> body, JsonSerializerOptions options)
+    {
+        try
+        {
+            // A bare message can share field names with the envelope, also a messageType that is not a URI.
+            return JsonSerializer.Deserialize<JsonElement>(body.Span, options) is { ValueKind: JsonValueKind.Object } json
+                && json.TryGetProperty("message", out _)
+                && json.TryGetProperty("messageType", out var messageType)
+                && messageType.ValueKind == JsonValueKind.String
+                && Uri.TryCreate(messageType.GetString(), UriKind.Absolute, out _);
         }
         catch (JsonException)
         {
-            return null;
+            return false;
         }
     }
 

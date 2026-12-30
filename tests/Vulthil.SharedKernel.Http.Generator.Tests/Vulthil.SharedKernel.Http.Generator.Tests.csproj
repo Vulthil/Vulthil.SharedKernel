@@ -4,6 +4,7 @@
 
 	<!-- The generator makes these clients when the test project builds. -->
 	<ItemGroup>
+		<OpenApiClient Include="Cases.json" Namespace="Cases.Client" />
 		<OpenApiClient Include="Shop.json" Namespace="Shop.Client" />
 		<OpenApiClient Include="Warehouse.json" Namespace="Warehouse.Client" />
 	</ItemGroup>

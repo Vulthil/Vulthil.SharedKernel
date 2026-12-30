@@ -19,9 +19,18 @@ internal sealed class RecordModel(string name, string? description)
     public string? Discriminator { get; set; }
 
     /// <summary>
-    /// The value of the discriminator for each record that derives from this one.
+    /// The records that derive from this one and have a value of the discriminator.
     /// </summary>
-    public List<KeyValuePair<string, RecordModel>> Cases { get; } = [];
+    public List<CaseModel> Cases { get; } = [];
+
+    // The properties of each case without a value of the discriminator. The JSON of such a case is a value of this record.
+    public List<IReadOnlyList<PropertyModel>> PlainCases { get; } = [];
+
+    // The schema of the record contains the one of its base record, so the JSON has the members of the base record too.
+    public bool IncludesBase { get; set; }
+
+    // The record is a list. Its only property has the values.
+    public bool IsList { get; set; }
 
     /// <summary>
     /// The JSON can have more members than the schema lists.

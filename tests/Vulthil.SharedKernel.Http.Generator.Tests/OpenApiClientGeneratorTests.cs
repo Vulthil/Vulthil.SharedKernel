@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using System.Diagnostics.CodeAnalysis;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Text;
 using Vulthil.xUnit;
@@ -477,6 +478,174 @@ public sealed class OpenApiClientGeneratorTests : BaseUnitTestCase
         run.ShouldCompile();
     }
 
+    [Fact]
+    public void APropertyOfACaseWithoutAValueIsRequiredOnlyWhenEveryCaseHasIt()
+    {
+        // Act
+        var run = Run(DocumentWithPet(
+            """
+            {
+              "Pet": { "anyOf": [{ "$ref": "#/components/schemas/PetBase" }, { "$ref": "#/components/schemas/Cat" }, { "$ref": "#/components/schemas/Dog" }], "discriminator": { "propertyName": "$type", "mapping": { "cat": "#/components/schemas/Cat", "dog": "#/components/schemas/Dog" } } },
+              "PetBase": { "required": ["name", "age", "owner"], "properties": { "name": { "type": "string" }, "age": { "type": "integer" }, "owner": { "type": "string" } } },
+              "Cat": { "required": ["$type", "name", "age", "owner"], "properties": { "$type": { "type": "string" }, "name": { "type": "string" }, "age": { "type": "integer" }, "owner": { "type": ["null", "string"] } } },
+              "Dog": { "required": ["$type", "name", "owner"], "properties": { "$type": { "type": "string" }, "name": { "type": "string" }, "owner": { "type": "string" } } }
+            }
+            """));
+
+        // Assert
+        run.Diagnostics.ShouldBeEmpty();
+        run.CodeOf("Pet").ShouldContain("public required string Name { get; init; }");
+        run.CodeOf("Pet").ShouldContain("public long? Age { get; init; }");
+        run.CodeOf("Pet").ShouldContain("public string? Owner { get; init; }");
+        run.CodeOf("Cat").ShouldContain("public new required long Age { get => base.Age ?? default!; init => base.Age = value; }");
+        run.CodeOf("Cat").ShouldNotContain(" Name ");
+        run.CodeOf("Dog").ShouldNotContain(" Age ");
+        run.ShouldCompile();
+    }
+
+    [Fact]
+    public void ACaseWithoutAValueKeepsTheTypeOfASchemaWithoutAName()
+    {
+        // Act
+        var run = Run(DocumentWithPet(
+            """
+            {
+              "Pet": { "anyOf": [{ "$ref": "#/components/schemas/PetBase" }, { "$ref": "#/components/schemas/Cat" }], "discriminator": { "propertyName": "$type", "mapping": { "cat": "#/components/schemas/Cat" } } },
+              "PetBase": { "required": ["size"], "properties": { "size": { "type": "string", "enum": ["small", "large"] } } },
+              "Cat": { "required": ["$type", "size"], "properties": { "$type": { "type": "string" }, "size": { "type": "string", "enum": ["small", "large"] } } }
+            }
+            """));
+
+        // Assert
+        run.Diagnostics.ShouldBeEmpty();
+        run.CodeOf("Pet").ShouldContain("public required PetSize Size { get; init; }");
+        run.CodeOf("Cat").ShouldNotContain(" Size ");
+        run.ShouldCompile();
+    }
+
+    [Fact]
+    public void CasesWithoutAValueThatHaveOnePropertyWithTwoTypesAreAWarning()
+    {
+        // Act
+        var run = Run(DocumentWithPet(
+            """
+            {
+              "Pet": { "anyOf": [{ "$ref": "#/components/schemas/Cat" }, { "$ref": "#/components/schemas/Dog" }, { "$ref": "#/components/schemas/Bird" }], "discriminator": { "propertyName": "$type", "mapping": { "bird": "#/components/schemas/Bird" } } },
+              "Cat": { "required": ["tag"], "properties": { "tag": { "type": "string" } } },
+              "Dog": { "required": ["tag"], "properties": { "tag": { "type": "integer" } } },
+              "Bird": { "required": ["$type", "tag"], "properties": { "$type": { "type": "string" }, "tag": { "type": "string" } } }
+            }
+            """));
+
+        // Assert
+        var diagnostic = run.Diagnostics.ShouldHaveSingleItem();
+        diagnostic.Id.ShouldBe("VSKHTTP003");
+        diagnostic.GetMessage(null).ShouldBe("The Test client cannot describe 'PetTag' completely, because the cases without a '$type' have different types for it");
+        run.CodeOf("Pet").ShouldContain("public global::System.Text.Json.JsonElement? Tag { get; init; }");
+        run.CodeOf("Bird").ShouldContain("public new required string Tag { get; init; }");
+        run.ShouldCompile();
+    }
+
+    [Fact]
+    public void AListWithoutAValueIsAWarning()
+    {
+        // Act
+        var run = Run(DocumentWithPet(
+            """
+            {
+              "Pet": { "anyOf": [{ "type": "array", "items": { "type": "integer" } }, { "$ref": "#/components/schemas/Cat" }], "discriminator": { "propertyName": "$type", "mapping": { "cat": "#/components/schemas/Cat" } } },
+              "Cat": { "properties": { "$type": { "type": "string" } } }
+            }
+            """));
+
+        // Assert
+        run.Diagnostics.ShouldHaveSingleItem().GetMessage(null).ShouldBe("The Test client cannot describe 'Pet' completely, because one of its cases is not an object, so its JSON has no '$type'");
+        run.ShouldCompile();
+    }
+
+    [Theory]
+    [InlineData("""{ "$type": { "type": "string" }, "$id": { "type": "string" } }""", "$id")]
+    [InlineData("""{ "$type": { "type": "string" }, "$values": { "type": "array", "items": { "type": "string" } }, "total": { "type": "integer" } }""", "$values")]
+    [InlineData("""{ "$type": { "type": "string" }, "$values": { "type": "string" } }""", "$values")]
+    public void ANameThatTheSerializerKeepsForItselfIsAWarning(string properties, string name)
+    {
+        // Act
+        var run = Run(DocumentWithPet(
+            $$"""
+            {
+              "Pet": { "properties": { "$type": { "type": "string" } }, "discriminator": { "propertyName": "$type", "mapping": { "cat": "#/components/schemas/Cat" } } },
+              "Cat": { "properties": {{properties}} }
+            }
+            """));
+
+        // Assert
+        run.Diagnostics.ShouldHaveSingleItem().GetMessage(null).ShouldBe($"The Test client cannot describe 'Cat' completely, because System.Text.Json cannot read its member '{name}': in a type with cases, it keeps the names that start with '$' for itself");
+        run.ShouldCompile();
+    }
+
+    [Theory]
+    [InlineData("""{ "type": "object", "discriminator": { "propertyName": "$type" } }""")]
+    [InlineData("""{ "type": "object", "discriminator": { "propertyName": "$type", "mapping": { "cat": "#/components/schemas/Pet" } } }""")]
+    public void ABaseTypeWithoutMembersKeepsWhatTheJsonHas(string pet)
+    {
+        // Act
+        var run = Run(DocumentWithPet($$"""{ "Pet": {{pet}} }"""));
+
+        // Assert
+        run.Diagnostics.ShouldBeEmpty();
+        run.CodeOf("Pet").ShouldContain("IDictionary<string, global::System.Text.Json.JsonElement>? AdditionalProperties { get; init; }");
+        run.Code.ShouldNotContain("JsonPolymorphic");
+        run.ShouldCompile();
+    }
+
+    [Fact]
+    public void ADiscriminatorWithoutCasesIsAPropertyLikeAnyOther()
+    {
+        // Act
+        var run = Run(DocumentWithPet(
+            """{ "Pet": { "required": ["kind"], "properties": { "kind": { "type": "string" } }, "discriminator": { "propertyName": "kind" } } }"""));
+
+        // Assert
+        run.Diagnostics.ShouldBeEmpty();
+        run.CodeOf("Pet").ShouldContain("public required string Kind { get; init; }");
+        run.Code.ShouldNotContain("JsonPolymorphic");
+        run.ShouldCompile();
+    }
+
+    [Fact]
+    public void ABaseTypeThatIsItsOnlyCaseIsNotSealed()
+    {
+        // Act
+        var run = Run(DocumentWithPet(
+            """{ "Pet": { "properties": { "kind": { "type": "string" }, "name": { "type": "string" } }, "discriminator": { "propertyName": "kind", "mapping": { "pet": "#/components/schemas/Pet" } } } }"""));
+
+        // Assert
+        run.Diagnostics.ShouldBeEmpty();
+        run.Code.ShouldContain("""JsonDerivedType(typeof(Pet), "pet")""");
+        run.Code.ShouldContain("public partial record Pet\n");
+        run.ShouldCompile();
+    }
+
+    [Fact]
+    public void ACaseCanHaveTheNameOfAPropertyThatItDefinesAgain()
+    {
+        // Act
+        var run = Run(DocumentWithPet(
+            """
+            {
+              "Pet": { "anyOf": [{ "$ref": "#/components/schemas/PetBase" }, { "$ref": "#/components/schemas/Tag" }], "discriminator": { "propertyName": "$type", "mapping": { "tag": "#/components/schemas/Tag" } } },
+              "PetBase": { "required": ["tag"], "properties": { "tag": { "type": "string" } } },
+              "Tag": { "required": ["$type", "tag"], "properties": { "$type": { "type": "string" }, "tag": { "type": "integer" } } }
+            }
+            """));
+
+        // Assert
+        run.Diagnostics.ShouldBeEmpty();
+        run.CodeOf("Pet").ShouldContain("public string? Tag2 { get; init; }");
+        run.CodeOf("Tag").ShouldContain("public new required long Tag2 { get; init; }");
+        run.ShouldCompile();
+    }
+
     [Theory]
     [InlineData("\n")]
     [InlineData("\r")]
@@ -581,6 +750,9 @@ public sealed class OpenApiClientGeneratorTests : BaseUnitTestCase
             .ShouldAllBe(static output => output.Reason == IncrementalStepRunReason.Cached);
     }
 
+    private static string DocumentWithPet(string schemas) =>
+        DocumentWith("""{ "responses": { "200": { "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Pet" } } } } } }""", schemas);
+
     private static string DocumentWith(string operation, string schemas = "{}") => $$"""
         {
           "openapi": "3.1.1",
@@ -619,6 +791,12 @@ public sealed class OpenApiClientGeneratorTests : BaseUnitTestCase
     private sealed record GeneratorRun(Compilation Compilation, ImmutableArray<Diagnostic> Diagnostics)
     {
         public string Code { get; } = string.Concat(Compilation.SyntaxTrees.Skip(1).Select(static tree => tree.ToString()));
+
+        public string CodeOf(string recordName) => Compilation.SyntaxTrees
+            .SelectMany(static tree => tree.GetRoot().DescendantNodes())
+            .OfType<RecordDeclarationSyntax>()
+            .Single(record => record.Identifier.Text == recordName)
+            .ToString();
 
         public void ShouldCompile() =>
             Compilation.GetDiagnostics().Where(static diagnostic => diagnostic.Severity >= DiagnosticSeverity.Warning).ShouldBeEmpty();

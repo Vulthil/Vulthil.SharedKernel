@@ -14,6 +14,7 @@ internal sealed class ClientFileWriter(OpenApiClientItem item, LanguageFeatures 
     private const string Query = "OpenApiQuery";
 
     // Every framework type has its full name, because a type of the document can have the same short name.
+    private const string Collection = "global::System.Collections.Generic.ICollection";
     private const string CancellationToken = "global::System.Threading.CancellationToken";
     private const string Error = "global::Vulthil.Results.Error";
     private const string ErrorType = "global::Vulthil.Results.ErrorType";
@@ -34,7 +35,7 @@ internal sealed class ClientFileWriter(OpenApiClientItem item, LanguageFeatures 
     private static readonly string[] _errorMembers = ["code", "description", "type", "field"];
 
     private readonly CodeWriter _code = new();
-    private readonly Dictionary<RecordModel, IReadOnlyList<KeyValuePair<PropertyModel, string>>> _properties = [];
+    private readonly Dictionary<RecordModel, IReadOnlyList<OwnProperty>> _properties = [];
 
     public string Write(IReadOnlyList<ClientModel> clients, TypeCatalog types)
     {
@@ -231,22 +232,32 @@ internal sealed class ClientFileWriter(OpenApiClientItem item, LanguageFeatures 
     private void WriteRecord(RecordModel record, TypeCatalog types)
     {
         WriteTypeHeader(record.Description);
-        if (record.Discriminator is not null)
+
+        // System.Text.Json refuses a type with these attributes that has no case.
+        if (record.Cases.Count > 0)
         {
             // A case that the client does not know yet is read as the base record.
-            _code.Line($"[{Json}.Serialization.JsonPolymorphic(TypeDiscriminatorPropertyName = {CodeWriter.Literal(record.Discriminator)}, IgnoreUnrecognizedTypeDiscriminators = true)]");
+            _code.Line($"[{Json}.Serialization.JsonPolymorphic(TypeDiscriminatorPropertyName = {CodeWriter.Literal(record.Discriminator!)}, IgnoreUnrecognizedTypeDiscriminators = true)]");
             foreach (var derived in record.Cases)
             {
-                _code.Line($"[{Json}.Serialization.JsonDerivedType(typeof({derived.Value.Name}), {CodeWriter.Literal(derived.Key)})]");
+                _code.Line($"[{Json}.Serialization.JsonDerivedType(typeof({derived.Record.Name}), {(derived.IsNumber ? derived.Value : CodeWriter.Literal(derived.Value))})]");
             }
         }
 
-        var modifier = types.Records.Any(other => other.Base == record) ? "" : "sealed ";
-        _code.Line($"public {modifier}partial record {record.Name}{(record.Base is null ? "" : $" : {record.Base.Name}")}");
+        var modifier = record.Cases.Count > 0 || types.Records.Any(other => other.Base == record) ? "" : "sealed ";
+        var collection = record.IsList ? $"{Collection}<{record.Properties[0].Type.Item}>" : null;
+        var baseTypes = string.Join(", ", new[] { record.Base?.Name, collection }.Where(static baseType => baseType is not null));
+        _code.Line($"public {modifier}partial record {record.Name}{(baseTypes.Length > 0 ? " : " : "")}{baseTypes}");
         _code.Block(() =>
         {
             var properties = OwnPropertiesOf(record);
-            _code.Separated(properties, property => WriteProperty(property.Key, property.Value));
+            if (record.IsList)
+            {
+                WriteList(properties[0]);
+                return;
+            }
+
+            _code.Separated(properties, property => WriteProperty(property.Model, property.Name, property.Hidden));
             if (record.HasAdditionalProperties && !record.Ancestors().Any(static ancestor => ancestor.HasAdditionalProperties))
             {
                 if (properties.Count > 0)
@@ -261,31 +272,71 @@ internal sealed class ClientFileWriter(OpenApiClientItem item, LanguageFeatures 
         });
     }
 
+    private void WriteList(OwnProperty values)
+    {
+        var value = values.Model.Type.Item!;
+        _code.Line($"private readonly global::System.Collections.Generic.List<{value}> _values = [];");
+        _code.Line();
+        if (values.Model.Description is not null)
+        {
+            _code.Summary(values.Model.Description);
+        }
+
+        _code.Line($"public {values.Model.Type with { IsNullable = false }} {values.Name} {{ get => _values; init => _values = [.. value]; }}");
+        _code.Line();
+        _code.Line("// System.Text.Json reads and writes the values of a record with cases only when the record itself is a collection.");
+        _code.Line($"int {Collection}<{value}>.Count => _values.Count;");
+        _code.Line($"bool {Collection}<{value}>.IsReadOnly => false;");
+        _code.Line($"void {Collection}<{value}>.Add({value} item) => _values.Add(item);");
+        _code.Line($"void {Collection}<{value}>.Clear() => _values.Clear();");
+        _code.Line($"bool {Collection}<{value}>.Contains({value} item) => _values.Contains(item);");
+        _code.Line($"void {Collection}<{value}>.CopyTo({value}[] array, int arrayIndex) => _values.CopyTo(array, arrayIndex);");
+        _code.Line($"bool {Collection}<{value}>.Remove({value} item) => _values.Remove(item);");
+        _code.Line($"global::System.Collections.Generic.IEnumerator<{value}> global::System.Collections.Generic.IEnumerable<{value}>.GetEnumerator() => _values.GetEnumerator();");
+        _code.Line("global::System.Collections.IEnumerator global::System.Collections.IEnumerable.GetEnumerator() => _values.GetEnumerator();");
+    }
+
     /// <summary>
-    /// Returns the properties that the base record does not have, with their C# names.
+    /// Returns the properties that the record itself defines, with their C# names.
     /// </summary>
-    private IReadOnlyList<KeyValuePair<PropertyModel, string>> OwnPropertiesOf(RecordModel record)
+    private IReadOnlyList<OwnProperty> OwnPropertiesOf(RecordModel record)
     {
         if (!_properties.TryGetValue(record, out var properties))
         {
-            var inherited = new HashSet<string>(InheritedBy(record).Select(static property => property.Key.JsonName), StringComparer.Ordinal);
-            var names = new Identifiers([record.Name, .. _recordMembers, .. InheritedBy(record).Select(static property => property.Value)]);
+            var inherited = InheritedBy(record).ToList();
+            var names = new Identifiers([record.Name, .. _recordMembers, .. inherited.Select(static property => property.Name)]);
             properties = [.. record.Properties
-                .Where(property => inherited.Add(property.JsonName))
-                .Select(property => new KeyValuePair<PropertyModel, string>(property, names.Add(Identifiers.ToPascalCase(property.JsonName))))];
+                .Select(property => (Model: property, Hidden: inherited.Find(known => known.Model.JsonName == property.JsonName)))
+                .Where(property => property.Hidden is null || CanRedefine(record, property.Model, property.Hidden))
+                .Select(property => new OwnProperty(property.Model, property.Hidden?.Name ?? AddName(names, record, property.Model), property.Hidden?.Model))];
             _properties[record] = properties;
         }
 
         return properties;
     }
 
-    private IEnumerable<KeyValuePair<PropertyModel, string>> InheritedBy(RecordModel record) =>
-        record.Ancestors().SelectMany(OwnPropertiesOf);
+    // C# does not allow a new definition of a required property, or a property with the name of its record.
+    private static bool CanRedefine(RecordModel record, PropertyModel property, OwnProperty hidden) =>
+        property.Redefines && !hidden.Model.IsMandatory && hidden.Name != record.Name;
+
+    private static string AddName(Identifiers names, RecordModel record, PropertyModel property)
+    {
+        string name;
+        do
+        {
+            name = names.Add(Identifiers.ToPascalCase(property.JsonName));
+        }
+        while (record.Cases.Exists(known => known.Record.Name == name && known.Record.Properties.Exists(other => other.Redefines && other.JsonName == property.JsonName)));
+
+        return name;
+    }
+
+    private IEnumerable<OwnProperty> InheritedBy(RecordModel record) => record.Ancestors().SelectMany(OwnPropertiesOf);
 
     private Identifiers NamesOf(RecordModel record) =>
-        new([record.Name, .. InheritedBy(record).Concat(OwnPropertiesOf(record)).Select(static property => property.Value)]);
+        new([record.Name, .. InheritedBy(record).Concat(OwnPropertiesOf(record)).Select(static property => property.Name)]);
 
-    private void WriteProperty(PropertyModel property, string name)
+    private void WriteProperty(PropertyModel property, string name, PropertyModel? hidden = null)
     {
         if (property.Description is not null)
         {
@@ -298,10 +349,15 @@ internal sealed class ClientFileWriter(OpenApiClientItem item, LanguageFeatures 
             _code.Line($"[{Json}.Serialization.JsonIgnore(Condition = {Json}.Serialization.JsonIgnoreCondition.WhenWritingNull)]");
         }
 
-        // A service can leave out a member that is null, so only a member that is never null is required in C#.
-        _code.Line(property.IsRequired && !property.Type.IsNullable
-            ? $"public required {property.Type} {name} {{ get; init; }}"
-            : $"public {property.Type.AsNullable()} {name} {{ get; init; }}");
+        var modifiers = $"{(hidden is null ? "" : "new ")}{(property.IsMandatory ? "required " : "")}";
+        var type = property.IsMandatory ? property.Type : property.Type.AsNullable();
+
+        // The property of the base record has the value too, so code that has only the base record finds it there.
+        var fallback = property.IsMandatory ? " ?? default!" : "";
+        var accessors = hidden?.Type.Name == property.Type.Name
+            ? $"{{ get => base.{name}{fallback}; init => base.{name} = value; }}"
+            : "{ get; init; }";
+        _code.Line($"public {modifiers}{type} {name} {accessors}");
     }
 
     private void WriteEnum(EnumModel enumModel)
@@ -370,6 +426,9 @@ internal sealed class ClientFileWriter(OpenApiClientItem item, LanguageFeatures 
             _code.Line(line.TrimEnd('\r'));
         }
     }
+
+    // A property that a record defines, and the property of the base record that it hides.
+    private sealed record OwnProperty(PropertyModel Model, string Name, PropertyModel? Hidden);
 
     private const string Helpers = $$"""
 

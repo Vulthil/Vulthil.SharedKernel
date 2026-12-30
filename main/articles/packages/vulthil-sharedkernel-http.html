@@ -243,8 +243,15 @@ On .NET 10, use <code>outcome.Error is AddProductError.SkuTaken taken</code>.</l
 <td>Warning</td>
 <td>The document does not say enough about a value. The value is a <code>JsonElement</code>, or its record has only a part of the members</td>
 </tr>
+<tr>
+<td><code>VSKHTTP004</code></td>
+<td>Warning</td>
+<td>An endpoint answers with a file, and the document does not know its media type (<code>*/*</code>). The method returns a <code>Result</code> without the file</td>
+</tr>
 </tbody>
 </table>
+<p>To read a file, write <a href="#your-own-code-in-a-client">your own method</a> and add <code>VSKHTTP004</code> to <code>NoWarn</code>. If the document has
+the media type of the file, such as <code>application/pdf</code>, the endpoint has no method and the message is <code>VSKHTTP002</code>.</p>
 <h3 id="read-a-result">Read a result</h3>
 <pre><code class="lang-csharp">public sealed class OrdersClient(HttpClient httpClient)
 {

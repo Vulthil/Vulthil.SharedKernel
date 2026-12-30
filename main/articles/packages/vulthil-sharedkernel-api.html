@@ -202,7 +202,7 @@ document describes two types with one name by the first one:</li>
             : MySchemaNames.For(typeInfo.Type));
 </code></pre>
 <h3 id="types-that-a-client-generator-can-read">Types that a client generator can read</h3>
-<p>A client generator chooses the type of a value by its schema. ASP.NET Core leaves three facts out, and a client from NSwag
+<p>A client generator chooses the type of a value by its schema. ASP.NET Core leaves some facts out, and a client from NSwag
 then has the wrong types or cannot read an answer. <code>AddOpenApiServices</code> adds them:</p>
 <table>
 <thead>
@@ -224,6 +224,14 @@ then has the wrong types or cannot read an answer. <code>AddOpenApiServices</cod
 <td>A <code>[JsonPolymorphic]</code> type with a discriminator</td>
 <td>A base schema with the discriminator. The schema of each case inherits from it with <code>allOf</code></td>
 </tr>
+<tr>
+<td>A list or a dictionary that comes a second time in a <code>[JsonPolymorphic]</code> type</td>
+<td>The type of its items. ASP.NET Core 10 can write an empty schema for it</td>
+</tr>
+<tr>
+<td>A file, such as <code>TypedResults.File</code> or a <code>FileResult</code> of a controller</td>
+<td>Binary content with the media type <code>*/*</code>, because only the running endpoint knows the media type of its file</td>
+</tr>
 </tbody>
 </table>
 <ul>
@@ -231,8 +239,13 @@ then has the wrong types or cannot read an answer. <code>AddOpenApiServices</cod
 generator that makes a union from <code>anyOf</code> gets a base type here too.</li>
 <li><strong>Some types with cases stay <code>anyOf</code>:</strong> a type whose cases are sent without the discriminator, and a type whose cases
 allow no other JSON properties (<code>JsonUnmappedMemberHandling.Disallow</code>).</li>
+<li><strong>A nullable struct</strong> such as <code>Money?</code> has the same schema as the struct, with the facts of this table in its members.</li>
+<li><strong>The document knows a file only from the return type of the endpoint.</strong> <code>Results.File</code> returns <code>IResult</code>, so use
+<code>TypedResults.File</code>. When you know the media type, describe it with <code>.Produces&lt;Stream&gt;(200, &quot;application/pdf&quot;)</code>, and the
+document has that media type.</li>
 <li><strong>A client of version 2.3.0 or earlier gets other types</strong> when it is generated again: a <code>double</code> becomes a <code>decimal</code>, and
-the cases get a base type. The JSON of the requests and responses is the same.</li>
+the cases get a base type. A client of version 2.4.2 or earlier gets the same <code>decimal</code> in a nullable struct, and binary
+content for a file. The JSON of the requests and responses is the same.</li>
 </ul>
 <h3 id="write-the-openapi-document-in-a-build">Write the OpenAPI document in a build</h3>
 <p>A client generator needs the document as a file. Set one property in the project file of the service, and each build writes
@@ -253,11 +266,12 @@ does not change:</p>
 <ul>
 <li><strong>Hosted services:</strong> <code>AddOpenApiServices</code> starts only the web server. The outbox relay, the consumers, the retention
 sweeps, and every other hosted service stay off, also the ones that you register yourself.</li>
+<li><strong>Options:</strong> <code>ValidateOnStart</code> does not check the options, because a build does not have the settings of the application.</li>
 <li><strong>Database:</strong> <code>MigrateAsync</code> and <code>EnsureCreatedAsync</code> do nothing. <code>UseMySql</code> and <code>UseCosmos</code> accept a missing connection
 string.</li>
 </ul>
-<p>The rest of <code>Program.cs</code> runs as usual. If it connects to another system before <code>app.RunAsync()</code>, skip that part in the
-build:</p>
+<p>The rest of <code>Program.cs</code> runs as usual. If it connects to another system before <code>app.RunAsync()</code>, or reads options that a
+build does not have, skip that part in the build:</p>
 <pre><code class="lang-csharp">if (!OpenApiDocumentBuild.IsRunning)
 {
     await LoadSettingsFromAnotherServiceAsync();

@@ -230,7 +230,7 @@
 
   <h3 id="Vulthil_SharedKernel_Api_DependencyInjection_AddGracefulShutdown_Microsoft_Extensions_DependencyInjection_IServiceCollection_" data-uid="Vulthil.SharedKernel.Api.DependencyInjection.AddGracefulShutdown(Microsoft.Extensions.DependencyInjection.IServiceCollection)">
     <span dir="auto">AddGracefulShutdown(IServiceCollection)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Api/DependencyInjection.cs/#L134"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Api/DependencyInjection.cs/#L142"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Registers the graceful shutdown. When the host starts to stop, the application reports not ready, and keeps
@@ -287,7 +287,7 @@ method again changes nothing.
 
   <h3 id="Vulthil_SharedKernel_Api_DependencyInjection_AddGracefulShutdown_Microsoft_Extensions_DependencyInjection_IServiceCollection_System_Action_Vulthil_SharedKernel_Api_GracefulShutdownOptions__" data-uid="Vulthil.SharedKernel.Api.DependencyInjection.AddGracefulShutdown(Microsoft.Extensions.DependencyInjection.IServiceCollection,System.Action{Vulthil.SharedKernel.Api.GracefulShutdownOptions})">
     <span dir="auto">AddGracefulShutdown(IServiceCollection, Action&lt;GracefulShutdownOptions&gt;)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Api/DependencyInjection.cs/#L166"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Api/DependencyInjection.cs/#L174"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Registers the graceful shutdown (see <a class="xref" href="Vulthil.SharedKernel.Api.DependencyInjection.html#Vulthil_SharedKernel_Api_DependencyInjection_AddGracefulShutdown_Microsoft_Extensions_DependencyInjection_IServiceCollection_">AddGracefulShutdown(IServiceCollection)</a>) and configures its options
@@ -414,7 +414,7 @@ in code. The code runs after the options bind from configuration, so it override
 
   <h3 id="Vulthil_SharedKernel_Api_DependencyInjection_AddOpenApiServices_Microsoft_Extensions_DependencyInjection_IServiceCollection_System_String_System_Action_Microsoft_AspNetCore_OpenApi_OpenApiOptions__" data-uid="Vulthil.SharedKernel.Api.DependencyInjection.AddOpenApiServices(Microsoft.Extensions.DependencyInjection.IServiceCollection,System.String,System.Action{Microsoft.AspNetCore.OpenApi.OpenApiOptions})">
     <span dir="auto">AddOpenApiServices(IServiceCollection, string, Action&lt;OpenApiOptions&gt;)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Api/DependencyInjection.cs/#L77"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Api/DependencyInjection.cs/#L78"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Registers OpenAPI services with the specified document name and configuration.</p>
@@ -461,13 +461,14 @@ describe both with the first schema.
 </p>
 <p>
 The document has the facts that a client generator needs to choose a type: an enum that is sent as text is a
-string, a <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.decimal">decimal</a> has the <code>decimal</code> format, and the cases of a JSON polymorphic type inherit
-from the schema of that type.
+string, a <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.decimal">decimal</a> has the <code>decimal</code> format, the cases of a JSON polymorphic type inherit from the
+schema of that type, and an endpoint whose return type is a file has binary content.
 </p>
 <p>
 A project that sets the MSBuild property <code>OpenApiGenerateDocuments</code> to <code>true</code> writes the document in its
 build, which starts the application to read it. In that run the web server is the only hosted service that starts,
-so the build needs no message broker and no database.
+and <code>ValidateOnStart</code> does not check the options, so the build needs no message broker, no database, and no
+settings.
 </p>
 </div>
 
@@ -478,7 +479,7 @@ so the build needs no message broker and no database.
 
   <h3 id="Vulthil_SharedKernel_Api_DependencyInjection_MapOpenApiEndpoints_Microsoft_AspNetCore_Routing_IEndpointRouteBuilder_" data-uid="Vulthil.SharedKernel.Api.DependencyInjection.MapOpenApiEndpoints(Microsoft.AspNetCore.Routing.IEndpointRouteBuilder)">
     <span dir="auto">MapOpenApiEndpoints(IEndpointRouteBuilder)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Api/DependencyInjection.cs/#L106"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Api/DependencyInjection.cs/#L114"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Maps OpenAPI endpoints to the application's route builder.</p>

@@ -62,7 +62,8 @@ public static class DependencyInjection
     /// <para>
     /// The document has the facts that a client generator needs to choose a type: an enum that is sent as text is a
     /// string, a <see cref="decimal"/> has the <c>decimal</c> format, the cases of a JSON polymorphic type inherit from the
-    /// schema of that type, and an endpoint whose return type is a file has binary content.
+    /// schema of that type, the items of a list of nullable structs or enums can be null, and an endpoint that returns or
+    /// names a file type has binary content.
     /// </para>
     /// <para>
     /// A project that sets the MSBuild property <c>OpenApiGenerateDocuments</c> to <c>true</c> writes the document in its
@@ -86,6 +87,8 @@ public static class DependencyInjection
             options.AddOperationTransformer(new ProblemDetailsOperationTransformer(options));
             options.AddOperationTransformer(new PublicErrorsOperationTransformer(schemaNames));
             options.AddOperationTransformer(new FileAnswersOperationTransformer());
+            // The first one, so that the other transformers do not get the properties that a file type loses.
+            options.AddSchemaTransformer(new FileTypesSchemaTransformer());
             options.AddSchemaTransformer(new ProblemDetailsSchemaTransformer());
             options.AddSchemaTransformer(new ValueTypesSchemaTransformer());
 #if !NET11_0_OR_GREATER
@@ -93,6 +96,9 @@ public static class DependencyInjection
             options.AddSchemaTransformer(emptyCollections);
             options.AddDocumentTransformer(emptyCollections);
 #endif
+            var nullItems = new NullItemsTransformer();
+            options.AddSchemaTransformer(nullItems);
+            options.AddDocumentTransformer(nullItems);
             options.AddDocumentTransformer(new PolymorphicTypesDocumentTransformer());
             configure(options);
         });

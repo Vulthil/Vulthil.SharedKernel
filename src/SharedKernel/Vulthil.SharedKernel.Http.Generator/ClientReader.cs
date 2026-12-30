@@ -195,9 +195,11 @@ internal sealed class ClientReader(
         return values is [{ } value] ? value : throw new UnsupportedEndpointException("its successful answers have different bodies");
     }
 
-    private bool HasFile(JsonNode? content) => document.Follow(content?[AnyMediaType]?["schema"])?["format"]?.Value == "binary";
+    private bool HasFile(JsonNode? content) => IsFile(content?[AnyMediaType]);
 
-    private bool IsOnlyFile(JsonNode? content) => content?.Names.Count == 1 && HasFile(content);
+    private bool IsOnlyFile(JsonNode? content) => HasFile(content) && content!.Names.All(mediaType => IsFile(content[mediaType]));
+
+    private bool IsFile(JsonNode? mediaType) => document.Follow(mediaType?["schema"])?["format"]?.Value == "binary";
 
     /// <summary>
     /// Finds the errors that <c>Vulthil.SharedKernel.Api</c> documents for the error records with a <c>PublicErrorAttribute</c>.

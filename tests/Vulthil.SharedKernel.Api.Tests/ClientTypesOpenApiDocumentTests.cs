@@ -1,19 +1,24 @@
+using System.Collections.Immutable;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Http.Json;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.OpenApi;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Vulthil.Results;
 using Vulthil.xUnit;
+using JsonOptions = Microsoft.AspNetCore.Http.Json.JsonOptions;
 
 namespace Vulthil.SharedKernel.Api.Tests;
 
 /// <summary>
 /// Pins the parts of a generated OpenAPI document that a client generator needs to choose the right type: the type of an
-/// enum that is sent as text, the format of a <see cref="decimal"/>, and the base type of a JSON polymorphic type.
+/// enum that is sent as text, the format of a <see cref="decimal"/>, the base type of a JSON polymorphic type, and the items
+/// of a list that can be null.
 /// </summary>
 public sealed class ClientTypesOpenApiDocumentTests : BaseUnitTestCase
 {
@@ -162,7 +167,7 @@ public sealed class ClientTypesOpenApiDocumentTests : BaseUnitTestCase
         // Assert
         var properties = schemas[Prefix + "Branch"]!["properties"]!;
         ((string?)properties["weight"]!["format"]).ShouldBe("decimal");
-        ((string?)properties["children"]!["items"]!["$ref"]).ShouldBe($"#/components/schemas/{Prefix}Branch");
+        NullableReferenceIn(properties["children"]!["items"]!).ShouldBe("Branch");
     }
 
     [Fact]
@@ -217,12 +222,124 @@ public sealed class ClientTypesOpenApiDocumentTests : BaseUnitTestCase
         TypesOf(properties["others"]!).ShouldBe(["array"]);
     }
 
-    private static async Task<JsonObject> ReadSchemasAsync(Action<WebApplication> mapEndpoints, Action<JsonSerializerOptions>? configureJson = null)
+    [Fact]
+    public async Task AnItemOfANullableStructOrEnumIsNullable()
+    {
+        // Arrange & Act
+        var schemas = await ReadSchemasAsync(host => host.MapPost("/bill", static () => new Bill([], new Dictionary<string, Money?>(), [], [], [], null, [])));
+
+        // Assert
+        var properties = schemas[Prefix + "Bill"]!["properties"]!;
+        NullableReferenceIn(properties["fees"]!["items"]!).ShouldBe("Money");
+        NullableReferenceIn(properties["feesByName"]!["additionalProperties"]!).ShouldBe("Money");
+        NullableReferenceIn(properties["colors"]!["items"]!).ShouldBe("Color");
+        NullableReferenceIn(properties["sizes"]!["items"]!).ShouldBe("Size");
+        NullableReferenceIn(properties["rows"]!["items"]!["items"]!).ShouldBe("Money");
+        NullableReferenceIn(properties["refunds"]!["items"]!).ShouldBe("Money");
+        ((string?)properties["totals"]!["items"]!["$ref"]).ShouldBe($"#/components/schemas/{Prefix}Money");
+    }
+
+    [Fact]
+    public async Task AnItemOfAWholeBodyOrAnswerIsNullableToo()
+    {
+        // Arrange & Act
+        var document = await ReadDocumentAsync(host => host.MapPost("/fees", static ([FromBody] List<Money?> fees) => new Dictionary<string, Money?>()));
+
+        // Assert
+        var operation = document["paths"]!["/fees"]!["post"]!;
+        NullableReferenceIn(JsonSchemaOf(operation["requestBody"]!)["items"]!).ShouldBe("Money");
+        NullableReferenceIn(JsonSchemaOf(operation["responses"]!["200"]!)["additionalProperties"]!).ShouldBe("Money");
+    }
+
+    [Fact]
+    public async Task AnItemOfAListInTheAddressIsNullableOnce()
+    {
+        // Arrange & Act
+        var document = await ReadDocumentAsync(host => host.MapGet("/paint", static ([FromQuery] Color?[] colors) => colors.Length));
+
+        // Assert
+        var parameter = document["paths"]!["/paint"]!["get"]!["parameters"]!.AsArray().ShouldHaveSingleItem()!;
+        NullableReferenceIn(parameter["schema"]!["items"]!).ShouldBe("Color");
+    }
+
+    [Fact]
+    public async Task AnItemOfACollectionThatThePolymorphicTypeHasTwiceIsNullable()
+    {
+        // Arrange & Act
+        var schemas = await ReadSchemasAsync(host => host.MapPost("/payment", static Payment () => new Payment.Card([], [])));
+
+        // Assert
+        var card = PropertiesOfCase(schemas, "PaymentCard");
+        var cash = PropertiesOfCase(schemas, "PaymentCash");
+        NullableReferenceIn(card["fees"]!["items"]!).ShouldBe("Money");
+        NullableReferenceIn(card["rows"]!["items"]!["items"]!).ShouldBe("Color");
+        NullableReferenceIn(cash["fees"]!["items"]!).ShouldBe("Money");
+        NullableReferenceIn(cash["rows"]!["items"]!["items"]!).ShouldBe("Color");
+        NullableReferenceIn(cash["feesByName"]!["additionalProperties"]!["items"]!).ShouldBe("Money");
+    }
+
+    [Fact]
+    public async Task AnItemInAnErrorRecordIsNullable()
+    {
+        // Arrange & Act
+        var schemas = await ReadSchemasAsync(host => host.MapGet("/fees", static () => new Outcome<int, FeesTooHigh>(1).ToIResult()));
+
+        // Assert
+        var choices = schemas["FeesTooHighData"]!["allOf"]![1]!["properties"]!["fees"]!["items"]!["oneOf"]!.AsArray();
+        choices.Count.ShouldBe(2);
+        TypesOf(choices[0]!).ShouldBe(["null"]);
+        TypesOf(choices[1]!).ShouldBe(["object"]);
+    }
+
+    [Fact]
+    public async Task AnInlineItemThatAllowsNullStaysAsItIs()
+    {
+        // Arrange & Act
+        var schemas = await ReadSchemasAsync(host => host.MapPost("/note", static () => new Numbers([])));
+
+        // Assert
+        var items = schemas[Prefix + "Numbers"]!["properties"]!["values"]!["items"]!;
+        TypesOf(items).ShouldContain("null");
+        TypesOf(items).ShouldContain("integer");
+        items.AsObject().ContainsKey("oneOf").ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task ASchemaTransformerOfTheApplicationGetsTheSchemaOfTheItem()
+    {
+        // Arrange & Act
+        var schemas = await ReadSchemasAsync(
+            host => host.MapPost("/fees", static () => new List<Money?>()),
+            configureOpenApi: static options => options.AddSchemaTransformer(static (schema, context, _) =>
+            {
+                schema.Description = context.JsonTypeInfo.Type == typeof(Money?) ? "An amount of money." : schema.Description;
+
+                return Task.CompletedTask;
+            }));
+
+        // Assert
+        ((string?)schemas[Prefix + "Money"]!["description"]).ShouldBe("An amount of money.");
+    }
+
+    private static async Task<JsonObject> ReadSchemasAsync(
+        Action<WebApplication> mapEndpoints,
+        Action<JsonSerializerOptions>? configureJson = null,
+        Action<OpenApiOptions>? configureOpenApi = null)
+    {
+        var document = await ReadDocumentAsync(mapEndpoints, configureJson, configureOpenApi);
+
+        return document["components"]!["schemas"]!.AsObject();
+    }
+
+    private static async Task<JsonNode> ReadDocumentAsync(
+        Action<WebApplication> mapEndpoints,
+        Action<JsonSerializerOptions>? configureJson = null,
+        Action<OpenApiOptions>? configureOpenApi = null)
     {
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseTestServer();
         builder.Logging.ClearProviders();
-        builder.Services.AddOpenApiServices();
+        builder.Services.AddOpenApiServices(DependencyInjection.DefaultDocumentName, options => configureOpenApi?.Invoke(options));
         builder.Services.Configure<JsonOptions>(options => configureJson?.Invoke(options.SerializerOptions));
 
         await using var app = builder.Build();
@@ -233,7 +350,18 @@ public sealed class ClientTypesOpenApiDocumentTests : BaseUnitTestCase
         using var client = app.GetTestClient();
         var documentUri = new Uri($"/openapi/{DependencyInjection.DefaultDocumentName}.json", UriKind.Relative);
 
-        return JsonNode.Parse(await client.GetStringAsync(documentUri, CancellationToken))!["components"]!["schemas"]!.AsObject();
+        return JsonNode.Parse(await client.GetStringAsync(documentUri, CancellationToken))!;
+    }
+
+    private static JsonNode JsonSchemaOf(JsonNode body) => body["content"]!["application/json"]!["schema"]!;
+
+    private static string? NullableReferenceIn(JsonNode schema)
+    {
+        var choices = schema["oneOf"]!.AsArray();
+        choices.Count.ShouldBe(2);
+        TypesOf(choices[0]!).ShouldBe(["null"]);
+
+        return ((string?)choices[1]!["$ref"])?.Replace($"#/components/schemas/{Prefix}", string.Empty, StringComparison.Ordinal);
     }
 
     private static string?[] TypesOf(JsonNode schema) => schema["type"] switch
@@ -282,6 +410,34 @@ public sealed class ClientTypesOpenApiDocumentTests : BaseUnitTestCase
     public readonly record struct Branch(decimal Weight, IReadOnlyList<Branch?> Children);
 
     public sealed record Note(object Value, IReadOnlyList<object> Others);
+
+    public sealed record Bill(
+        IReadOnlyList<Money?> Fees,
+        IReadOnlyDictionary<string, Money?> FeesByName,
+        IReadOnlyList<Color?> Colors,
+        IReadOnlyList<Size?> Sizes,
+        IReadOnlyList<IReadOnlyList<Money?>> Rows,
+        ImmutableArray<Money?>? Refunds,
+        IReadOnlyList<Money> Totals);
+
+    public sealed record Numbers(IReadOnlyList<int?> Values);
+
+    [PublicError]
+    [ErrorType(ErrorType.Conflict)]
+    public sealed record FeesTooHigh(IReadOnlyList<Money?> Fees) : Error("Fees.TooHigh", "The fees are too high.", ErrorType.Conflict);
+
+    [JsonPolymorphic]
+    [JsonDerivedType(typeof(Card), "card")]
+    [JsonDerivedType(typeof(Cash), "cash")]
+    public abstract record Payment
+    {
+        public sealed record Card(IReadOnlyList<Money?> Fees, IReadOnlyList<IReadOnlyList<Color?>> Rows) : Payment;
+
+        public sealed record Cash(
+            IReadOnlyList<Money?> Fees,
+            IReadOnlyList<IReadOnlyList<Color?>> Rows,
+            IReadOnlyDictionary<string, IReadOnlyList<Money?>> FeesByName) : Payment;
+    }
 
     [JsonPolymorphic]
     [JsonDerivedType(typeof(Percentage), "percentage")]

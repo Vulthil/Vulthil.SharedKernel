@@ -13,6 +13,15 @@ namespace Vulthil.SharedKernel.Api;
 internal sealed record VisitedSchema(OpenApiSchema Schema, JsonTypeInfo TypeInfo, JsonPropertyInfo? Property)
 {
     /// <summary>
+    /// The type of the items when the schema describes a list or a dictionary, also when that collection is a nullable
+    /// struct.
+    /// </summary>
+    public Type? ElementType => ValueTypeInfo.ElementType;
+
+    private JsonTypeInfo ValueTypeInfo =>
+        Nullable.GetUnderlyingType(TypeInfo.Type) is { } valueType ? TypeInfo.Options.GetTypeInfo(valueType) : TypeInfo;
+
+    /// <summary>
     /// Returns the schema that ASP.NET Core gives to a transformer. ASP.NET Core does not visit the schemas inside a
     /// nullable struct, so for such a type the answer has them too.
     /// </summary>
@@ -28,7 +37,7 @@ internal sealed record VisitedSchema(OpenApiSchema Schema, JsonTypeInfo TypeInfo
 
     private IEnumerable<VisitedSchema> InnerSchemas()
     {
-        var typeInfo = Nullable.GetUnderlyingType(TypeInfo.Type) is { } valueType ? TypeInfo.Options.GetTypeInfo(valueType) : TypeInfo;
+        var typeInfo = ValueTypeInfo;
         var properties = typeInfo.Properties.Select(property => Inner(FindProperty(property.Name), property.PropertyType, property));
         var elements = typeInfo.ElementType is { } elementType
             ? new[] { Inner(Schema.Items, elementType), Inner(Schema.AdditionalProperties, elementType) }

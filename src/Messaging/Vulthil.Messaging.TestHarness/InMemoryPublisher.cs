@@ -30,7 +30,7 @@ internal sealed class InMemoryPublisher : ITransportPublisher
         _harness.RecordPublished(message, envelope, context.DeliveryTime);
         await _delayedDeliveries.DeliverAsync(
             context.DeliveryTime,
-            deliveryEnd => _transport.DeliverPublishedAsync(envelope, deliveryEnd),
+            (failures, deliveryEnd) => _transport.DeliverPublishedAsync(envelope, failures, deliveryEnd),
             cancellationToken).ConfigureAwait(false);
     }
 }

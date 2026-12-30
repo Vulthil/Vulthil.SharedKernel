@@ -27,9 +27,9 @@ namespace Vulthil.Messaging.TestHarness;
 /// retried per its configured policy, in rounds: each round runs only the consumers that failed in the round before,
 /// and the retries run back-to-back with no back-off. Once a consumer has failed for good, a <c>Fault&lt;T&gt;</c> is
 /// captured in <see cref="Published{TMessage}"/> and runs any <see cref="Handle{TMessage}"/> stub for it — the publish
-/// or send itself still completes. Like the broker, the harness never delivers the fault to a registered
-/// <c>IConsumer&lt;Fault&lt;T&gt;&gt;</c>. A request consumer's exception is surfaced as a failed request
-/// result.</para>
+/// or send itself still completes, and throws only what such a stub throws. Like the broker, the harness never delivers
+/// the fault to a registered <c>IConsumer&lt;Fault&lt;T&gt;&gt;</c>. A request consumer's exception is surfaced as a
+/// failed request result.</para>
 /// <para>A message that a consumer failed for good is kept when its queue has a dead-letter queue. The application's
 /// <see cref="IDeadLetterReplayer"/> delivers it to that queue again, as on the broker: every consumer of the queue runs.
 /// The consumers have run when the replay call completes.</para>
@@ -66,6 +66,14 @@ public interface ITestHarness
     /// </summary>
     /// <typeparam name="TMessage">The message type to react to.</typeparam>
     /// <param name="handler">The stub invoked with the delivered message context.</param>
+    /// <remarks>
+    /// A stub that throws, for example from an assertion, does not stop the delivery: every consumer and every other stub
+    /// still runs, and a message that failed for good is still kept for a replay. The publish, send, or replay call that
+    /// ran the stub throws the exception after that, and <see cref="WaitForDueMessagesAsync"/> throws it for a message with
+    /// a delivery time. A single exception is thrown itself, and several come in one <see cref="AggregateException"/>, in the
+    /// order in which the stubs threw them. When the token of the call ends the delivery, the call throws an
+    /// <see cref="OperationCanceledException"/>, and what the stubs threw before that is its inner exception.
+    /// </remarks>
     void Handle<TMessage>(Func<IMessageContext<TMessage>, Task> handler) where TMessage : notnull;
 
     /// <summary>

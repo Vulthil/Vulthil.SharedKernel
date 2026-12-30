@@ -78,7 +78,7 @@ internal sealed class InMemorySendEndpoint : ITransportSendEndpoint
         _harness.RecordSent(message, envelope, Address, context.DeliveryTime);
         await _delayedDeliveries.DeliverAsync(
             context.DeliveryTime,
-            deliveryEnd => _transport.DeliverSentAsync(envelope, _queueName, deliveryEnd),
+            (failures, deliveryEnd) => _transport.DeliverSentAsync(envelope, _queueName, failures, deliveryEnd),
             cancellationToken).ConfigureAwait(false);
     }
 }

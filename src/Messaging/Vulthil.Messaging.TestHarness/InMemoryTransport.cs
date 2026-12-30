@@ -64,27 +64,27 @@ internal sealed class InMemoryTransport : ITransport, IDeadLetterReplayer
     /// <summary>
     /// Delivers a published message: runs the one-way consumers of every queue that consumes the message URN through
     /// the dispatcher, one dispatch per queue, then any ad-hoc <see cref="ITestHarness.Handle{TMessage}"/> stub for that
-    /// URN.
+    /// URN. What a stub throws is added to <paramref name="failures"/> and does not stop the delivery.
     /// </summary>
     /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> ended the delivery.</exception>
-    public async Task DeliverPublishedAsync(MessageEnvelope envelope, CancellationToken cancellationToken)
+    public async Task DeliverPublishedAsync(MessageEnvelope envelope, DeliveryFailures failures, CancellationToken cancellationToken)
     {
         foreach (var queue in _queues.Values)
         {
-            await DeliverToQueueAsync(queue, envelope, cancellationToken).ConfigureAwait(false);
+            await DeliverToQueueAsync(queue, envelope, failures, cancellationToken).ConfigureAwait(false);
         }
 
-        await RunStubsAsync(envelope, cancellationToken).ConfigureAwait(false);
+        await RunStubsAsync(envelope, failures, cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task DeliverSentAsync(MessageEnvelope envelope, string queueName, CancellationToken cancellationToken)
+    public async Task DeliverSentAsync(MessageEnvelope envelope, string queueName, DeliveryFailures failures, CancellationToken cancellationToken)
     {
         if (_queues.TryGetValue(queueName, out var queue))
         {
-            await DeliverToQueueAsync(queue, envelope, cancellationToken).ConfigureAwait(false);
+            await DeliverToQueueAsync(queue, envelope, failures, cancellationToken).ConfigureAwait(false);
         }
 
-        await RunStubsAsync(envelope, cancellationToken).ConfigureAwait(false);
+        await RunStubsAsync(envelope, failures, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -110,7 +110,8 @@ internal sealed class InMemoryTransport : ITransport, IDeadLetterReplayer
             if (queue.Plans.GetPlanByUrn(envelope.MessageType) is { } plan
                 && plan.Handlers.FirstOrDefault(handler => handler.Kind == HandlerKind.RequestConsumer) is { } requestConsumer)
             {
-                var (_, reply) = await DispatchAsync([requestConsumer], plan, envelope, cancellationToken).ConfigureAwait(false);
+                // The dispatcher never publishes a fault for a request consumer, so no stub adds a failure here.
+                var (_, reply) = await DispatchAsync([requestConsumer], plan, envelope, new DeliveryFailures(), cancellationToken).ConfigureAwait(false);
                 return reply;
             }
         }
@@ -120,17 +121,21 @@ internal sealed class InMemoryTransport : ITransport, IDeadLetterReplayer
 
     /// <remarks>
     /// The number of messages is read once, as the broker transport does, because a message that fails again is kept again.
-    /// A message is removed only after its delivery, so a canceled replay keeps it.
+    /// A message is removed only after its delivery, so a canceled replay keeps it. What a stub throws comes after the last
+    /// message, because the exception hides from the caller how many messages were replayed.
     /// </remarks>
     public async Task<int> ReplayAsync(string queueName, int? maximum = null, CancellationToken cancellationToken = default)
     {
         var request = ReplayRequest.Create(_provider, queueName, maximum);
         var deadLettered = _harness.DeadLetteredIn(queueName).Take(request.Maximum).ToList();
-        foreach (var envelope in deadLettered)
+        await DeliveryFailures.ThrowAfterAsync(async failures =>
         {
-            await DeliverToQueueAsync(_queues[queueName], envelope, cancellationToken).ConfigureAwait(false);
-            _harness.RemoveDeadLettered(queueName, envelope);
-        }
+            foreach (var envelope in deadLettered)
+            {
+                await DeliverToQueueAsync(_queues[queueName], envelope, failures, cancellationToken).ConfigureAwait(false);
+                _harness.RemoveDeadLettered(queueName, envelope);
+            }
+        }, cancellationToken).ConfigureAwait(false);
 
         return deadLettered.Count;
     }
@@ -138,6 +143,7 @@ internal sealed class InMemoryTransport : ITransport, IDeadLetterReplayer
     private async Task DeliverToQueueAsync(
         InMemoryQueue queue,
         MessageEnvelope envelope,
+        DeliveryFailures failures,
         CancellationToken cancellationToken)
     {
         var plan = queue.Plans.GetPlanByUrn(envelope.MessageType);
@@ -147,7 +153,7 @@ internal sealed class InMemoryTransport : ITransport, IDeadLetterReplayer
         }
 
         var consumers = plan.Handlers.Where(handler => handler.Kind == HandlerKind.Consumer).ToList();
-        var (settlement, _) = await DispatchAsync(consumers, plan, envelope, cancellationToken).ConfigureAwait(false);
+        var (settlement, _) = await DispatchAsync(consumers, plan, envelope, failures, cancellationToken).ConfigureAwait(false);
         if (settlement == DeliverySettlement.DeadLetter && queue.Definition.DeadLetter is { Enabled: true })
         {
             _harness.KeepDeadLettered(queue.Definition.Name, envelope);
@@ -158,10 +164,11 @@ internal sealed class InMemoryTransport : ITransport, IDeadLetterReplayer
         List<DeliveryHandler> handlers,
         MessageExecutionPlan<DeliveryHandler> plan,
         MessageEnvelope envelope,
+        DeliveryFailures failures,
         CancellationToken cancellationToken)
     {
         var message = InMemoryContext.Deserialize(envelope, plan.MessageType.Type, _provider);
-        var port = new DeliveryPort(this, envelope, cancellationToken);
+        var port = new DeliveryPort(this, envelope, failures, cancellationToken);
         var outcome = await _dispatcher.DispatchAsync(handlers, message, port).ConfigureAwait(false);
 
         foreach (var _ in outcome.Consumed)
@@ -169,7 +176,7 @@ internal sealed class InMemoryTransport : ITransport, IDeadLetterReplayer
             _harness.RecordConsumed(message, envelope);
         }
 
-        if (outcome.Settlement == DeliverySettlement.Abandon)
+        if (outcome.Settlement == DeliverySettlement.Abandon || port.EndedInStub)
         {
             cancellationToken.ThrowIfCancellationRequested();
         }
@@ -177,14 +184,27 @@ internal sealed class InMemoryTransport : ITransport, IDeadLetterReplayer
         return (outcome.Settlement, port.Reply);
     }
 
-    private async Task RunStubsAsync(MessageEnvelope envelope, CancellationToken cancellationToken)
+    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> ended the delivery.</exception>
+    private async Task RunStubsAsync(MessageEnvelope envelope, DeliveryFailures failures, CancellationToken cancellationToken)
     {
         foreach (var stub in _harness.HandlersFor(envelope.MessageType))
         {
-            var scope = _scopeFactory.CreateAsyncScope();
-            await using var _ = scope.ConfigureAwait(false);
-            await stub(scope.ServiceProvider, envelope, cancellationToken).ConfigureAwait(false);
+            try
+            {
+                await RunStubAsync(stub, envelope, cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+            {
+                failures.Add(exception);
+            }
         }
+    }
+
+    private async Task RunStubAsync(AdHocHandler stub, MessageEnvelope envelope, CancellationToken cancellationToken)
+    {
+        var scope = _scopeFactory.CreateAsyncScope();
+        await using var _ = scope.ConfigureAwait(false);
+        await stub(scope.ServiceProvider, envelope, cancellationToken).ConfigureAwait(false);
     }
 
     private sealed record InMemoryQueue(QueueDefinition Definition, MessageExecutionRegistry<DeliveryHandler> Plans);
@@ -194,7 +214,11 @@ internal sealed class InMemoryTransport : ITransport, IDeadLetterReplayer
     /// published message and runs the <see cref="ITestHarness.Handle{TMessage}"/> stubs for it, and a request
     /// consumer's reply is kept for the requester.
     /// </summary>
-    private sealed class DeliveryPort(InMemoryTransport transport, MessageEnvelope envelope, CancellationToken cancellationToken) : IDeliveryPort
+    private sealed class DeliveryPort(
+        InMemoryTransport transport,
+        MessageEnvelope envelope,
+        DeliveryFailures failures,
+        CancellationToken cancellationToken) : IDeliveryPort
     {
         public int RetryCount => 0;
 
@@ -204,6 +228,12 @@ internal sealed class InMemoryTransport : ITransport, IDeadLetterReplayer
 
         public MessageEnvelope? Reply { get; private set; }
 
+        /// <summary>
+        /// Gets whether <see cref="CancellationToken"/> ended the delivery while a stub ran for a fault. The dispatcher
+        /// cannot see that, because <see cref="PublishFaultAsync"/> must not throw.
+        /// </summary>
+        public bool EndedInStub { get; private set; }
+
         public MessageContext<TMessage> CreateContext<TMessage>(TMessage message, IServiceProvider services, int retryCount)
             where TMessage : notnull
             => InMemoryContext.Create(services, message, envelope, cancellationToken, retryCount);
@@ -212,7 +242,32 @@ internal sealed class InMemoryTransport : ITransport, IDeadLetterReplayer
         public Task WaitBeforeRetryAsync(TimeSpan delay)
             => cancellationToken.IsCancellationRequested ? Task.FromCanceled(cancellationToken) : Task.CompletedTask;
 
-        public Task PublishFaultAsync<TMessage>(Fault<TMessage> fault)
+        public async Task PublishFaultAsync<TMessage>(Fault<TMessage> fault)
+            where TMessage : notnull
+        {
+            try
+            {
+                var faultEnvelope = BuildFaultEnvelope(fault);
+                transport._harness.RecordPublished(fault, faultEnvelope);
+                await transport.RunStubsAsync(faultEnvelope, failures, cancellationToken).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                EndedInStub = true;
+            }
+            catch (Exception exception)
+            {
+                failures.Add(exception);
+            }
+        }
+
+        public Task SendReplyAsync(MessageEnvelope reply)
+        {
+            Reply = reply;
+            return Task.CompletedTask;
+        }
+
+        private MessageEnvelope BuildFaultEnvelope<TMessage>(Fault<TMessage> fault)
             where TMessage : notnull
         {
             var context = new PublishContext();
@@ -221,15 +276,7 @@ internal sealed class InMemoryTransport : ITransport, IDeadLetterReplayer
                 context.SetCorrelationId(correlationId);
             }
 
-            var faultEnvelope = OutgoingEnvelope.Build(transport._provider, fault, context);
-            transport._harness.RecordPublished(fault, faultEnvelope);
-            return transport.RunStubsAsync(faultEnvelope, cancellationToken);
-        }
-
-        public Task SendReplyAsync(MessageEnvelope reply)
-        {
-            Reply = reply;
-            return Task.CompletedTask;
+            return OutgoingEnvelope.Build(transport._provider, fault, context);
         }
     }
 }

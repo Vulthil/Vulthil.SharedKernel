@@ -100,6 +100,28 @@ internal sealed class TestHostReset(TimeProvider timeProvider)
     }
 
     /// <summary>
+    /// Stops every service in turn after the start of their host failed. A stop that fails or times out is ignored,
+    /// because the start failure is the one that the test must show, and the next service is still stopped.
+    /// </summary>
+    /// <param name="services">The services to stop.</param>
+    /// <returns>A task that completes when every stop has run.</returns>
+    public async Task StopAfterFailedStartAsync(IEnumerable<IHostedService> services)
+    {
+        foreach (var service in services)
+        {
+            Func<CancellationToken, Task>[] steps = service is IHostedLifecycleService lifecycleService
+                ? [lifecycleService.StoppingAsync, lifecycleService.StopAsync, lifecycleService.StoppedAsync]
+                : [service.StopAsync];
+
+            foreach (var step in steps)
+            {
+                // A stop that blocks its thread returns no task to bound, so it gets a thread of its own.
+                await RunStepAsync(token => Task.Run(() => step(token), token), "Stopping").ConfigureAwait(false);
+            }
+        }
+    }
+
+    /// <summary>
     /// Throws an <see cref="AggregateException"/> with <paramref name="message"/> when <paramref name="failures"/>
     /// holds any failure.
     /// </summary>

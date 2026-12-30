@@ -125,7 +125,7 @@ public sealed class FailedMinimalHostStartTests : BaseUnitTestCase
 
         // Assert
         exception.Message.ShouldBe(StartFailure);
-        afterTheFailure.ShouldBe(["start:shared", "stop:shared", "start:derived", "dispose:derived", "start:shared"]);
+        afterTheFailure.ShouldBe(["start:shared", "stop:shared", "start:derived", "stop:derived", "dispose:derived", "start:shared"]);
         _log.Skip(afterTheFailure.Length).ShouldBe(["stop:shared", "start:shared"]);
     }
 
@@ -148,6 +148,27 @@ public sealed class FailedMinimalHostStartTests : BaseUnitTestCase
         exception.Message.ShouldBe(DisposeFailure);
         afterTheDisposal.ShouldBe(["start:shared", "stop:shared", "start:derived", "dispose:derived", "start:shared"]);
         _log.Skip(afterTheDisposal.Length).ShouldBe(["stop:shared", "start:shared"]);
+    }
+
+    [Fact]
+    public void NoHostedServiceRunsOnAfterAFailedStart()
+    {
+        // Arrange
+        using var pollingService = new PollingService();
+        _factory.AppServices = services => services
+            .AddHostedService(_ => pollingService)
+            .AddSingleton<IHostedService>(_ => new Worker(_log, "first"))
+            .AddSingleton<IHostedService>(_ => new Worker(_log, "second", onDispose: FailToDispose))
+            .AddHostedService<FailingService>()
+            .AddSingleton<IHostedService>(_ => new Worker(_log, "never started"));
+
+        // Act
+        var exception = Should.Throw<InvalidOperationException>(() => _factory.Services);
+
+        // Assert
+        exception.Message.ShouldBe(StartFailure);
+        pollingService.ExecuteTask.ShouldNotBeNull().IsCompleted.ShouldBeTrue();
+        _log.Where(entry => !entry.StartsWith("dispose:", StringComparison.Ordinal)).ShouldBe(["start:first", "start:second", "stop:second", "stop:first"]);
     }
 
     private static void FailToDispose() => throw new InvalidOperationException(DisposeFailure);
@@ -216,7 +237,12 @@ public sealed class FailedMinimalHostStartTests : BaseUnitTestCase
         public string? Name { get; set; }
     }
 
-    public sealed class Worker(ConcurrentQueue<string> log, string name, Action? onDispose = null) : IRestartableHostedService, IDisposable
+    public sealed class PollingService : BackgroundService
+    {
+        protected override Task ExecuteAsync(CancellationToken stoppingToken) => Task.Delay(Timeout.InfiniteTimeSpan, stoppingToken);
+    }
+
+    public sealed class Worker(ConcurrentQueue<string> log, string name, Action? onDispose = null, Action? onStop = null) : IRestartableHostedService, IDisposable
     {
         public Task StartAsync(CancellationToken cancellationToken)
         {
@@ -227,6 +253,7 @@ public sealed class FailedMinimalHostStartTests : BaseUnitTestCase
         public Task StopAsync(CancellationToken cancellationToken)
         {
             log.Enqueue($"stop:{name}");
+            onStop?.Invoke();
             return Task.CompletedTask;
         }
 

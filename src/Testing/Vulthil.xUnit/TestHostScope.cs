@@ -270,6 +270,13 @@ internal sealed class TestHostScope : IAsyncDisposable
 
         public Task StopAsync(CancellationToken cancellationToken) => scope.HostEndedAsync(hostServices);
 
+        /// <summary>
+        /// Stops the services that already started when the start of their host failed.
+        /// </summary>
+        /// <param name="startedServices">The services to stop, in the order to stop them.</param>
+        /// <returns>A task that completes when every service stopped, failed to stop or timed out.</returns>
+        public Task StopServicesAsync(IEnumerable<IHostedService> startedServices) => scope._reset.StopAfterFailedStartAsync(startedServices);
+
         public async ValueTask DisposeAsync()
         {
             try

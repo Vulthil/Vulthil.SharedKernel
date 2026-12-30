@@ -29,6 +29,27 @@ public sealed class TestHostResetTests : BaseUnitTestCase
         return collection.BuildServiceProvider();
     }
 
+    public sealed class LifecycleService(ICollection<string> log) : IHostedLifecycleService
+    {
+        public Task StartingAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+        public Task StartAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+        public Task StartedAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+        public Task StoppingAsync(CancellationToken cancellationToken) => RecordAsync("stopping");
+
+        public Task StopAsync(CancellationToken cancellationToken) => RecordAsync("stop");
+
+        public Task StoppedAsync(CancellationToken cancellationToken) => RecordAsync("stopped");
+
+        private Task RecordAsync(string step)
+        {
+            log.Add($"{step}:lifecycle");
+            return Task.CompletedTask;
+        }
+    }
+
     private static readonly Func<CancellationToken, Task> Throw = _ => throw new InvalidOperationException("boom");
 
     private Task ResetAsync(IServiceProvider host, IReadOnlyCollection<IResettableResource> resources, params IResettableTestState[] testStates) =>
@@ -302,5 +323,63 @@ public sealed class TestHostResetTests : BaseUnitTestCase
 
         // Act & Assert
         await Should.NotThrowAsync(() => ResetAsync(host, []));
+    }
+
+    [Fact]
+    public async Task AStopAfterAFailedStartThatNeverCompletesIsAbandonedAtTheStepTimeoutAndTheOtherServicesStop()
+    {
+        // Arrange
+        var stopCalled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var stuck = new RecordingService(_log, "stuck", onStop: _ =>
+        {
+            stopCalled.SetResult();
+            return new TaskCompletionSource().Task;
+        });
+        var failing = new RecordingService(_log, "failing", onStop: Throw);
+
+        // Act
+        var stop = Target.StopAfterFailedStartAsync([stuck, failing, new PlainService(_log)]);
+        await stopCalled.Task.WaitAsync(TimeSpan.FromSeconds(10), CancellationToken);
+        var stoppedBeforeTheTimeout = stop.IsCompleted;
+        _timeProvider.Advance(TestHostReset.StepTimeout);
+        await stop.WaitAsync(TimeSpan.FromSeconds(10), CancellationToken);
+
+        // Assert
+        stoppedBeforeTheTimeout.ShouldBeFalse();
+        _log.ShouldBe(["stop:stuck", "stop:failing", "stop:plain"]);
+    }
+
+    [Fact]
+    public async Task AStopAfterAFailedStartThatBlocksItsThreadIsAbandonedAtTheStepTimeout()
+    {
+        // Arrange
+        using var release = new ManualResetEventSlim();
+        var stopCalled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var blocking = new RecordingService(_log, "blocking", onStop: _ =>
+        {
+            stopCalled.SetResult();
+            release.Wait(CancellationToken);
+            return Task.CompletedTask;
+        });
+
+        // Act
+        var stop = Target.StopAfterFailedStartAsync([blocking, new PlainService(_log)]);
+        await stopCalled.Task.WaitAsync(TimeSpan.FromSeconds(10), CancellationToken);
+        _timeProvider.Advance(TestHostReset.StepTimeout);
+        await stop.WaitAsync(TimeSpan.FromSeconds(10), CancellationToken);
+        release.Set();
+
+        // Assert
+        _log.ShouldBe(["stop:blocking", "stop:plain"]);
+    }
+
+    [Fact]
+    public async Task AStopAfterAFailedStartRunsEveryStopStepOfALifecycleService()
+    {
+        // Act
+        await Target.StopAfterFailedStartAsync([new LifecycleService(_log)]);
+
+        // Assert
+        _log.ShouldBe(["stopping:lifecycle", "stop:lifecycle", "stopped:lifecycle"]);
     }
 }

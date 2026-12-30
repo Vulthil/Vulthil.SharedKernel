@@ -137,13 +137,6 @@ internal sealed class PublicErrorsOperationTransformer(SchemaNames schemaNames) 
         var recordSchema = await context.GetOrCreateSchemaAsync(errorRecord, parameterDescription: null, cancellationToken).ConfigureAwait(false);
         var inherited = ErrorData.InheritedPropertyNames(errorRecord, options).ToHashSet(StringComparer.Ordinal);
 
-        // The copy of the record inside itself is not complete, so the component must be the whole schema.
-        var record = new VisitedSchema(recordSchema, options.GetTypeInfo(errorRecord), Property: null);
-        if (record.WithInnerSchemas().Skip(1).Any(inner => inner.TypeInfo.Type == errorRecord))
-        {
-            document.MoveToComponents(recordSchema);
-        }
-
         var properties = new Dictionary<string, IOpenApiSchema>(StringComparer.Ordinal)
         {
             [ProblemMembers.ErrorDataType] = new OpenApiSchema { Type = JsonSchemaType.String, Enum = [errorRecord.Name] },

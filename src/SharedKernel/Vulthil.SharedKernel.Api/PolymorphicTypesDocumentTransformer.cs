@@ -26,20 +26,32 @@ internal sealed class PolymorphicTypesDocumentTransformer : IOpenApiDocumentTran
                     InheritFrom(new OpenApiSchemaReference(name, document), caseSchema);
                 }
             }
+            else if (schema is OpenApiSchema { AnyOf: null, Discriminator: { } discriminator } schemaWithoutCases)
+            {
+                schemaWithoutCases.Discriminator = WithoutMissingCases(discriminator, document);
+            }
         }
 
         return Task.CompletedTask;
     }
+
+    // When a case has no properties and no discriminator, any object is a value of the type, so the JSON schema leaves out
+    // the cases. The discriminator still refers to a component for each of them.
+    private static OpenApiDiscriminator? WithoutMissingCases(OpenApiDiscriminator discriminator, OpenApiDocument document) =>
+        discriminator.Mapping?.Values.All(reference => document.Components?.Schemas?.ContainsKey(reference.Reference.Id ?? string.Empty) == true) == false
+            ? null
+            : discriminator;
 
     private static List<OpenApiSchema>? FindCases(OpenApiSchema baseSchema, string discriminatorName, OpenApiDocument document)
     {
         var cases = new List<OpenApiSchema>();
         foreach (var choice in baseSchema.AnyOf ?? [])
         {
-            // A schema that allows no other properties would refuse the properties of a schema next to it. A case without
-            // the discriminator is sent without it, so a client could not find the case by it.
+            // A schema that allows no other properties would refuse the properties of a schema next to it, and a dictionary
+            // would read them as its values. A case without the discriminator is sent without it, so a client could not find
+            // the case by it.
             if (choice is not OpenApiSchemaReference { Reference.Id: { } caseName }
-                || document.Components?.Schemas?[caseName] is not OpenApiSchema { AdditionalPropertiesAllowed: true, Properties: { } properties } caseSchema
+                || document.Components?.Schemas?[caseName] is not OpenApiSchema { AdditionalPropertiesAllowed: true, AdditionalProperties: null, Properties: { } properties } caseSchema
                 || !properties.ContainsKey(discriminatorName))
             {
                 return null;

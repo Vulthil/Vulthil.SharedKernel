@@ -165,7 +165,7 @@ covering handled failures, uncaught exceptions, and bare error status codes.</p>
 
   <h3 id="Vulthil_SharedKernel_Api_ProblemDetailsExtensions_AddProblemDetailsHandling_Microsoft_Extensions_DependencyInjection_IServiceCollection_" data-uid="Vulthil.SharedKernel.Api.ProblemDetailsExtensions.AddProblemDetailsHandling(Microsoft.Extensions.DependencyInjection.IServiceCollection)">
     <span dir="auto">AddProblemDetailsHandling(IServiceCollection)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Api/ProblemDetailsExtensions.cs/#L40"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Api/ProblemDetailsExtensions.cs/#L41"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Registers ProblemDetails generation and the global exception handler.</p>
@@ -199,7 +199,8 @@ covering handled failures, uncaught exceptions, and bare error status codes.</p>
   <h4 class="section" id="Vulthil_SharedKernel_Api_ProblemDetailsExtensions_AddProblemDetailsHandling_Microsoft_Extensions_DependencyInjection_IServiceCollection__remarks">Remarks</h4>
   <div class="markdown level1 remarks"><p>
 Every produced <a class="xref" href="https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.mvc.problemdetails">ProblemDetails</a> is enriched with the request
-method and path as the instance, the request identifier, and the current trace identifier when available.
+method and path as the instance, the request identifier, and the current trace identifier when available. The
+path is the one that the client asked for, also when an error page of the application answers the request.
 This enrichment composes with any consumer-supplied <a class="xref" href="https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.http.problemdetailsoptions.customizeproblemdetails">CustomizeProblemDetails</a>
 delegate (configured via <a class="xref" href="https://learn.microsoft.com/dotnet/api/microsoft.extensions.dependencyinjection.optionsservicecollectionextensions.configure#microsoft-extensions-dependencyinjection-optionsservicecollectionextensions-configure-1(microsoft-extensions-dependencyinjection-iservicecollection-system-action((-0)))">Configure&lt;TOptions&gt;(IServiceCollection, Action&lt;TOptions&gt;)</a>
 or another call to <code>AddProblemDetails</code>) rather than overwriting it, regardless of registration order.
@@ -224,7 +225,7 @@ its default behavior for a server error.
 
   <h3 id="Vulthil_SharedKernel_Api_ProblemDetailsExtensions_UseProblemDetailsHandling_Microsoft_AspNetCore_Builder_IApplicationBuilder_" data-uid="Vulthil.SharedKernel.Api.ProblemDetailsExtensions.UseProblemDetailsHandling(Microsoft.AspNetCore.Builder.IApplicationBuilder)">
     <span dir="auto">UseProblemDetailsHandling(IApplicationBuilder)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Api/ProblemDetailsExtensions.cs/#L65"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Api/ProblemDetailsExtensions.cs/#L66"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Adds the exception-handling and status-code-pages middleware that produce ProblemDetails responses.</p>

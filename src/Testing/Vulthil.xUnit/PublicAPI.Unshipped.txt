@@ -1,2 +1,1 @@
 #nullable enable
-override Vulthil.xUnit.BaseWebApplicationFactory<TEntryPoint>.CreateHost(Microsoft.Extensions.Hosting.IHostBuilder! builder) -> Microsoft.Extensions.Hosting.IHost!

@@ -5,9 +5,24 @@ namespace Vulthil.SharedKernel.Http.Generator;
 /// <summary>
 /// Finds the clients and their methods in a document.
 /// </summary>
-internal sealed class ClientReader(OpenApiDocument document, string documentName, Identifiers typeNames, TypeCatalog types, Action<string, string> reportUnsupported)
+/// <param name="document">The document.</param>
+/// <param name="documentName">The name of the client for the endpoints without a tag.</param>
+/// <param name="typeNames">The names of all types in the client.</param>
+/// <param name="types">The types of the values.</param>
+/// <param name="reportUnsupported">Gets an endpoint without a method, and the reason.</param>
+/// <param name="reportFile">Gets an endpoint that answers with a file, which its method does not return.</param>
+internal sealed class ClientReader(
+    OpenApiDocument document,
+    string documentName,
+    Identifiers typeNames,
+    TypeCatalog types,
+    Action<string, string> reportUnsupported,
+    Action<string> reportFile)
 {
     private const string ErrorData = "errorData";
+
+    // Vulthil.SharedKernel.Api describes a file with this range, because only the running endpoint knows the media type.
+    private const string AnyMediaType = "*/*";
 
     // An OpenAPI document can list these headers, and its rules say that a client must ignore them there.
     private static readonly string[] _ignoredHeaders = ["Accept", "Content-Type", "Authorization"];
@@ -154,6 +169,18 @@ internal sealed class ClientReader(OpenApiDocument document, string documentName
             .Where(static response => response.Status[0] == '2')
             .Select(static response => response.Response["content"] is { Names.Count: > 0 } content ? content : null)
             .ToList();
+        var value = ReadValue(contents.ConvertAll(content => IsOnlyFile(content) ? null : content), methodName);
+        if (contents.Exists(HasFile))
+        {
+            // The method still tells if the request succeeded, so this is not an error that stops the build.
+            reportFile(endpoint.ToString());
+        }
+
+        return value;
+    }
+
+    private CSharpType? ReadValue(List<JsonNode?> contents, string methodName)
+    {
         if (contents.TrueForAll(static content => content is null))
         {
             return null;
@@ -167,6 +194,10 @@ internal sealed class ClientReader(OpenApiDocument document, string documentName
 
         return values is [{ } value] ? value : throw new UnsupportedEndpointException("its successful answers have different bodies");
     }
+
+    private bool HasFile(JsonNode? content) => document.Follow(content?[AnyMediaType]?["schema"])?["format"]?.Value == "binary";
+
+    private bool IsOnlyFile(JsonNode? content) => content?.Names.Count == 1 && HasFile(content);
 
     /// <summary>
     /// Finds the errors that <c>Vulthil.SharedKernel.Api</c> documents for the error records with a <c>PublicErrorAttribute</c>.

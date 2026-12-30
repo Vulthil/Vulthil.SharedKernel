@@ -61,13 +61,14 @@ public static class DependencyInjection
     /// </para>
     /// <para>
     /// The document has the facts that a client generator needs to choose a type: an enum that is sent as text is a
-    /// string, a <see cref="decimal"/> has the <c>decimal</c> format, and the cases of a JSON polymorphic type inherit
-    /// from the schema of that type.
+    /// string, a <see cref="decimal"/> has the <c>decimal</c> format, the cases of a JSON polymorphic type inherit from the
+    /// schema of that type, and an endpoint whose return type is a file has binary content.
     /// </para>
     /// <para>
     /// A project that sets the MSBuild property <c>OpenApiGenerateDocuments</c> to <c>true</c> writes the document in its
     /// build, which starts the application to read it. In that run the web server is the only hosted service that starts,
-    /// so the build needs no message broker and no database.
+    /// and <c>ValidateOnStart</c> does not check the options, so the build needs no message broker, no database, and no
+    /// settings.
     /// </para>
     /// </remarks>
     /// <param name="services">The service collection.</param>
@@ -84,8 +85,14 @@ public static class DependencyInjection
             options.CreateSchemaReferenceId = schemaNames.NameOf;
             options.AddOperationTransformer(new ProblemDetailsOperationTransformer(options));
             options.AddOperationTransformer(new PublicErrorsOperationTransformer(schemaNames));
+            options.AddOperationTransformer(new FileAnswersOperationTransformer());
             options.AddSchemaTransformer(new ProblemDetailsSchemaTransformer());
             options.AddSchemaTransformer(new ValueTypesSchemaTransformer());
+#if !NET11_0_OR_GREATER
+            var emptyCollections = new EmptyCollectionsTransformer(options);
+            options.AddSchemaTransformer(emptyCollections);
+            options.AddDocumentTransformer(emptyCollections);
+#endif
             options.AddDocumentTransformer(new PolymorphicTypesDocumentTransformer());
             configure(options);
         });
@@ -93,6 +100,7 @@ public static class DependencyInjection
         if (OpenApiDocumentTool.IsRunning)
         {
             DocumentBuildHostedServices.StartOnlyTheWebServer(services);
+            DocumentBuildStartupValidator.Register(services);
         }
 
         return services;

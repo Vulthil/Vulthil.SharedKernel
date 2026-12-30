@@ -142,6 +142,10 @@ The generator reads OpenAPI 3 as JSON, and makes methods for endpoints that send
 | `VSKHTTP001` | Error | The file is not an OpenAPI 3 document in JSON |
 | `VSKHTTP002` | Error | An endpoint needs something that the client cannot do, such as a file upload. To leave the endpoint out, add the id to `NoWarn` |
 | `VSKHTTP003` | Warning | The document does not say enough about a value. The value is a `JsonElement`, or its record has only a part of the members |
+| `VSKHTTP004` | Warning | An endpoint answers with a file, and the document does not know its media type (`*/*`). The method returns a `Result` without the file |
+
+To read a file, write [your own method](#your-own-code-in-a-client) and add `VSKHTTP004` to `NoWarn`. If the document has
+the media type of the file, such as `application/pdf`, the endpoint has no method and the message is `VSKHTTP002`.
 
 ### Read a result
 

@@ -16,17 +16,25 @@ internal sealed class ValueTypesSchemaTransformer : IOpenApiSchemaTransformer
     /// <inheritdoc />
     public Task TransformAsync(OpenApiSchema schema, OpenApiSchemaTransformerContext context, CancellationToken cancellationToken)
     {
+        foreach (var visited in VisitedSchema.Of(schema, context))
+        {
+            Complete(visited.Schema, visited.TypeInfo.Type);
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private static void Complete(OpenApiSchema schema, Type type)
+    {
         if (IsTextEnumWithoutType(schema))
         {
             schema.Type = JsonSchemaType.String;
         }
 
-        if ((Nullable.GetUnderlyingType(context.JsonTypeInfo.Type) ?? context.JsonTypeInfo.Type) == typeof(decimal))
+        if ((Nullable.GetUnderlyingType(type) ?? type) == typeof(decimal))
         {
             schema.Format = DecimalFormat;
         }
-
-        return Task.CompletedTask;
     }
 
     private static bool IsTextEnumWithoutType(OpenApiSchema schema) =>

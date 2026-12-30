@@ -256,6 +256,15 @@ generator that makes a union from <code>anyOf</code> gets a base type here too.<
 <li><strong>Some types with cases stay <code>anyOf</code>:</strong> a type whose cases are sent without the discriminator, a type with a case that
 is a dictionary with values of one type, and a type whose cases allow no other JSON properties
 (<code>JsonUnmappedMemberHandling.Disallow</code>).</li>
+<li><strong>Two kinds of types stay <code>anyOf</code> and have no <code>discriminator</code>.</strong> The schema of each case has its own value, and the
+<a href="vulthil-sharedkernel-http.html#types">generated client</a> reads the cases with it:
+<ul>
+<li>A base type that is not abstract and is not one of its own cases, such as
+<code>[JsonDerivedType(typeof(Letter), &quot;letter&quot;)] record Parcel(decimal Weight)</code>. A <code>Parcel</code> is sent without a value, and a
+client from NSwag cannot read such a <code>Parcel</code> when the document has a <code>discriminator</code>.</li>
+<li>A type with a number and a text that look the same, such as <code>1</code> and <code>&quot;1&quot;</code>. The <code>discriminator</code> has one place for both.</li>
+</ul>
+</li>
 <li><strong>The schema of <code>ProblemDetails</code> does not show its <code>Extensions</code></strong>, because a client ignores the members of a problem that
 it does not know.</li>
 <li><strong>A nullable struct</strong> such as <code>Money?</code> has the same schema as the struct, with the facts of this table in its members.</li>

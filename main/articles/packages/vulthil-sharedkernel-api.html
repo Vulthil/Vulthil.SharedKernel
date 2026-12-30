@@ -225,8 +225,8 @@ then has the wrong types or cannot read an answer. <code>AddOpenApiServices</cod
 <td>A base schema with the discriminator. The schema of each case inherits from it with <code>allOf</code></td>
 </tr>
 <tr>
-<td>A list or a dictionary that comes a second time in a <code>[JsonPolymorphic]</code> type</td>
-<td>The type of its items. ASP.NET Core 10 can write an empty schema for it</td>
+<td>A list or a dictionary that comes a second time, such as the second <code>List&lt;List&lt;int&gt;&gt;</code> of a type</td>
+<td>The type of its items. ASP.NET Core can write an empty schema for it</td>
 </tr>
 <tr>
 <td>An item of a list or a value of a dictionary that can be null, such as in <code>List&lt;Money?&gt;</code></td>
@@ -244,17 +244,18 @@ generator that makes a union from <code>anyOf</code> gets a base type here too.<
 <li><strong>Some types with cases stay <code>anyOf</code>:</strong> a type whose cases are sent without the discriminator, and a type whose cases
 allow no other JSON properties (<code>JsonUnmappedMemberHandling.Disallow</code>).</li>
 <li><strong>A nullable struct</strong> such as <code>Money?</code> has the same schema as the struct, with the facts of this table in its members.</li>
+<li><strong>A type in a C# union</strong> has the same schema as in any other answer, with the facts of this table in its members.</li>
 <li><strong>The document does not show null items of a reference type</strong>, such as in <code>List&lt;Item?&gt;</code>. The JSON facts of the list do not
 have that information.</li>
 <li><strong>The document knows a file from the return type of the endpoint, or from a file type that the endpoint names.</strong>
 <code>Results.File</code> returns <code>IResult</code>, so use <code>TypedResults.File</code>, or add <code>.Produces&lt;FileContentHttpResult&gt;()</code>. When you know
 the media type, describe it with <code>.Produces&lt;Stream&gt;(200, &quot;application/pdf&quot;)</code>, and the document has that media type.</li>
 <li><strong>A client of version 2.3.0 or earlier gets other types</strong> when it is generated again: a <code>double</code> becomes a <code>decimal</code>, and
-the cases get a base type. A client of version 2.4.2 or earlier gets the same <code>decimal</code> in a nullable struct, binary
-content for a file, and items that can be null (<code>Money?</code> in place of <code>Money</code>). A property of a public error record that
-can be null gets a nullable type too, and an enum that is never null gets a type without null (<code>Color</code> in place of
-<code>Color?</code>). A type inside a public error record has its own name, as in any other answer (<code>Money</code>), and is not a copy with
-a name from the record (<code>RefundRefusedAmount</code>). The JSON of the requests and responses is the same.</li>
+the cases get a base type. A client of version 2.4.2 or earlier gets the same <code>decimal</code> in a nullable struct and in a C#
+union, binary content for a file, and items that can be null (<code>Money?</code> in place of <code>Money</code>). A property of a public error
+record that can be null gets a nullable type too, and an enum that is never null gets a type without null (<code>Color</code> in
+place of <code>Color?</code>). A type inside a public error record has its own name, as in any other answer (<code>Money</code>), and is not a
+copy with a name from the record (<code>RefundRefusedAmount</code>). The JSON of the requests and responses is the same.</li>
 </ul>
 <h3 id="write-the-openapi-document-in-a-build">Write the OpenAPI document in a build</h3>
 <p>A client generator needs the document as a file. Set one property in the project file of the service, and each build writes

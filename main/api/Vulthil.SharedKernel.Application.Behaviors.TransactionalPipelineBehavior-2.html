@@ -96,7 +96,7 @@
 
   <h1 id="Vulthil_SharedKernel_Application_Behaviors_TransactionalPipelineBehavior_2" data-uid="Vulthil.SharedKernel.Application.Behaviors.TransactionalPipelineBehavior`2" class="text-break">
     <span dir="auto">Class TransactionalPipelineBehavior&lt;TCommand, TResponse&gt;</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Application/Behaviors/TransactionalPipelineBehavior.cs/#L13"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Application/Behaviors/TransactionalPipelineBehavior.cs/#L18"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -173,6 +173,11 @@ succeeds and rolling back when it returns a failed <a class="xref" href="Vulthil
 
 
 
+  <h2 id="Vulthil_SharedKernel_Application_Behaviors_TransactionalPipelineBehavior_2_remarks">Remarks</h2>
+  <div class="markdown level0 remarks"><p>A rollback also clears the change tracker, so a later save in the same scope cannot write the changes of the failed
+command. See
+<a class="xref" href="Vulthil.SharedKernel.Application.Data.IUnitOfWork.html#Vulthil_SharedKernel_Application_Data_IUnitOfWork_ExecuteInTransactionAsync__1_System_Func_System_Threading_CancellationToken_System_Threading_Tasks_Task___0___System_Func___0_System_Boolean__System_Threading_CancellationToken_">ExecuteInTransactionAsync&lt;TResult&gt;(Func&lt;CancellationToken, Task&lt;TResult&gt;&gt;, Func&lt;TResult, bool&gt;, CancellationToken)</a>.</p>
+</div>
 
 
   <h2 class="section" id="constructors">Constructors
@@ -183,7 +188,7 @@ succeeds and rolling back when it returns a failed <a class="xref" href="Vulthil
 
   <h3 id="Vulthil_SharedKernel_Application_Behaviors_TransactionalPipelineBehavior_2__ctor_Vulthil_SharedKernel_Application_Data_IUnitOfWork_" data-uid="Vulthil.SharedKernel.Application.Behaviors.TransactionalPipelineBehavior`2.#ctor(Vulthil.SharedKernel.Application.Data.IUnitOfWork)">
     <span dir="auto">TransactionalPipelineBehavior(IUnitOfWork)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Application/Behaviors/TransactionalPipelineBehavior.cs/#L13"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Application/Behaviors/TransactionalPipelineBehavior.cs/#L18"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Pipeline behavior that wraps transactional commands in a database transaction, committing when the command
@@ -209,6 +214,11 @@ succeeds and rolling back when it returns a failed <a class="xref" href="Vulthil
 
 
 
+  <h4 class="section" id="Vulthil_SharedKernel_Application_Behaviors_TransactionalPipelineBehavior_2__ctor_Vulthil_SharedKernel_Application_Data_IUnitOfWork__remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>A rollback also clears the change tracker, so a later save in the same scope cannot write the changes of the failed
+command. See
+<a class="xref" href="Vulthil.SharedKernel.Application.Data.IUnitOfWork.html#Vulthil_SharedKernel_Application_Data_IUnitOfWork_ExecuteInTransactionAsync__1_System_Func_System_Threading_CancellationToken_System_Threading_Tasks_Task___0___System_Func___0_System_Boolean__System_Threading_CancellationToken_">ExecuteInTransactionAsync&lt;TResult&gt;(Func&lt;CancellationToken, Task&lt;TResult&gt;&gt;, Func&lt;TResult, bool&gt;, CancellationToken)</a>.</p>
+</div>
 
 
 
@@ -221,7 +231,7 @@ succeeds and rolling back when it returns a failed <a class="xref" href="Vulthil
 
   <h3 id="Vulthil_SharedKernel_Application_Behaviors_TransactionalPipelineBehavior_2_HandleAsync__0_Vulthil_SharedKernel_Application_Pipeline_PipelineDelegate__1__System_Threading_CancellationToken_" data-uid="Vulthil.SharedKernel.Application.Behaviors.TransactionalPipelineBehavior`2.HandleAsync(`0,Vulthil.SharedKernel.Application.Pipeline.PipelineDelegate{`1},System.Threading.CancellationToken)">
     <span dir="auto">HandleAsync(TCommand, PipelineDelegate&lt;TResponse&gt;, CancellationToken)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Application/Behaviors/TransactionalPipelineBehavior.cs/#L21"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Application/Behaviors/TransactionalPipelineBehavior.cs/#L26"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Handles the request, optionally invoking the next step in the pipeline.</p>
@@ -266,7 +276,7 @@ succeeds and rolling back when it returns a failed <a class="xref" href="Vulthil
 </article>
 
         <div class="contribution d-print-none">
-          <a href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Application/Behaviors/TransactionalPipelineBehavior.cs/#L13" class="edit-link">Edit this page</a>
+          <a href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Application/Behaviors/TransactionalPipelineBehavior.cs/#L18" class="edit-link">Edit this page</a>
         </div>
 
 

@@ -597,8 +597,8 @@ otherwise (or when <code class="paramref">operation</code> throws), using the st
 <a class="xref" href="Vulthil.Results.Result.html">Result</a> from a command handler — rather than only on a thrown exception. The same
 execution-strategy, change-tracker and ambient-transaction semantics as
 <a class="xref" href="Vulthil.SharedKernel.Application.Data.IUnitOfWork.html#Vulthil_SharedKernel_Application_Data_IUnitOfWork_ExecuteInTransactionAsync__1_System_Func_System_Threading_CancellationToken_System_Threading_Tasks_Task___0___System_Threading_CancellationToken_">ExecuteInTransactionAsync&lt;TResult&gt;(Func&lt;CancellationToken, Task&lt;TResult&gt;&gt;, CancellationToken)</a>
-apply; when a transaction is already active the outer scope owns the commit and <code class="paramref">shouldCommit</code>
-is not consulted.</p>
+apply, so a returned failure clears the change tracker like a thrown exception does; when a transaction is already
+active the outer scope owns the commit and <code class="paramref">shouldCommit</code> is not consulted.</p>
 </div>
 
   <h4 class="section">Exceptions</h4>
@@ -668,8 +668,15 @@ the call is no longer tracked during a retry. A retry cannot repeat changes made
 change tracker held unsaved changes before the call, the retry throws instead and the transaction is rolled back.
 </p>
 <p>
+A rollback clears the change tracker, so a later save cannot write changes of the rolled-back transaction. Changes
+made before the call are part of the transaction and are dropped with it. An entity loaded before the call is no
+longer tracked after a rollback: load it again before you change it, because a change to the old instance is not
+saved.
+</p>
+<p>
 If a transaction is already active, <code class="paramref">operation</code> simply joins it (the outer scope owns the
-commit), so this composes with an outer caller that already opened a transaction.
+commit), so this composes with an outer caller that already opened a transaction. A failed
+<code class="paramref">operation</code> then rolls back nothing and leaves the change tracker as it is.
 </p>
 </div>
 

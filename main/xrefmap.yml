@@ -14041,6 +14041,23 @@ references:
   fullName.vb: Vulthil.xUnit.BaseWebApplicationFactory(Of TEntryPoint).ConfigureWebHost
   nameWithType: BaseWebApplicationFactory<TEntryPoint>.ConfigureWebHost
   nameWithType.vb: BaseWebApplicationFactory(Of TEntryPoint).ConfigureWebHost
+- uid: Vulthil.xUnit.BaseWebApplicationFactory`1.CreateHost(Microsoft.Extensions.Hosting.IHostBuilder)
+  name: CreateHost(IHostBuilder)
+  href: api/Vulthil.xUnit.BaseWebApplicationFactory-1.html#Vulthil_xUnit_BaseWebApplicationFactory_1_CreateHost_Microsoft_Extensions_Hosting_IHostBuilder_
+  commentId: M:Vulthil.xUnit.BaseWebApplicationFactory`1.CreateHost(Microsoft.Extensions.Hosting.IHostBuilder)
+  fullName: Vulthil.xUnit.BaseWebApplicationFactory<TEntryPoint>.CreateHost(Microsoft.Extensions.Hosting.IHostBuilder)
+  fullName.vb: Vulthil.xUnit.BaseWebApplicationFactory(Of TEntryPoint).CreateHost(Microsoft.Extensions.Hosting.IHostBuilder)
+  nameWithType: BaseWebApplicationFactory<TEntryPoint>.CreateHost(IHostBuilder)
+  nameWithType.vb: BaseWebApplicationFactory(Of TEntryPoint).CreateHost(IHostBuilder)
+- uid: Vulthil.xUnit.BaseWebApplicationFactory`1.CreateHost*
+  name: CreateHost
+  href: api/Vulthil.xUnit.BaseWebApplicationFactory-1.html#Vulthil_xUnit_BaseWebApplicationFactory_1_CreateHost_
+  commentId: Overload:Vulthil.xUnit.BaseWebApplicationFactory`1.CreateHost
+  isSpec: "True"
+  fullName: Vulthil.xUnit.BaseWebApplicationFactory<TEntryPoint>.CreateHost
+  fullName.vb: Vulthil.xUnit.BaseWebApplicationFactory(Of TEntryPoint).CreateHost
+  nameWithType: BaseWebApplicationFactory<TEntryPoint>.CreateHost
+  nameWithType.vb: BaseWebApplicationFactory(Of TEntryPoint).CreateHost
 - uid: Vulthil.xUnit.BaseWebApplicationFactory`1.CreateScopeId
   name: CreateScopeId()
   href: api/Vulthil.xUnit.BaseWebApplicationFactory-1.html#Vulthil_xUnit_BaseWebApplicationFactory_1_CreateScopeId

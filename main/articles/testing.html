@@ -218,9 +218,9 @@ start from a clean state. Hosted services implementing <code>IRestartableHostedS
 so a database-polling relay such as the outbox background service never contends with it, and the message consumers
 stop consuming until the reset is done. Any other hosted service keeps running, unless the factory
 <a href="#pausing-other-hosted-services">pauses it too</a>. Only the newest live host runs those services at any time: a per-test host
-pauses the hosts built before it until it stops. Every stop, reset and restart step is bounded by its own
-30-second timeout rather than the test's cancellation token, a failing step never skips the remaining ones, and all
-failures are reported together — a test that timed out still leaves a clean fixture for the next one.</li>
+pauses the hosts built before it until it stops or fails to start. Every stop, reset and restart step is bounded by
+its own 30-second timeout rather than the test's cancellation token, a failing step never skips the remaining ones,
+and all failures are reported together — a test that timed out still leaves a clean fixture for the next one.</li>
 <li><strong>Test double reset</strong> – a test double that keeps state in the host's services, such as the
 <a href="#messaging-test-harness">messaging test harness</a>, is reset after each test in the same pause when it implements
 <code>IResettableTestState</code>. See <a href="#resetting-your-own-test-doubles">Resetting your own test doubles</a>.</li>

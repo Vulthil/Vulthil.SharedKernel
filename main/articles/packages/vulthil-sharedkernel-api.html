@@ -180,7 +180,7 @@ first one. <code>AddOpenApiServices</code> gives each type its own name:</p>
 <td>ASP.NET Core puts the name of that type first: <code>DeliveryStatusFailed</code></td>
 </tr>
 <tr>
-<td>A type whose name another type already has, for example from another namespace</td>
+<td>A type or a case whose name another type already has, for example from another namespace</td>
 <td>A number at the end: <code>Address</code>, <code>Address2</code></td>
 </tr>
 </tbody>
@@ -225,12 +225,20 @@ then has the wrong types or cannot read an answer. <code>AddOpenApiServices</cod
 <td>A base schema with the discriminator. The schema of each case inherits from it with <code>allOf</code></td>
 </tr>
 <tr>
-<td>A list or a dictionary that comes a second time, such as the second <code>List&lt;List&lt;int&gt;&gt;</code> of a type</td>
-<td>The type of its items. ASP.NET Core can write an empty schema for it</td>
+<td>A case that is a list or a dictionary, such as <code>class Fees : List&lt;Money&gt;, IStock</code></td>
+<td>A schema with a name, the same as for any other case. The items of the list are in <code>$values</code></td>
+</tr>
+<tr>
+<td>A type that comes a second time, such as the second <code>List&lt;List&lt;int&gt;&gt;</code> of a type, or a class inside a class that comes again</td>
+<td>Its complete schema. ASP.NET Core can write an empty schema for it</td>
 </tr>
 <tr>
 <td>An item of a list or a value of a dictionary that can be null, such as in <code>List&lt;Money?&gt;</code></td>
 <td>A choice between <code>null</code> and the schema of the struct or enum, the same as for a property of that type</td>
+</tr>
+<tr>
+<td>A property with a default value, or a property with <code>[Obsolete]</code></td>
+<td>The fact at the property, and not in the schema of its type, because other properties use that schema too</td>
 </tr>
 <tr>
 <td>A file, such as <code>TypedResults.File</code>, a <code>FileResult</code> of a controller, or <code>.Produces&lt;FileContentHttpResult&gt;()</code></td>
@@ -241,10 +249,13 @@ then has the wrong types or cannot read an answer. <code>AddOpenApiServices</cod
 <ul>
 <li><strong>A type with cases is a base type in the client.</strong> The client can check the case with <code>is</code>, as in the service. A
 generator that makes a union from <code>anyOf</code> gets a base type here too.</li>
-<li><strong>Some types with cases stay <code>anyOf</code>:</strong> a type whose cases are sent without the discriminator, and a type whose cases
-allow no other JSON properties (<code>JsonUnmappedMemberHandling.Disallow</code>).</li>
+<li><strong>Some types with cases stay <code>anyOf</code>:</strong> a type whose cases are sent without the discriminator, a type with a case that
+is a dictionary, and a type whose cases allow no other JSON properties (<code>JsonUnmappedMemberHandling.Disallow</code>).</li>
 <li><strong>A nullable struct</strong> such as <code>Money?</code> has the same schema as the struct, with the facts of this table in its members.</li>
 <li><strong>A type in a C# union</strong> has the same schema as in any other answer, with the facts of this table in its members.</li>
+<li><strong>A C# union with a case that can be null</strong>, such as <code>union Payment(Money?, Refusal)</code>, can be <code>null</code> in the JSON, so its
+schema allows <code>null</code>. The schema of <code>Money</code> does not.</li>
+<li><strong>A property without a setter</strong> can be null when its type can, such as <code>Money? Total { get; }</code>.</li>
 <li><strong>The document does not show null items of a reference type</strong>, such as in <code>List&lt;Item?&gt;</code>. The JSON facts of the list do not
 have that information.</li>
 <li><strong>The document knows a file from the return type of the endpoint, or from a file type that the endpoint names.</strong>
@@ -254,8 +265,9 @@ the media type, describe it with <code>.Produces&lt;Stream&gt;(200, &quot;applic
 the cases get a base type. A client of version 2.4.2 or earlier gets the same <code>decimal</code> in a nullable struct and in a C#
 union, binary content for a file, and items that can be null (<code>Money?</code> in place of <code>Money</code>). A property of a public error
 record that can be null gets a nullable type too, and an enum that is never null gets a type without null (<code>Color</code> in
-place of <code>Color?</code>). A type inside a public error record has its own name, as in any other answer (<code>Money</code>), and is not a
-copy with a name from the record (<code>RefundRefusedAmount</code>). The JSON of the requests and responses is the same.</li>
+place of <code>Color?</code>). A class that had an empty schema gets its own type in place of <code>JsonElement</code>. A type inside a
+public error record has its own name, as in any other answer (<code>Money</code>), and is not a copy with a name from the record
+(<code>RefundRefusedAmount</code>). The JSON of the requests and responses is the same.</li>
 </ul>
 <h3 id="write-the-openapi-document-in-a-build">Write the OpenAPI document in a build</h3>
 <p>A client generator needs the document as a file. Set one property in the project file of the service, and each build writes

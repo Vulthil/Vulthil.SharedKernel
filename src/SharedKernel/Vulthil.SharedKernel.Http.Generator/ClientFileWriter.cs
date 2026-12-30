@@ -215,7 +215,14 @@ internal sealed class ClientFileWriter(OpenApiClientItem item, LanguageFeatures 
                 _code.Line();
                 _code.Line("[global::Vulthil.Results.PublicError]");
                 _code.Line($"public sealed record {record}({Parameters}) : {name}({Arguments})");
-                _code.Block(() => _code.Separated(properties, property => WriteProperty(property, names.Add(Identifiers.ToPascalCase(property.JsonName)))));
+                _code.Block(() =>
+                {
+                    _code.Separated(properties, property => WriteProperty(property, names.Add(Identifiers.ToPascalCase(property.JsonName))));
+                    if (error.HasAdditionalProperties)
+                    {
+                        WriteAdditionalProperties(names, isFirst: properties.Count == 0);
+                    }
+                });
             }
 
             _code.Line();
@@ -260,16 +267,21 @@ internal sealed class ClientFileWriter(OpenApiClientItem item, LanguageFeatures 
             _code.Separated(properties, property => WriteProperty(property.Model, property.Name, property.Hidden));
             if (record.HasAdditionalProperties && !record.Ancestors().Any(static ancestor => ancestor.HasAdditionalProperties))
             {
-                if (properties.Count > 0)
-                {
-                    _code.Line();
-                }
-
-                _code.Summary("The members of the JSON that have no property of their own.");
-                _code.Line($"[{Json}.Serialization.JsonExtensionData]");
-                _code.Line($"public global::System.Collections.Generic.IDictionary<string, {Json}.JsonElement>? {NamesOf(record).Add("AdditionalProperties")} {{ get; init; }}");
+                WriteAdditionalProperties(NamesOf(record, types), isFirst: properties.Count == 0);
             }
         });
+    }
+
+    private void WriteAdditionalProperties(Identifiers names, bool isFirst)
+    {
+        if (!isFirst)
+        {
+            _code.Line();
+        }
+
+        _code.Summary("The members of the JSON that have no property of their own.");
+        _code.Line($"[{Json}.Serialization.JsonExtensionData]");
+        _code.Line($"public global::System.Collections.Generic.IDictionary<string, {Json}.JsonElement>? {names.Add("AdditionalProperties")} {{ get; init; }}");
     }
 
     private void WriteList(OwnProperty values)
@@ -333,8 +345,14 @@ internal sealed class ClientFileWriter(OpenApiClientItem item, LanguageFeatures 
 
     private IEnumerable<OwnProperty> InheritedBy(RecordModel record) => record.Ancestors().SelectMany(OwnPropertiesOf);
 
-    private Identifiers NamesOf(RecordModel record) =>
-        new([record.Name, .. InheritedBy(record).Concat(OwnPropertiesOf(record)).Select(static property => property.Name)]);
+    // Contains the names of the records that derive from this one too, because their properties would hide a member of this
+    // record with the same name.
+    private Identifiers NamesOf(RecordModel record, TypeCatalog types) =>
+        new([record.Name, .. types.Records
+            .Where(other => other == record || other.Ancestors().Contains(record))
+            .SelectMany(OwnPropertiesOf)
+            .Concat(InheritedBy(record))
+            .Select(static property => property.Name)]);
 
     private void WriteProperty(PropertyModel property, string name, PropertyModel? hidden = null)
     {

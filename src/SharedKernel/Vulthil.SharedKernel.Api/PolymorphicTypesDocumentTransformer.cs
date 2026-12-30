@@ -48,10 +48,11 @@ internal sealed class PolymorphicTypesDocumentTransformer : IOpenApiDocumentTran
         foreach (var choice in baseSchema.AnyOf ?? [])
         {
             // A schema that allows no other properties would refuse the properties of a schema next to it, and a dictionary
-            // would read them as its values. A case without the discriminator is sent without it, so a client could not find
-            // the case by it.
+            // with values of one type would read them as its values. A case without the discriminator is sent without it, so a
+            // client could not find the case by it.
             if (choice is not OpenApiSchemaReference { Reference.Id: { } caseName }
-                || document.Components?.Schemas?[caseName] is not OpenApiSchema { AdditionalPropertiesAllowed: true, AdditionalProperties: null, Properties: { } properties } caseSchema
+                || document.Components?.Schemas?[caseName] is not OpenApiSchema { AdditionalPropertiesAllowed: true, Properties: { } properties } caseSchema
+                || !AllowsAnyValue(caseSchema.AdditionalProperties)
                 || !properties.ContainsKey(discriminatorName))
             {
                 return null;
@@ -62,6 +63,9 @@ internal sealed class PolymorphicTypesDocumentTransformer : IOpenApiDocumentTran
 
         return cases;
     }
+
+    private static bool AllowsAnyValue(IOpenApiSchema? additionalProperties) =>
+        additionalProperties is null or OpenApiSchema { Type: null, Enum: null, AnyOf: null, OneOf: null, AllOf: null };
 
     private static void MakeBaseSchema(OpenApiSchema schema, string discriminatorName, IReadOnlyList<IOpenApiSchema> discriminators)
     {
@@ -87,10 +91,17 @@ internal sealed class PolymorphicTypesDocumentTransformer : IOpenApiDocumentTran
 
     private static void InheritFrom(OpenApiSchemaReference baseReference, OpenApiSchema schema)
     {
-        var ownMembers = new OpenApiSchema { Type = JsonSchemaType.Object, Required = schema.Required, Properties = schema.Properties };
+        var ownMembers = new OpenApiSchema
+        {
+            Type = JsonSchemaType.Object,
+            Required = schema.Required,
+            Properties = schema.Properties,
+            AdditionalProperties = schema.AdditionalProperties,
+        };
         schema.Type = null;
         schema.Required = null;
         schema.Properties = null;
+        schema.AdditionalProperties = null;
         schema.AllOf = [baseReference, ownMembers];
     }
 }

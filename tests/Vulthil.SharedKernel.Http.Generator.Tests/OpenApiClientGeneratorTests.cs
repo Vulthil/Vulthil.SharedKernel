@@ -230,6 +230,26 @@ public sealed class OpenApiClientGeneratorTests : BaseUnitTestCase
     }
 
     [Fact]
+    public void TheOtherMembersOfABaseRecordHaveANameThatNoCaseUses()
+    {
+        // Act
+        var run = Run(DocumentWithPet(
+            """
+            {
+              "Pet": { "properties": { "$type": { "type": "string" } }, "additionalProperties": {}, "discriminator": { "propertyName": "$type", "mapping": { "cat": "#/components/schemas/Cat" } } },
+              "Cat": { "allOf": [{ "$ref": "#/components/schemas/Pet" }, { "properties": { "additionalProperties": { "type": "string" } }, "additionalProperties": {} }] }
+            }
+            """));
+
+        // Assert
+        run.Diagnostics.ShouldBeEmpty();
+        run.CodeOf("Pet").ShouldContain("IDictionary<string, global::System.Text.Json.JsonElement>? AdditionalProperties2 { get; init; }");
+        run.CodeOf("Cat").ShouldContain("public string? AdditionalProperties { get; init; }");
+        run.CodeOf("Cat").ShouldNotContain("JsonExtensionData");
+        run.ShouldCompile();
+    }
+
+    [Fact]
     public void ADiscriminatorWithoutAMappingUsesTheNamesOfTheSchemas()
     {
         // Act

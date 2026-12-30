@@ -115,6 +115,7 @@ then has the wrong types or cannot read an answer. `AddOpenApiServices` adds the
 | A `decimal` | `format: decimal`, and not `double`, so money stays exact |
 | A `[JsonPolymorphic]` type with a discriminator | A base schema with the discriminator, which is a text, a number or both, the same as in the JSON. The schema of each case inherits from it with `allOf` |
 | A case that is a list or a dictionary, such as `class Fees : List<Money>, IStock` | A schema with a name, the same as for any other case. The items of the list are in `$values` |
+| A type with `[JsonExtensionData]`, or a case that is a dictionary with values of any type, such as `class Bag : Dictionary<string, object>, IStock` | An empty `additionalProperties`, because the JSON can have other members with any value. A generated client then keeps them |
 | A type that comes a second time, such as the second `List<List<int>>` of a type, or a class inside a class that comes again | Its complete schema. ASP.NET Core can write an empty schema for it |
 | An item of a list or a value of a dictionary that can be null, such as in `List<Money?>` | A choice between `null` and the schema of the struct or enum, the same as for a property of that type |
 | A property with a default value, or a property with `[Obsolete]` | The fact at the property, and not in the schema of its type, because other properties use that schema too |
@@ -123,7 +124,10 @@ then has the wrong types or cannot read an answer. `AddOpenApiServices` adds the
 - **A type with cases is a base type in the client.** The client can check the case with `is`, as in the service. A
   generator that makes a union from `anyOf` gets a base type here too.
 - **Some types with cases stay `anyOf`:** a type whose cases are sent without the discriminator, a type with a case that
-  is a dictionary, and a type whose cases allow no other JSON properties (`JsonUnmappedMemberHandling.Disallow`).
+  is a dictionary with values of one type, and a type whose cases allow no other JSON properties
+  (`JsonUnmappedMemberHandling.Disallow`).
+- **The schema of `ProblemDetails` does not show its `Extensions`**, because a client ignores the members of a problem that
+  it does not know.
 - **A nullable struct** such as `Money?` has the same schema as the struct, with the facts of this table in its members.
 - **A type in a C# union** has the same schema as in any other answer, with the facts of this table in its members.
 - **A C# union with a case that can be null**, such as `union Payment(Money?, Refusal)`, can be `null` in the JSON, so its

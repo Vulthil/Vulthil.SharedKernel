@@ -108,6 +108,9 @@ internal sealed class TypeCatalog
     /// </summary>
     public IReadOnlyList<JsonNode> Parts(JsonNode schema) => ReadExtended(schema).Parts;
 
+    public bool HasAdditionalProperties(JsonNode schema) =>
+        Parts(schema).Any(static part => part["additionalProperties"] is { Kind: JsonNodeKind.Object } or { IsTrue: true });
+
     private (IReadOnlyList<JsonNode> Parts, IReadOnlyList<JsonNode> Bases) ReadExtended(JsonNode schema)
     {
         var parts = new List<JsonNode>();
@@ -288,7 +291,7 @@ internal sealed class TypeCatalog
         }
 
         var (parts, bases) = ReadExtended(schema);
-        record.HasAdditionalProperties = HasAdditionalProperties(parts);
+        record.HasAdditionalProperties = HasAdditionalProperties(schema);
         record.Properties.AddRange(PropertiesOf(schema, record.Name));
         foreach (var baseSchema in bases)
         {
@@ -341,7 +344,7 @@ internal sealed class TypeCatalog
                 // System.Text.Json writes such a case without the discriminator, and it reads this JSON as the base type.
                 // ASP.NET Core also lists a base class that is not abstract like this.
                 record.PlainCases.Add(PropertiesOf(choice!, record.Name));
-                record.HasAdditionalProperties |= HasAdditionalProperties(Parts(choice!));
+                record.HasAdditionalProperties |= HasAdditionalProperties(choice!);
             }
         }
 
@@ -420,9 +423,6 @@ internal sealed class TypeCatalog
         discriminator is not null
         && int.TryParse(value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out _)
         && (discriminator["enum"]?.Items.Any(item => item.Kind == JsonNodeKind.Literal && item.Value == value) ?? TypesOf(discriminator).Contains("integer"));
-
-    private static bool HasAdditionalProperties(IReadOnlyList<JsonNode> parts) =>
-        parts.Any(static part => part["additionalProperties"] is { Kind: JsonNodeKind.Object } or { IsTrue: true });
 
     private JsonNode? FindProperty(JsonNode schema, string name) =>
         Parts(schema).Select(part => _document.Follow(part["properties"]?[name])).FirstOrDefault(static property => property is not null);

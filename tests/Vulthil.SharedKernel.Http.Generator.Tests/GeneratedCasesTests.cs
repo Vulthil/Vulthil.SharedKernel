@@ -1,3 +1,4 @@
+using System.Net;
 using System.Text.Json;
 using Cases.Client;
 using Vulthil.Results;
@@ -84,6 +85,23 @@ public sealed class GeneratedCasesTests : BaseUnitTestCase
     public Task ATypeWithADictionaryWithoutAValueIsReadAndWritten(string json, Type type) => ReadAndWriteAsync(Client.GetLabelsAsync, Client.SetLabelsAsync, json, type);
 
     [Theory]
+    [InlineData("""{"$type":"any"}""", typeof(IBagAny))]
+    [InlineData("""{"$type":"any","a":1,"b":{"c":null},"d":["e"],"f":null}""", typeof(IBagAny))]
+    [InlineData("""{"$type":"open","name":"a"}""", typeof(IBagOpen))]
+    [InlineData("""{"$type":"open","name":"a","b":{"c":[1,null]},"d":null}""", typeof(IBagOpen))]
+    public Task ACaseKeepsTheMembersThatHaveNoProperty(string json, Type type) => ReadAndWriteAsync(Client.GetBagAsync, Client.SetBagAsync, json, type);
+
+    [Theory]
+    [InlineData("""{"$type":"cat","name":"Tom","a":1}""", typeof(AnimalCat))]
+    [InlineData("""{"$type":"dog","additionalProperties":2,"a":1}""", typeof(AnimalDog))]
+    public Task ABaseTypeKeepsTheMembersThatHaveNoProperty(string json, Type type) => ReadAndWriteAsync(Client.GetAnimalAsync, Client.SetAnimalAsync, json, type);
+
+    [Theory]
+    [InlineData("""{"name":"a","additionalProperties":2}""")]
+    [InlineData("""{"name":"a","additionalProperties":2,"b":{"c":null},"d":null}""")]
+    public Task ATypeKeepsTheMembersThatHaveNoProperty(string json) => ReadAndWriteAsync(Client.GetExtraAsync, Client.SetExtraAsync, json, typeof(Extra));
+
+    [Theory]
     [InlineData("""{"steps":3}""")]
     [InlineData("""{"why":"tired"}""")]
     public Task ATypeWithoutAnyValueForItsCasesIsReadAndWritten(string json) => ReadAndWriteAsync(Client.GetMoveAsync, Client.SetMoveAsync, json, typeof(Move));
@@ -111,6 +129,29 @@ public sealed class GeneratedCasesTests : BaseUnitTestCase
 
         // Assert
         _service.RequestBody.ShouldBe("""{"$type":"fees","$values":[{"amount":1.5},null]}""");
+    }
+
+    [Fact]
+    public async Task APublicErrorKeepsTheMembersThatHaveNoProperty()
+    {
+        // Arrange
+        _service.StatusCode = HttpStatusCode.Conflict;
+        _service.Body = """
+            {
+              "detail": "The bag is wrong.",
+              "errorCodes": { "": ["Bag.Wrong"] },
+              "errorData": { "$type": "BagWrong", "extra": { "name": "a", "additionalProperties": 2, "b": 3 }, "c": 4 }
+            }
+            """;
+
+        // Act
+        var outcome = await Client.DeleteBagAsync(CancellationToken);
+
+        // Assert
+        var error = outcome.Error.ShouldBeOfType<DeleteBagError.BagWrong>();
+        error.AdditionalProperties!.ShouldHaveSingleItem().Value.GetInt32().ShouldBe(4);
+        error.Extra.AdditionalProperties.ShouldBe(2);
+        error.Extra.AdditionalProperties2!.ShouldHaveSingleItem().Value.GetInt32().ShouldBe(3);
     }
 
     [Fact]

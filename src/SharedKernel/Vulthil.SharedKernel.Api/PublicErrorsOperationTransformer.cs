@@ -154,6 +154,7 @@ internal sealed class PublicErrorsOperationTransformer(SchemaNames schemaNames) 
             Type = JsonSchemaType.Object,
             Required = properties.Keys.Where(name => name == ProblemMembers.ErrorDataType || recordSchema.Required?.Contains(name) == true).ToHashSet(StringComparer.Ordinal),
             Properties = properties,
+            AdditionalProperties = recordSchema.AdditionalProperties,
         };
     }
 }

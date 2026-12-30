@@ -27,6 +27,13 @@ internal sealed record VisitedSchema(OpenApiSchema Schema, JsonTypeInfo TypeInfo
     public JsonTypeInfo ValueTypeInfo =>
         Nullable.GetUnderlyingType(TypeInfo.Type) is { } valueType ? TypeInfo.Options.GetTypeInfo(valueType) : TypeInfo;
 
+    // The cases of a JSON polymorphic type.
+    public IEnumerable<VisitedSchema> Cases => TypeInfo.PolymorphismOptions is null ? [] : CaseSchemas().OfType<VisitedSchema>();
+
+    // Creates a schema that allows any value. ASP.NET Core can give a new schema inside a nullable struct to the
+    // transformers with the type of the struct, but this one describes no type, so they do not get it.
+    public static OpenApiSchema CreateAnyValue() => new() { Metadata = new Dictionary<string, object>(StringComparer.Ordinal) { [VisitedKey] = true } };
+
     // Returns the schema that ASP.NET Core gives to a transformer, and the schemas inside it that ASP.NET Core does not
     // give to a transformer. Inside a nullable struct that is a list, ASP.NET Core gives the items with the type of the
     // list. Such a schema came with the struct already, so it does not come again.

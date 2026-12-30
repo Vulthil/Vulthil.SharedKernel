@@ -142,6 +142,8 @@ internal sealed class HostTrackingBuilder(IHostBuilder builder) : IHostBuilder
     /// </summary>
     private sealed class ApplicationHost(HostTrackingBuilder tracker, IHost host) : IHost, IAsyncDisposable
     {
+        private TestHostScope.HostLifecycle? _lifecycle;
+
         public IServiceProvider Services => host.Services;
 
         public async Task StartAsync(CancellationToken cancellationToken = default)
@@ -149,6 +151,7 @@ internal sealed class HostTrackingBuilder(IHostBuilder builder) : IHostBuilder
             tracker._startFailure = null;
             try
             {
+                _lifecycle = host.Services.GetService<TestHostScope.HostLifecycle>();
                 await host.StartAsync(cancellationToken).ConfigureAwait(false);
             }
             catch (Exception exception)
@@ -182,6 +185,15 @@ internal sealed class HostTrackingBuilder(IHostBuilder builder) : IHostBuilder
             {
                 // The application disposes its host while the start failure propagates, so an exception from here would
                 // replace the failure that the test must show.
+            }
+            finally
+            {
+                // On .NET 10 the service provider stops at the first service that fails to dispose. It disposes the
+                // lifecycle after the services of the application, so it would never get there.
+                if (_lifecycle is not null)
+                {
+                    await _lifecycle.DisposeAsync().ConfigureAwait(false);
+                }
             }
         }
     }

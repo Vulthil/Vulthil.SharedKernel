@@ -92,7 +92,7 @@ internal sealed class TestHostScope : IAsyncDisposable
     /// </summary>
     /// <param name="hostServices">The root service provider of the host.</param>
     /// <returns>The hosted service to register.</returns>
-    public IHostedService CreateHostLifecycle(IServiceProvider hostServices) => new HostLifecycle(this, hostServices);
+    public HostLifecycle CreateHostLifecycle(IServiceProvider hostServices) => new(this, hostServices);
 
     /// <summary>
     /// Resets the scope between tests: pauses the restartable services of every running live host, resets the scope's
@@ -262,9 +262,9 @@ internal sealed class TestHostScope : IAsyncDisposable
 
     /// <summary>
     /// Connects one test host to the scope for the host's lifetime. A host that fails to start is never stopped, only
-    /// disposed, so the disposal of the host's services ends the lifetime too.
+    /// disposed, so the disposal ends the lifetime too.
     /// </summary>
-    private sealed class HostLifecycle(TestHostScope scope, IServiceProvider hostServices) : IHostedService, IAsyncDisposable, IDisposable
+    internal sealed class HostLifecycle(TestHostScope scope, IServiceProvider hostServices) : IHostedService, IAsyncDisposable, IDisposable
     {
         public Task StartAsync(CancellationToken cancellationToken) => scope.HostStartingAsync(hostServices, cancellationToken);
 

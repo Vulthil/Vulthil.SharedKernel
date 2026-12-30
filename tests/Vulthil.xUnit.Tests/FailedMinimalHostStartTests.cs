@@ -17,6 +17,7 @@ namespace Vulthil.xUnit.Tests;
 public sealed class FailedMinimalHostStartTests : BaseUnitTestCase
 {
     private const string StartFailure = "The host does not start.";
+    private const string DisposeFailure = "The service does not dispose.";
 
     private readonly EmptyContainerHost _containerHost = new();
     private readonly ConcurrentQueue<string> _log = new();
@@ -91,7 +92,7 @@ public sealed class FailedMinimalHostStartTests : BaseUnitTestCase
     {
         // Arrange
         _factory.AppServices = services => services
-            .AddHostedService(_ => new Worker(_log, "broken", onDispose: () => throw new InvalidOperationException("The service does not dispose.")))
+            .AddHostedService(_ => new Worker(_log, "broken", onDispose: FailToDispose))
             .AddHostedService<FailingService>();
 
         // Act
@@ -102,9 +103,11 @@ public sealed class FailedMinimalHostStartTests : BaseUnitTestCase
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task TheSharedHostRunsAgainAfterADerivedHostFailedToStart(bool applicationCatchesFailures)
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task TheSharedHostRunsAgainAfterADerivedHostFailedToStart(bool applicationCatchesFailures, bool failsToDispose)
     {
         // Arrange
         _factory.AppServices = services => services.AddHostedService(_ => new Worker(_log, "shared"));
@@ -112,7 +115,7 @@ public sealed class FailedMinimalHostStartTests : BaseUnitTestCase
         await using var derived = _factory.WithWebHostBuilder(_ => { });
         _factory.ApplicationCatchesFailures = applicationCatchesFailures;
         _factory.AppServices = services => services
-            .AddHostedService(_ => new Worker(_log, "derived"))
+            .AddHostedService(_ => new Worker(_log, "derived", onDispose: failsToDispose ? FailToDispose : null))
             .AddHostedService<FailingService>();
 
         // Act
@@ -125,6 +128,29 @@ public sealed class FailedMinimalHostStartTests : BaseUnitTestCase
         afterTheFailure.ShouldBe(["start:shared", "stop:shared", "start:derived", "dispose:derived", "start:shared"]);
         _log.Skip(afterTheFailure.Length).ShouldBe(["stop:shared", "start:shared"]);
     }
+
+    [Fact]
+    public async Task TheSharedHostRunsAgainAfterADerivedHostThatIsNotStoppedFailsToDispose()
+    {
+        // Arrange
+        _factory.AppServices = services => services.AddHostedService(_ => new Worker(_log, "shared"));
+        _ = _factory.Services;
+        await using var derived = _factory.WithWebHostBuilder(_ => { });
+        _factory.AppServices = services => services.AddHostedService(_ => new Worker(_log, "derived", onDispose: FailToDispose));
+        var derivedHost = derived.Services.GetRequiredService<IHost>();
+
+        // Act
+        var exception = Should.Throw<InvalidOperationException>(derivedHost.Dispose);
+        var afterTheDisposal = _log.ToArray();
+        await _factory.ResetAsync();
+
+        // Assert
+        exception.Message.ShouldBe(DisposeFailure);
+        afterTheDisposal.ShouldBe(["start:shared", "stop:shared", "start:derived", "dispose:derived", "start:shared"]);
+        _log.Skip(afterTheDisposal.Length).ShouldBe(["stop:shared", "start:shared"]);
+    }
+
+    private static void FailToDispose() => throw new InvalidOperationException(DisposeFailure);
 
     public sealed class EmptyContainerHost : ContainerHost;
 

@@ -224,7 +224,8 @@ public abstract class BaseWebApplicationFactory<TEntryPoint> : WebApplicationFac
         builder.ConfigureServices(services =>
         {
             HostedServicePauses.Apply(services, _pausedHostedServices);
-            services.Insert(0, ServiceDescriptor.Singleton<IHostedService>(_scope.CreateHostLifecycle));
+            services.AddSingleton<TestHostScope.HostLifecycle>(_scope.CreateHostLifecycle);
+            services.Insert(0, ServiceDescriptor.Singleton<IHostedService>(provider => provider.GetRequiredService<TestHostScope.HostLifecycle>()));
 
             foreach (var (name, mock) in _httpMocks)
             {

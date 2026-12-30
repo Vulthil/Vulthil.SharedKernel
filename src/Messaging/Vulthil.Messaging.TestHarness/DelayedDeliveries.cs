@@ -33,7 +33,7 @@ internal sealed class DelayedDeliveries(TimeProvider timeProvider) : IDisposable
     {
         if (deliveryTime is not { } time || time <= timeProvider.GetUtcNow())
         {
-            return DeliveryFailures.ThrowAfterAsync(failures => deliver(failures, cancellationToken), cancellationToken);
+            return DeliveryFailures.RunAsync(failures => deliver(failures, cancellationToken), cancellationToken);
         }
 
         if (cancellationToken.IsCancellationRequested)
@@ -187,24 +187,21 @@ internal sealed class DelayedDeliveries(TimeProvider timeProvider) : IDisposable
     {
         while (TakeDue() is { } due)
         {
-            var failures = new DeliveryFailures();
             try
             {
-                await due.Deliver(failures, due.DeliveryEnd).ConfigureAwait(false);
+                // This can run inside another delivery, which published the message or moved the clock, but what its
+                // stubs throw belongs to the next wait.
+                var thrown = await DeliveryFailures.CollectOutermostAsync(
+                    failures => due.Deliver(failures, due.DeliveryEnd),
+                    due.DeliveryEnd).ConfigureAwait(false);
+                lock (_gate)
+                {
+                    _failures.AddRange(thrown);
+                }
             }
             catch (OperationCanceledException) when (due.DeliveryEnd.IsCancellationRequested)
             {
                 // Only a reset cancels a delivery, and a reset also drops its failures.
-                continue;
-            }
-            catch (Exception exception)
-            {
-                failures.Add(exception);
-            }
-
-            lock (_gate)
-            {
-                _failures.AddRange(failures.Exceptions);
             }
         }
 

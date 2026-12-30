@@ -565,8 +565,13 @@ A `Handle<T>` stub can contain an assertion. When the stub throws, the harness f
 gets the message, every consumer and every other stub runs, every fault is captured, and a message that failed for good
 is kept for a replay. Only then does the call throw the exception:
 
-- The publish, send, or replay call that ran the stub throws it. For a message with a delivery time,
+- The publish, send, request, or replay call of the test throws it. For a message with a delivery time,
   `WaitForDueMessagesAsync()` throws it.
+- A consumer or another stub that publishes the message does not get the exception, because on a broker it cannot see
+  what another service does. Its call completes, so the stub causes no retry, fault, or dead letter. The outermost call,
+  which the test made, throws the exception, also when consumers publish to other consumers.
+- A request throws it when the request consumer or the `Respond` stub published the message. The reply is then complete,
+  but the test gets the exception and not the result.
 - A single exception is thrown itself. Several come in one `AggregateException`, in the order in which the stubs threw
   them.
 - A replay delivers all of its messages before it throws, so only a message that failed again is left for the next one.
@@ -584,9 +589,28 @@ harness.Handle<Fault<OrderCreatedEvent>>(context =>
 await publisher.PublishAsync(new OrderCreatedEvent(orderId));
 ```
 
-The exception goes to the caller of the publish. When that is not the test but a consumer or the outbox relay, that
-caller sees a publish that failed, and handles it with its own retries. In such a test, collect the messages in the stub
-and assert on them in the test body.
+A stub that throws does not make the publish of a consumer fail. To test a consumer whose publish fails, let a
+[publish filter](messaging.md#publish-filters) throw for the message.
+
+Code that publishes with no delivery around it, such as an endpoint or the outbox relay, gets the exception itself. The
+relay logs it and publishes the message again until the message is dead-lettered, so the test does not get the exception.
+The same is true for a publish that a consumer starts but does not wait for, when it ends after the call of the test. In
+such a test, collect the messages in the stub and assert on them in the test body.
+
+### Messages that cannot be read
+
+The harness writes each message as JSON and reads it again for each queue, as a broker transport does. Some messages
+cannot be read: a member has an interface type, a required member is missing, or a constructor rejects the values. The queue then
+rejects the message, as [on the broker](messaging.md#poison-deliveries): none of its consumers runs, no retry and no
+`Fault<T>` comes, and the message is kept for a replay when the queue has a dead-letter queue. The other queues and the
+stubs still get the message.
+
+On a broker, the log and the dead-letter queue show such a message. In a test, the call of the test throws the
+exception, by the same rules as for [a stub that throws](#stubs-that-throw). A consumer that publishes the message
+finishes, and the outermost call throws.
+
+Nobody answers a request that cannot be read, so a consumer that makes one gets a `Messaging.Request.Timeout` failure.
+The outermost call throws the exception. When the test itself makes the request, the request call throws it.
 
 ### Swapping the transport in integration tests
 

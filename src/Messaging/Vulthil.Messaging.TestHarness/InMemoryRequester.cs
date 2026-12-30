@@ -73,6 +73,6 @@ internal sealed class InMemoryRequester : IRequester
         => reply is null
             ? Result.Failure<TResponse>(Error.Failure(
                 RequestErrorCodes.Timeout,
-                "Request timed out — no consumer or responder is registered for the request type."))
+                "Request timed out — no consumer or responder is registered for the request type, or it could not read the request."))
             : RpcReply.ToResult<TResponse>(reply, _provider);
 }

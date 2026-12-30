@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Vulthil.Messaging.Abstractions.Consumers;
@@ -64,7 +65,8 @@ internal sealed class InMemoryTransport : ITransport, IDeadLetterReplayer
     /// <summary>
     /// Delivers a published message: runs the one-way consumers of every queue that consumes the message URN through
     /// the dispatcher, one dispatch per queue, then any ad-hoc <see cref="ITestHarness.Handle{TMessage}"/> stub for that
-    /// URN. What a stub throws is added to <paramref name="failures"/> and does not stop the delivery.
+    /// URN. What a stub throws, or a queue that cannot read the message, is added to <paramref name="failures"/> and does
+    /// not stop the delivery.
     /// </summary>
     /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> ended the delivery.</exception>
     public async Task DeliverPublishedAsync(MessageEnvelope envelope, DeliveryFailures failures, CancellationToken cancellationToken)
@@ -91,8 +93,9 @@ internal sealed class InMemoryTransport : ITransport, IDeadLetterReplayer
     /// Delivers a request and returns the reply envelope: a registered <see cref="ITestHarness.Respond{TRequest, TResponse}"/>
     /// responder takes precedence, then the request consumer of the first queue that has one for the request URN
     /// (<c>AddRequestConsumer</c> rejects a second request consumer for a request type, so normally only one queue has
-    /// one); returns <see langword="null"/> when neither exists. What a stub throws for a message that the responder or the
-    /// request consumer publishes is added to <paramref name="failures"/>.
+    /// one); returns <see langword="null"/> when neither exists or when it cannot read the request, because on a broker
+    /// nobody answers then. The exception of that read, and what a stub throws for a message that the responder or the
+    /// request consumer publishes, is added to <paramref name="failures"/>.
     /// </summary>
     /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> ended the delivery before the
     /// request consumer answered.</exception>
@@ -103,7 +106,17 @@ internal sealed class InMemoryTransport : ITransport, IDeadLetterReplayer
         {
             var scope = _scopeFactory.CreateAsyncScope();
             await using var _ = scope.ConfigureAwait(false);
-            return responder(scope.ServiceProvider, envelope, cancellationToken);
+            try
+            {
+                return responder(scope.ServiceProvider, envelope, cancellationToken);
+            }
+            catch (Exception exception)
+            {
+                // The responder answers with a fault when the test's function throws, so it throws only for a request that
+                // it cannot read.
+                failures.Add(exception);
+                return null;
+            }
         }
 
         foreach (var queue in _queues.Values)
@@ -111,7 +124,12 @@ internal sealed class InMemoryTransport : ITransport, IDeadLetterReplayer
             if (queue.Plans.GetPlanByUrn(envelope.MessageType) is { } plan
                 && plan.Handlers.FirstOrDefault(handler => handler.Kind == HandlerKind.RequestConsumer) is { } requestConsumer)
             {
-                var (_, reply) = await DispatchAsync([requestConsumer], plan, envelope, failures, cancellationToken).ConfigureAwait(false);
+                if (!TryRead(queue, plan, envelope, failures, out var request))
+                {
+                    return null;
+                }
+
+                var (_, reply) = await DispatchAsync([requestConsumer], request, envelope, failures, cancellationToken).ConfigureAwait(false);
                 return reply;
             }
         }
@@ -147,14 +165,48 @@ internal sealed class InMemoryTransport : ITransport, IDeadLetterReplayer
         CancellationToken cancellationToken)
     {
         var plan = queue.Plans.GetPlanByUrn(envelope.MessageType);
-        if (plan is null)
+        if (plan is null || !TryRead(queue, plan, envelope, failures, out var message))
         {
             return;
         }
 
         var consumers = plan.Handlers.Where(handler => handler.Kind == HandlerKind.Consumer).ToList();
-        var (settlement, _) = await DispatchAsync(consumers, plan, envelope, failures, cancellationToken).ConfigureAwait(false);
-        if (settlement == DeliverySettlement.DeadLetter && queue.Definition.DeadLetter is { Enabled: true })
+        var (settlement, _) = await DispatchAsync(consumers, message, envelope, failures, cancellationToken).ConfigureAwait(false);
+        if (settlement == DeliverySettlement.DeadLetter)
+        {
+            DeadLetter(queue, envelope);
+        }
+    }
+
+    /// <summary>
+    /// Reads the payload as the message type that <paramref name="queue"/> consumes. A payload that cannot be read is
+    /// dead-lettered with no retry and no fault, as a broker transport does. The exception is added to
+    /// <paramref name="failures"/>, because the test has no other sign that the consumers of the queue did not run.
+    /// </summary>
+    private bool TryRead(
+        InMemoryQueue queue,
+        MessageExecutionPlan<DeliveryHandler> plan,
+        MessageEnvelope envelope,
+        DeliveryFailures failures,
+        [NotNullWhen(true)] out object? message)
+    {
+        try
+        {
+            message = InMemoryContext.Deserialize(envelope, plan.MessageType.Type, _provider);
+            return true;
+        }
+        catch (Exception exception)
+        {
+            failures.Add(exception);
+            DeadLetter(queue, envelope);
+            message = null;
+            return false;
+        }
+    }
+
+    private void DeadLetter(InMemoryQueue queue, MessageEnvelope envelope)
+    {
+        if (queue.Definition.DeadLetter is { Enabled: true })
         {
             _harness.KeepDeadLettered(queue.Definition.Name, envelope);
         }
@@ -162,12 +214,11 @@ internal sealed class InMemoryTransport : ITransport, IDeadLetterReplayer
 
     private async Task<(DeliverySettlement Settlement, MessageEnvelope? Reply)> DispatchAsync(
         List<DeliveryHandler> handlers,
-        MessageExecutionPlan<DeliveryHandler> plan,
+        object message,
         MessageEnvelope envelope,
         DeliveryFailures failures,
         CancellationToken cancellationToken)
     {
-        var message = InMemoryContext.Deserialize(envelope, plan.MessageType.Type, _provider);
         var port = new DeliveryPort(this, envelope, failures, cancellationToken);
         var outcome = await _dispatcher.DispatchAsync(handlers, message, port).ConfigureAwait(false);
 

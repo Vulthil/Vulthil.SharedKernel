@@ -30,9 +30,13 @@ namespace Vulthil.Messaging.TestHarness;
 /// or send itself still completes, and throws only what such a stub throws. Like the broker, the harness never delivers
 /// the fault to a registered <c>IConsumer&lt;Fault&lt;T&gt;&gt;</c>. A request consumer's exception is surfaced as a
 /// failed request result.</para>
-/// <para>A message that a consumer failed for good is kept when its queue has a dead-letter queue. The application's
-/// <see cref="IDeadLetterReplayer"/> delivers it to that queue again, as on the broker: every consumer of the queue runs.
-/// The consumers have run when the replay call completes.</para>
+/// <para>A queue that cannot read the JSON of a message as its message type runs no consumer, no retry and no fault, as on
+/// the broker, and the other queues and the stubs still get the message. The outermost call throws the exception after
+/// that, by the same rules as for a <see cref="Handle{TMessage}"/> stub that throws. Nobody answers a request that cannot
+/// be read, so a consumer that makes one gets a timeout failure.</para>
+/// <para>A message that a consumer failed for good, or that its queue could not read, is kept when that queue has a
+/// dead-letter queue. The application's <see cref="IDeadLetterReplayer"/> delivers it to that queue again, as on the
+/// broker: every consumer of the queue runs. The consumers have run when the replay call completes.</para>
 /// <para>The harness is a singleton per host. It is also registered as a
 /// <see cref="Vulthil.Extensions.Testing.IResettableTestState"/>, so <c>Vulthil.xUnit</c> clears its captured messages,
 /// its dead-lettered messages and its stubs after each test, and drops the messages that still wait for their delivery

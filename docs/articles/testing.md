@@ -597,6 +597,21 @@ relay logs it and publishes the message again until the message is dead-lettered
 The same is true for a publish that a consumer starts but does not wait for, when it ends after the call of the test. In
 such a test, collect the messages in the stub and assert on them in the test body.
 
+### Messages that cannot be read
+
+The harness writes each message as JSON and reads it again for each queue, as a broker transport does. Some messages
+cannot be read: a member has an interface type, a required member is missing, or a constructor rejects the values. The queue then
+rejects the message, as [on the broker](messaging.md#poison-deliveries): none of its consumers runs, no retry and no
+`Fault<T>` comes, and the message is kept for a replay when the queue has a dead-letter queue. The other queues and the
+stubs still get the message.
+
+On a broker, the log and the dead-letter queue show such a message. In a test, the call of the test throws the
+exception, by the same rules as for [a stub that throws](#stubs-that-throw). A consumer that publishes the message
+finishes, and the outermost call throws.
+
+Nobody answers a request that cannot be read, so a consumer that makes one gets a `Messaging.Request.Timeout` failure.
+The outermost call throws the exception. When the test itself makes the request, the request call throws it.
+
 ### Swapping the transport in integration tests
 
 To exercise the production composition root without a broker, call `ReplaceTransportWithTestHarness()` from the

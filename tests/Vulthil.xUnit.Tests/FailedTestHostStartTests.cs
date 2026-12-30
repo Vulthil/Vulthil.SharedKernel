@@ -160,19 +160,111 @@ public sealed class FailedTestHostStartTests : BaseUnitTestCase
     }
 
     [Fact]
-    public void ATransientHostedServiceIsNotCreatedAgainAfterAFailedStart()
+    public void AHostWithATransientHostedServiceStopsItsServicesAfterAFailedStart()
+    {
+        // Arrange
+        using var pollingService = new PollingService();
+        var createdServices = 0;
+        _factory.AppServices = services => services
+            .AddHostedService(_ => pollingService)
+            .AddTransient<IHostedService>(_ => new Worker(_log, $"transient{++createdServices}", onDispose: FailToDispose))
+            .AddSingleton<IHostedService>(_ => new Worker(_log, "singleton"))
+            .AddTransient<IHostedService, FailingService>()
+            .AddTransient<IHostedService>(_ => new Worker(_log, "never started"));
+
+        // Act
+        var exception = Should.Throw<InvalidOperationException>(() => _factory.Services);
+
+        // Assert
+        exception.Message.ShouldBe(StartFailure);
+        createdServices.ShouldBe(1);
+        pollingService.ExecuteTask.ShouldNotBeNull().IsCompleted.ShouldBeTrue();
+        _log.Where(entry => !entry.StartsWith("dispose:", StringComparison.Ordinal))
+            .ShouldBe(["start:transient1", "start:singleton", "stop:singleton", "stop:transient1"]);
+    }
+
+    [Fact]
+    public async Task NoHostedServiceRunsOnAfterAHostThatIsNotStoppedFailsToDispose()
+    {
+        // Arrange
+        using var pollingService = new PollingService();
+        _factory.AppServices = services => services
+            .AddHostedService(_ => pollingService)
+            .AddSingleton<IHostedService>(new Worker(_log, "instance"))
+            .AddTransient<IHostedService>(_ => new Worker(_log, "transient"))
+            .AddSingleton<IHostedService>(_ => new Worker(_log, "singleton"))
+            .AddSingleton<IHostedService>(_ => new Worker(_log, "broken", onDispose: FailToDispose))
+            .AddSingleton<IHostedService>(_ => new Worker(_log, "last"));
+        var host = _factory.Services.GetRequiredService<IHost>();
+
+        // Act
+        var exception = Should.Throw<InvalidOperationException>(host.Dispose);
+        await Task.WhenAny(pollingService.ExecuteTask.ShouldNotBeNull()).WaitAsync(TimeSpan.FromSeconds(10), CancellationToken);
+
+        // Assert
+        exception.Message.ShouldBe(DisposeFailure);
+        _log.Where(entry => !entry.StartsWith("start:", StringComparison.Ordinal))
+            .ShouldBe(["dispose:last", "dispose:broken", "dispose:singleton", "dispose:transient"]);
+    }
+
+    [Fact]
+    public async Task AHostWithATransientHostedServiceRunsAsUsual()
     {
         // Arrange
         var createdServices = 0;
         _factory.AppServices = services => services
-            .AddTransient<IHostedService>(_ => new Worker(_log, $"{++createdServices}"))
+            .AddSingleton<IHostedService>(_ => new Worker(_log, "first"))
+            .AddTransient<IHostedService>(_ => new Worker(_log, $"transient{++createdServices}"))
+            .AddSingleton<IHostedService>(_ => new Worker(_log, "last"));
+        _ = _factory.Services;
+
+        // Act
+        await _factory.DisposeAsync();
+
+        // Assert
+        createdServices.ShouldBe(1);
+        _log.ShouldBe([
+            "start:first", "start:transient1", "start:last",
+            "stop:last", "stop:transient1", "stop:first",
+            "dispose:last", "dispose:transient1", "dispose:first"]);
+    }
+
+    [Fact]
+    public void AScopedHostedServiceStopsAfterAFailedStart()
+    {
+        // Arrange
+        var createdServices = 0;
+        _factory.AppServices = services => services
+            .AddScoped<IHostedService>(_ => new Worker(_log, $"scoped{++createdServices}"))
             .AddHostedService<FailingService>();
 
         // Act
         Should.Throw<InvalidOperationException>(() => _factory.Services);
 
         // Assert
+        _log.ShouldBe(["start:scoped1", "stop:scoped1", "dispose:scoped1"]);
+    }
+
+    [Fact]
+    public void AHostedServiceThatCannotBeCreatedIsNotCreatedAgain()
+    {
+        // Arrange
+        var createdServices = 0;
+        _factory.AppServices = services => services
+            .AddSingleton<IHostedService>(_ => new Worker(_log, "broken", onDispose: FailToDispose))
+            .AddSingleton<IHostedService>(_ =>
+            {
+                createdServices++;
+                throw new InvalidOperationException(StartFailure);
+            });
+
+        // Act
+        var exception = Should.Throw<InvalidOperationException>(() => _factory.Services);
+
+        // Assert
+        exception.Message.ShouldBe(StartFailure);
         createdServices.ShouldBe(1);
+        _log.ShouldBe(["dispose:broken"]);
     }
 
     private static void FailToDispose() => throw new InvalidOperationException(DisposeFailure);
@@ -192,7 +284,8 @@ public sealed class FailedTestHostStartTests : BaseUnitTestCase
 
     public sealed class PollingService : BackgroundService
     {
-        protected override Task ExecuteAsync(CancellationToken stoppingToken) => Task.Delay(Timeout.InfiniteTimeSpan, stoppingToken);
+        protected override async Task ExecuteAsync(CancellationToken stoppingToken) =>
+            await Task.Delay(Timeout.InfiniteTimeSpan, stoppingToken).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
     }
 
     public sealed class Worker(ConcurrentQueue<string> log, string name, Action? onDispose = null, Action? onStop = null) : IRestartableHostedService, IDisposable

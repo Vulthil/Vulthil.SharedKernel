@@ -17,14 +17,15 @@ namespace Vulthil.xUnit;
 /// <item><description>A failure to dispose the host does not replace the start failure.</description></item>
 /// <item><description><see cref="GetStartedHost"/> throws a start failure that the application caught itself.</description></item>
 /// </list>
-/// A process normally ends after a failed start, but a test run goes on. So the hosted services that already started are
-/// stopped before the host is disposed.
+/// A process normally ends after a failed start or a failed disposal, but a test run goes on. So after a failed start, the
+/// hosted services that already started are stopped before the host is disposed. After a failed disposal, the hosted
+/// services that the service provider did not reach are disposed.
 /// </remarks>
 /// <param name="builder">The builder that builds the host.</param>
 internal sealed class HostTrackingBuilder(IHostBuilder builder) : IHostBuilder
 {
     private readonly TaskCompletionSource _startAwaited = new(TaskCreationOptions.RunContinuationsAsynchronously);
-    private readonly StartProgress _startProgress = new();
+    private readonly HostedServiceTracker _hostedServices = new();
     private IHost? _host;
     private ExceptionDispatchInfo? _startFailure;
 
@@ -39,7 +40,7 @@ internal sealed class HostTrackingBuilder(IHostBuilder builder) : IHostBuilder
         builder.ConfigureServices((_, services) =>
         {
             TrackApplicationHost(services);
-            TrackHostedServices(services);
+            _hostedServices.Track(services);
         });
         _host = builder.Build();
         return new HostToStart(this, _host);
@@ -120,49 +121,6 @@ internal sealed class HostTrackingBuilder(IHostBuilder builder) : IHostBuilder
         }
     }
 
-    private void TrackHostedServices(IServiceCollection services)
-    {
-        // Each call of a transient registration gives a new instance, so the instance that runs cannot be found to stop
-        // it. Without the progress no service counts as started, and then no service is created only to stop it.
-        if (services.Any(descriptor => IsHostedService(descriptor) && descriptor.Lifetime != ServiceLifetime.Singleton))
-        {
-            return;
-        }
-
-        for (var index = services.Count - 1; index >= 0; index--)
-        {
-            if (IsHostedService(services[index]))
-            {
-                services.Insert(index + 1, ServiceDescriptor.Singleton<IHostedService>(_startProgress));
-            }
-        }
-    }
-
-    private static bool IsHostedService(ServiceDescriptor descriptor) =>
-        descriptor.ServiceType == typeof(IHostedService) && !descriptor.IsKeyedService;
-
-    /// <summary>
-    /// Counts the hosted services that started. It is registered behind each of them, and a host starts its services one
-    /// after the other until one fails. A host that starts them concurrently calls every service, so then all of them
-    /// count.
-    /// </summary>
-    private sealed class StartProgress : IHostedService
-    {
-        private int _startedServices;
-
-        public int StartedServices => _startedServices;
-
-        public void Reset() => _startedServices = 0;
-
-        public Task StartAsync(CancellationToken cancellationToken)
-        {
-            Interlocked.Increment(ref _startedServices);
-            return Task.CompletedTask;
-        }
-
-        public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
-    }
-
     /// <summary>
     /// The host as the test sees it until the start is over.
     /// </summary>
@@ -199,7 +157,7 @@ internal sealed class HostTrackingBuilder(IHostBuilder builder) : IHostBuilder
         public async Task StartAsync(CancellationToken cancellationToken = default)
         {
             tracker._startFailure = null;
-            tracker._startProgress.Reset();
+            tracker._hostedServices.HostStarting();
             try
             {
                 _lifecycle = host.Services.GetService<TestHostScope.HostLifecycle>();
@@ -208,7 +166,14 @@ internal sealed class HostTrackingBuilder(IHostBuilder builder) : IHostBuilder
             catch (Exception exception)
             {
                 tracker._startFailure = ExceptionDispatchInfo.Capture(exception);
-                await StopStartedServicesAsync().ConfigureAwait(false);
+                tracker._hostedServices.ReadServices(host.Services);
+                if (_lifecycle is not null)
+                {
+                    // The lifecycle ends with the disposal: the hosts that it paused must not resume while a service
+                    // that did not stop in time can still run.
+                    await _lifecycle.StopServicesAsync(tracker._hostedServices.StartedServices.Where(service => service != _lifecycle)).ConfigureAwait(false);
+                }
+
                 throw;
             }
         }
@@ -233,37 +198,31 @@ internal sealed class HostTrackingBuilder(IHostBuilder builder) : IHostBuilder
                     host.Dispose();
                 }
             }
-            catch (Exception) when (tracker._startFailure is not null)
+            catch (Exception)
             {
+                // On .NET 10 the service provider stops at the first service that fails to dispose. Only the call that
+                // gets the failure can tell that: a second call returns while the first one still disposes the services.
+                if (_lifecycle is not null)
+                {
+                    await _lifecycle.DisposeServicesAsync(tracker._hostedServices.UndisposedServices.Where(service => service != _lifecycle)).ConfigureAwait(false);
+                }
+
                 // The application disposes its host while the start failure propagates, so an exception from here would
                 // replace the failure that the test must show.
+                if (tracker._startFailure is null)
+                {
+                    throw;
+                }
             }
             finally
             {
-                // On .NET 10 the service provider stops at the first service that fails to dispose. It disposes the
-                // lifecycle after the services of the application, so it would never get there.
+                // The lifecycle is disposed after the services of the application, so the service provider of .NET 10
+                // does not get there when one of them fails to dispose.
                 if (_lifecycle is not null)
                 {
                     await _lifecycle.DisposeAsync().ConfigureAwait(false);
                 }
             }
-        }
-
-        private async Task StopStartedServicesAsync()
-        {
-            var startedServices = tracker._startProgress.StartedServices;
-            if (_lifecycle is null || startedServices == 0)
-            {
-                return;
-            }
-
-            // The lifecycle ends with the disposal: the hosts that it paused must not resume while a service that did
-            // not stop in time can still run.
-            await _lifecycle.StopServicesAsync(host.Services.GetServices<IHostedService>()
-                .Where(service => service != tracker._startProgress)
-                .Take(startedServices)
-                .Where(service => service != _lifecycle)
-                .Reverse()).ConfigureAwait(false);
         }
     }
 }

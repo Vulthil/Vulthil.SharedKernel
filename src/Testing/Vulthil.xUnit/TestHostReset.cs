@@ -105,19 +105,38 @@ internal sealed class TestHostReset(TimeProvider timeProvider)
     /// </summary>
     /// <param name="services">The services to stop.</param>
     /// <returns>A task that completes when every stop has run.</returns>
-    public async Task StopAfterFailedStartAsync(IEnumerable<IHostedService> services)
-    {
-        foreach (var service in services)
-        {
-            Func<CancellationToken, Task>[] steps = service is IHostedLifecycleService lifecycleService
-                ? [lifecycleService.StoppingAsync, lifecycleService.StopAsync, lifecycleService.StoppedAsync]
-                : [service.StopAsync];
+    public Task StopAfterFailedStartAsync(IEnumerable<IHostedService> services) =>
+        CleanUpAsync(services.SelectMany<IHostedService, Func<CancellationToken, Task>>(service => service is IHostedLifecycleService lifecycleService
+            ? [lifecycleService.StoppingAsync, lifecycleService.StopAsync, lifecycleService.StoppedAsync]
+            : [service.StopAsync]));
 
-            foreach (var step in steps)
-            {
-                // A stop that blocks its thread returns no task to bound, so it gets a thread of its own.
-                await RunStepAsync(token => Task.Run(() => step(token), token), "Stopping").ConfigureAwait(false);
-            }
+    /// <summary>
+    /// Disposes every service in turn after the disposal of their host failed. A disposal that fails or times out is
+    /// ignored, because the first failure is the one that the test must show, and the next service is still disposed.
+    /// </summary>
+    /// <param name="services">The services to dispose.</param>
+    /// <returns>A task that completes when every disposal has run.</returns>
+    public Task DisposeAfterFailedDisposalAsync(IEnumerable<IHostedService> services) =>
+        CleanUpAsync(services.Select<IHostedService, Func<CancellationToken, Task>>(service => _ => DisposeAsync(service)));
+
+    private static async Task DisposeAsync(IHostedService service)
+    {
+        if (service is IAsyncDisposable asyncDisposable)
+        {
+            await asyncDisposable.DisposeAsync().ConfigureAwait(false);
+        }
+        else
+        {
+            (service as IDisposable)?.Dispose();
+        }
+    }
+
+    private async Task CleanUpAsync(IEnumerable<Func<CancellationToken, Task>> steps)
+    {
+        foreach (var step in steps)
+        {
+            // A step that blocks its thread returns no task to bound, so it gets a thread of its own.
+            await RunStepAsync(token => Task.Run(() => step(token), token), "The clean-up").ConfigureAwait(false);
         }
     }
 

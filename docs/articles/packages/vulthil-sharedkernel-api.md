@@ -115,19 +115,23 @@ then has the wrong types or cannot read an answer. `AddOpenApiServices` adds the
 | A `decimal` | `format: decimal`, and not `double`, so money stays exact |
 | A `[JsonPolymorphic]` type with a discriminator | A base schema with the discriminator. The schema of each case inherits from it with `allOf` |
 | A list or a dictionary that comes a second time in a `[JsonPolymorphic]` type | The type of its items. ASP.NET Core 10 can write an empty schema for it |
-| A file, such as `TypedResults.File` or a `FileResult` of a controller | Binary content with the media type `*/*`, because only the running endpoint knows the media type of its file |
+| An item of a list or a value of a dictionary that can be null, such as in `List<Money?>` | A choice between `null` and the schema of the struct or enum, the same as for a property of that type |
+| A file, such as `TypedResults.File`, a `FileResult` of a controller, or `.Produces<FileContentHttpResult>()` | Binary content with the media type `*/*`, because only the running endpoint knows the media type of its file |
 
 - **A type with cases is a base type in the client.** The client can check the case with `is`, as in the service. A
   generator that makes a union from `anyOf` gets a base type here too.
 - **Some types with cases stay `anyOf`:** a type whose cases are sent without the discriminator, and a type whose cases
   allow no other JSON properties (`JsonUnmappedMemberHandling.Disallow`).
 - **A nullable struct** such as `Money?` has the same schema as the struct, with the facts of this table in its members.
-- **The document knows a file only from the return type of the endpoint.** `Results.File` returns `IResult`, so use
-  `TypedResults.File`. When you know the media type, describe it with `.Produces<Stream>(200, "application/pdf")`, and the
-  document has that media type.
+- **The document does not show null items of a reference type**, such as in `List<Item?>`. The JSON facts of the list do not
+  have that information.
+- **The document knows a file from the return type of the endpoint, or from a file type that the endpoint names.**
+  `Results.File` returns `IResult`, so use `TypedResults.File`, or add `.Produces<FileContentHttpResult>()`. When you know
+  the media type, describe it with `.Produces<Stream>(200, "application/pdf")`, and the document has that media type.
 - **A client of version 2.3.0 or earlier gets other types** when it is generated again: a `double` becomes a `decimal`, and
-  the cases get a base type. A client of version 2.4.2 or earlier gets the same `decimal` in a nullable struct, and binary
-  content for a file. The JSON of the requests and responses is the same.
+  the cases get a base type. A client of version 2.4.2 or earlier gets the same `decimal` in a nullable struct, binary
+  content for a file, and items that can be null (`Money?` in place of `Money`). The JSON of the requests and responses is
+  the same.
 
 ### Write the OpenAPI document in a build
 

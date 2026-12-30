@@ -99,6 +99,8 @@ public sealed class OpenApiClientGeneratorTests : BaseUnitTestCase
     [Theory]
     [InlineData("""{ "200": { "content": { "*/*": { "schema": { "type": "string", "format": "binary" } } } } }""", "Result")]
     [InlineData("""{ "200": { "content": { "*/*": { "schema": { "$ref": "#/components/schemas/Photo" } } } }, "204": {} }""", "Result")]
+    [InlineData("""{ "200": { "content": { "*/*": { "schema": { "type": "string", "format": "binary" } } } }, "206": { "content": { "*/*": { "schema": { "type": "string", "format": "binary" } } } } }""", "Result")]
+    [InlineData("""{ "200": { "content": { "*/*": { "schema": { "type": "string", "format": "binary" } }, "image/png": { "schema": { "$ref": "#/components/schemas/Photo" } } } } }""", "Result")]
     [InlineData("""{ "200": { "content": { "*/*": { "schema": { "type": "string", "format": "binary" } }, "application/json": { "schema": { "type": "boolean" } } } } }""", "Result<bool>")]
     public void AMethodThatDoesNotReturnTheFileOfItsEndpointIsAWarning(string responses, string result)
     {
@@ -150,6 +152,9 @@ public sealed class OpenApiClientGeneratorTests : BaseUnitTestCase
     [InlineData("""{ "type": "object" }""", "global::System.Collections.Generic.IReadOnlyDictionary<string, global::System.Text.Json.JsonElement>?")]
     [InlineData("""{ "type": "object", "additionalProperties": { "type": "array", "items": { "type": "boolean" } } }""", "global::System.Collections.Generic.IReadOnlyDictionary<string, global::System.Collections.Generic.IReadOnlyList<bool>>?")]
     [InlineData("""{ "type": "array", "items": { "type": ["integer", "null"], "format": "int64" } }""", "global::System.Collections.Generic.IReadOnlyList<long?>?")]
+    [InlineData("""{ "type": "array", "items": { "oneOf": [{ "type": "null" }, { "$ref": "#/components/schemas/Color" }] } }""", "global::System.Collections.Generic.IReadOnlyList<Color?>?")]
+    [InlineData("""{ "type": "array", "items": { "oneOf": [{ "type": "null" }, { "$ref": "#/components/schemas/Thing" }] } }""", "global::System.Collections.Generic.IReadOnlyList<Thing?>?")]
+    [InlineData("""{ "type": "object", "additionalProperties": { "oneOf": [{ "type": "null" }, { "$ref": "#/components/schemas/Thing" }] } }""", "global::System.Collections.Generic.IReadOnlyDictionary<string, Thing?>?")]
     [InlineData("""{ "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }] }""", "global::System.Guid?")]
     [InlineData("""{ "allOf": [{ "$ref": "#/components/schemas/Color" }], "nullable": true, "description": "The color." }""", "Color?")]
     [InlineData("""{ "enum": ["small", "large", null] }""", "ThingValue?")]

@@ -61,6 +61,11 @@ internal sealed class EmptyCollectionsTransformer(OpenApiOptions options) : IOpe
     {
         var elementTypeInfo = typeInfo.Options.GetTypeInfo(typeInfo.ElementType!);
         var element = await CreateElementAsync(elementTypeInfo, document, context, cancellationToken).ConfigureAwait(false);
+        if (Nullable.GetUnderlyingType(elementTypeInfo.Type) is not null)
+        {
+            element = element.AllowNull();
+        }
+
         if (typeInfo.Kind == JsonTypeInfoKind.Dictionary)
         {
             schema.Type = JsonSchemaType.Object;

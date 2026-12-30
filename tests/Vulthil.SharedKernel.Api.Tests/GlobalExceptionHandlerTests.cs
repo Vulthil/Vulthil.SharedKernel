@@ -1,5 +1,7 @@
+using System.Text.Json;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Logging;
 using Vulthil.Results;
 using Vulthil.SharedKernel.Exceptions;
 using Vulthil.xUnit;
@@ -67,6 +69,68 @@ public sealed class GlobalExceptionHandlerTests : BaseUnitTestCase
         Assert.Contains(OrderLockedException.Locked.Code, capturedContext.ProblemDetails.Extensions.Keys);
     }
 
+    [Theory]
+    [InlineData(StatusCodes.Status400BadRequest)]
+    [InlineData(StatusCodes.Status413PayloadTooLarge)]
+    [InlineData(StatusCodes.Status415UnsupportedMediaType)]
+    [InlineData(StatusCodes.Status503ServiceUnavailable)]
+    public async Task TryHandleAsyncAnswersABadHttpRequestExceptionWithItsOwnStatusCodeWithoutLeakingItsMessage(int statusCode)
+    {
+        // Arrange
+        ProblemDetailsContext? capturedContext = null;
+        GetMock<IProblemDetailsService>()
+            .Setup(service => service.TryWriteAsync(It.IsAny<ProblemDetailsContext>()))
+            .Callback<ProblemDetailsContext>(context => capturedContext = context)
+            .ReturnsAsync(true);
+        var httpContext = new DefaultHttpContext();
+        var exception = new BadHttpRequestException("sensitive internal detail", statusCode);
+
+        // Act
+        var handled = await Target.TryHandleAsync(httpContext, exception, CancellationToken);
+
+        // Assert
+        Assert.True(handled);
+        Assert.Equal(statusCode, httpContext.Response.StatusCode);
+        Assert.NotNull(capturedContext);
+        Assert.Same(exception, capturedContext.Exception);
+        Assert.Equal(statusCode, capturedContext.ProblemDetails.Status);
+        Assert.DoesNotContain(exception.Message, JsonSerializer.Serialize(capturedContext.ProblemDetails), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(StatusCodes.Status400BadRequest, LogLevel.Warning)]
+    [InlineData(StatusCodes.Status413PayloadTooLarge, LogLevel.Warning)]
+    [InlineData(StatusCodes.Status503ServiceUnavailable, LogLevel.Error)]
+    public async Task TryHandleAsyncLogsABadHttpRequestExceptionAtTheLevelOfItsStatusCode(int statusCode, LogLevel expectedLevel)
+    {
+        // Arrange
+        var exception = new BadHttpRequestException("The request is wrong.", statusCode);
+
+        // Act
+        await Target.TryHandleAsync(new DefaultHttpContext(), exception, CancellationToken);
+
+        // Assert
+        var logged = Assert.Single(GetMock<ILogger<GlobalExceptionHandler>>().Invocations, invocation => invocation.Method.Name == nameof(ILogger.Log));
+        Assert.Equal(expectedLevel, logged.Arguments[0]);
+        Assert.Same(exception, logged.Arguments[3]);
+    }
+
+    [Fact]
+    public async Task TryHandleAsyncAnswersABadHttpRequestExceptionThatCarriesAnErrorWithTheProblemItsErrorMapsTo()
+    {
+        // Arrange
+        GetMock<IProblemDetailsService>()
+            .Setup(service => service.TryWriteAsync(It.IsAny<ProblemDetailsContext>()))
+            .ReturnsAsync(true);
+        var httpContext = new DefaultHttpContext();
+
+        // Act
+        await Target.TryHandleAsync(httpContext, new OrderHeaderMissingException(), CancellationToken);
+
+        // Assert
+        Assert.Equal(StatusCodes.Status404NotFound, httpContext.Response.StatusCode);
+    }
+
     [Fact]
     public async Task TryHandleAsyncReturnsFalseWhenTheProblemDetailsServiceCannotWriteTheResponse()
     {
@@ -96,5 +160,10 @@ public sealed class GlobalExceptionHandlerTests : BaseUnitTestCase
     public sealed class OrderLockedException() : DomainException(Locked)
     {
         public static Error Locked { get; } = Error.Conflict("Order.Locked", "Order 7 is locked.");
+    }
+
+    public sealed class OrderHeaderMissingException() : BadHttpRequestException("The request has no order header."), IHasError
+    {
+        public Error Error { get; } = Error.NotFound("Order.NotFound", "The order was not found.");
     }
 }

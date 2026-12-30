@@ -208,6 +208,9 @@ On .NET 10, use <code>outcome.Error is AddProductError.SkuTaken taken</code>.</l
 </tbody>
 </table>
 <p>A case that the client does not know yet comes back as the base record. A member that the client does not know is ignored.</p>
+<p>A case without a value for the <code>discriminator</code> has no record of its own: it is the base record, which also has the
+properties of that case. Such a property can be null, unless every case has it. A case that is a list has its items in
+<code>Values</code>.</p>
 <h4 id="your-own-code-in-a-client">Your own code in a client</h4>
 <p>The clients and the records of the types are <code>partial</code>, and the error records are not. A partial class can use the <code>httpClient</code> of the generated part:</p>
 <pre><code class="lang-csharp">public sealed partial class ProductsClient

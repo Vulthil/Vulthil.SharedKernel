@@ -8,6 +8,10 @@
 		<PackageReference Include="Testcontainers.PostgreSql" />
 	</ItemGroup>
 
+	<ItemGroup>
+		<ProjectReference Include="..\Vulthil.xUnit.TestHost\Vulthil.xUnit.TestHost.csproj" />
+	</ItemGroup>
+
 	<PropertyGroup>
 		<!-- This is the only project with InternalsVisibleTo access into Vulthil.xUnit (it tests that assembly
 		     directly), so Moq.AutoMock's WithKeyedService source generator fires twice for the same signature: once

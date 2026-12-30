@@ -172,6 +172,7 @@
   </Folder>
   <Folder Name="/tests/Testing/">
     <Project Path="tests/Vulthil.Extensions.Testing.Tests/Vulthil.Extensions.Testing.Tests.csproj" />
+    <Project Path="tests/Vulthil.xUnit.TestHost/Vulthil.xUnit.TestHost.csproj" />
     <Project Path="tests/Vulthil.xUnit.Tests/Vulthil.xUnit.Tests.csproj" />
   </Folder>
   <Folder Name="/tests/Varig/">

@@ -22,7 +22,11 @@ namespace Vulthil.Messaging.TestHarness;
 /// matched case-sensitively. A send to a queue that the application does not configure runs none of its consumers,
 /// because on a broker that queue can belong to another service. <see cref="Sent{TMessage}"/> still captures it, with
 /// its <see cref="CapturedMessage{TMessage}.DestinationAddress"/>, and the <see cref="Handle{TMessage}"/> stubs still
-/// run.</para>
+/// run. A request reaches every queue that consumes its type, and a request consumer also runs for a message that is
+/// published or sent, but then nobody gets its reply.</para>
+/// <para>A queue rejects a message that is sent to it when none of its consumers handles the type of the message, as on the
+/// broker. The send completes and a warning is logged with the event id of the RabbitMQ transport (1101). A
+/// <see cref="Handle{TMessage}"/> stub still runs, but it does not change what the queue does.</para>
 /// <para>Consumers run with the same delivery rules as the broker transport. A one-way consumer that throws is
 /// retried per its configured policy, in rounds: each round runs only the consumers that failed in the round before,
 /// and the retries run back-to-back with no back-off. Once a consumer has failed for good, a <c>Fault&lt;T&gt;</c> is
@@ -34,8 +38,8 @@ namespace Vulthil.Messaging.TestHarness;
 /// the broker, and the other queues and the stubs still get the message. The outermost call throws the exception after
 /// that, by the same rules as for a <see cref="Handle{TMessage}"/> stub that throws. Nobody answers a request that cannot
 /// be read, so a consumer that makes one gets a timeout failure.</para>
-/// <para>A message that a consumer failed for good, or that its queue could not read, is kept when that queue has a
-/// dead-letter queue. The application's <see cref="IDeadLetterReplayer"/> delivers it to that queue again, as on the
+/// <para>A message that a consumer failed for good, or that its queue rejected, is kept when that queue has a dead-letter
+/// queue. The application's <see cref="IDeadLetterReplayer"/> delivers it to that queue again, as on the
 /// broker: every consumer of the queue runs. The consumers have run when the replay call completes.</para>
 /// <para>The harness is a singleton per host. It is also registered as a
 /// <see cref="Vulthil.Extensions.Testing.IResettableTestState"/>, so <c>Vulthil.xUnit</c> clears its captured messages,

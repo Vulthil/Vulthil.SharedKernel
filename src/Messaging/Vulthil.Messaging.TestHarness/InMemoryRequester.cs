@@ -8,7 +8,8 @@ namespace Vulthil.Messaging.TestHarness;
 /// In-memory <see cref="IRequester"/>: captures the request, dispatches it to a registered responder or request
 /// consumer, and reads the reply envelope into a <see cref="Result{TResponse}"/> with <see cref="RpcReply"/>, exactly
 /// as a broker transport does — the response payload on success, an <see cref="RpcFault"/> on failure, and a
-/// <see cref="RequestErrorCodes.Cancelled"/> failure when the caller's token ends the request first.
+/// <see cref="RequestErrorCodes.Cancelled"/> failure when the caller's token ends the request first. A request that cannot
+/// be written is a <see cref="RequestErrorCodes.Publish"/> failure.
 /// </summary>
 internal sealed class InMemoryRequester : IRequester
 {
@@ -43,8 +44,16 @@ internal sealed class InMemoryRequester : IRequester
             await configureContext(context).ConfigureAwait(false);
         }
 
-        var requestId = Guid.CreateVersion7().ToString();
-        var envelope = OutgoingEnvelope.Build(_provider, message, context, requestId);
+        MessageEnvelope envelope;
+        try
+        {
+            envelope = OutgoingEnvelope.Build(_provider, message, context, requestId: Guid.CreateVersion7().ToString());
+        }
+        catch (Exception exception)
+        {
+            return Result.Failure<TResponse>(Error.Failure(RequestErrorCodes.Publish, $"Publishing error: {exception.Message}"));
+        }
+
         _harness.RecordRequested(message, envelope);
 
         return await DeliveryFailures.RunAsync(

@@ -28,8 +28,10 @@ queue configuration that a real transport would.
   complete, also when a consumer published the message (see [Stubs that throw](../testing.md#stubs-that-throw))
 - A queue that cannot read a message dead-letters it, as on the broker, and the call of the test throws the exception (see
   [Messages that cannot be read](../testing.md#messages-that-cannot-be-read))
-- The harness registers an `IDeadLetterReplayer`: a message that failed for good, or that the queue could not read, is
-  kept when the queue has a dead-letter queue, and a replay delivers it to that queue again
+- A queue with no consumer for a message that is sent to it dead-letters the message, as on the broker. The send completes,
+  and the harness logs a warning (see [Messages that no consumer handles](../testing.md#messages-that-no-consumer-handles))
+- The harness registers an `IDeadLetterReplayer`: a message that failed for good, or that the queue rejected, is kept when
+  the queue has a dead-letter queue, and a replay delivers it to that queue again
 - Keep assertions on `ITestHarness` deterministic and explicit; `Clear()` between phases
 - `Vulthil.xUnit` resets the harness after each test: it clears the captured messages, the dead-lettered messages and
   the messages that wait for their delivery time, and removes the stubs (see

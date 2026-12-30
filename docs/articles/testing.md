@@ -422,6 +422,10 @@ The harness routes messages as the broker does:
   `rabbitmq://` address. Queue names match case-sensitively.
 - A send to a queue that the application does not configure runs none of its consumers, because on a broker that
   queue can belong to another service. `Sent<T>()` still captures the message, and the `Handle<T>` stubs still run.
+- A send to a queue of the application that has no consumer for the message is
+  [rejected by that queue](#messages-that-no-consumer-handles).
+- A request reaches every queue that consumes its type, so an `IConsumer<TRequest>` runs too. A request consumer also
+  runs for a message that is published or sent, but then nobody gets its reply.
 
 Partition lanes are not simulated: dispatch is inline and ordered by call.
 
@@ -429,7 +433,9 @@ The harness runs each delivery through the core `DeliveryDispatcher`, the same d
 and any custom transport use (see [Writing a Custom Transport](messaging.md#writing-a-custom-transport)):
 
 - Consumers of one message retry in rounds: each round re-runs only the consumers that failed, so a consumer that
-  completed never runs twice. Retries run back-to-back, without the configured delays.
+  completed never runs twice. Retries run back-to-back, without the configured delays. As on the broker, a retry reads
+  the message again, so a consumer does not see what it changed in the message before. Only an
+  [in-memory policy](messaging.md#retries) and a partitioned queue retry with the same object.
 - Every attempt gets its own DI scope.
 - A one-way consumer that has failed for good publishes a `Fault<T>`, while the publish call itself completes
   normally. The fault is observable via `Published<Fault<TMessage>>()` and runs any `Handle<Fault<TMessage>>`
@@ -597,6 +603,19 @@ relay logs it and publishes the message again until the message is dead-lettered
 The same is true for a publish that a consumer starts but does not wait for, when it ends after the call of the test. In
 such a test, collect the messages in the stub and assert on them in the test body.
 
+### Messages that no consumer handles
+
+A message can be sent to a queue of the application that has no consumer for its type. The harness does then what
+[the broker does](messaging.md#poison-deliveries):
+
+- The send completes, because a sender never sees this. No consumer runs, and no retry and no `Fault<T>` comes.
+- The harness logs a warning with the queue and the message type. It has the event id of the RabbitMQ transport, 1101.
+- The message is kept for a replay when the queue has a dead-letter queue. A replay keeps it again while there is still
+  no consumer for it.
+
+A `Handle<T>` stub for the message still runs, but the message is kept all the same: the stub stands in for another
+service, and that service cannot empty a queue of this application.
+
 ### Messages that cannot be read
 
 The harness writes each message as JSON and reads it again for each queue, as a broker transport does. Some messages
@@ -608,6 +627,9 @@ stubs still get the message.
 On a broker, the log and the dead-letter queue show such a message. In a test, the call of the test throws the
 exception, by the same rules as for [a stub that throws](#stubs-that-throw). A consumer that publishes the message
 finishes, and the outermost call throws.
+
+The same is true when a delivery fails outside of the consumers, for example when a scoped service throws while the scope
+of the consumer ends.
 
 Nobody answers a request that cannot be read, so a consumer that makes one gets a `Messaging.Request.Timeout` failure.
 The outermost call throws the exception. When the test itself makes the request, the request call throws it.

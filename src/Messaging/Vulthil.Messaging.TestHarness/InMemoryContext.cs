@@ -22,7 +22,7 @@ internal static class InMemoryContext
             message,
             envelope,
             routingKey: string.Empty,
-            redelivered: retryCount > 0,
+            redelivered: false,
             retryCount: retryCount,
             replyToFallback: null,
             scope.GetRequiredService<IPublisher>(),

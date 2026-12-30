@@ -238,31 +238,21 @@ public abstract class BaseWebApplicationFactory<TEntryPoint> : WebApplicationFac
     /// <inheritdoc />
     /// <remarks>
     /// A host that fails to start is disposed before the failure is thrown. So its hosted services do not run on beside
-    /// the later tests, and the hosts that it paused resume their restartable services.
+    /// the later tests, and the hosts that it paused resume their restartable services. The start failure is thrown
+    /// also when the application catches it, or disposes the host before the failure reaches the test.
     /// </remarks>
     protected override IHost CreateHost(IHostBuilder builder)
     {
         var trackingBuilder = new HostTrackingBuilder(builder);
         try
         {
-            return base.CreateHost(trackingBuilder);
+            base.CreateHost(trackingBuilder);
+            return trackingBuilder.GetStartedHost();
         }
         catch
         {
-            DisposeFailedHost(trackingBuilder.Host);
+            trackingBuilder.DisposeFailedHost();
             throw;
-        }
-    }
-
-    private static void DisposeFailedHost(IHost? host)
-    {
-        try
-        {
-            host?.Dispose();
-        }
-        catch (Exception)
-        {
-            // An exception from here would replace the start failure, which is the one that the test must show.
         }
     }
 

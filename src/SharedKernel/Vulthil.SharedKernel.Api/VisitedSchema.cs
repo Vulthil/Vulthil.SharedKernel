@@ -23,20 +23,13 @@ internal sealed record VisitedSchema(OpenApiSchema Schema, JsonTypeInfo TypeInfo
     /// </summary>
     public Type? ElementType => ValueTypeInfo.ElementType;
 
-    /// <summary>
-    /// The JSON facts of the type, or of the value when the type is a nullable struct.
-    /// </summary>
+    // The JSON facts of the type, or of the value when the type is a nullable struct.
     public JsonTypeInfo ValueTypeInfo =>
         Nullable.GetUnderlyingType(TypeInfo.Type) is { } valueType ? TypeInfo.Options.GetTypeInfo(valueType) : TypeInfo;
 
-    /// <summary>
-    /// Returns the schema that ASP.NET Core gives to a transformer, and the schemas inside it that ASP.NET Core does not
-    /// give to a transformer.
-    /// </summary>
-    /// <remarks>
-    /// Inside a nullable struct that is a list, ASP.NET Core gives the items with the type of the list. Such a schema came
-    /// with the struct already, so it does not come again.
-    /// </remarks>
+    // Returns the schema that ASP.NET Core gives to a transformer, and the schemas inside it that ASP.NET Core does not
+    // give to a transformer. Inside a nullable struct that is a list, ASP.NET Core gives the items with the type of the
+    // list. Such a schema came with the struct already, so it does not come again.
     public static IEnumerable<VisitedSchema> Of(OpenApiSchema schema, OpenApiSchemaTransformerContext context)
     {
         if (schema.Metadata?.ContainsKey(VisitedKey) == true)

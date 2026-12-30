@@ -4,15 +4,11 @@ using Microsoft.OpenApi;
 
 namespace Vulthil.SharedKernel.Api;
 
-/// <summary>
-/// Gives each case of a JSON polymorphic type a component that no other type has, and the discriminator of the type refers
-/// to it. ASP.NET Core has no name for a list or a dictionary, so the discriminator refers to the type itself for such a
-/// case. It puts the name of the type in front of the name of a case, and that can be the name of another type.
-/// </summary>
-/// <param name="schemaNames">The names of the component schemas in the document.</param>
+// Gives each case of a JSON polymorphic type a component that no other type has, and the discriminator of the type
+// refers to it. ASP.NET Core has no name for a list or a dictionary, so the discriminator refers to the type itself for
+// such a case. It puts the name of the type in front of the name of a case, and that can be the name of another type.
 internal sealed class PolymorphicCasesSchemaTransformer(SchemaNames schemaNames) : IOpenApiSchemaTransformer
 {
-    /// <inheritdoc />
     public Task TransformAsync(OpenApiSchema schema, OpenApiSchemaTransformerContext context, CancellationToken cancellationToken)
     {
         foreach (var visited in VisitedSchema.Of(schema, context))

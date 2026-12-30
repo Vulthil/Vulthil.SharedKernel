@@ -5,19 +5,16 @@ using Microsoft.OpenApi;
 
 namespace Vulthil.SharedKernel.Api;
 
-/// <summary>
-/// Describes the types that ASP.NET Core leaves empty. For a type that comes a second time, the JSON schema points to the
-/// first one. ASP.NET Core does not follow a pointer that is inside a schema that another pointer leads to, and ASP.NET
-/// Core 10 cannot follow a pointer into the cases of a JSON polymorphic type (<c>anyOf</c>). It then writes a schema that
-/// allows any value, and that schema is the component of the type when it comes before the described one.
-/// </summary>
+// Describes the types that ASP.NET Core leaves empty. For a type that comes a second time, the JSON schema points to
+// the first one. ASP.NET Core does not follow a pointer that is inside a schema that another pointer leads to, and
+// ASP.NET Core 10 cannot follow a pointer into the cases of a JSON polymorphic type (anyOf). It then writes a schema
+// that allows any value, and that schema is the component of the type when it comes before the described one.
 internal sealed class EmptySchemasTransformer : IOpenApiSchemaTransformer, IOpenApiDocumentTransformer
 {
     private const string CaseKey = "Vulthil.Case";
 
     private readonly ConditionalWeakTable<OpenApiDocument, List<VisitedSchema>> _schemas = [];
 
-    /// <inheritdoc />
     public Task TransformAsync(OpenApiSchema schema, OpenApiSchemaTransformerContext context, CancellationToken cancellationToken)
     {
         if (context.Document is { } document)
@@ -33,7 +30,6 @@ internal sealed class EmptySchemasTransformer : IOpenApiSchemaTransformer, IOpen
         return Task.CompletedTask;
     }
 
-    /// <inheritdoc />
     public async Task TransformAsync(OpenApiDocument document, OpenApiDocumentTransformerContext context, CancellationToken cancellationToken)
     {
         if (!_schemas.TryGetValue(document, out var schemas))

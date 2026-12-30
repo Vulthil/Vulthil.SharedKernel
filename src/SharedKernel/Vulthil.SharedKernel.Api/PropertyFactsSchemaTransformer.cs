@@ -5,18 +5,13 @@ using Microsoft.OpenApi;
 
 namespace Vulthil.SharedKernel.Api;
 
-/// <summary>
-/// Describes the null, the default value and the deprecation of a property at the property. All places that use a type
-/// share its component schema, so such a fact in the component would count for each of them.
-/// </summary>
-/// <remarks>
-/// ASP.NET Core finds the null of a property with a type of its own by the setter. A property without a setter on ASP.NET
-/// Core 10, such as <c>Money? Total { get; }</c>, and a field then look as if they are never null. On ASP.NET Core 10, a
-/// text without a setter looks as if it can be null.
-/// </remarks>
+// Describes the null, the default value and the deprecation of a property at the property. All places that use a type
+// share its component schema, so such a fact in the component would count for each of them. ASP.NET Core finds the null
+// of a property with a type of its own by the setter. A property without a setter on ASP.NET Core 10, such as
+// `Money? Total { get; }`, and a field then look as if they are never null. On ASP.NET Core 10, a text without a setter
+// looks as if it can be null.
 internal sealed class PropertyFactsSchemaTransformer : IOpenApiSchemaTransformer
 {
-    /// <inheritdoc />
     public Task TransformAsync(OpenApiSchema schema, OpenApiSchemaTransformerContext context, CancellationToken cancellationToken)
     {
         foreach (var visited in VisitedSchema.Of(schema, context))

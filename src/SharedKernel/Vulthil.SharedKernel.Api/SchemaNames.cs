@@ -42,17 +42,9 @@ internal sealed class SchemaNames
         return Reserve(needsQualifiedName ? QualifiedNameOf(type) : defaultName, type);
     }
 
-    /// <summary>
-    /// Returns the name of a case of a JSON polymorphic type. ASP.NET Core puts the name of the polymorphic type in front of
-    /// it to make the name of the component.
-    /// </summary>
-    /// <param name="polymorphicType">The polymorphic type.</param>
-    /// <param name="polymorphicTypeName">The name of the component schema of the polymorphic type.</param>
-    /// <param name="caseType">The type of the case.</param>
-    /// <param name="defaultName">
-    /// The name that the case has already, or <see langword="null"/> for a type that the document writes inline in any other
-    /// place, such as a list.
-    /// </param>
+    // Returns the name of a case of a JSON polymorphic type. ASP.NET Core puts the name of the polymorphic type in
+    // front of it to make the name of the component. A type that the document writes inline in any other place, such as a
+    // list, has no default name.
     public string NameOfCase(JsonTypeInfo polymorphicType, string polymorphicTypeName, Type caseType, string? defaultName)
     {
         defaultName ??= IsNestedInItsPolymorphicType(caseType, polymorphicType.Options) ? SimpleNameOf(caseType) : QualifiedNameOf(caseType);

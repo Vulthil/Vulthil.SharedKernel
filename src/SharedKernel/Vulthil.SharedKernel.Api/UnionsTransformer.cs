@@ -6,16 +6,13 @@ using Microsoft.OpenApi;
 
 namespace Vulthil.SharedKernel.Api;
 
-/// <summary>
-/// Completes the schemas of C# unions. The JSON of a union with a case that can be null, such as
-/// <c>union Payment(Money?, Refusal)</c>, can be <c>null</c>. The case shares the component schema of its value, and ASP.NET
-/// Core keeps no null for it, so the union looks as if it is never null.
-/// </summary>
+// Completes the schemas of C# unions. The JSON of a union with a case that can be null, such as
+// `union Payment(Money?, Refusal)`, can be null. The case shares the component schema of its value, and ASP.NET Core
+// keeps no null for it, so the union looks as if it is never null.
 internal sealed class UnionsTransformer : IOpenApiSchemaTransformer, IOpenApiDocumentTransformer
 {
     private readonly ConditionalWeakTable<OpenApiDocument, List<OpenApiSchema>> _nullableUnions = [];
 
-    /// <inheritdoc />
     public Task TransformAsync(OpenApiSchema schema, OpenApiSchemaTransformerContext context, CancellationToken cancellationToken)
     {
         foreach (var visited in VisitedSchema.Of(schema, context))
@@ -35,7 +32,6 @@ internal sealed class UnionsTransformer : IOpenApiSchemaTransformer, IOpenApiDoc
         return Task.CompletedTask;
     }
 
-    /// <inheritdoc />
     public Task TransformAsync(OpenApiDocument document, OpenApiDocumentTransformerContext context, CancellationToken cancellationToken)
     {
         // Only the complete document shows which cases are references, and a reference does not have the null of the case.
@@ -84,10 +80,8 @@ internal sealed class UnionsTransformer : IOpenApiSchemaTransformer, IOpenApiDoc
         }
     }
 
-    /// <summary>
-    /// Removes the null from a choice between null and a union that allows null itself, such as for <c>Payment?</c>. A choice
-    /// permits only one match, so with both of them it does not permit null.
-    /// </summary>
+    // Removes the null from a choice between null and a union that allows null itself, such as for `Payment?`. A choice
+    // permits only one match, so with both of them it does not permit null.
     private sealed class RepeatedNullRemover(HashSet<IOpenApiSchema> nullableUnions) : OpenApiVisitorBase
     {
         public override void Visit(IOpenApiSchema schema)

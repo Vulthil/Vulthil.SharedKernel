@@ -22,11 +22,9 @@ internal static class ComponentSchemas
     private const string PropertyDefaultKey = "x-ref-default";
     private const string PropertyDeprecatedKey = "x-ref-deprecated";
 
-    /// <summary>
-    /// Returns a reference to the component of the schema of a property, or the schema itself when it has no name. The
-    /// schemas inside it move too. The null of a property is not in the component, because other places use the component
-    /// too.
-    /// </summary>
+    // Returns a reference to the component of the schema of a property, or the schema itself when it has no name. The
+    // schemas inside it move too. The null of a property is not in the component, because other places use the
+    // component too.
     public static IOpenApiSchema MovePropertyToComponents(this OpenApiDocument document, IOpenApiSchema property)
     {
         var schema = document.MoveToComponents(property);
@@ -34,36 +32,25 @@ internal static class ComponentSchemas
         return IsMarked(property, NullablePropertyKey) ? schema.AllowNull() : schema;
     }
 
-    /// <summary>
-    /// Moves the schemas inside the schema to the components, and leaves the schema itself in its place.
-    /// </summary>
+    // Moves the schemas inside the schema to the components, and leaves the schema itself in its place.
     public static void MoveInnerSchemas(this OpenApiDocument document, OpenApiSchema schema) =>
         document.MoveInnerSchemas(schema, FindText(schema, NameKey));
 
-    /// <summary>
-    /// Returns the name of the schema, or <see langword="null"/> when it has no name. ASP.NET Core moves a schema with a name
-    /// to the components.
-    /// </summary>
+    // Returns the name of the schema, or null when it has no name. ASP.NET Core moves a schema with a name to the
+    // components.
     public static string? FindComponentName(this OpenApiSchema schema) => FindText(schema, NameKey) is { Length: > 0 } name ? name : null;
 
-    /// <summary>
-    /// Returns whether the schema has a name.
-    /// </summary>
     public static bool HasComponentName(this OpenApiSchema schema) => schema.FindComponentName() is not null;
 
-    /// <summary>
-    /// Gives the schema a name, so that it moves to the components.
-    /// </summary>
+    // Gives the schema a name, so that it moves to the components.
     public static void SetComponentName(this OpenApiSchema schema, string name)
     {
         schema.Metadata ??= new Dictionary<string, object>(StringComparer.Ordinal);
         schema.Metadata[NameKey] = name;
     }
 
-    /// <summary>
-    /// Marks the schema of a property that can be null. Only a schema with a name has the mark, because any other schema has
-    /// the null itself.
-    /// </summary>
+    // Marks the schema of a property that can be null. Only a schema with a name has the mark, because any other schema
+    // has the null itself.
     public static void MarkNullableProperty(this OpenApiSchema property)
     {
         if (property.HasComponentName())
@@ -72,10 +59,8 @@ internal static class ComponentSchemas
         }
     }
 
-    /// <summary>
-    /// Marks the schema of a property with the default value of the property, for the reference to the component. A default
-    /// value that the property already has as a mark stays.
-    /// </summary>
+    // Marks the schema of a property with the default value of the property, for the reference to the component. A
+    // default value that the property already has as a mark stays.
     public static void MarkPropertyDefault(this OpenApiSchema property, JsonNode defaultValue) =>
         property.Metadata!.TryAdd(PropertyDefaultKey, defaultValue);
 

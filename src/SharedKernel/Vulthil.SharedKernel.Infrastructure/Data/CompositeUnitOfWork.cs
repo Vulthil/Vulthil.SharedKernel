@@ -14,7 +14,7 @@ namespace Vulthil.SharedKernel.Infrastructure.Data;
 /// stay saved, the rest of the unit is rolled back, and the unit throws instead of retrying, because a retry would
 /// repeat the committed changes. Retries follow the execution strategy of the first registered context that the unit
 /// opens a transaction for. A context whose provider has no transactions (for example Cosmos DB) stays out of the
-/// transaction.
+/// transaction, and it keeps its tracked changes when the unit is rolled back.
 /// </remarks>
 internal sealed class CompositeUnitOfWork : IUnitOfWork
 {
@@ -71,6 +71,7 @@ internal sealed class CompositeUnitOfWork : IUnitOfWork
         var joinsOpenTransactions = unitContexts.Count < _commitOrder.Count;
         var hadUnsavedChanges = _contexts.Any(static context => context.ChangeTracker.HasChanges());
         return await UnitOfWorkRetry.ExecuteAsync(
+            unitContexts,
             _contexts.First(unitContexts.Contains).Database.CreateExecutionStrategy(),
             token => BeginTransactionsAsync(unitContexts, token),
             () => PrepareRetry(joinsOpenTransactions, hadUnsavedChanges),

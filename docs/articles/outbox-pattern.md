@@ -343,7 +343,8 @@ directly. The transaction is established by one of:
 - **Anything else** — wrap the work in `IUnitOfWork.ExecuteInTransactionAsync(...)`. Changes made before the call
   are saved in the transaction. A transient-fault retry re-runs the operation from a clean change tracker, so load
   and change the entities inside the operation; when unsaved changes from before the call would be lost, the retry
-  throws instead.
+  throws instead. A rollback clears the change tracker, so a later save writes neither the changes nor the captured
+  messages of the failed operation (see [Transactional](cqrs-pipeline.md#transactional)).
 
 Ambient `System.Transactions.TransactionScope` transactions are **not supported**: the capture gate checks for an
 Entity Framework Core transaction specifically, and EF Core does not surface an ambient scope as one. Publishing

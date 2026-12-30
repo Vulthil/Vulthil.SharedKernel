@@ -1,12 +1,12 @@
 {
-  "default": "2026.12.29",
+  "default": "2026.12.30",
   "versions": [
     {
       "slug": "main",
       "prerelease": true
     },
     {
-      "slug": "2026.12.29",
+      "slug": "2026.12.30",
       "prerelease": false
     },
     {

@@ -601,8 +601,22 @@ implements <code>IHasError</code> is answered with the same problem response as 
 <code>Outcome</code>; it carries the <code>ValidationError</code>, so the client gets the same <code>400</code> validation problem as a failed result.</li>
 <li>An exception of your own can implement <code>IHasError</code> to be answered the same way.</li>
 </ul>
-<p>Every other exception is answered with a generic <code>500</code> whose body never includes the exception message. The handler
-logs a client error (<code>4xx</code>) at <code>Warning</code> and a server error at <code>Error</code>.</p>
+<p>A <code>BadHttpRequestException</code> is answered with its own <code>StatusCode</code>. ASP.NET Core throws it for a request it cannot read:
+<code>400</code> for malformed JSON or a missing parameter, <code>413</code> for a body that is too large, <code>415</code> for a body that is not JSON. By
+default, a minimal API throws it for a request it cannot bind only in Development (<code>RouteHandlerOptions.ThrowOnBadRequest</code>)
+and otherwise only sets the status code, so the client gets the same status code in every environment.</p>
+<p>Every other exception is answered with a generic <code>500</code>. The body of a <code>BadHttpRequestException</code> or a generic <code>500</code> never
+includes the exception message; the log has it. The handler logs a client error (<code>4xx</code>) at <code>Warning</code> and a server error
+at <code>Error</code>.</p>
+<p>The exception handler middleware of ASP.NET Core can add its own <code>Error</code> line for an unhandled exception. It adds none for
+a client error, also when the client does not accept JSON, or when an error page of your own answers the request with a
+status code below <code>500</code>. To decide yourself, set <code>SuppressDiagnosticsCallback</code>. Your callback replaces this rule. It also
+controls the <code>Microsoft.AspNetCore.Diagnostics.HandledException</code> diagnostic event and the <code>error.type</code> tag that the
+middleware adds to the <code>http.server.request.duration</code> metric:</p>
+<pre><code class="lang-csharp">builder.Services.Configure&lt;ExceptionHandlerOptions&gt;(options =&gt;
+    options.SuppressDiagnosticsCallback = context =&gt;
+        context.ExceptionHandledBy == ExceptionHandledType.ExceptionHandlerService); // The default of ASP.NET Core.
+</code></pre>
 <h3 id="documenting-the-errors-an-endpoint-can-produce">Documenting the errors an endpoint can produce</h3>
 <p>An <a href="#outcome-the-errors-in-the-type"><code>Outcome</code></a> names its errors in its type, so it documents them itself (see
 <a href="#an-outcome-documents-itself">below</a>). The type of a <code>Result</code> does not say which errors the handler behind the endpoint

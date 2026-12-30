@@ -198,6 +198,10 @@ On .NET 10, use <code>outcome.Error is AddProductError.SkuTaken taken</code>.</l
 <td>An enum</td>
 </tr>
 <tr>
+<td>An object with properties and an empty <code>additionalProperties</code></td>
+<td>A record that has the members without a property in <code>AdditionalProperties</code>, and that sends them back</td>
+</tr>
+<tr>
 <td><code>uuid</code>, <code>date-time</code>, <code>date</code>, <code>time</code>, <code>uri</code></td>
 <td><code>Guid</code>, <code>DateTimeOffset</code>, <code>DateOnly</code>, <code>TimeOnly</code>, <code>Uri</code></td>
 </tr>
@@ -207,7 +211,17 @@ On .NET 10, use <code>outcome.Error is AddProductError.SkuTaken taken</code>.</l
 </tr>
 </tbody>
 </table>
-<p>A case that the client does not know yet comes back as the base record. A member that the client does not know is ignored.</p>
+<p>A case that the client does not know yet comes back as the base record. A member that the client does not know is ignored,
+except when the record has <code>AdditionalProperties</code>.</p>
+<p>A case without a value for the <code>discriminator</code> has no record of its own: it is the base record, which also has the
+properties of that case. Such a property can be null, unless every case has it. A case that is a list has its items in
+<code>Values</code>.</p>
+<p>An <code>anyOf</code> or <code>oneOf</code> without a <code>discriminator</code> gets a base record too, when the client can find the cases without it:</p>
+<ul>
+<li>Each choice is a schema with a name that starts with the name of the type, such as <code>Parcel</code> and <code>ParcelLetter</code>.</li>
+<li>The cases have the same required member, and each case allows only its own value for it.</li>
+</ul>
+<p>For any other choice without a <code>discriminator</code>, the value is a <code>JsonElement</code> with the warning <code>VSKHTTP003</code>.</p>
 <h4 id="your-own-code-in-a-client">Your own code in a client</h4>
 <p>The clients and the records of the types are <code>partial</code>, and the error records are not. A partial class can use the <code>httpClient</code> of the generated part:</p>
 <pre><code class="lang-csharp">public sealed partial class ProductsClient
@@ -243,8 +257,15 @@ On .NET 10, use <code>outcome.Error is AddProductError.SkuTaken taken</code>.</l
 <td>Warning</td>
 <td>The document does not say enough about a value. The value is a <code>JsonElement</code>, or its record has only a part of the members</td>
 </tr>
+<tr>
+<td><code>VSKHTTP004</code></td>
+<td>Warning</td>
+<td>An endpoint answers with a file, and the document does not know its media type (<code>*/*</code>). The method returns a <code>Result</code> without the file</td>
+</tr>
 </tbody>
 </table>
+<p>To read a file, write <a href="#your-own-code-in-a-client">your own method</a> and add <code>VSKHTTP004</code> to <code>NoWarn</code>. If the document has
+the media type of the file, such as <code>application/pdf</code>, the endpoint has no method and the message is <code>VSKHTTP002</code>.</p>
 <h3 id="read-a-result">Read a result</h3>
 <pre><code class="lang-csharp">public sealed class OrdersClient(HttpClient httpClient)
 {

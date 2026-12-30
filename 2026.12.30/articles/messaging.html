@@ -208,7 +208,9 @@ again also has no effect.</p>
 broker's acknowledgement and throws if the message is nacked, so a publish the broker never
 accepted does not report success. <code>Publish</code> (pub/sub over a fanout/topic exchange) is <em>not</em>
 mandatory — zero subscribers is normal — whereas <code>Send</code> (point-to-point) <em>is</em> mandatory, so a
-missing destination queue surfaces as a failure rather than being silently dropped.</p>
+missing destination queue surfaces as a failure rather than being silently dropped. A consumer
+hands a failed message to the retry queue under the same rules (see
+<a href="#when-the-broker-does-not-store-the-retry-copy">When the broker does not store the retry copy</a>).</p>
 </blockquote>
 <p><code>IPublisher</code> and <code>ISendEndpointProvider</code> are scoped, because the publish filters run in the caller's scope. A
 singleton or a hosted service creates a scope (<code>IServiceScopeFactory.CreateAsyncScope()</code>) and resolves them from it.</p>
@@ -631,11 +633,12 @@ it when your handlers can take longer:</p>
 and that wait is part of the same timeout.</p>
 <p>At that deadline the handlers that still run are canceled through their <code>CancellationToken</code>, and
 the stop returns without waiting for them; each channel closes after its last handler. Their
-messages stay unsettled and are delivered again. A handler that ignores the cancellation can still
-run when the host closes the connection; the next instance then gets its message again, and the
-later ones, while it still runs, so on a single active consumer queue the order no longer holds. A
-crash or a lost connection also delivers unsettled messages again, so make handlers idempotent
-(see <em>Idempotent receivers (inbox)</em>).</p>
+messages stay unsettled and are delivered again. The same holds for a failed message that waits for
+the broker to confirm its <a href="#when-the-broker-does-not-store-the-retry-copy">retry copy</a>. A handler
+that ignores the cancellation can still run when the host closes the connection; the next instance
+then gets its message again, and the later ones, while it still runs, so on a single active consumer
+queue the order no longer holds. A crash or a lost connection also delivers unsettled messages again,
+so make handlers idempotent (see <em>Idempotent receivers (inbox)</em>).</p>
 <h3 id="when-the-broker-cancels-a-consumer">When the broker cancels a consumer</h3>
 <p>The broker cancels a consumer on its own when its queue is deleted, for example by hand in the
 management UI. The RabbitMQ bus then declares the queue again, with its exchange, bindings, retry
@@ -644,15 +647,28 @@ It waits 1 second first: the broker cancels the consumer before the delete is do
 consume on a queue that it still deletes can make it close the whole connection. A declare that
 fails is tried again, and the wait doubles up to 30 seconds, until the declare succeeds or the
 consumers stop. The deliveries in progress still finish.</p>
-<p>The broker closes the channel when the queue is deleted again before the consume. Only the
-RabbitMQ client opens a closed channel again, after a connection recovery, so the bus logs error
-1114 once and waits for the channel. While the connection stays up, no recovery comes, so the
-bus health check reports <code>Unhealthy</code> until the channel is open again (see
-<a href="#health-checks">Health Checks</a>). Restart the process when the channel does not consume again.
-When the connection itself is lost, the client recovers it also while the queue does not exist, and
+<p>When the connection itself is lost, the client recovers it also while the queue does not exist, and
 the bus then declares and consumes the queue again.</p>
 <p>A delete removes the messages in the queue, and a message that is published while the queue does
 not exist reaches no queue. Both are lost.</p>
+<h3 id="when-the-broker-closes-a-consumer-channel">When the broker closes a consumer channel</h3>
+<p>When one operation on a channel fails, the broker closes that channel, and the connection stays up.
+For a consumer channel, this happens for example when:</p>
+<ul>
+<li>A consumer fails for good and the <a href="#faults">fault exchange</a> was deleted. The bus publishes a fault
+on the consumer channel.</li>
+<li>A handler runs longer than the broker's <code>consumer_timeout</code>. RabbitMQ 4.2 then closes the channel.
+RabbitMQ 4.4 cancels the consumer of a quorum queue instead.</li>
+<li>The queue is deleted again before the bus consumes it again after a cancel.</li>
+</ul>
+<p>The closed channel consumes nothing, and its unacknowledged messages go back to the queue. Only the
+RabbitMQ client opens a closed channel again, after a connection recovery. While the connection stays
+up, no recovery comes. So the bus logs error 1114 with the broker's reason, and the bus health check
+reports <code>Unhealthy</code> until the channel is open again (see <a href="#health-checks">Health Checks</a>). Restart the
+process when the channel does not consume again. Also remove the cause, because the message that
+closed the channel comes back and can close the next one.</p>
+<p>A lost connection closes every channel too, but the bus does not report that: the client recovers the
+connection with its channels and consumers.</p>
 <h2 id="retries">Retries</h2>
 <p>Retry policies are resolved <strong>per consumer</strong>. A consumer's effective policy is its own
 <code>AddConsumer&lt;TConsumer&gt;(c =&gt; c.UseRetry(...))</code> when configured, otherwise the queue-level
@@ -675,6 +691,41 @@ use in-memory retry <strong>automatically</strong>, since ordering requires it.<
 </ul>
 <p>The RabbitMQ transport declares the <code>{queue}.Retry</code> exchange and queue only when the queue can use
 them: the queue is not partitioned, and at least one one-way consumer has a delayed re-delivery policy.</p>
+<h3 id="when-the-broker-does-not-store-the-retry-copy">When the broker does not store the retry copy</h3>
+<p>For a delayed re-delivery, the consumer publishes a copy of the message to the retry queue. It
+acknowledges the message only after the broker confirmed that copy, so the message is always in one
+of the two queues. When the connection is lost or the application stops between the two steps, the
+message can arrive twice, so make handlers idempotent (see <em>Idempotent receivers (inbox)</em>).</p>
+<p>The broker does not store the copy when, for example, the retry queue or its exchange was deleted, or
+the retry queue has a length limit and refuses new messages. The message then takes another way:</p>
+<table>
+<thead>
+<tr>
+<th>The queue has</th>
+<th>What happens to the message</th>
+<th>Error</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A dead-letter queue</td>
+<td>It goes to the dead-letter queue at once, before its retries are used up. A consumer that still had retries left publishes no fault.</td>
+<td>1116</td>
+</tr>
+<tr>
+<td>No dead-letter queue</td>
+<td>It is retried in this process, as with in-memory retry: the same delays, the same number of retries, and only the consumers that failed. It holds a consumer slot until then.</td>
+<td>1117</td>
+</tr>
+</tbody>
+</table>
+<p>Both errors carry the broker's reason. The bus declares the retry queue and its exchange when it
+starts, so a restart brings back what was deleted. You can then
+<a href="#replaying-dead-lettered-messages">send the dead-lettered messages again</a>.</p>
+<p>The copy has no AMQP <code>user-id</code>, also when the message had one: the broker refuses the <code>user-id</code> of a
+user that is not the user of the connection.</p>
+<p>The copies use the publisher's channels, so they count toward
+<a href="packages/vulthil-messaging-rabbitmq.html#transport-options"><code>PublishChannelPoolSize</code></a>.</p>
 <h3 id="several-consumers-on-one-delivery">Several consumers on one delivery</h3>
 <p>When a queue runs several consumers for the same message, one consumer's failure neither skips
 the others in that attempt nor re-runs the ones that already succeeded:</p>
@@ -768,7 +819,9 @@ publish:</p>
 });
 </code></pre>
 <p>Fault publishing is best-effort: a failure to publish the fault is logged and never prevents the
-original delivery from being settled (nacked for dead-lettering).</p>
+original delivery from being settled (nacked for dead-lettering). A deleted fault exchange is
+different: the broker then <a href="#when-the-broker-closes-a-consumer-channel">closes the consumer channel</a>,
+and the message goes back to the queue. The bus declares the fault exchange when it starts.</p>
 <h3 id="poison-deliveries">Poison deliveries</h3>
 <p>Deliveries that fail <strong>before</strong> a consumer can run bypass the retry and fault machinery entirely, and
 no <code>Fault&lt;T&gt;</code> is published for them:</p>
@@ -782,14 +835,18 @@ messages, and a message class renamed on the consumer side without <code>m.Urn</
 its producers send. A subscription removed from the code leaves its binding on the broker, so its
 messages keep arriving, take this path, and collect in the dead-letter queue. Turn on
 <a href="#removing-stale-bindings"><code>RemoveStaleBindings</code></a> to remove such bindings.</li>
-<li><strong>Undeserializable body</strong> (malformed JSON, or a body that deserializes to <code>null</code>): the delivery is
-<strong>nacked without requeue</strong>, with an error log. When the queue has a dead-letter queue configured
-(<code>q.UseDeadLetterQueue()</code>), the broker moves it there; otherwise it is discarded.</li>
+<li><strong>Undeserializable body</strong> (malformed JSON, a body that deserializes to <code>null</code>, or a constructor or a
+JSON converter of the message that throws): the delivery is <strong>nacked without requeue</strong>, with an error
+log that has the exception. When the queue has a dead-letter queue configured
+(<code>q.UseDeadLetterQueue()</code>), the broker moves it there; otherwise it is discarded. A constructor that
+checks its arguments therefore dead-letters each message that breaks the rule, also a message that was
+valid when an older version sent it.</li>
 <li><strong>Unreadable metadata</strong> (a header or an envelope field the worker cannot parse, such as an address
 that is not a valid URI): the delivery is <strong>nacked without requeue</strong>, with an error log, like an
 undeserializable body. Any other failure outside the consumers that would leave the delivery
-unsettled is handled the same way. During shutdown the delivery is left unsettled instead, so the
-broker delivers it again.</li>
+unsettled is handled the same way, except a
+<a href="#when-the-broker-does-not-store-the-retry-copy">retry copy that the broker does not store</a>. During
+shutdown the delivery is left unsettled instead, so the broker delivers it again.</li>
 </ul>
 <h2 id="replaying-dead-lettered-messages">Replaying Dead-lettered Messages</h2>
 <p>A dead-letter queue keeps the messages that the queue could not process. After you fix the cause,
@@ -964,7 +1021,10 @@ delivery it re-publishes.</p>
 <p>External producers that emit bare JSON (no envelope) are accepted on the
 receive path — the worker probes the body and falls back to using
 <code>BasicProperties.Type</code> as the type identity: the URN or the full name of the C#
-type. Without a <code>Type</code>, it uses the name of the exchange.</p>
+type. Without a <code>Type</code>, it uses the name of the exchange. A body is an envelope
+when it has a <code>message</code> and a <code>messageType</code> that is an absolute URI. The worker
+does not read an envelope with another invalid field as bare JSON; it
+<a href="#poison-deliveries">rejects the delivery</a>.</p>
 <h2 id="subscriptions-and-polymorphism">Subscriptions and Polymorphism</h2>
 <p>Topology and dispatch are separated:</p>
 <ul>
@@ -1476,10 +1536,13 @@ for example a broker that is still coming up — is retried with backoff until i
 succeeds or the host stops, so the probe stays <code>Unhealthy</code> (and each failed attempt
 is logged) instead of faulting the host.</li>
 <li><code>Healthy</code> (&quot;RabbitMQ bus started.&quot;) after a successful startup.</li>
-<li><code>Unhealthy</code> after startup while a consumer channel is closed and waits to consume
-again (error 1114). The description names each such channel by its queue and
-channel index. Only a connection recovery opens such a channel again, so when the
-state stays, restart the process. The check is tagged <code>ready</code>: a readiness probe
+<li><code>Unhealthy</code> after startup while a consumer channel that the broker closed is not open
+again (error 1114, see
+<a href="#when-the-broker-closes-a-consumer-channel">When the broker closes a consumer channel</a>).
+The description names each such channel by its queue and channel index. Only a
+connection recovery opens such a channel again, so when the state stays, restart the
+process. A lost connection does not change the state: Aspire's connection-level health
+check reports it. The check is tagged <code>ready</code>: a readiness probe
 then takes the instance out of service, and an orchestrator restarts it only when
 a probe that restarts (such as a liveness probe) uses this check.</li>
 </ul>

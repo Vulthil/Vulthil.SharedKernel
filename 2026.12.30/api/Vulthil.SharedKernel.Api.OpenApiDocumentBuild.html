@@ -165,9 +165,9 @@ application connects to. Skip such work in the build:
     await LoadSettingsFromAnotherServiceAsync();
 }</code></pre>
 <p>
-Hosted services, <code>MigrateAsync</code>, and <code>EnsureCreatedAsync</code> need no check, because the packages keep them off
-in the build. Register all services as usual: a parameter of an endpoint whose type is not registered counts as the
-request body.
+Hosted services, <code>ValidateOnStart</code>, <code>MigrateAsync</code>, and <code>EnsureCreatedAsync</code> need no check, because the
+packages keep them off in the build. Register all services as usual: a parameter of an endpoint whose type is not
+registered counts as the request body.
 </p>
 </div>
 

@@ -167,7 +167,8 @@ uses the same lane, and several keys can share one.</li>
 <p>Transport tuning binds from the <code>Messaging:RabbitMq</code> section and can be overridden in
 code (code takes precedence). The publisher pools channels for concurrent publishing —
 each leased channel awaits its own publisher confirm — so <code>PublishChannelPoolSize</code>
-(default <code>10</code>) bounds how many publishes can be in flight at once.</p>
+(default <code>10</code>) bounds how many publishes can be in flight at once, together with the copies that
+the consumers publish for a <a href="../messaging.html#when-the-broker-does-not-store-the-retry-copy">delayed retry</a>.</p>
 <pre><code class="lang-json">{
   &quot;Messaging&quot;: {
     &quot;RabbitMq&quot;: {
@@ -205,7 +206,7 @@ lost with the connection — and is retried by your own policy, not the transpor
 <p><code>UseRabbitMq</code> registers an OpenTelemetry <code>ActivitySource</code>
 (<code>&quot;Vulthil.Messaging.RabbitMq&quot;</code>) and a health check
 (<code>&quot;vulthil_messaging_rabbitmq_bus&quot;</code>). The check is <code>Unhealthy</code> until the bus has
-started, and later while a consumer channel is closed and waits to consume again. Both registrations are gated on the Aspire
+started, and later while a consumer channel that the broker closed is not open again. Both registrations are gated on the Aspire
 client's <code>DisableTracing</code> / <code>DisableHealthChecks</code> flags, so the toggles propagate
 through to the Vulthil instrumentation. See
 <a href="../messaging.html#observability">Messaging — Observability</a> and

@@ -840,9 +840,12 @@ no `Fault<T>` is published for them:
   its producers send. A subscription removed from the code leaves its binding on the broker, so its
   messages keep arriving, take this path, and collect in the dead-letter queue. Turn on
   [`RemoveStaleBindings`](#removing-stale-bindings) to remove such bindings.
-- **Undeserializable body** (malformed JSON, or a body that deserializes to `null`): the delivery is
-  **nacked without requeue**, with an error log. When the queue has a dead-letter queue configured
-  (`q.UseDeadLetterQueue()`), the broker moves it there; otherwise it is discarded.
+- **Undeserializable body** (malformed JSON, a body that deserializes to `null`, or a constructor or a
+  JSON converter of the message that throws): the delivery is **nacked without requeue**, with an error
+  log that has the exception. When the queue has a dead-letter queue configured
+  (`q.UseDeadLetterQueue()`), the broker moves it there; otherwise it is discarded. A constructor that
+  checks its arguments therefore dead-letters each message that breaks the rule, also a message that was
+  valid when an older version sent it.
 - **Unreadable metadata** (a header or an envelope field the worker cannot parse, such as an address
   that is not a valid URI): the delivery is **nacked without requeue**, with an error log, like an
   undeserializable body. Any other failure outside the consumers that would leave the delivery
@@ -1063,7 +1066,10 @@ delivery it re-publishes.
 External producers that emit bare JSON (no envelope) are accepted on the
 receive path — the worker probes the body and falls back to using
 `BasicProperties.Type` as the type identity: the URN or the full name of the C#
-type. Without a `Type`, it uses the name of the exchange.
+type. Without a `Type`, it uses the name of the exchange. A body is an envelope
+when it has a `message` and a `messageType` that is an absolute URI. The worker
+does not read an envelope with another invalid field as bare JSON; it
+[rejects the delivery](#poison-deliveries).
 
 ## Subscriptions and Polymorphism
 

@@ -142,6 +142,7 @@ internal sealed class RabbitMqBus : ITransport, IAsyncDisposable
                     worker = new RabbitMqConsumerWorker(
                         _dispatcher,
                         queue,
+                        _connection,
                         channel,
                         _publisher,
                         plans,

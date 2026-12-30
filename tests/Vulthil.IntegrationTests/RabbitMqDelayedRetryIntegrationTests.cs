@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Text;
+using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Hosting;
@@ -21,13 +22,15 @@ namespace Vulthil.IntegrationTests;
 /// broker accepts only a whole number of milliseconds as a per-message TTL and closes the channel on anything else,
 /// so this pins the path end to end: the first attempt fails, the worker republishes to the retry queue with the
 /// jittered delay as the TTL, and the message returns through the dead-letter route and succeeds. Other tests break the
-/// retry route on the broker: the worker then keeps a failed message that the broker does not store for a retry.
+/// retry route on the broker: the worker then keeps a failed message that the broker does not store for a retry. A last
+/// test publishes as another broker user, whose user id the broker does not accept from the bus.
 /// </summary>
 public sealed class RabbitMqDelayedRetryIntegrationTests(RabbitMqDelayedRetryIntegrationTests.BrokerHostFixture fixture)
     : BaseUnitTestCase, IClassFixture<RabbitMqDelayedRetryIntegrationTests.BrokerHostFixture>
 {
     private const string DeadLetteredQueue = "broken-retry-dead-lettered";
     private const string InProcessQueue = "broken-retry-in-process";
+    private const string OtherUserQueue = "other-user-retry";
 
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(30);
 
@@ -93,6 +96,24 @@ public sealed class RabbitMqDelayedRetryIntegrationTests(RabbitMqDelayedRetryInt
         attempts.ShouldBe(2);
     }
 
+    [Fact]
+    public async Task AFailedMessageWithTheUserIdOfAnotherBrokerUserComesBackThroughTheRetryQueue()
+    {
+        // Arrange
+        var user = await fixture.CreateBrokerUserAsync();
+        await using var connection = await fixture.ConnectAsync(CancellationToken, user);
+        await using var channel = await connection.CreateChannelAsync(cancellationToken: CancellationToken);
+        var probe = new OtherUserProbe(Guid.NewGuid());
+        var properties = new BasicProperties { Type = typeof(OtherUserProbe).FullName, UserId = user };
+
+        // Act
+        await channel.BasicPublishAsync(OtherUserQueue, string.Empty, mandatory: true, properties, JsonSerializer.SerializeToUtf8Bytes(probe), CancellationToken);
+        var attempts = await fixture.Attempts.WaitForSuccessAsync(probe.Id, Patience, CancellationToken);
+
+        // Assert
+        attempts.ShouldBe(2);
+    }
+
     /// <remarks>
     /// The broker accepts a delete of a queue that does not exist, so each route can be broken after any other one.
     /// </remarks>
@@ -132,13 +153,16 @@ public sealed class RabbitMqDelayedRetryIntegrationTests(RabbitMqDelayedRetryInt
     /// <summary>
     /// Boots a minimal generic host with the real RabbitMQ transport against its own virtual host on the shared
     /// broker: one queue whose consumer fails the first attempt at each message, retried through the delayed retry
-    /// queue with the policy the messaging docs show, and two queues whose retry route the tests break, one with a
-    /// dead-letter queue and one without.
+    /// queue with the policy the messaging docs show, two queues whose retry route the tests break, one with a
+    /// dead-letter queue and one without, and a queue for messages of another broker user.
     /// </summary>
     public sealed class BrokerHostFixture(IntegrationTestContainerHost containerHost) : IAsyncLifetime
     {
         private const string BusHealthCheckName = "vulthil_messaging_rabbitmq_bus";
+        private const string BrokerUserPassword = "other-user-password";
 
+        private readonly string _virtualHost = $"delayedretry_{Guid.NewGuid().ToString("N")[..8]}";
+        private readonly List<string> _brokerUsers = [];
         private ITestContainer? _brokerScope;
         private IHost? _host;
         private string? _connectionString;
@@ -148,12 +172,13 @@ public sealed class RabbitMqDelayedRetryIntegrationTests(RabbitMqDelayedRetryInt
 
         public AttemptLog Attempts { get; } = new();
 
+        private IMessageBrokerTestContainer Container => containerHost.Containers.OfType<IMessageBrokerTestContainer>().Single();
+
         public async ValueTask InitializeAsync()
         {
-            var container = containerHost.Containers.OfType<IMessageBrokerTestContainer>().Single();
-            await containerHost.EnsureStartedAsync(container);
+            await containerHost.EnsureStartedAsync(Container);
 
-            _brokerScope = ((ITestContainerScopeProvider)container).CreateScope($"delayedretry_{Guid.NewGuid().ToString("N")[..8]}");
+            _brokerScope = Container.CreateScope(_virtualHost);
             await _brokerScope.InitializeAsync();
             var connectionSource = (ITestContainerWithConnectionString)_brokerScope;
             _connectionString = connectionSource.ConnectionString;
@@ -184,6 +209,12 @@ public sealed class RabbitMqDelayedRetryIntegrationTests(RabbitMqDelayedRetryInt
                     queue.AddConsumer<FailFirstInProcessAttemptConsumer>();
                     queue.UseRetry(retry => retry.SetIntervals(TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1)));
                 });
+                messaging.ConfigureQueue(OtherUserQueue, queue =>
+                {
+                    queue.AddConsumer<FailFirstOtherUserAttemptConsumer>();
+                    queue.UseRetry(retry => retry.SetIntervals(TimeSpan.FromSeconds(1)));
+                    queue.UseDeadLetterQueue();
+                });
                 messaging.UseRabbitMq(connectionSource.ConnectionStringKey);
             });
 
@@ -193,10 +224,32 @@ public sealed class RabbitMqDelayedRetryIntegrationTests(RabbitMqDelayedRetryInt
         }
 
         /// <summary>
-        /// Opens a connection of its own to the fixture's virtual host, so a test can change the topology behind the bus.
+        /// Opens a connection of its own to the fixture's virtual host, so a test can change the topology behind the bus or
+        /// publish as another broker user (see <see cref="CreateBrokerUserAsync"/>).
         /// </summary>
-        public Task<IConnection> ConnectAsync(CancellationToken cancellationToken) =>
-            new ConnectionFactory { Uri = new Uri(_connectionString!) }.CreateConnectionAsync(cancellationToken);
+        public Task<IConnection> ConnectAsync(CancellationToken cancellationToken, string? user = null)
+        {
+            var factory = new ConnectionFactory { Uri = new Uri(_connectionString!) };
+            if (user is not null)
+            {
+                factory.UserName = user;
+                factory.Password = BrokerUserPassword;
+            }
+
+            return factory.CreateConnectionAsync(cancellationToken);
+        }
+
+        /// <summary>
+        /// Creates a broker user with full rights on the fixture's virtual host, and returns its name.
+        /// </summary>
+        public async Task<string> CreateBrokerUserAsync()
+        {
+            var user = $"publisher_{Guid.NewGuid().ToString("N")[..8]}";
+            await Container.RunBrokerCommandAsync("add_user", user, BrokerUserPassword);
+            _brokerUsers.Add(user);
+            await Container.RunBrokerCommandAsync("set_permissions", "-p", _virtualHost, user, ".*", ".*", ".*");
+            return user;
+        }
 
         public async ValueTask DisposeAsync()
         {
@@ -206,6 +259,11 @@ public sealed class RabbitMqDelayedRetryIntegrationTests(RabbitMqDelayedRetryInt
             {
                 await _host.StopAsync();
                 _host.Dispose();
+            }
+
+            foreach (var user in _brokerUsers)
+            {
+                await Container.RunBrokerCommandAsync("delete_user", user);
             }
 
             await (_brokerScope?.DisposeAsync() ?? ValueTask.CompletedTask);
@@ -245,7 +303,17 @@ public sealed class RabbitMqDelayedRetryIntegrationTests(RabbitMqDelayedRetryInt
 
         public int CountOf(Guid messageId) => _attempts.GetValueOrDefault(messageId);
 
-        public void RecordSuccess(Guid messageId, int attempts) => Success(messageId).TrySetResult(attempts);
+        public Task FailTheFirstAttemptAsync(Guid messageId)
+        {
+            var attempt = RecordAttempt(messageId);
+            if (attempt == 1)
+            {
+                throw new InvalidOperationException("The first attempt at each message fails.");
+            }
+
+            Success(messageId).TrySetResult(attempt);
+            return Task.CompletedTask;
+        }
 
         public Task<int> WaitForSuccessAsync(Guid messageId, TimeSpan timeout, CancellationToken cancellationToken) =>
             Success(messageId).Task.WaitAsync(timeout, cancellationToken);
@@ -257,31 +325,19 @@ public sealed class RabbitMqDelayedRetryIntegrationTests(RabbitMqDelayedRetryInt
     public sealed class FailFirstAttemptConsumer(AttemptLog attempts) : IConsumer<RetryProbe>
     {
         public Task ConsumeAsync(IMessageContext<RetryProbe> messageContext, CancellationToken cancellationToken = default)
-        {
-            var attempt = attempts.RecordAttempt(messageContext.Message.Id);
-            if (attempt == 1)
-            {
-                throw new InvalidOperationException("The first attempt at each message fails.");
-            }
-
-            attempts.RecordSuccess(messageContext.Message.Id, attempt);
-            return Task.CompletedTask;
-        }
+            => attempts.FailTheFirstAttemptAsync(messageContext.Message.Id);
     }
 
     public sealed class FailFirstInProcessAttemptConsumer(AttemptLog attempts) : IConsumer<InProcessProbe>
     {
         public Task ConsumeAsync(IMessageContext<InProcessProbe> messageContext, CancellationToken cancellationToken = default)
-        {
-            var attempt = attempts.RecordAttempt(messageContext.Message.Id);
-            if (attempt == 1)
-            {
-                throw new InvalidOperationException("The first attempt at each message fails.");
-            }
+            => attempts.FailTheFirstAttemptAsync(messageContext.Message.Id);
+    }
 
-            attempts.RecordSuccess(messageContext.Message.Id, attempt);
-            return Task.CompletedTask;
-        }
+    public sealed class FailFirstOtherUserAttemptConsumer(AttemptLog attempts) : IConsumer<OtherUserProbe>
+    {
+        public Task ConsumeAsync(IMessageContext<OtherUserProbe> messageContext, CancellationToken cancellationToken = default)
+            => attempts.FailTheFirstAttemptAsync(messageContext.Message.Id);
     }
 
     public sealed class AlwaysFailingConsumer(AttemptLog attempts) : IConsumer<DeadLetteredProbe>
@@ -305,4 +361,6 @@ public sealed class RabbitMqDelayedRetryIntegrationTests(RabbitMqDelayedRetryInt
     public sealed record InProcessProbe(Guid Id);
 
     public sealed record DeadLetteredProbe(Guid Id);
+
+    public sealed record OtherUserProbe(Guid Id);
 }

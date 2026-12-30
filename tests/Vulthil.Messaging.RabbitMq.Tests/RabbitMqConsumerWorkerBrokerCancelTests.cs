@@ -17,10 +17,12 @@ public sealed class RabbitMqConsumerWorkerBrokerCancelTests : BaseUnitTestCase
 {
     private const string QueueName = "orders";
     private const string ConsumerTag = "consumer-tag";
+    private const int ConsumerResumedEventId = 1112;
     private const int ConsumerResumeFailedEventId = 1113;
-    private const int ConsumerResumeWaitsForChannelEventId = 1114;
+    private const int ConsumerChannelClosedEventId = 1114;
 
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(5);
+    private static readonly ShutdownEventArgs QueueNotFound = new(ShutdownInitiator.Peer, 404, "NOT_FOUND - no queue 'orders'");
 
     private readonly QueueDefinition _queue = new(QueueName);
     private readonly TimerAwareFakeTimeProvider _timeProvider = new();
@@ -29,11 +31,13 @@ public sealed class RabbitMqConsumerWorkerBrokerCancelTests : BaseUnitTestCase
     private readonly CapturingLogger _logger = new();
     private readonly RabbitMqConsumerChannelStatus _channelStatus = new();
     private readonly Mock<IChannel> _channel;
+    private readonly Mock<IRecoverable> _recoverableChannel;
 
     private IAsyncBasicConsumer? _capturedConsumer;
     private int _consumeCount;
     private int _failedDeclaresLeft;
     private int _consumesThatCloseTheChannelLeft;
+    private bool _secondConsumeIsFollowedByAClose;
     private bool _cancelFails;
     private volatile bool _channelOpen = true;
 
@@ -50,7 +54,10 @@ public sealed class RabbitMqConsumerWorkerBrokerCancelTests : BaseUnitTestCase
         Use(ConsumerTag);
         Use<Func<CancellationToken, Task>>(DeclareQueueAsync);
 
+        GetMock<IConnection>().SetupGet(c => c.IsOpen).Returns(true);
+
         _channel = GetMock<IChannel>();
+        _recoverableChannel = _channel.As<IRecoverable>();
         _channel
             .Setup(c => c.BasicConsumeAsync(
                 It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<bool>(),
@@ -58,9 +65,6 @@ public sealed class RabbitMqConsumerWorkerBrokerCancelTests : BaseUnitTestCase
             .Returns((string _, bool _, string consumerTag, bool _, bool _, IDictionary<string, object?> _, IAsyncBasicConsumer consumer, CancellationToken _) =>
                 ConsumeAsync(consumerTag, consumer));
         _channel.SetupGet(c => c.IsOpen).Returns(() => _channelOpen);
-        _channel
-            .SetupGet(c => c.CloseReason)
-            .Returns(() => _channelOpen ? null : new ShutdownEventArgs(ShutdownInitiator.Peer, 404, "NOT_FOUND - no queue 'orders'"));
         _channel
             .Setup(c => c.BasicCancelAsync(It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
             .Returns((string consumerTag, bool _, CancellationToken _) => CancelAsync(consumerTag));
@@ -204,17 +208,34 @@ public sealed class RabbitMqConsumerWorkerBrokerCancelTests : BaseUnitTestCase
         var closedWhileWaiting = _channelStatus.GetClosedChannels();
 
         // Act
-        _channelOpen = true;
+        await OpenTheChannelAgainAsync();
         _timeProvider.Advance(TimeSpan.FromSeconds(8));
         await _consumedAgain.Task.WaitAsync(Patience, CancellationToken);
         await worker.StopAsync(CancellationToken);
 
         // Assert
         Calls.ShouldBe([$"consume {ConsumerTag}", $"cancel {ConsumerTag}", "declare", "consume closed the channel", "declare", $"consume {ConsumerTag}", $"cancel {ConsumerTag}", "close"]);
-        _logger.Count(ConsumerResumeWaitsForChannelEventId).ShouldBe(1);
+        _logger.Count(ConsumerChannelClosedEventId).ShouldBe(1);
         _logger.Count(ConsumerResumeFailedEventId).ShouldBe(0);
         closedWhileWaiting.ShouldBe([(QueueName, 0)]);
         _channelStatus.GetClosedChannels().ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task AResumeDoesNotTakeBackTheReportOfAChannelThatTheBrokerClosesRightAfterTheConsume()
+    {
+        // Arrange
+        await StartWorkerAsync();
+        _secondConsumeIsFollowedByAClose = true;
+
+        // Act
+        await BrokerCancelsTheConsumerAsync();
+        await WaitForTheBackoffAndEndItAsync(1, TimeSpan.FromSeconds(1));
+        await _logger.WaitForAsync(ConsumerResumedEventId).WaitAsync(Patience, CancellationToken);
+
+        // Assert
+        _channelStatus.GetClosedChannels().ShouldBe([(QueueName, 0)]);
+        _logger.Count(ConsumerChannelClosedEventId).ShouldBe(1);
     }
 
     [Fact]
@@ -237,13 +258,13 @@ public sealed class RabbitMqConsumerWorkerBrokerCancelTests : BaseUnitTestCase
         _channelStatus.GetClosedChannels().ShouldBeEmpty();
     }
 
-    private Task<string> ConsumeAsync(string consumerTag, IAsyncBasicConsumer consumer)
+    private async Task<string> ConsumeAsync(string consumerTag, IAsyncBasicConsumer consumer)
     {
         if (Interlocked.Decrement(ref _consumesThatCloseTheChannelLeft) >= 0)
         {
             _calls.Enqueue("consume closed the channel");
-            _channelOpen = false;
-            return Task.FromException<string>(new OperationInterruptedException(new ShutdownEventArgs(ShutdownInitiator.Peer, 404, "NOT_FOUND - no queue 'orders'")));
+            await BrokerClosesTheChannelAsync();
+            throw new OperationInterruptedException(QueueNotFound);
         }
 
         _capturedConsumer = consumer;
@@ -251,9 +272,25 @@ public sealed class RabbitMqConsumerWorkerBrokerCancelTests : BaseUnitTestCase
         if (Interlocked.Increment(ref _consumeCount) == 2)
         {
             _consumedAgain.TrySetResult();
+            if (_secondConsumeIsFollowedByAClose)
+            {
+                await BrokerClosesTheChannelAsync();
+            }
         }
 
-        return Task.FromResult(ConsumerTag);
+        return ConsumerTag;
+    }
+
+    private Task BrokerClosesTheChannelAsync()
+    {
+        _channelOpen = false;
+        return _channel.RaiseAsync(channel => channel.ChannelShutdownAsync += null, _channel.Object, QueueNotFound);
+    }
+
+    private Task OpenTheChannelAgainAsync()
+    {
+        _channelOpen = true;
+        return _recoverableChannel.RaiseAsync(channel => channel.RecoveryAsync += null, _channel.Object, new AsyncEventArgs());
     }
 
     private Task CancelAsync(string consumerTag)
@@ -312,14 +349,23 @@ public sealed class RabbitMqConsumerWorkerBrokerCancelTests : BaseUnitTestCase
     private sealed class CapturingLogger : ILogger<RabbitMqConsumerWorker>
     {
         private readonly ConcurrentQueue<int> _eventIds = new();
+        private readonly ConcurrentDictionary<int, TaskCompletionSource> _logged = new();
 
         public int Count(int eventId) => _eventIds.Count(id => id == eventId);
+
+        public Task WaitForAsync(int eventId) => Logged(eventId).Task;
 
         public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
 
         public bool IsEnabled(LogLevel logLevel) => true;
 
         public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
-            => _eventIds.Enqueue(eventId.Id);
+        {
+            _eventIds.Enqueue(eventId.Id);
+            Logged(eventId.Id).TrySetResult();
+        }
+
+        private TaskCompletionSource Logged(int eventId) =>
+            _logged.GetOrAdd(eventId, static _ => new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously));
     }
 }

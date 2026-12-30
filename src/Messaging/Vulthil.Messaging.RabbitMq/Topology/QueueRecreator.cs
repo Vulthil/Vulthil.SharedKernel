@@ -459,7 +459,7 @@ internal sealed class QueueRecreator(IConnection connection, RabbitMqManagementC
                 exchange: string.Empty,
                 routingKey: topology.QueueName,
                 mandatory: true,
-                basicProperties: new BasicProperties(message.BasicProperties),
+                basicProperties: RabbitMqOutgoingMessages.CopyForRepublish(message.BasicProperties),
                 body: message.Body,
                 cancellationToken: cancellationToken).ConfigureAwait(false);
             await channel.BasicAckAsync(message.DeliveryTag, multiple: false, cancellationToken).ConfigureAwait(false);

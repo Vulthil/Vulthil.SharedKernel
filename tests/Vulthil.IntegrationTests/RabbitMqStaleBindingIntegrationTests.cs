@@ -1,6 +1,4 @@
-using System.Net.Http.Headers;
 using System.Net.Http.Json;
-using System.Text;
 using System.Text.Json.Serialization;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
@@ -212,7 +210,7 @@ public sealed class RabbitMqStaleBindingIntegrationTests(IntegrationTestContaine
     /// </summary>
     private sealed class BrokerScope(IMessageBrokerTestContainer container, ITestContainer scope, string virtualHost) : IAsyncDisposable
     {
-        private readonly HttpClient _managementApi = CreateManagementApi(container.ManagementUri);
+        private readonly HttpClient _managementApi = ManagementApi.CreateClient(container.ManagementUri);
         private readonly List<string> _users = [];
 
         public string ConnectionStringKey => ((ITestContainerWithConnectionString)scope).ConnectionStringKey;
@@ -328,13 +326,6 @@ public sealed class RabbitMqStaleBindingIntegrationTests(IntegrationTestContaine
 
         private Task<IConnection> CreateConnectionAsync(CancellationToken cancellationToken) =>
             new ConnectionFactory { Uri = new Uri(ConnectionString) }.CreateConnectionAsync(cancellationToken);
-
-        private static HttpClient CreateManagementApi(Uri managementUri)
-        {
-            var client = new HttpClient { BaseAddress = managementUri };
-            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes("guest:guest")));
-            return client;
-        }
 
         private sealed record ListedBinding(
             [property: JsonPropertyName("source")] string Source,

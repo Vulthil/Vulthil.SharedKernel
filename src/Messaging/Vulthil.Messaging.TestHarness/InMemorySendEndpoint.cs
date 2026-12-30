@@ -29,10 +29,8 @@ internal sealed class InMemorySendEndpointProvider : ITransportSendEndpointProvi
 
     private ITransportSendEndpoint CreateEndpoint(Uri address)
     {
-        // The broker transport resolves a send address to its queue by the same rules, and rejects an address that
-        // names no queue, so the harness routes a send to the queue the broker would.
-        var queueName = MessageAddress.QueueName(address)
-            ?? (address.Scheme is "rabbitmq" or "amqp" or "amqps" ? address.AbsolutePath.TrimStart('/') : address.ToString());
+        // The broker transport rejects an address that names no queue too.
+        var queueName = ResolveQueueName(address);
         if (string.IsNullOrEmpty(queueName))
         {
             throw new ArgumentException(
@@ -43,6 +41,11 @@ internal sealed class InMemorySendEndpointProvider : ITransportSendEndpointProvi
 
         return new InMemorySendEndpoint(address, queueName, _provider, _transport, _harness, _delayedDeliveries);
     }
+
+    // The broker transport finds the queue of an address by the same rules, so the harness uses the queue that it would.
+    public static string ResolveQueueName(Uri address)
+        => MessageAddress.QueueName(address)
+            ?? (address.Scheme is "rabbitmq" or "amqp" or "amqps" ? address.AbsolutePath.TrimStart('/') : address.ToString());
 }
 
 /// <summary>
@@ -75,10 +78,11 @@ internal sealed class InMemorySendEndpoint : ITransportSendEndpoint
         ArgumentNullException.ThrowIfNull(context);
 
         var envelope = OutgoingEnvelope.Build(_provider, message, context);
+        var sent = new InMemoryMessage(envelope, RoutingKey: _queueName);
         _harness.RecordSent(message, envelope, Address, context.DeliveryTime);
         await _delayedDeliveries.DeliverAsync(
             context.DeliveryTime,
-            (failures, deliveryEnd) => _transport.DeliverSentAsync(envelope, _queueName, failures, deliveryEnd),
+            (failures, deliveryEnd) => _transport.DeliverSentAsync(sent, _queueName, failures, deliveryEnd),
             cancellationToken).ConfigureAwait(false);
     }
 }

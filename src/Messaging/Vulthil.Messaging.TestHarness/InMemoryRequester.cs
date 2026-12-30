@@ -8,10 +8,13 @@ namespace Vulthil.Messaging.TestHarness;
 /// In-memory <see cref="IRequester"/>: captures the request, dispatches it to a registered responder or request
 /// consumer, and reads the reply envelope into a <see cref="Result{TResponse}"/> with <see cref="RpcReply"/>, exactly
 /// as a broker transport does — the response payload on success, an <see cref="RpcFault"/> on failure, and a
-/// <see cref="RequestErrorCodes.Cancelled"/> failure when the caller's token ends the request first.
+/// <see cref="RequestErrorCodes.Cancelled"/> failure when the caller's token ends the request first. A request that cannot
+/// be written is a <see cref="RequestErrorCodes.Publish"/> failure.
 /// </summary>
 internal sealed class InMemoryRequester : IRequester
 {
+    private const string ReplyQueue = "test-harness-replies";
+
     private readonly IMessageConfigurationProvider _provider;
     private readonly InMemoryTransport _transport;
     private readonly TestHarness _harness;
@@ -43,22 +46,38 @@ internal sealed class InMemoryRequester : IRequester
             await configureContext(context).ConfigureAwait(false);
         }
 
-        var requestId = Guid.CreateVersion7().ToString();
-        var envelope = OutgoingEnvelope.Build(_provider, message, context, requestId);
-        _harness.RecordRequested(message, envelope);
+        var configuration = _provider.GetMessageConfiguration(message.GetType());
+        InMemoryMessage request;
+        try
+        {
+            request = new InMemoryMessage(
+                OutgoingEnvelope.Build(_provider, message, context, requestId: Guid.CreateVersion7().ToString()),
+                OutgoingEnvelope.ResolveRoutingKey(message, context, configuration),
+                ReplyQueue);
+        }
+        catch (Exception exception)
+        {
+            return Result.Failure<TResponse>(Error.Failure(RequestErrorCodes.Publish, $"Publishing error: {exception.Message}"));
+        }
+
+        _harness.RecordRequested(message, request.Envelope);
 
         return await DeliveryFailures.RunAsync(
-            failures => DeliverAsync<TResponse>(envelope, failures, cancellationToken),
+            failures => DeliverAsync<TResponse>(request, configuration, failures, cancellationToken),
             cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task<Result<TResponse>> DeliverAsync<TResponse>(MessageEnvelope envelope, DeliveryFailures failures, CancellationToken cancellationToken)
+    private async Task<Result<TResponse>> DeliverAsync<TResponse>(
+        InMemoryMessage request,
+        MessageConfiguration configuration,
+        DeliveryFailures failures,
+        CancellationToken cancellationToken)
         where TResponse : notnull
     {
         MessageEnvelope? reply;
         try
         {
-            reply = await _transport.DeliverRequestAsync(envelope, failures, cancellationToken).ConfigureAwait(false);
+            reply = await _transport.DeliverRequestAsync(request, configuration, failures, cancellationToken).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -73,6 +92,6 @@ internal sealed class InMemoryRequester : IRequester
         => reply is null
             ? Result.Failure<TResponse>(Error.Failure(
                 RequestErrorCodes.Timeout,
-                "Request timed out — no consumer or responder is registered for the request type, or it could not read the request."))
+                "Request timed out — no consumer or responder got the request, or it could not read the request."))
             : RpcReply.ToResult<TResponse>(reply, _provider);
 }

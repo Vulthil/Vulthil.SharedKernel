@@ -16,9 +16,9 @@ queue configuration that a real transport would.
 - Dispatch is synchronous: when a publish/send/request call returns, every consumer it triggered has run — no polling
 - A message with a delivery time waits for the registered `TimeProvider`: move a fake clock, then await
   `WaitForDueMessagesAsync()` (see [Messages with a delivery time](../testing.md#messages-with-a-delivery-time))
-- Routing follows the broker: a publish reaches every queue that consumes the message, each with its own copy; a send
-  reaches only the queue that its address names, and a send to a queue that the application does not configure runs
-  none of its consumers. `Sent<T>()` captures every send with its `DestinationAddress`
+- Routing follows the broker: a publish reaches every queue whose subscription matches the exchange type and the routing
+  key of the message, each with its own copy; a send reaches only the queue that its address names, and a send to a
+  queue that the application does not configure runs none of its consumers. `Sent<T>()` captures every send with its `DestinationAddress`
 - A one-way consumer's exception does **not** propagate to the publisher/sender: the consumer is retried per its
   resolved retry policy, in rounds that re-run only the consumers that failed (attempts run back-to-back, without
   the configured delays), then a `Fault<T>` is published and captured — assert it via
@@ -28,8 +28,12 @@ queue configuration that a real transport would.
   complete, also when a consumer published the message (see [Stubs that throw](../testing.md#stubs-that-throw))
 - A queue that cannot read a message dead-letters it, as on the broker, and the call of the test throws the exception (see
   [Messages that cannot be read](../testing.md#messages-that-cannot-be-read))
-- The harness registers an `IDeadLetterReplayer`: a message that failed for good, or that the queue could not read, is
-  kept when the queue has a dead-letter queue, and a replay delivers it to that queue again
+- A queue with no consumer for a message that is sent to it dead-letters the message, as on the broker. The send completes,
+  and the harness logs a warning (see [Messages that no consumer handles](../testing.md#messages-that-no-consumer-handles))
+- The harness registers an `IDeadLetterReplayer`: a message that failed for good, or that the queue rejected, is kept when
+  the queue has a dead-letter queue, and a replay delivers it to that queue again
+- Some things differ from RabbitMQ, such as request timeouts (see
+  [What the harness does not simulate](../testing.md#what-the-harness-does-not-simulate))
 - Keep assertions on `ITestHarness` deterministic and explicit; `Clear()` between phases
 - `Vulthil.xUnit` resets the harness after each test: it clears the captured messages, the dead-lettered messages and
   the messages that wait for their delivery time, and removes the stubs (see

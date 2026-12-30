@@ -86,7 +86,7 @@ public sealed class ShippingTests(HarnessWebApplicationFactory factory, ITestOut
         var publisher = ScopedServices.GetRequiredService<IPublisher>();
 
         // Act
-        await publisher.PublishAsync(new ShipmentDelivered(Guid.NewGuid(), orderId, "acme-express", DateTimeOffset.UtcNow, 3), CancellationToken);
+        await publisher.PublishAsync(new ShipmentDelivered(Guid.NewGuid(), orderId, "acme-express", DateTimeOffset.UtcNow, 3), WithShipmentsRoutingKey, CancellationToken);
 
         // Assert
         var completed = await (await Client.GetAsync($"api/Fulfillments/{fulfillment.Id}", CancellationToken)).GetResponseAsync<FulfillmentDto>(CancellationToken);
@@ -102,11 +102,17 @@ public sealed class ShippingTests(HarnessWebApplicationFactory factory, ITestOut
         var publisher = ScopedServices.GetRequiredService<IPublisher>();
 
         // Act
-        await publisher.PublishAsync(new ShipmentDelivered(Guid.NewGuid(), orderId, "acme-express", DateTimeOffset.UtcNow.AddDays(2), 3), CancellationToken);
+        await publisher.PublishAsync(new ShipmentDelivered(Guid.NewGuid(), orderId, "acme-express", DateTimeOffset.UtcNow.AddDays(2), 3), WithShipmentsRoutingKey, CancellationToken);
 
         // Assert
         var unchanged = await (await Client.GetAsync($"api/Fulfillments/{fulfillment.Id}", CancellationToken)).GetResponseAsync<FulfillmentDto>(CancellationToken);
         unchanged.Status.ShouldBeOfType<FulfillmentStatus.InProgressStatus>();
+    }
+
+    private static ValueTask WithShipmentsRoutingKey(IPublishContext context)
+    {
+        context.SetRoutingKey("shipment.delivered.acme-express");
+        return ValueTask.CompletedTask;
     }
 
     private async Task<Guid> PlaceOrderAsync()

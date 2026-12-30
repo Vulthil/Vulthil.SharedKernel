@@ -12,20 +12,46 @@ namespace Vulthil.Messaging.TestHarness;
 /// </summary>
 internal static class InMemoryContext
 {
-    public static object Deserialize(MessageEnvelope envelope, Type messageType, IMessageConfigurationProvider provider)
-        => envelope.Message.Deserialize(messageType, provider.JsonSerializerOptions)
-            ?? throw new InvalidOperationException($"The in-memory transport could not deserialize a '{envelope.MessageType}' payload.");
+    public static object Deserialize(InMemoryMessage message, Type messageType, IMessageConfigurationProvider provider)
+        => message.Envelope.Message.Deserialize(messageType, provider.JsonSerializerOptions)
+            ?? throw new InvalidOperationException($"The in-memory transport could not deserialize a '{message.Envelope.MessageType}' payload.");
 
-    public static MessageContext<TMessage> Create<TMessage>(IServiceProvider scope, TMessage message, MessageEnvelope envelope, CancellationToken cancellationToken, int retryCount = 0)
+    public static MessageContext<TMessage> Create<TMessage>(
+        IServiceProvider scope,
+        TMessage body,
+        InMemoryMessage message,
+        CancellationToken cancellationToken,
+        int retryCount = 0)
         where TMessage : notnull
-        => MessageContext.CreateFromEnvelope(
+        => Create(
+            body,
             message,
-            envelope,
-            routingKey: string.Empty,
-            redelivered: retryCount > 0,
-            retryCount: retryCount,
-            replyToFallback: null,
+            retryCount,
             scope.GetRequiredService<IPublisher>(),
             scope.GetRequiredService<ISendEndpointProvider>(),
+            cancellationToken);
+
+    // For code that only reads the message, such as a partition key selector. A broker transport gives it no publisher too.
+    public static MessageContext<TMessage> CreateReadOnly<TMessage>(TMessage body, InMemoryMessage message)
+        where TMessage : notnull
+        => Create(body, message, retryCount: 0, publisher: null, sendEndpointProvider: null, CancellationToken.None);
+
+    private static MessageContext<TMessage> Create<TMessage>(
+        TMessage body,
+        InMemoryMessage message,
+        int retryCount,
+        IPublisher? publisher,
+        ISendEndpointProvider? sendEndpointProvider,
+        CancellationToken cancellationToken)
+        where TMessage : notnull
+        => MessageContext.CreateFromEnvelope(
+            body,
+            message.Envelope,
+            message.RoutingKey,
+            redelivered: false,
+            retryCount,
+            message.ReplyTo,
+            publisher,
+            sendEndpointProvider,
             cancellationToken);
 }

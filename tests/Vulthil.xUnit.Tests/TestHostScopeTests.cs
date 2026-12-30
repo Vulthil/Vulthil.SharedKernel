@@ -313,6 +313,121 @@ public sealed class TestHostScopeTests : BaseUnitTestCase
         ServiceEvents().ShouldBe(["stop:shared", "stop:test", "start:test"]);
     }
 
+    [Theory]
+    [InlineData(FailingStep.Migration)]
+    [InlineData(FailingStep.StartupResource)]
+    [InlineData(FailingStep.LaterHostedService)]
+    public async Task AFailedHostStartResumesTheOlderHostAndLeavesItToTheNextReset(FailingStep failingStep)
+    {
+        // Arrange
+        var container = AddContainer("db", "Db");
+        await Target.InitializeAsync();
+        await using var sharedHost = HostWith(new RecordingService(_log, "shared"));
+        await Target.CreateHostLifecycle(sharedHost).StartAsync(CancellationToken);
+        using var failingHost = ApplicationThatFailsIn(failingStep, container.View!);
+
+        // Act
+        var exception = await Should.ThrowAsync<InvalidOperationException>(() => failingHost.RunAsync(CancellationToken));
+        var afterTheFailure = ServiceEvents();
+        await Target.ResetAsync([]);
+
+        // Assert
+        exception.Message.ShouldBe(failingStep.ToString());
+        afterTheFailure.ShouldBe(["stop:shared", "start:shared"]);
+        ServiceEvents().ShouldBe(["stop:shared", "start:shared", "stop:shared", "start:shared"]);
+        container.View!.ResetServices.ShouldHaveSingleItem().ShouldBeSameAs(sharedHost);
+    }
+
+    [Theory]
+    [InlineData(FailingStep.Migration)]
+    [InlineData(FailingStep.StartupResource)]
+    [InlineData(FailingStep.LaterHostedService)]
+    public async Task AHostStartsAndIsResetAfterAnotherHostFailedToStart(FailingStep failingStep)
+    {
+        // Arrange
+        var container = AddContainer("db", "Db");
+        await Target.InitializeAsync();
+        using var failingHost = ApplicationThatFailsIn(failingStep, container.View!);
+        await Should.ThrowAsync<InvalidOperationException>(() => failingHost.RunAsync(CancellationToken));
+        container.View!.OnMigrate = null;
+        container.View.OnStartup = null;
+        await using var nextHost = HostWith(new RecordingService(_log, "next"));
+
+        // Act
+        await Target.CreateHostLifecycle(nextHost).StartAsync(CancellationToken);
+        await Target.ResetAsync([]);
+
+        // Assert
+        ServiceEvents().ShouldBe(["stop:next", "start:next"]);
+        container.View.ResetServices.ShouldHaveSingleItem().ShouldBeSameAs(nextHost);
+    }
+
+    [Fact]
+    public async Task AHostThatStopsAndIsThenDisposedResumesTheOlderHostOnce()
+    {
+        // Arrange
+        await Target.InitializeAsync();
+        await using var sharedHost = HostWith(new RecordingService(_log, "shared"));
+        await Target.CreateHostLifecycle(sharedHost).StartAsync(CancellationToken);
+        using var testHost = ApplicationWith();
+        await testHost.StartAsync(CancellationToken);
+
+        // Act
+        await testHost.StopAsync(CancellationToken);
+        testHost.Dispose();
+
+        // Assert
+        ServiceEvents().ShouldBe(["stop:shared", "start:shared"]);
+    }
+
+    [Fact]
+    public async Task AHostWhoseServiceProviderIsDisposedSynchronouslyResumesTheOlderHost()
+    {
+        // Arrange
+        await Target.InitializeAsync();
+        await using var sharedHost = HostWith(new RecordingService(_log, "shared"));
+        await Target.CreateHostLifecycle(sharedHost).StartAsync(CancellationToken);
+        var testHost = new ServiceCollection().AddSingleton<IHostedService>(Target.CreateHostLifecycle).BuildServiceProvider();
+        await testHost.GetRequiredService<IHostedService>().StartAsync(CancellationToken);
+
+        // Act
+        Should.NotThrow(testHost.Dispose);
+
+        // Assert
+        ServiceEvents().ShouldBe(["stop:shared", "start:shared"]);
+    }
+
+    [Fact]
+    public async Task AFailedResumeDoesNotHideTheStartFailureAndTheNextResetReportsIt()
+    {
+        // Arrange
+        await Target.InitializeAsync();
+        await using var sharedHost = HostWith(new RecordingService(_log, "shared", onStart: () => throw new InvalidOperationException("stuck")));
+        await Target.CreateHostLifecycle(sharedHost).StartAsync(CancellationToken);
+        using var failingHost = ApplicationWith(new FailingService(nameof(FailingStep.LaterHostedService)));
+
+        // Act
+        var startFailure = await Should.ThrowAsync<InvalidOperationException>(() => failingHost.RunAsync(CancellationToken));
+        var resetFailure = await Should.ThrowAsync<AggregateException>(() => Target.ResetAsync([]));
+
+        // Assert
+        startFailure.Message.ShouldBe(nameof(FailingStep.LaterHostedService));
+        resetFailure.InnerExceptions.ShouldHaveSingleItem().Message.ShouldContain($"Restarting '{nameof(RecordingService)}'");
+    }
+
+    [Fact]
+    public async Task AHostThatFailedToStartCanBeDisposedAfterTheScope()
+    {
+        // Arrange
+        await Target.InitializeAsync();
+        using var failingHost = ApplicationWith(new FailingService(nameof(FailingStep.LaterHostedService)));
+        await Should.ThrowAsync<InvalidOperationException>(() => failingHost.StartAsync(CancellationToken));
+        await Target.DisposeAsync();
+
+        // Act & Assert
+        Should.NotThrow(failingHost.Dispose);
+    }
+
     [Fact]
     public async Task DisposeAsyncDisposesTheScopeViews()
     {
@@ -351,6 +466,33 @@ public sealed class TestHostScopeTests : BaseUnitTestCase
         return collection.BuildServiceProvider();
     }
 
+    private IHost ApplicationWith(params IHostedService[] services)
+    {
+        var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
+        builder.Services.AddSingleton<IHostedService>(Target.CreateHostLifecycle);
+        foreach (var service in services)
+        {
+            builder.Services.AddSingleton(service);
+        }
+
+        return builder.Build();
+    }
+
+    private IHost ApplicationThatFailsIn(FailingStep failingStep, FakeView view)
+    {
+        switch (failingStep)
+        {
+            case FailingStep.Migration:
+                view.OnMigrate = _ => throw new InvalidOperationException(failingStep.ToString());
+                return ApplicationWith();
+            case FailingStep.StartupResource:
+                view.OnStartup = () => throw new InvalidOperationException(failingStep.ToString());
+                return ApplicationWith();
+            default:
+                return ApplicationWith(new FailingService(failingStep.ToString()));
+        }
+    }
+
     private static ServiceProvider HostWithTestStates(params IResettableTestState[] testStates)
     {
         var collection = new ServiceCollection();
@@ -360,6 +502,13 @@ public sealed class TestHostScopeTests : BaseUnitTestCase
         }
 
         return collection.BuildServiceProvider();
+    }
+
+    public enum FailingStep
+    {
+        Migration,
+        StartupResource,
+        LaterHostedService,
     }
 
     public sealed class FakeContainerHost : ContainerHost
@@ -437,6 +586,7 @@ public sealed class TestHostScopeTests : BaseUnitTestCase
         public ValueTask InitializeAsync(IServiceProvider serviceProvider, CancellationToken cancellationToken = default)
         {
             log.Enqueue($"startup:{name}");
+            OnStartup?.Invoke();
             return ValueTask.CompletedTask;
         }
 
@@ -447,6 +597,8 @@ public sealed class TestHostScopeTests : BaseUnitTestCase
         }
 
         public Func<CancellationToken, Task>? OnMigrate { get; set; }
+
+        public Action? OnStartup { get; set; }
 
         public ValueTask MigrateDatabaseAsync(IServiceProvider serviceProvider, CancellationToken cancellationToken = default)
         {
@@ -504,11 +656,12 @@ public sealed class TestHostScopeTests : BaseUnitTestCase
         }
     }
 
-    public sealed class RecordingService(ConcurrentQueue<string> log, string name, Action? onStop = null) : IRestartableHostedService
+    public sealed class RecordingService(ConcurrentQueue<string> log, string name, Action? onStop = null, Action? onStart = null) : IRestartableHostedService
     {
         public Task StartAsync(CancellationToken cancellationToken)
         {
             log.Enqueue($"start:{name}");
+            onStart?.Invoke();
             return Task.CompletedTask;
         }
 
@@ -518,6 +671,13 @@ public sealed class TestHostScopeTests : BaseUnitTestCase
             onStop?.Invoke();
             return Task.CompletedTask;
         }
+    }
+
+    public sealed class FailingService(string message) : IHostedService
+    {
+        public Task StartAsync(CancellationToken cancellationToken) => throw new InvalidOperationException(message);
+
+        public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
     }
 
     public sealed class RecordingResource(ConcurrentQueue<string> log, string name) : IResettableResource

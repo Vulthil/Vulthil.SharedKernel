@@ -14,9 +14,9 @@ namespace Vulthil.xUnit;
 /// <remarks>
 /// A test class's shared host and every per-test host derived from it use the same scope, and so the same databases,
 /// virtual hosts and other namespaces. Only the newest live host runs its <see cref="IRestartableHostedService"/>s:
-/// when a host starts, the other live hosts' restartable services are paused, and when the newest host stops, the
-/// host before it resumes. So two hosts never run background work — a relay polling the database, consumers reading
-/// the same queues — against the shared state at once.
+/// when a host starts, the other live hosts' restartable services are paused, and when the newest host stops or fails
+/// to start, the host before it resumes. So two hosts never run background work — a relay polling the database,
+/// consumers reading the same queues — against the shared state at once.
 /// </remarks>
 internal sealed class TestHostScope : IAsyncDisposable
 {
@@ -204,9 +204,10 @@ internal sealed class TestHostScope : IAsyncDisposable
     }
 
     /// <summary>
-    /// Removes a stopped host from the live set and resumes the newest remaining host when this host had paused it.
+    /// Removes a host that stopped, or that is disposed without a stop, from the live set and resumes the newest
+    /// remaining host when this host had paused it. Does nothing for a host that already left the live set.
     /// </summary>
-    private async Task HostStoppedAsync(IServiceProvider hostServices)
+    private async Task HostEndedAsync(IServiceProvider hostServices)
     {
         await _hostsGate.WaitAsync().ConfigureAwait(false);
         try
@@ -260,12 +261,30 @@ internal sealed class TestHostScope : IAsyncDisposable
     }
 
     /// <summary>
-    /// Connects one test host to the scope for the host's lifetime.
+    /// Connects one test host to the scope for the host's lifetime. A host that fails to start is never stopped, only
+    /// disposed, so the disposal of the host's services ends the lifetime too.
     /// </summary>
-    private sealed class HostLifecycle(TestHostScope scope, IServiceProvider hostServices) : IHostedService
+    private sealed class HostLifecycle(TestHostScope scope, IServiceProvider hostServices) : IHostedService, IAsyncDisposable, IDisposable
     {
         public Task StartAsync(CancellationToken cancellationToken) => scope.HostStartingAsync(hostServices, cancellationToken);
 
-        public Task StopAsync(CancellationToken cancellationToken) => scope.HostStoppedAsync(hostServices);
+        public Task StopAsync(CancellationToken cancellationToken) => scope.HostEndedAsync(hostServices);
+
+        public async ValueTask DisposeAsync()
+        {
+            try
+            {
+                await scope.HostEndedAsync(hostServices).ConfigureAwait(false);
+            }
+            catch (Exception)
+            {
+                // An application disposes its host while the start failure propagates, so an exception from here would
+                // replace the failure that the test must show. Nothing is lost: the next reset restarts a service that
+                // did not resume and reports its failure, and a scope that is already disposed has no host to resume.
+            }
+        }
+
+        // A service provider that is disposed synchronously throws for a service that is only IAsyncDisposable.
+        public void Dispose() => DisposeAsync().AsTask().GetAwaiter().GetResult();
     }
 }

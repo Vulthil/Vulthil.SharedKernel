@@ -127,9 +127,9 @@ Key features:
   so a database-polling relay such as the outbox background service never contends with it, and the message consumers
   stop consuming until the reset is done. Any other hosted service keeps running, unless the factory
   [pauses it too](#pausing-other-hosted-services). Only the newest live host runs those services at any time: a per-test host
-  pauses the hosts built before it until it stops. Every stop, reset and restart step is bounded by its own
-  30-second timeout rather than the test's cancellation token, a failing step never skips the remaining ones, and all
-  failures are reported together — a test that timed out still leaves a clean fixture for the next one.
+  pauses the hosts built before it until it stops or fails to start. Every stop, reset and restart step is bounded by
+  its own 30-second timeout rather than the test's cancellation token, a failing step never skips the remaining ones,
+  and all failures are reported together — a test that timed out still leaves a clean fixture for the next one.
 - **Test double reset** – a test double that keeps state in the host's services, such as the
   [messaging test harness](#messaging-test-harness), is reset after each test in the same pause when it implements
   `IResettableTestState`. See [Resetting your own test doubles](#resetting-your-own-test-doubles).

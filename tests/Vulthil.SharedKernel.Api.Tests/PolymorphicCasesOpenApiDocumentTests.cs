@@ -94,6 +94,38 @@ public sealed class PolymorphicCasesOpenApiDocumentTests : BaseUnitTestCase
     }
 
     [Fact]
+    public async Task ATypeWithANumberAndATextWithTheSameCharactersHasNoDiscriminator()
+    {
+        // Arrange & Act
+        var schemas = SchemasOf(await ReadDocumentAsync(static IVote () => null!));
+
+        // Assert
+        var vote = schemas[Prefix + "IVote"]!;
+        vote["discriminator"].ShouldBeNull();
+        vote["anyOf"]!.AsArray().Select(static choice => (string?)choice!["$ref"]).ShouldBe(
+            [$"#/components/schemas/{Prefix}IVote{Prefix}Yes", $"#/components/schemas/{Prefix}IVote{Prefix}No"]);
+        schemas[$"{Prefix}IVote{Prefix}Yes"]!["properties"]!["$type"]!["enum"]!.ToJsonString().ShouldBe("[1]");
+        schemas[$"{Prefix}IVote{Prefix}No"]!["properties"]!["$type"]!["enum"]!.ToJsonString().ShouldBe("""["1"]""");
+    }
+
+    [Fact]
+    public async Task ABaseTypeThatIsNotOneOfItsCasesHasNoDiscriminator()
+    {
+        // Arrange & Act
+        var schemas = SchemasOf(await ReadDocumentAsync(static Boat () => null!));
+
+        // Assert
+        var boat = schemas[Prefix + "Boat"]!;
+        boat["discriminator"].ShouldBeNull();
+        boat["anyOf"]!.AsArray().Select(static choice => (string?)choice!["$ref"]).ShouldBe(
+            [$"#/components/schemas/{Prefix}Boat{Prefix}Ship", $"#/components/schemas/{Prefix}BoatBase"]);
+        var ship = schemas[$"{Prefix}Boat{Prefix}Ship"]!;
+        ship["properties"]!["kind"]!["enum"]!.ToJsonString().ShouldBe("""["ship"]""");
+        ship["required"]!.AsArray().Select(static name => (string?)name).ShouldContain("kind");
+        schemas[Prefix + "BoatBase"]!["properties"]!.AsObject().Select(static entry => entry.Key).ShouldBe(["name"]);
+    }
+
+    [Fact]
     public async Task ATypeWithACaseThatIsADictionaryStaysAChoice()
     {
         // Arrange & Act
@@ -270,6 +302,20 @@ public sealed class PolymorphicCasesOpenApiDocumentTests : BaseUnitTestCase
     public sealed record Points(int Count) : IGrade;
 
     public sealed record Passed(bool Value) : IGrade;
+
+    [JsonDerivedType(typeof(Yes), 1)]
+    [JsonDerivedType(typeof(No), "1")]
+    public interface IVote;
+
+    public sealed record Yes(string Text) : IVote;
+
+    public sealed record No(string Text) : IVote;
+
+    [JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
+    [JsonDerivedType(typeof(Ship), "ship")]
+    public record Boat(string Name);
+
+    public sealed record Ship(string Name, int Masts) : Boat(Name);
 
     [JsonDerivedType(typeof(Whole.ItemCollection), "whole")]
     [JsonDerivedType(typeof(Exact.ItemCollection), "exact")]

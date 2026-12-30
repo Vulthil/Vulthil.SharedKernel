@@ -126,6 +126,13 @@ A case without a value for the `discriminator` has no record of its own: it is t
 properties of that case. Such a property can be null, unless every case has it. A case that is a list has its items in
 `Values`.
 
+An `anyOf` or `oneOf` without a `discriminator` gets a base record too, when the client can find the cases without it:
+
+- Each choice is a schema with a name that starts with the name of the type, such as `Parcel` and `ParcelLetter`.
+- The cases have the same required member, and each case allows only its own value for it.
+
+For any other choice without a `discriminator`, the value is a `JsonElement` with the warning `VSKHTTP003`.
+
 #### Your own code in a client
 
 The clients and the records of the types are `partial`, and the error records are not. A partial class can use the `httpClient` of the generated part:

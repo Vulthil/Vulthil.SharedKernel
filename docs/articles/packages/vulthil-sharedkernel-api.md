@@ -126,6 +126,12 @@ then has the wrong types or cannot read an answer. `AddOpenApiServices` adds the
 - **Some types with cases stay `anyOf`:** a type whose cases are sent without the discriminator, a type with a case that
   is a dictionary with values of one type, and a type whose cases allow no other JSON properties
   (`JsonUnmappedMemberHandling.Disallow`).
+- **Two kinds of types stay `anyOf` and have no `discriminator`.** The schema of each case has its own value, and the
+  [generated client](vulthil-sharedkernel-http.md#types) reads the cases with it:
+  - A base type that is not abstract and is not one of its own cases, such as
+    `[JsonDerivedType(typeof(Letter), "letter")] record Parcel(decimal Weight)`. A `Parcel` is sent without a value, and a
+    client from NSwag cannot read such a `Parcel` when the document has a `discriminator`.
+  - A type with a number and a text that look the same, such as `1` and `"1"`. The `discriminator` has one place for both.
 - **The schema of `ProblemDetails` does not show its `Extensions`**, because a client ignores the members of a problem that
   it does not know.
 - **A nullable struct** such as `Money?` has the same schema as the struct, with the facts of this table in its members.

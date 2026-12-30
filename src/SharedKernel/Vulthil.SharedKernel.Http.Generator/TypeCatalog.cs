@@ -11,6 +11,7 @@ internal sealed class TypeCatalog
     public static readonly CSharpType AnyJson = Other("global::System.Text.Json.JsonElement");
 
     private readonly OpenApiDocument _document;
+    private readonly DiscriminatorNames _discriminatorNames;
     private readonly Identifiers _typeNames;
     private readonly Action<string, string> _reportUntyped;
     private readonly Dictionary<JsonNode, string> _componentNames = [];
@@ -26,6 +27,7 @@ internal sealed class TypeCatalog
     public TypeCatalog(OpenApiDocument document, Identifiers typeNames, Action<string, string> reportUntyped)
     {
         _document = document;
+        _discriminatorNames = new DiscriminatorNames(document);
         _typeNames = typeNames;
         _reportUntyped = reportUntyped;
         foreach (var name in document.Schemas?.Names ?? [])
@@ -37,7 +39,7 @@ internal sealed class TypeCatalog
         {
             foreach (var (_, target) in FindCases(schema))
             {
-                IgnoreDiscriminator(target, schema["discriminator"]!);
+                IgnoreDiscriminator(target, _discriminatorNames.Find(schema)!);
             }
         }
     }
@@ -77,8 +79,7 @@ internal sealed class TypeCatalog
     /// Leaves out the property that says which case a schema is. The reader of the JSON uses it, and the record does not
     /// need it.
     /// </summary>
-    public void IgnoreDiscriminator(JsonNode schema, JsonNode discriminator) =>
-        _discriminators.Add((schema, discriminator["propertyName"]!.Value));
+    public void IgnoreDiscriminator(JsonNode schema, string discriminatorName) => _discriminators.Add((schema, discriminatorName));
 
     /// <summary>
     /// Returns the properties of a schema and of the schemas that it extends, without the ones of a base record.
@@ -143,7 +144,9 @@ internal sealed class TypeCatalog
         }
     }
 
-    private static bool IsBase(JsonNode schema) => schema["discriminator"]?["propertyName"] is not null;
+    public static IReadOnlyList<JsonNode> Choices(JsonNode schema) => (schema["oneOf"] ?? schema["anyOf"])?.Items ?? [];
+
+    private bool IsBase(JsonNode schema) => _discriminatorNames.Find(schema) is not null;
 
     private static bool AllowsNull(JsonNode schema) =>
         schema["nullable"]?.IsTrue == true
@@ -159,8 +162,6 @@ internal sealed class TypeCatalog
         { } type => [type.Value],
         null => [],
     };
-
-    private static IReadOnlyList<JsonNode> Choices(JsonNode schema) => (schema["oneOf"] ?? schema["anyOf"])?.Items ?? [];
 
     private static CSharpType Scalar(string name) => new(name, CSharpTypeShape.Scalar);
 
@@ -287,7 +288,7 @@ internal sealed class TypeCatalog
 
         if (IsBase(schema) && FindCases(schema).Count > 0)
         {
-            IgnoreDiscriminator(schema, schema["discriminator"]!);
+            IgnoreDiscriminator(schema, _discriminatorNames.Find(schema)!);
         }
 
         var (parts, bases) = ReadExtended(schema);
@@ -326,7 +327,7 @@ internal sealed class TypeCatalog
 
     private void ReadCases(JsonNode schema, RecordModel record)
     {
-        record.Discriminator = schema["discriminator"]!["propertyName"]!.Value;
+        record.Discriminator = _discriminatorNames.Find(schema)!;
         var cases = FindCases(schema);
 
         foreach (var choice in Choices(schema).Select(_document.Follow).Where(choice => choice is not null && TypesOf(choice) is not ["null"] && cases.TrueForAll(known => known.Target != choice)))
@@ -351,7 +352,7 @@ internal sealed class TypeCatalog
         foreach (var (value, target) in cases)
         {
             var name = record.Name + Identifiers.ToPascalCase(value);
-            IgnoreDiscriminator(target, schema["discriminator"]!);
+            IgnoreDiscriminator(target, record.Discriminator);
             Find(target, name);
             if (!_records.TryGetValue(target, out var derived))
             {
@@ -379,13 +380,13 @@ internal sealed class TypeCatalog
 
     /// <summary>
     /// Finds the schemas that belong to a discriminator. For a schema that the mapping does not have, the value of the
-    /// discriminator is the name of the schema.
+    /// discriminator is the only one that the schema allows, or the name of the schema.
     /// </summary>
     private List<(string Value, JsonNode Target)> FindCases(JsonNode schema)
     {
-        var discriminator = schema["discriminator"]!;
-        var discriminatorName = discriminator["propertyName"]!.Value;
-        var mapping = discriminator["mapping"];
+        var discriminatorName = _discriminatorNames.Find(schema)!;
+        var mapping = schema["discriminator"]?["mapping"];
+        var usesSchemaNames = schema["discriminator"] is not null && mapping is null && !IsWithoutValues(schema, discriminatorName);
         var cases = new List<(string Value, JsonNode Target)>();
         foreach (var value in mapping?.Names ?? [])
         {
@@ -398,14 +399,15 @@ internal sealed class TypeCatalog
         var mapped = new HashSet<JsonNode>(cases.Select(static known => known.Target));
         var choices = new HashSet<JsonNode>(Choices(schema)
             .Select(_document.Follow)
-            .Where(choice => choice is not null && (FindProperty(choice, discriminatorName) is not null || mapping is null && !IsWithoutValues(schema, discriminatorName)))!);
+            .Where(choice => choice is not null && (FindProperty(choice, discriminatorName) is not null || usesSchemaNames))!);
 
         cases.AddRange((_document.Schemas?.Names ?? [])
             .Select(name => (Value: name, Target: _document.Schemas![name]!))
             .Where(component => component.Target != schema
                 && !mapped.Contains(component.Target)
                 && (choices.Contains(component.Target)
-                    || component.Target["allOf"]?.Items.Any(extended => _document.Follow(extended) == schema) == true)));
+                    || component.Target["allOf"]?.Items.Any(extended => _document.Follow(extended) == schema) == true))
+            .Select(component => (DiscriminatorNames.FindFixedValue(FindProperty(component.Target, discriminatorName))?.Value ?? component.Value, component.Target)));
 
         return cases;
     }

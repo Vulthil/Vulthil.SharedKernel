@@ -566,6 +566,29 @@ public sealed class OpenApiClientGeneratorTests : BaseUnitTestCase
         run.ShouldCompile();
     }
 
+    [Theory]
+    [InlineData("Cat", """{ "required": ["$type"], "properties": { "$type": { "enum": ["cat"] } } }""")]
+    [InlineData("PetCat", """{ "required": ["$type"], "properties": { "$type": { "enum": ["dog"] } } }""")]
+    [InlineData("PetCat", """{ "required": ["$type"], "properties": { "$type": { "enum": ["cat", "kitty"] } } }""")]
+    [InlineData("PetCat", """{ "required": ["$type"], "properties": { "$type": { "enum": [1.5] } } }""")]
+    [InlineData("PetCat", """{ "properties": { "$type": { "enum": ["cat"] } } }""")]
+    public void AChoiceWithoutAClearValueForEachCaseIsAWarning(string caseName, string caseSchema)
+    {
+        // Act
+        var run = Run(DocumentWithPet(
+            $$"""
+            {
+              "Pet": { "anyOf": [{ "$ref": "#/components/schemas/PetDog" }, { "$ref": "#/components/schemas/{{caseName}}" }] },
+              "PetDog": { "required": ["$type"], "properties": { "$type": { "enum": ["dog"] } } },
+              "{{caseName}}": {{caseSchema}}
+            }
+            """));
+
+        // Assert
+        run.Diagnostics.ShouldHaveSingleItem().GetMessage(null).ShouldBe("The Test client cannot describe 'Pet' completely, because the schema is a choice without a discriminator");
+        run.ShouldCompile();
+    }
+
     [Fact]
     public void AListWithoutAValueIsAWarning()
     {

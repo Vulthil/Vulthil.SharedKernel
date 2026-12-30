@@ -80,6 +80,23 @@ public sealed class GeneratedCasesTests : BaseUnitTestCase
     public Task ATypeWithNumbersAndTextsForItsCasesIsReadAndWritten(string json, Type type) => ReadAndWriteAsync(Client.GetMixedAsync, Client.SetMixedAsync, json, type);
 
     [Theory]
+    [InlineData("""{"name":"a"}""", typeof(Boat))]
+    [InlineData("""{"kind":"ship","masts":3,"name":"b"}""", typeof(BoatShip))]
+    [InlineData("""{"kind":"fleet","boats":[{"name":"a"},{"kind":"ship","masts":3,"name":"b"}],"name":"c"}""", typeof(BoatFleet))]
+    public Task ABaseTypeThatIsNotOneOfItsCasesIsReadAndWritten(string json, Type type) => ReadAndWriteAsync(Client.GetBoatAsync, Client.SetBoatAsync, json, type);
+
+    [Theory]
+    [InlineData("""{"name":"a"}""", typeof(Car))]
+    [InlineData("""{"$type":1,"seats":2,"name":"b"}""", typeof(CarBus))]
+    [InlineData("""{"$type":2,"line":"d","name":"c"}""", typeof(CarTram))]
+    public Task ABaseTypeThatIsNotOneOfItsCasesCanHaveNumbersForThem(string json, Type type) => ReadAndWriteAsync(Client.GetCarAsync, Client.SetCarAsync, json, type);
+
+    [Theory]
+    [InlineData("""{"$type":1,"text":"a"}""", typeof(IVoteYes))]
+    [InlineData("""{"$type":"1","text":"b"}""", typeof(IVoteNo))]
+    public Task ATypeWithANumberAndATextWithTheSameCharactersIsReadAndWritten(string json, Type type) => ReadAndWriteAsync(Client.GetVoteAsync, Client.SetVoteAsync, json, type);
+
+    [Theory]
     [InlineData("""{"a":1,"b":2}""", typeof(ILabels))]
     [InlineData("""{"$type":"fixed","text":"a"}""", typeof(ILabelsFixed))]
     public Task ATypeWithADictionaryWithoutAValueIsReadAndWritten(string json, Type type) => ReadAndWriteAsync(Client.GetLabelsAsync, Client.SetLabelsAsync, json, type);
@@ -210,6 +227,19 @@ public sealed class GeneratedCasesTests : BaseUnitTestCase
 
         // Assert
         result.Error.Code.ShouldBe(HttpErrors.InvalidBodyCode);
+    }
+
+    [Fact]
+    public async Task AnUnknownCaseOfABaseTypeIsTheBaseType()
+    {
+        // Arrange
+        _service.Body = """{"kind":"raft","name":"a","logs":4}""";
+
+        // Act
+        var result = await Client.GetBoatAsync(CancellationToken);
+
+        // Assert
+        result.Value.ShouldBeOfType<Boat>().Name.ShouldBe("a");
     }
 
     [Fact]

@@ -28,6 +28,13 @@ internal sealed class PolymorphicCasesSchemaTransformer(SchemaNames schemaNames)
             return;
         }
 
+        // The mapping has each value as a text, so 1 and "1" have the same place there. The schema of each case has its value
+        // too, and the discriminator would lead a client to the wrong case.
+        if (HasValuesWithTheSameText(polymorphism))
+        {
+            schema.Discriminator = null;
+        }
+
         // The last choice is the type itself when it is not abstract and not one of its own cases.
         var cases = polymorphism.DerivedTypes.Append(new JsonDerivedType(typeInfo.Type));
         foreach (var (derivedType, choice) in cases.Zip(choices))
@@ -45,5 +52,16 @@ internal sealed class PolymorphicCasesSchemaTransformer(SchemaNames schemaNames)
                 mapping[discriminator] = new OpenApiSchemaReference(typeName + caseName);
             }
         }
+    }
+
+    private static bool HasValuesWithTheSameText(JsonPolymorphismOptions polymorphism)
+    {
+        var texts = polymorphism.DerivedTypes
+            .Select(static derived => derived.TypeDiscriminator)
+            .OfType<object>()
+            .Select(static value => $"{value}")
+            .ToList();
+
+        return texts.Distinct(StringComparer.Ordinal).Count() < texts.Count;
     }
 }

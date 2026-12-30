@@ -35,7 +35,13 @@ internal sealed class OpenApiClientGenerator : IIncrementalGenerator
 
         var typeNames = new Identifiers([.. ClientFileWriter.HelperNames, item.Name + "ClientsExtensions"]);
         var types = new TypeCatalog(document, typeNames, (value, reason) => Report(Diagnostics.UntypedValue, item.Name, value, reason));
-        var reader = new ClientReader(document, item.Name, typeNames, types, (endpoint, reason) => Report(Diagnostics.UnsupportedEndpoint, item.Name, endpoint, reason));
+        var reader = new ClientReader(
+            document,
+            item.Name,
+            typeNames,
+            types,
+            (endpoint, reason) => Report(Diagnostics.UnsupportedEndpoint, item.Name, endpoint, reason),
+            endpoint => Report(Diagnostics.FileAnswer, item.Name, endpoint));
         var clients = reader.Read();
 
         output.AddSource($"{item.Namespace.Replace("@", "")}.{item.Name}Clients.g.cs", new ClientFileWriter(item, features).Write(clients, types));

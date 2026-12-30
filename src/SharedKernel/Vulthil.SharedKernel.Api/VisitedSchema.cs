@@ -1,0 +1,45 @@
+using System.Text.Json.Serialization.Metadata;
+using Microsoft.AspNetCore.OpenApi;
+using Microsoft.OpenApi;
+
+namespace Vulthil.SharedKernel.Api;
+
+/// <summary>
+/// A schema that a schema transformer completes, and the type that it describes.
+/// </summary>
+/// <param name="Schema">The schema.</param>
+/// <param name="TypeInfo">The JSON facts of the type.</param>
+/// <param name="Property">The property that has the schema, or <see langword="null"/> for any other place.</param>
+internal sealed record VisitedSchema(OpenApiSchema Schema, JsonTypeInfo TypeInfo, JsonPropertyInfo? Property)
+{
+    /// <summary>
+    /// Returns the schema that ASP.NET Core gives to a transformer. ASP.NET Core does not visit the schemas inside a
+    /// nullable struct, so for such a type the answer has them too.
+    /// </summary>
+    public static IEnumerable<VisitedSchema> Of(OpenApiSchema schema, OpenApiSchemaTransformerContext context)
+    {
+        var visited = new VisitedSchema(schema, context.JsonTypeInfo, context.JsonPropertyInfo);
+
+        return Nullable.GetUnderlyingType(context.JsonTypeInfo.Type) is null ? [visited] : visited.WithInnerSchemas();
+    }
+
+    private IEnumerable<VisitedSchema> WithInnerSchemas() =>
+        InnerSchemas().SelectMany(static inner => inner.WithInnerSchemas()).Prepend(this);
+
+    private IEnumerable<VisitedSchema> InnerSchemas()
+    {
+        var typeInfo = Nullable.GetUnderlyingType(TypeInfo.Type) is { } valueType ? TypeInfo.Options.GetTypeInfo(valueType) : TypeInfo;
+        var properties = typeInfo.Properties.Select(property => Inner(FindProperty(property.Name), property.PropertyType, property));
+        var elements = typeInfo.ElementType is { } elementType
+            ? new[] { Inner(Schema.Items, elementType), Inner(Schema.AdditionalProperties, elementType) }
+            : [];
+        var cases = (typeInfo.PolymorphismOptions?.DerivedTypes ?? []).Zip(Schema.AnyOf ?? [], (derived, choice) => Inner(choice, derived.DerivedType));
+
+        return properties.Concat(elements).Concat(cases).OfType<VisitedSchema>();
+    }
+
+    private IOpenApiSchema? FindProperty(string name) => Schema.Properties?.TryGetValue(name, out var schema) == true ? schema : null;
+
+    private VisitedSchema? Inner(IOpenApiSchema? schema, Type type, JsonPropertyInfo? property = null) =>
+        schema is OpenApiSchema inlineSchema ? new VisitedSchema(inlineSchema, TypeInfo.Options.GetTypeInfo(type), property) : null;
+}

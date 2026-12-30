@@ -40,6 +40,8 @@ public sealed class OpenApiClientGeneratorTests : BaseUnitTestCase
     [Theory]
     [InlineData("""{ "requestBody": { "content": { "multipart/form-data": { "schema": { "type": "object" } } } }, "responses": {} }""", "the request has a body that is not JSON")]
     [InlineData("""{ "responses": { "200": { "content": { "application/octet-stream": {} } } } }""", "the answer is not JSON")]
+    [InlineData("""{ "responses": { "200": { "content": { "image/png": { "schema": { "type": "string", "format": "binary" } } } } } }""", "the answer is not JSON")]
+    [InlineData("""{ "responses": { "200": { "content": { "*/*": { "schema": { "type": "string" } } } } } }""", "the answer is not JSON")]
     [InlineData("""{ "responses": { "200": { "content": { "application/json": { "schema": { "type": "string" } } } }, "204": {} } }""", "its successful answers have different bodies")]
     [InlineData("""{ "parameters": [{ "name": "session", "in": "cookie", "schema": { "type": "string" } }], "responses": {} }""", "the parameter 'session' is in the cookie")]
     [InlineData("""{ "parameters": [{ "name": "filter", "in": "query", "schema": { "type": "object" } }], "responses": {} }""", "the parameter 'filter' is not a simple value")]
@@ -91,6 +93,24 @@ public sealed class OpenApiClientGeneratorTests : BaseUnitTestCase
         // Assert
         run.Code.ShouldContain("GetThingsAsync(");
         run.Code.ShouldNotContain("UploadThingsAsync(");
+        run.ShouldCompile();
+    }
+
+    [Theory]
+    [InlineData("""{ "200": { "content": { "*/*": { "schema": { "type": "string", "format": "binary" } } } } }""", "Result")]
+    [InlineData("""{ "200": { "content": { "*/*": { "schema": { "$ref": "#/components/schemas/Photo" } } } }, "204": {} }""", "Result")]
+    [InlineData("""{ "200": { "content": { "*/*": { "schema": { "type": "string", "format": "binary" } }, "application/json": { "schema": { "type": "boolean" } } } } }""", "Result<bool>")]
+    public void AMethodThatDoesNotReturnTheFileOfItsEndpointIsAWarning(string responses, string result)
+    {
+        // Act
+        var run = Run(DocumentWith($$"""{ "responses": {{responses}} }""", """{ "Photo": { "type": "string", "format": "binary" } }"""));
+
+        // Assert
+        var diagnostic = run.Diagnostics.ShouldHaveSingleItem();
+        diagnostic.Id.ShouldBe("VSKHTTP004");
+        diagnostic.Severity.ShouldBe(DiagnosticSeverity.Warning);
+        diagnostic.GetMessage(null).ShouldBe("The Test client method for 'POST /things' does not return the file that the endpoint answers with. A partial class of the client can have your own method that reads it.");
+        run.Code.ShouldContain($"Task<global::Vulthil.Results.{result}> PostAsync(");
         run.ShouldCompile();
     }
 

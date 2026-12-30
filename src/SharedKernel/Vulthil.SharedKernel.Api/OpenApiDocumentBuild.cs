@@ -16,9 +16,9 @@ namespace Vulthil.SharedKernel.Api;
 /// }
 /// </code>
 /// <para>
-/// Hosted services, <c>MigrateAsync</c>, and <c>EnsureCreatedAsync</c> need no check, because the packages keep them off
-/// in the build. Register all services as usual: a parameter of an endpoint whose type is not registered counts as the
-/// request body.
+/// Hosted services, <c>ValidateOnStart</c>, <c>MigrateAsync</c>, and <c>EnsureCreatedAsync</c> need no check, because the
+/// packages keep them off in the build. Register all services as usual: a parameter of an endpoint whose type is not
+/// registered counts as the request body.
 /// </para>
 /// </remarks>
 public static class OpenApiDocumentBuild

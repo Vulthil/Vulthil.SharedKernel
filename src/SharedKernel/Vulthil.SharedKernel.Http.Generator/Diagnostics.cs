@@ -29,4 +29,12 @@ internal static class Diagnostics
         Category,
         DiagnosticSeverity.Warning,
         isEnabledByDefault: true);
+
+    public static readonly DiagnosticDescriptor FileAnswer = new(
+        "VSKHTTP004",
+        "A method does not return the file of its endpoint",
+        "The {0} client method for '{1}' does not return the file that the endpoint answers with. A partial class of the client can have your own method that reads it.",
+        Category,
+        DiagnosticSeverity.Warning,
+        isEnabledByDefault: true);
 }

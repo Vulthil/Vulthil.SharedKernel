@@ -106,7 +106,7 @@ builder.Services.AddOpenApiServices("v1", options =>
 
 ### Types that a client generator can read
 
-A client generator chooses the type of a value by its schema. ASP.NET Core leaves three facts out, and a client from NSwag
+A client generator chooses the type of a value by its schema. ASP.NET Core leaves some facts out, and a client from NSwag
 then has the wrong types or cannot read an answer. `AddOpenApiServices` adds them:
 
 | Type | Schema |
@@ -114,13 +114,20 @@ then has the wrong types or cannot read an answer. `AddOpenApiServices` adds the
 | An enum that is sent as text (`JsonStringEnumConverter`) | `type: string` next to its values |
 | A `decimal` | `format: decimal`, and not `double`, so money stays exact |
 | A `[JsonPolymorphic]` type with a discriminator | A base schema with the discriminator. The schema of each case inherits from it with `allOf` |
+| A list or a dictionary that comes a second time in a `[JsonPolymorphic]` type | The type of its items. ASP.NET Core 10 can write an empty schema for it |
+| A file, such as `TypedResults.File` or a `FileResult` of a controller | Binary content with the media type `*/*`, because only the running endpoint knows the media type of its file |
 
 - **A type with cases is a base type in the client.** The client can check the case with `is`, as in the service. A
   generator that makes a union from `anyOf` gets a base type here too.
 - **Some types with cases stay `anyOf`:** a type whose cases are sent without the discriminator, and a type whose cases
   allow no other JSON properties (`JsonUnmappedMemberHandling.Disallow`).
+- **A nullable struct** such as `Money?` has the same schema as the struct, with the facts of this table in its members.
+- **The document knows a file only from the return type of the endpoint.** `Results.File` returns `IResult`, so use
+  `TypedResults.File`. When you know the media type, describe it with `.Produces<Stream>(200, "application/pdf")`, and the
+  document has that media type.
 - **A client of version 2.3.0 or earlier gets other types** when it is generated again: a `double` becomes a `decimal`, and
-  the cases get a base type. The JSON of the requests and responses is the same.
+  the cases get a base type. A client of version 2.4.2 or earlier gets the same `decimal` in a nullable struct, and binary
+  content for a file. The JSON of the requests and responses is the same.
 
 ### Write the OpenAPI document in a build
 
@@ -147,11 +154,12 @@ does not change:
 
 - **Hosted services:** `AddOpenApiServices` starts only the web server. The outbox relay, the consumers, the retention
   sweeps, and every other hosted service stay off, also the ones that you register yourself.
+- **Options:** `ValidateOnStart` does not check the options, because a build does not have the settings of the application.
 - **Database:** `MigrateAsync` and `EnsureCreatedAsync` do nothing. `UseMySql` and `UseCosmos` accept a missing connection
   string.
 
-The rest of `Program.cs` runs as usual. If it connects to another system before `app.RunAsync()`, skip that part in the
-build:
+The rest of `Program.cs` runs as usual. If it connects to another system before `app.RunAsync()`, or reads options that a
+build does not have, skip that part in the build:
 
 ```csharp
 if (!OpenApiDocumentBuild.IsRunning)

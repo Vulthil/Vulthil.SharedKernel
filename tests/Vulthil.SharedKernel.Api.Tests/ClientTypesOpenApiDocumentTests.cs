@@ -124,6 +124,99 @@ public sealed class ClientTypesOpenApiDocumentTests : BaseUnitTestCase
         schemas[Prefix + "DeliveryFailed"]!.AsObject().ContainsKey("allOf").ShouldBeFalse();
     }
 
+    [Fact]
+    public async Task TheMembersOfANullableStructHaveTheirTypes()
+    {
+        // Arrange & Act
+        var schemas = await ReadSchemasAsync(host => host.MapPost("/invoice", () => new Invoice(new Money(1, 2, Color.Red))));
+
+        // Assert
+        var properties = schemas[Prefix + "Money"]!["properties"]!;
+        ((string?)properties["amount"]!["format"]).ShouldBe("decimal");
+        ((string?)properties["tax"]!["format"]).ShouldBe("decimal");
+        TypesOf(schemas[Prefix + "Color"]!).ShouldBe(["string"]);
+    }
+
+    [Fact]
+    public async Task TheTypesInsideTheMembersOfANullableStructAreCompleteToo()
+    {
+        // Arrange & Act
+        var schemas = await ReadSchemasAsync(host => host.MapPost("/quote", static () => new Quote(null)));
+
+        // Assert
+        var properties = schemas[Prefix + "Terms"]!["properties"]!;
+        ((string?)properties["steps"]!["items"]!["format"]).ShouldBe("decimal");
+        ((string?)properties["rates"]!["additionalProperties"]!["format"]).ShouldBe("decimal");
+        ((string?)schemas[Prefix + "Price"]!["properties"]!["amount"]!["format"]).ShouldBe("decimal");
+        ((string?)schemas[Prefix + "Money"]!["properties"]!["amount"]!["format"]).ShouldBe("decimal");
+        TypesOf(schemas[Prefix + "Color"]!).ShouldBe(["string"]);
+        ((string?)schemas[Prefix + "DiscountPercentage"]!["allOf"]![1]!["properties"]!["value"]!["format"]).ShouldBe("decimal");
+    }
+
+    [Fact]
+    public async Task ANullableStructThatContainsItselfIsDescribed()
+    {
+        // Arrange & Act
+        var schemas = await ReadSchemasAsync(host => host.MapPost("/branch", static Branch? () => null));
+
+        // Assert
+        var properties = schemas[Prefix + "Branch"]!["properties"]!;
+        ((string?)properties["weight"]!["format"]).ShouldBe("decimal");
+        ((string?)properties["children"]!["items"]!["$ref"]).ShouldBe($"#/components/schemas/{Prefix}Branch");
+    }
+
+    [Fact]
+    public async Task ACollectionThatThePolymorphicTypeHasTwiceIsDescribedEachTime()
+    {
+        // Arrange & Act
+        var schemas = await ReadSchemasAsync(host => host.MapPost("/package", static Package () => new Package.Empty()));
+
+        // Assert
+        var pallet = PropertiesOfCase(schemas, "PackagePallet");
+        PartsIn(pallet["reserve"]!["additionalProperties"]!).ShouldBe($"#/components/schemas/{Prefix}Part");
+        TypesOf(pallet["columns"]!["items"]!).ShouldBe(["array"]);
+        ((string?)pallet["columns"]!["items"]!["items"]!["format"]).ShouldBe("int32");
+        PartsIn(PropertiesOfCase(schemas, "PackageBox")["parts"]!).ShouldBe($"#/components/schemas/{Prefix}Part");
+    }
+
+    [Fact]
+    public async Task ACollectionThatCanBeNullStaysSo()
+    {
+        // Arrange & Act
+        var schemas = await ReadSchemasAsync(host => host.MapPost("/package", static Package () => new Package.Empty()));
+
+        // Assert
+        var spares = PropertiesOfCase(schemas, "PackageNested")["spares"]!;
+        TypesOf(spares).ShouldBe(["null", "array"], ignoreOrder: true);
+        PartsIn(spares).ShouldBe($"#/components/schemas/{Prefix}Part");
+    }
+
+    [Fact]
+    public async Task ACaseCanContainAListOfItselfAndOfItsBase()
+    {
+        // Arrange & Act
+        var schemas = await ReadSchemasAsync(host => host.MapPost("/package", static Package () => new Package.Empty()));
+
+        // Assert
+        var nested = PropertiesOfCase(schemas, "PackageNested");
+        ((string?)nested["same"]!["items"]!["$ref"]).ShouldBe("#/components/schemas/Nested");
+        ((string?)nested["any"]!["items"]!["$ref"]).ShouldBe($"#/components/schemas/{Prefix}Package");
+        ((string?)schemas["Nested"]!["properties"]!["same"]!["items"]!["$ref"]).ShouldBe("#/components/schemas/Nested");
+        ((string?)schemas["Nested"]!["properties"]!["any"]!["items"]!["$ref"]).ShouldBe($"#/components/schemas/{Prefix}Package");
+    }
+
+    [Fact]
+    public async Task AValueOfAnyTypeStaysASchemaWithoutAType()
+    {
+        // Arrange & Act
+        var schemas = await ReadSchemasAsync(host => host.MapPost("/note", static () => new Note(1, [])));
+
+        // Assert
+        var properties = schemas[Prefix + "Note"]!["properties"]!;
+        properties["value"]!.AsObject().ShouldBeEmpty();
+        TypesOf(properties["others"]!).ShouldBe(["array"]);
+    }
+
     private static async Task<JsonObject> ReadSchemasAsync(Action<WebApplication> mapEndpoints, Action<JsonSerializerOptions>? configureJson = null)
     {
         var builder = WebApplication.CreateBuilder();
@@ -152,6 +245,15 @@ public sealed class ClientTypesOpenApiDocumentTests : BaseUnitTestCase
 
     private static string?[] RequiredOf(JsonNode schema) => [.. schema["required"]!.AsArray().Select(static name => (string?)name)];
 
+    private static JsonNode PropertiesOfCase(JsonObject schemas, string name) => schemas[Prefix + name]!["allOf"]![1]!["properties"]!;
+
+    private static string? PartsIn(JsonNode list)
+    {
+        TypesOf(list).ShouldContain("array");
+
+        return (string?)list["items"]!["$ref"];
+    }
+
     [JsonConverter(typeof(JsonStringEnumConverter<Color>))]
     public enum Color
     {
@@ -168,6 +270,47 @@ public sealed class ClientTypesOpenApiDocumentTests : BaseUnitTestCase
     public sealed record Order(Color Color, Color? OtherColor, Size Size);
 
     public sealed record Price(decimal Amount, decimal? Discount, double Weight);
+
+    public readonly record struct Money(decimal Amount, decimal? Tax, Color Color);
+
+    public sealed record Invoice(Money? Total);
+
+    public readonly record struct Terms(IReadOnlyList<decimal> Steps, IReadOnlyDictionary<string, decimal> Rates, Price Price, Money? Fee, Discount Discount);
+
+    public sealed record Quote(Terms? Terms);
+
+    public readonly record struct Branch(decimal Weight, IReadOnlyList<Branch?> Children);
+
+    public sealed record Note(object Value, IReadOnlyList<object> Others);
+
+    [JsonPolymorphic]
+    [JsonDerivedType(typeof(Percentage), "percentage")]
+    public abstract record Discount
+    {
+        public sealed record Percentage(decimal Value) : Discount;
+    }
+
+    public sealed record Part(string Name, decimal Price);
+
+    [JsonPolymorphic]
+    [JsonDerivedType(typeof(Pallet), "pallet")]
+    [JsonDerivedType(typeof(Box), "box")]
+    [JsonDerivedType(typeof(Nested), "nested")]
+    [JsonDerivedType(typeof(Empty), "empty")]
+    public abstract record Package
+    {
+        public sealed record Pallet(
+            IReadOnlyDictionary<string, IReadOnlyList<Part>> Stock,
+            IReadOnlyDictionary<string, IReadOnlyList<Part>> Reserve,
+            IReadOnlyList<IReadOnlyList<int>> Rows,
+            IReadOnlyList<IReadOnlyList<int>> Columns) : Package;
+
+        public sealed record Box(IReadOnlyList<Part> Parts) : Package;
+
+        public sealed record Nested(IReadOnlyList<Nested> Same, IReadOnlyList<Package> Any, IReadOnlyList<Part>? Spares) : Package;
+
+        public sealed record Empty : Package;
+    }
 
     [JsonPolymorphic]
     [JsonDerivedType(typeof(Failed), "failed")]

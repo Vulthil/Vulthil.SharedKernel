@@ -130,6 +130,24 @@ public sealed class FailedMinimalHostStartTests : BaseUnitTestCase
     }
 
     [Fact]
+    public async Task ATransientServiceOfTheSharedHostRunsAgainAfterADerivedHostFailedToStart()
+    {
+        // Arrange
+        var createdServices = 0;
+        _factory.AppServices = services => services.AddTransient<IHostedService>(_ => new Worker(_log, $"shared{++createdServices}"));
+        _ = _factory.Services;
+        await using var derived = _factory.WithWebHostBuilder(_ => { });
+        _factory.AppServices = services => services.AddHostedService<FailingService>();
+
+        // Act
+        Should.Throw<InvalidOperationException>(() => derived.Services);
+        await _factory.ResetAsync();
+
+        // Assert
+        _log.ShouldBe(["start:shared1", "stop:shared1", "start:shared1", "stop:shared1", "start:shared1"]);
+    }
+
+    [Fact]
     public async Task TheSharedHostRunsAgainAfterADerivedHostThatIsNotStoppedFailsToDispose()
     {
         // Arrange

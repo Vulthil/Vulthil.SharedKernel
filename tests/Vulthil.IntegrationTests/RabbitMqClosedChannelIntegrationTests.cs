@@ -1,8 +1,6 @@
 using System.Collections.Concurrent;
 using System.Net;
-using System.Net.Http.Headers;
 using System.Net.Http.Json;
-using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
@@ -160,8 +158,7 @@ public sealed class RabbitMqClosedChannelIntegrationTests(IntegrationTestContain
     private static async Task CloseTheConnectionOfTheBusAsync(IHost host, Uri managementUri, string virtualHost)
     {
         var busConnection = host.Services.GetRequiredService<IConnection>();
-        using var managementApi = new HttpClient { BaseAddress = managementUri };
-        managementApi.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes("guest:guest")));
+        using var managementApi = ManagementApi.CreateClient(managementUri);
         var closed = await Polling.WaitAsync(
             Patience,
             async cancellationToken =>

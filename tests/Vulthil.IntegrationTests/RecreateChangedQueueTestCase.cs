@@ -1,8 +1,6 @@
 using System.Collections.Concurrent;
 using System.Globalization;
 using System.Net;
-using System.Net.Http.Headers;
-using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
@@ -129,7 +127,7 @@ public abstract class RecreateChangedQueueTestCase(IntegrationTestContainerHost 
     /// </summary>
     private protected sealed class BrokerScope(IMessageBrokerTestContainer container, ITestContainer scope, string virtualHost) : IAsyncDisposable
     {
-        private readonly HttpClient _managementApi = CreateManagementApi(container.ManagementUri);
+        private readonly HttpClient _managementApi = ManagementApi.CreateClient(container.ManagementUri);
 
         public string ConnectionStringKey => ((ITestContainerWithConnectionString)scope).ConnectionStringKey;
 
@@ -332,13 +330,6 @@ public abstract class RecreateChangedQueueTestCase(IntegrationTestContainerHost 
 
         private Task<IConnection> CreateConnectionAsync(CancellationToken cancellationToken) =>
             new ConnectionFactory { Uri = new Uri(ConnectionString) }.CreateConnectionAsync(cancellationToken);
-
-        private static HttpClient CreateManagementApi(Uri managementUri)
-        {
-            var client = new HttpClient { BaseAddress = managementUri };
-            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes("guest:guest")));
-            return client;
-        }
     }
 
     /// <summary>

@@ -50,6 +50,24 @@ public sealed class ProblemDetailsExtensionsTests : BaseUnitTestCase
     }
 
     [Fact]
+    public void AddProblemDetailsHandlingKeepsTheExceptionHandlerOptionsOfTheApp()
+    {
+        // Arrange
+        var services = new ServiceCollection();
+        services.Configure<ExceptionHandlerOptions>(options => options.ExceptionHandlingPath = "/error");
+        services.AddProblemDetailsHandling();
+        services.Configure<ExceptionHandlerOptions>(options => options.AllowStatusCode404Response = false);
+        using var provider = services.BuildServiceProvider();
+
+        // Act
+        var options = provider.GetRequiredService<IOptions<ExceptionHandlerOptions>>().Value;
+
+        // Assert
+        Assert.Equal("/error", options.ExceptionHandlingPath.Value);
+        Assert.False(options.AllowStatusCode404Response);
+    }
+
+    [Fact]
     public void AddProblemDetailsHandlingThrowsOnNullServices()
     {
         // Arrange

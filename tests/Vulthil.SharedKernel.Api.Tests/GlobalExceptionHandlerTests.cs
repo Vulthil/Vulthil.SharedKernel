@@ -131,8 +131,17 @@ public sealed class GlobalExceptionHandlerTests : BaseUnitTestCase
         Assert.Equal(StatusCodes.Status404NotFound, httpContext.Response.StatusCode);
     }
 
-    [Fact]
-    public async Task TryHandleAsyncReturnsFalseWhenTheProblemDetailsServiceCannotWriteTheResponse()
+    public static TheoryData<Exception, int> ExceptionsWithTheirStatusCode => new()
+    {
+        { new OrderNotFoundException(), StatusCodes.Status404NotFound },
+        { new BadHttpRequestException("The order was not found.", StatusCodes.Status404NotFound), StatusCodes.Status404NotFound },
+        { new OrderLockedException(), StatusCodes.Status409Conflict },
+        { new InvalidOperationException(), StatusCodes.Status500InternalServerError },
+    };
+
+    [Theory]
+    [MemberData(nameof(ExceptionsWithTheirStatusCode))]
+    public async Task TryHandleAsyncSetsTheStatusCodeAndReturnsFalseWhenTheProblemDetailsServiceCannotWriteTheResponse(Exception exception, int expectedStatus)
     {
         // Arrange
         GetMock<IProblemDetailsService>()
@@ -141,10 +150,11 @@ public sealed class GlobalExceptionHandlerTests : BaseUnitTestCase
         var httpContext = new DefaultHttpContext();
 
         // Act
-        var handled = await Target.TryHandleAsync(httpContext, new InvalidOperationException(), CancellationToken);
+        var handled = await Target.TryHandleAsync(httpContext, exception, CancellationToken);
 
         // Assert
         Assert.False(handled);
+        Assert.Equal(expectedStatus, httpContext.Response.StatusCode);
     }
 
     [Fact]
@@ -161,6 +171,8 @@ public sealed class GlobalExceptionHandlerTests : BaseUnitTestCase
     {
         public static Error Locked { get; } = Error.Conflict("Order.Locked", "Order 7 is locked.");
     }
+
+    public sealed class OrderNotFoundException() : DomainException(Error.NotFound("Order.NotFound", "Order 7 was not found."));
 
     public sealed class OrderHeaderMissingException() : BadHttpRequestException("The request has no order header."), IHasError
     {

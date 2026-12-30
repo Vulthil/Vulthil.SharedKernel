@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Net.Http.Headers;
+using System.Net.Mime;
 using System.Text.Json.Nodes;
 using FluentValidation.Results;
 using Microsoft.AspNetCore.Builder;
@@ -25,6 +26,8 @@ namespace Vulthil.SharedKernel.Api.Tests;
 public sealed class ProblemResponseTests : BaseUnitTestCase
 {
     private const string UnexpectedMessage = "sensitive internal detail";
+    private const string ErrorPagePath = "/error-page";
+    private const string ErrorPage = "<h1>Something went wrong</h1>";
 
     internal static readonly Error WidgetNotFound = Error.NotFound("Widget.NotFound", "Widget 1 was not found.");
     private static readonly Error WidgetGone = Error.Conflict("Widget.Gone", "Widget 1 is gone.");
@@ -46,13 +49,17 @@ public sealed class ProblemResponseTests : BaseUnitTestCase
         _client = _app.GetTestClient();
     }
 
-    private async Task<WebApplication> StartServerAsync(string environment)
+    private async Task<WebApplication> StartServerAsync(string environment, Action<ExceptionHandlerOptions>? configureExceptionHandler = null)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = environment });
         builder.WebHost.UseTestServer();
         builder.Logging.ClearProviders().AddProvider(_logs);
         builder.Services.AddProblemDetailsHandling();
         builder.Services.AddControllers().AddApplicationPart(typeof(ProblemResponseTests).Assembly);
+        if (configureExceptionHandler is not null)
+        {
+            builder.Services.Configure(configureExceptionHandler);
+        }
 
         var app = builder.Build();
         app.UseProblemDetailsHandling();
@@ -63,8 +70,11 @@ public sealed class ProblemResponseTests : BaseUnitTestCase
         app.MapGet("/minimal/name-missing", () => Result.Failure<string>(new ValidationError([Error.Validation(NameMissing.ErrorCode, NameMissing.ErrorMessage) with { Field = NameMissing.PropertyName }])).ToIResult());
         app.MapPost("/minimal/widgets", (NewWidget widget) => TypedResults.Ok(widget));
         app.MapGet("/throws/domain", IResult () => throw new WidgetGoneException());
+        app.MapGet("/throws/not-found", IResult () => throw new WidgetNotFoundException());
+        app.MapGet("/throws/bad-request-not-found", IResult () => throw new BadHttpRequestException(UnexpectedMessage, StatusCodes.Status404NotFound));
         app.MapGet("/throws/validation", IResult () => throw new CommandValidationException([NameMissing]));
         app.MapGet("/throws/unexpected", IResult () => throw new InvalidOperationException(UnexpectedMessage));
+        app.MapGet(ErrorPagePath, () => TypedResults.Content(ErrorPage, MediaTypeNames.Text.Html));
 
         await app.StartAsync(CancellationToken);
 
@@ -141,15 +151,17 @@ public sealed class ProblemResponseTests : BaseUnitTestCase
         Assert.Equal(WidgetNotFound.Description, (string?)problem.Body[WidgetNotFound.Code]?[0]);
     }
 
-    [Fact]
-    public async Task ADomainExceptionIsAnsweredLikeAFailedResultWithItsError()
+    [Theory]
+    [InlineData("/throws/domain", "/minimal/gone", StatusCodes.Status409Conflict)]
+    [InlineData("/throws/not-found", "/minimal/not-found", StatusCodes.Status404NotFound)]
+    public async Task ADomainExceptionIsAnsweredLikeAFailedResultWithItsError(string throwingPath, string returningPath, int expectedStatus)
     {
         // Act
-        var thrown = await GetProblemAsync("/throws/domain");
-        var returned = await GetProblemAsync("/minimal/gone");
+        var thrown = await GetProblemAsync(throwingPath);
+        var returned = await GetProblemAsync(returningPath);
 
         // Assert
-        Assert.Equal(StatusCodes.Status409Conflict, thrown.Status);
+        Assert.Equal(expectedStatus, thrown.Status);
         Assert.True(JsonNode.DeepEquals(returned.Body, thrown.Body), $"returned: {returned.Body}{Environment.NewLine}thrown: {thrown.Body}");
     }
 
@@ -204,6 +216,41 @@ public sealed class ProblemResponseTests : BaseUnitTestCase
     }
 
     [Theory]
+    [InlineData("/throws/not-found", MediaTypeNames.Text.Html, StatusCodes.Status404NotFound)]
+    [InlineData("/throws/not-found", MediaTypeNames.Application.Octet, StatusCodes.Status404NotFound)]
+    [InlineData("/throws/bad-request-not-found", MediaTypeNames.Text.Html, StatusCodes.Status404NotFound)]
+    [InlineData("/throws/bad-request-not-found", MediaTypeNames.Application.Octet, StatusCodes.Status404NotFound)]
+    [InlineData("/throws/domain", MediaTypeNames.Text.Html, StatusCodes.Status409Conflict)]
+    [InlineData("/throws/unexpected", MediaTypeNames.Text.Html, StatusCodes.Status500InternalServerError)]
+    public async Task AClientThatDoesNotAcceptJsonGetsTheStatusCodeOfTheExceptionWithAnEmptyBody(string path, string accept, int expectedStatus)
+    {
+        // Act
+        var answer = await GetAsync(Client, path, accept);
+
+        // Assert
+        Assert.Equal(expectedStatus, answer.Status);
+        Assert.Empty(answer.Body);
+        Assert.Single(_logs.EntriesFor<GlobalExceptionHandler>());
+    }
+
+    [Theory]
+    [InlineData("/throws/not-found", StatusCodes.Status404NotFound)]
+    [InlineData("/throws/domain", StatusCodes.Status409Conflict)]
+    public async Task AnErrorPageOfTheAppAnswersAClientThatDoesNotAcceptJson(string path, int expectedStatus)
+    {
+        // Arrange
+        await using var server = await StartServerAsync(Environments.Production, options => options.ExceptionHandlingPath = ErrorPagePath);
+        using var client = server.GetTestClient();
+
+        // Act
+        var answer = await GetAsync(client, path, MediaTypeNames.Text.Html);
+
+        // Assert
+        Assert.Equal(expectedStatus, answer.Status);
+        Assert.Equal(ErrorPage, answer.Body);
+    }
+
+    [Theory]
     [InlineData("/minimal/widgets", "application/json", StatusCodes.Status400BadRequest)]
     [InlineData("/minimal/widgets", null, StatusCodes.Status415UnsupportedMediaType)]
     [InlineData("/mvc/widgets", "application/json", StatusCodes.Status400BadRequest)]
@@ -252,6 +299,15 @@ public sealed class ProblemResponseTests : BaseUnitTestCase
         return await ReadProblemAsync(response);
     }
 
+    private static async Task<(int Status, string Body)> GetAsync(HttpClient client, string path, string accept)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(path, UriKind.Relative));
+        request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue(accept));
+        using var response = await client.SendAsync(request, CancellationToken);
+
+        return ((int)response.StatusCode, await response.Content.ReadAsStringAsync(CancellationToken));
+    }
+
     private static async Task<CapturedProblem> PostMalformedJsonAsync(HttpClient client, string path, string? contentType)
     {
         using var content = new StringContent("""{ "name": """);
@@ -279,6 +335,8 @@ public sealed class ProblemResponseTests : BaseUnitTestCase
     public sealed record NewWidget(string Name);
 
     public sealed class WidgetGoneException() : DomainException(WidgetGone);
+
+    public sealed class WidgetNotFoundException() : DomainException(WidgetNotFound);
 
     private sealed record CapturedLog(string Category, LogLevel Level, Exception? Exception);
 

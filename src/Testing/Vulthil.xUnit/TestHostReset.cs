@@ -20,12 +20,20 @@ internal sealed class TestHostReset(TimeProvider timeProvider)
     internal static readonly TimeSpan StepTimeout = TimeSpan.FromSeconds(30);
 
     /// <summary>
-    /// Returns the restartable hosted services of the host that owns <paramref name="hostServices"/>.
+    /// Returns the restartable hosted services that the host of <paramref name="hostServices"/> runs.
     /// </summary>
+    /// <remarks>
+    /// The tracker of the host knows them. The service provider would create a new service for a transient registration,
+    /// and the one that runs would never stop. A host that <see cref="HostTrackingBuilder"/> did not build has no tracker.
+    /// </remarks>
     /// <param name="hostServices">The root service provider of a test host.</param>
     /// <returns>The host's restartable hosted services, in registration order.</returns>
-    public static IReadOnlyList<IRestartableHostedService> RestartableServicesOf(IServiceProvider hostServices) =>
-        [.. hostServices.GetServices<IHostedService>().OfType<IRestartableHostedService>()];
+    public static IReadOnlyList<IRestartableHostedService> RestartableServicesOf(IServiceProvider hostServices)
+    {
+        var tracker = hostServices.GetService<HostedServiceTracker>();
+        tracker?.ReadServices(hostServices);
+        return [.. (tracker?.Services ?? hostServices.GetServices<IHostedService>()).OfType<IRestartableHostedService>()];
+    }
 
     /// <summary>
     /// Runs the stop, reset, restart sequence. The resources and the test states are reset in parallel.

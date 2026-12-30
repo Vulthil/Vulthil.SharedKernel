@@ -24,6 +24,10 @@ internal sealed class HostedServiceTracker
     private bool _isHostStarting;
     private bool _isRead;
 
+    /// <summary>The services that the host runs, in registration order.</summary>
+    public IEnumerable<IHostedService> Services =>
+        Enumerable.Reverse(_markersInReverseOrder).Select(marker => marker.Service).OfType<IHostedService>();
+
     /// <summary>The services that started, the last one first.</summary>
     public IEnumerable<IHostedService> StartedServices =>
         _markersInReverseOrder.Where(marker => marker.IsStarted).Select(marker => marker.Service).OfType<IHostedService>();
@@ -33,7 +37,7 @@ internal sealed class HostedServiceTracker
         _markersInReverseOrder.Where(marker => marker.AwaitsDisposal).Select(marker => marker.Service).OfType<IHostedService>();
 
     /// <summary>
-    /// Registers a marker behind each hosted service of <paramref name="services"/>.
+    /// Registers this tracker, and a marker behind each hosted service of <paramref name="services"/>.
     /// </summary>
     /// <param name="services">The services of the host, with all of its hosted services.</param>
     public void Track(IServiceCollection services)
@@ -56,6 +60,8 @@ internal sealed class HostedServiceTracker
 
             services.Insert(index + 1, ServiceDescriptor.Singleton<IHostedService>(marker.Create));
         }
+
+        services.AddSingleton(this);
     }
 
     /// <summary>
@@ -79,7 +85,6 @@ internal sealed class HostedServiceTracker
             return;
         }
 
-        _isRead = true;
         _isReading.Value = true;
         IHostedService[] services = [.. hostServices.GetServices<IHostedService>()];
         _isReading.Value = false;
@@ -91,6 +96,8 @@ internal sealed class HostedServiceTracker
                 marker.Service ??= services[index - 1];
             }
         }
+
+        _isRead = true;
     }
 
     private IHostedService CreateTransientService(Marker marker, ServiceDescriptor descriptor, IServiceProvider provider)

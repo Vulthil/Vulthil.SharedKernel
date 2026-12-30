@@ -460,19 +460,33 @@ so assertions need no polling. The exception is a message with a
 <a href="#messages-with-a-delivery-time">delivery time</a>, which waits for the clock.</p>
 <p>The harness routes messages as the broker does:</p>
 <ul>
-<li>A publish reaches every queue that consumes the message. Each queue gets its own copy and retries its consumers
-in rounds of its own.</li>
+<li>A publish reaches every queue that has a matching subscription. As on RabbitMQ, a fanout or headers exchange ignores
+the <a href="messaging.html#routing-keys">routing key</a>, a direct exchange needs the same key, and a topic exchange compares the
+key with the pattern (<code>*</code> and <code>#</code>). Each queue gets its own copy and retries its consumers in rounds of its own.</li>
+<li>A message whose key matches no subscription reaches no queue. <code>Published&lt;T&gt;()</code> still captures it. The <code>Handle&lt;T&gt;</code> and
+<code>Respond</code> stubs run with any key, because the harness does not know the subscriptions of the service that they stand
+in for.</li>
+<li><code>context.RoutingKey</code> is the key of the publish. For a send, it is the name of the queue.</li>
 <li>A send reaches only the queue that its address names: <code>queue:&lt;name&gt;</code>, or the path of an <code>amqp://</code>, <code>amqps://</code>, or
 <code>rabbitmq://</code> address. Queue names match case-sensitively.</li>
 <li>A send to a queue that the application does not configure runs none of its consumers, because on a broker that
 queue can belong to another service. <code>Sent&lt;T&gt;()</code> still captures the message, and the <code>Handle&lt;T&gt;</code> stubs still run.</li>
+<li>A send to a queue of the application that has no consumer for the message is
+<a href="#messages-that-no-consumer-handles">rejected by that queue</a>.</li>
+<li>A request is routed as a publish, so an <code>IConsumer&lt;TRequest&gt;</code> gets it too, and a request whose key matches no
+subscription gets no reply. A request consumer also runs for a message that is published or sent, but then nobody gets
+its reply.</li>
 </ul>
-<p>Partition lanes are not simulated: dispatch is inline and ordered by call.</p>
+<p>Partition lanes are not simulated: dispatch is inline and ordered by call. The harness still calls the key selector of
+<code>UsePartitioner</code>, because a queue rejects a message when the selector throws (see
+<a href="#messages-that-cannot-be-read">Messages that cannot be read</a>).</p>
 <p>The harness runs each delivery through the core <code>DeliveryDispatcher</code>, the same delivery rules the RabbitMQ transport
 and any custom transport use (see <a href="messaging.html#writing-a-custom-transport">Writing a Custom Transport</a>):</p>
 <ul>
 <li>Consumers of one message retry in rounds: each round re-runs only the consumers that failed, so a consumer that
-completed never runs twice. Retries run back-to-back, without the configured delays.</li>
+completed never runs twice. Retries run back-to-back, without the configured delays. As on the broker, a retry reads
+the message again, so a consumer does not see what it changed in the message before. Only an
+<a href="messaging.html#retries">in-memory policy</a> and a partitioned queue retry with the same object.</li>
 <li>Every attempt gets its own DI scope.</li>
 <li>A one-way consumer that has failed for good publishes a <code>Fault&lt;T&gt;</code>, while the publish call itself completes
 normally. The fault is observable via <code>Published&lt;Fault&lt;TMessage&gt;&gt;()</code> and runs any <code>Handle&lt;Fault&lt;TMessage&gt;&gt;</code>
@@ -612,6 +626,17 @@ await publisher.PublishAsync(new OrderCreatedEvent(orderId));
 relay logs it and publishes the message again until the message is dead-lettered, so the test does not get the exception.
 The same is true for a publish that a consumer starts but does not wait for, when it ends after the call of the test. In
 such a test, collect the messages in the stub and assert on them in the test body.</p>
+<h3 id="messages-that-no-consumer-handles">Messages that no consumer handles</h3>
+<p>A message can be sent to a queue of the application that has no consumer for its type. The harness does then what
+<a href="messaging.html#poison-deliveries">the broker does</a>:</p>
+<ul>
+<li>The send completes, because a sender never sees this. No consumer runs, and no retry and no <code>Fault&lt;T&gt;</code> comes.</li>
+<li>The harness logs a warning with the queue and the message type. It has the event id of the RabbitMQ transport, 1101.</li>
+<li>The message is kept for a replay when the queue has a dead-letter queue. A replay keeps it again while there is still
+no consumer for it.</li>
+</ul>
+<p>A <code>Handle&lt;T&gt;</code> stub for the message still runs, but the message is kept all the same: the stub stands in for another
+service, and that service cannot empty a queue of this application.</p>
 <h3 id="messages-that-cannot-be-read">Messages that cannot be read</h3>
 <p>The harness writes each message as JSON and reads it again for each queue, as a broker transport does. Some messages
 cannot be read: a member has an interface type, a required member is missing, or a constructor rejects the values. The queue then
@@ -621,8 +646,25 @@ stubs still get the message.</p>
 <p>On a broker, the log and the dead-letter queue show such a message. In a test, the call of the test throws the
 exception, by the same rules as for <a href="#stubs-that-throw">a stub that throws</a>. A consumer that publishes the message
 finishes, and the outermost call throws.</p>
+<p>The same is true when a delivery fails outside of the consumers: when the key selector of <code>UsePartitioner</code> throws, or when
+a scoped service throws while the scope of the consumer ends.</p>
 <p>Nobody answers a request that cannot be read, so a consumer that makes one gets a <code>Messaging.Request.Timeout</code> failure.
 The outermost call throws the exception. When the test itself makes the request, the request call throws it.</p>
+<h3 id="what-the-harness-does-not-simulate">What the harness does not simulate</h3>
+<ul>
+<li><strong>A fault address that names a queue of the application</strong> (<code>SetFaultAddress</code>): the harness only captures the fault.
+RabbitMQ sends it to that queue, which has no consumer for it and dead-letters it.</li>
+<li><strong>A reply address</strong> (<code>SetResponseAddress</code>): the harness gives the reply to the requester, and drops the reply to a send.
+RabbitMQ sends the reply to that address, so the requester gets a timeout.</li>
+<li><strong>The timeout of a request</strong>: the harness waits until the request consumer is done. On RabbitMQ, a slow consumer gives a
+<code>Messaging.Request.Timeout</code> failure.</li>
+<li><strong>A consumer on a dead-letter queue</strong>: the harness only keeps the message for a replay. On RabbitMQ, that consumer gets
+the message.</li>
+<li><strong>The fault type of a consumer of an interface or a base type</strong>: for an <code>IConsumer&lt;IOrderEvent&gt;</code>, the harness captures a
+<code>Fault&lt;IOrderEvent&gt;</code>. On RabbitMQ, the fault has the type of the message, such as <code>OrderCreated</code>.</li>
+<li><strong>A <code>Respond</code> stub for a message that is published or sent</strong>: the stub answers only requests. The message runs the real
+request consumer, as on RabbitMQ.</li>
+</ul>
 <h3 id="swapping-the-transport-in-integration-tests">Swapping the transport in integration tests</h3>
 <p>To exercise the production composition root without a broker, call <code>ReplaceTransportWithTestHarness()</code> from the
 test host's service hook (for example a <code>WebApplicationFactory</code>). It swaps the registered transport for the

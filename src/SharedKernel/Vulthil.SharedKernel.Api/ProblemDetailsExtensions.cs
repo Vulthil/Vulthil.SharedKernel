@@ -16,11 +16,18 @@ public static class ProblemDetailsExtensions
     /// Registers ProblemDetails generation and the global exception handler.
     /// </summary>
     /// <remarks>
+    /// <para>
     /// Every produced <see cref="Microsoft.AspNetCore.Mvc.ProblemDetails"/> is enriched with the request
     /// method and path as the instance, the request identifier, and the current trace identifier when available.
     /// This enrichment composes with any consumer-supplied <see cref="ProblemDetailsOptions.CustomizeProblemDetails"/>
     /// delegate (configured via <see cref="Microsoft.Extensions.DependencyInjection.OptionsServiceCollectionExtensions.Configure{TOptions}(IServiceCollection, Action{TOptions})"/>
     /// or another call to <c>AddProblemDetails</c>) rather than overwriting it, regardless of registration order.
+    /// </para>
+    /// <para>
+    /// This turns on <see cref="ExceptionHandlerOptions.AllowStatusCode404Response"/>. A client that does not accept JSON
+    /// can get the status code of an exception without a body, and the exception handler middleware otherwise replaces
+    /// such a 404 with a 500. Configure <see cref="ExceptionHandlerOptions"/> after this call to change the setting.
+    /// </para>
     /// </remarks>
     /// <param name="services">The service collection.</param>
     /// <returns>The service collection for chaining.</returns>
@@ -30,6 +37,7 @@ public static class ProblemDetailsExtensions
 
         services.AddProblemDetails();
         services.PostConfigure<ProblemDetailsOptions>(ComposeProblemDetailsEnrichment);
+        services.Configure<ExceptionHandlerOptions>(options => options.AllowStatusCode404Response = true);
         services.AddExceptionHandler<GlobalExceptionHandler>();
 
         return services;

@@ -33,7 +33,7 @@ public sealed class FailedTestHostStartTests(RestartProbeWebApplicationFactory f
 
         // Assert
         exception.Message.ShouldBe(FailingService.Failure);
-        afterTheFailure.ShouldBe(["start:host1", "stop:host1", "start:host2", "start:host1"]);
+        afterTheFailure.ShouldBe(["start:host1", "stop:host1", "start:host2", "stop:host2", "start:host1"]);
         ProbeFactory.Events.Skip(afterTheFailure.Length).ShouldBe(["stop:host1", "start:host1"]);
     }
 

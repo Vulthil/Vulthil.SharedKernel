@@ -433,14 +433,15 @@ and any custom transport use (see [Writing a Custom Transport](messaging.md#writ
 - Every attempt gets its own DI scope.
 - A one-way consumer that has failed for good publishes a `Fault<T>`, while the publish call itself completes
   normally. The fault is observable via `Published<Fault<TMessage>>()` and runs any `Handle<Fault<TMessage>>`
-  stub, but, as on the broker, it never reaches a registered `IConsumer<Fault<TMessage>>`.
+  stub, but, as on the broker, it never reaches a registered `IConsumer<Fault<TMessage>>`. A stub that throws does not
+  change the delivery (see [Stubs that throw](#stubs-that-throw)).
 - When the queue has a dead-letter queue (`UseDeadLetterQueue()`), the harness keeps the message that failed for good.
   The application's `IDeadLetterReplayer` then delivers it to that queue again, by the same rules as on the broker:
   every consumer of the queue runs, and a message that fails again is kept again. The consumers have run when the
   replay call completes. A shared dead-letter queue is not simulated: the harness keeps the messages for each queue.
 - When the caller's cancellation token ends a delivery, a publish or send throws `OperationCanceledException` and
   a request returns a `Messaging.Request.Cancelled` failure. A consumer's own `OperationCanceledException` is an
-  ordinary failure and is retried.
+  ordinary failure and is retried. A stub's own is thrown after the delivery, as any other exception of a stub.
 
 ### Composing a harness (unit/component tests)
 
@@ -557,6 +558,35 @@ result.Value.TemperatureC.ShouldBe(20);
 A request with neither a responder nor a registered request consumer **times out** with a
 `Messaging.Request.Timeout` failure — just as it would against a real broker, where no consumer means no reply;
 a request consumer that throws surfaces as a `Messaging.Request.Failure`.
+
+### Stubs that throw
+
+A `Handle<T>` stub can contain an assertion. When the stub throws, the harness first completes the delivery: every queue
+gets the message, every consumer and every other stub runs, every fault is captured, and a message that failed for good
+is kept for a replay. Only then does the call throw the exception:
+
+- The publish, send, or replay call that ran the stub throws it. For a message with a delivery time,
+  `WaitForDueMessagesAsync()` throws it.
+- A single exception is thrown itself. Several come in one `AggregateException`, in the order in which the stubs threw
+  them.
+- A replay delivers all of its messages before it throws, so only a message that failed again is left for the next one.
+- When the caller's cancellation token ends the delivery, the call throws `OperationCanceledException`. What the stubs
+  threw before that is its `InnerException`.
+
+```csharp
+harness.Handle<Fault<OrderCreatedEvent>>(context =>
+{
+    context.Message.ExceptionMessage.ShouldBe("Out of stock");
+    return Task.CompletedTask;
+});
+
+// Throws the exception of the assertion when the fault has another message.
+await publisher.PublishAsync(new OrderCreatedEvent(orderId));
+```
+
+The exception goes to the caller of the publish. When that is not the test but a consumer or the outbox relay, that
+caller sees a publish that failed, and handles it with its own retries. In such a test, collect the messages in the stub
+and assert on them in the test body.
 
 ### Swapping the transport in integration tests
 

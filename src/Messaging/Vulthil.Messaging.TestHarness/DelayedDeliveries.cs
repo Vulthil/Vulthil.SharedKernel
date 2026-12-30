@@ -1,5 +1,3 @@
-using System.Runtime.ExceptionServices;
-
 namespace Vulthil.Messaging.TestHarness;
 
 /// <summary>
@@ -17,7 +15,7 @@ internal sealed class DelayedDeliveries(TimeProvider timeProvider) : IDisposable
     private static readonly TimeSpan MaxTimerDelay = TimeSpan.FromDays(49);
 
     private readonly Lock _gate = new();
-    private readonly PriorityQueue<Func<CancellationToken, Task>, (DateTimeOffset DeliveryTime, long Sequence)> _waiting = new();
+    private readonly PriorityQueue<Func<DeliveryFailures, CancellationToken, Task>, (DateTimeOffset DeliveryTime, long Sequence)> _waiting = new();
     private readonly List<Exception> _failures = [];
     private CancellationTokenSource _deliveryEnd = new();
     private long _sequence;
@@ -31,11 +29,11 @@ internal sealed class DelayedDeliveries(TimeProvider timeProvider) : IDisposable
     /// Delivers the message now, or holds it when <paramref name="deliveryTime"/> is in the future. The publish of a held
     /// message is complete, as on the broker, so its token no longer ends the delivery.
     /// </summary>
-    public Task DeliverAsync(DateTimeOffset? deliveryTime, Func<CancellationToken, Task> deliver, CancellationToken cancellationToken)
+    public Task DeliverAsync(DateTimeOffset? deliveryTime, Func<DeliveryFailures, CancellationToken, Task> deliver, CancellationToken cancellationToken)
     {
         if (deliveryTime is not { } time || time <= timeProvider.GetUtcNow())
         {
-            return deliver(cancellationToken);
+            return DeliveryFailures.ThrowAfterAsync(failures => deliver(failures, cancellationToken), cancellationToken);
         }
 
         if (cancellationToken.IsCancellationRequested)
@@ -189,20 +187,24 @@ internal sealed class DelayedDeliveries(TimeProvider timeProvider) : IDisposable
     {
         while (TakeDue() is { } due)
         {
+            var failures = new DeliveryFailures();
             try
             {
-                await due.Deliver(due.DeliveryEnd).ConfigureAwait(false);
+                await due.Deliver(failures, due.DeliveryEnd).ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (due.DeliveryEnd.IsCancellationRequested)
             {
-                // Only a reset cancels a delivery, and a reset also drops its failure.
+                // Only a reset cancels a delivery, and a reset also drops its failures.
+                continue;
             }
             catch (Exception exception)
             {
-                lock (_gate)
-                {
-                    _failures.Add(exception);
-                }
+                failures.Add(exception);
+            }
+
+            lock (_gate)
+            {
+                _failures.AddRange(failures.Exceptions);
             }
         }
 
@@ -213,7 +215,7 @@ internal sealed class DelayedDeliveries(TimeProvider timeProvider) : IDisposable
     /// <summary>
     /// Takes the next message that is due, or ends the run of deliveries when none is.
     /// </summary>
-    private (Func<CancellationToken, Task> Deliver, CancellationToken DeliveryEnd)? TakeDue()
+    private (Func<DeliveryFailures, CancellationToken, Task> Deliver, CancellationToken DeliveryEnd)? TakeDue()
     {
         var now = timeProvider.GetUtcNow();
         lock (_gate)
@@ -266,14 +268,6 @@ internal sealed class DelayedDeliveries(TimeProvider timeProvider) : IDisposable
             _failures.Clear();
         }
 
-        if (failures.Length > 1)
-        {
-            throw new AggregateException(failures);
-        }
-
-        if (failures.Length == 1)
-        {
-            ExceptionDispatchInfo.Throw(failures[0]);
-        }
+        DeliveryFailures.Throw(failures);
     }
 }

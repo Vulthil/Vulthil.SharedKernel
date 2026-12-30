@@ -128,3 +128,4 @@ virtual Vulthil.xUnit.BaseUnitTestCase.InitializeAsyncCore() -> System.Threading
 virtual Vulthil.xUnit.Fixtures.ContainerHost.ConfigureContainers() -> void
 Vulthil.xUnit.BaseWebApplicationFactory<TEntryPoint>.PauseDuringReset(System.Func<System.Type!, bool>! predicate) -> void
 Vulthil.xUnit.BaseWebApplicationFactory<TEntryPoint>.PauseDuringReset<THostedService>() -> void
+override Vulthil.xUnit.BaseWebApplicationFactory<TEntryPoint>.CreateHost(Microsoft.Extensions.Hosting.IHostBuilder! builder) -> Microsoft.Extensions.Hosting.IHost!

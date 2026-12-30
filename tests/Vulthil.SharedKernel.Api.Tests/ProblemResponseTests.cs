@@ -4,6 +4,7 @@ using System.Net.Mime;
 using System.Text.Json.Nodes;
 using FluentValidation.Results;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -27,15 +28,21 @@ public sealed class ProblemResponseTests : BaseUnitTestCase
 {
     private const string UnexpectedMessage = "sensitive internal detail";
     private const string ErrorPagePath = "/error-page";
+    private const string ServerErrorPagePath = "/server-error-page";
     private const string ErrorPage = "<h1>Something went wrong</h1>";
 
     internal static readonly Error WidgetNotFound = Error.NotFound("Widget.NotFound", "Widget 1 was not found.");
     private static readonly Error WidgetGone = Error.Conflict("Widget.Gone", "Widget 1 is gone.");
+    private static readonly Error WidgetBroken = Error.Failure("Widget.Broken", "Widget 1 is broken.");
     internal static readonly ValidationError InvalidWidget = new([
         Error.Validation("Widget.NameRequired", "Name is required.") with { Field = "Name" },
         Error.Validation("Widget.SizeNotPositive", "Size must be positive.") with { Field = "Size" },
     ]);
     private static readonly ValidationFailure NameMissing = new("Name", "Name is required.") { ErrorCode = "NotEmptyValidator" };
+
+    private static readonly LogLine HandlerWarning = new(typeof(GlobalExceptionHandler).FullName, LogLevel.Warning);
+    private static readonly LogLine HandlerError = new(typeof(GlobalExceptionHandler).FullName, LogLevel.Error);
+    private static readonly LogLine MiddlewareError = new(typeof(ExceptionHandlerMiddleware).FullName, LogLevel.Error);
 
     private readonly CapturingLoggerProvider _logs = new();
     private WebApplication? _app;
@@ -49,17 +56,14 @@ public sealed class ProblemResponseTests : BaseUnitTestCase
         _client = _app.GetTestClient();
     }
 
-    private async Task<WebApplication> StartServerAsync(string environment, Action<ExceptionHandlerOptions>? configureExceptionHandler = null)
+    private async Task<WebApplication> StartServerAsync(string environment, Action<IServiceCollection>? configureServices = null)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = environment });
         builder.WebHost.UseTestServer();
         builder.Logging.ClearProviders().AddProvider(_logs);
         builder.Services.AddProblemDetailsHandling();
         builder.Services.AddControllers().AddApplicationPart(typeof(ProblemResponseTests).Assembly);
-        if (configureExceptionHandler is not null)
-        {
-            builder.Services.Configure(configureExceptionHandler);
-        }
+        configureServices?.Invoke(builder.Services);
 
         var app = builder.Build();
         app.UseProblemDetailsHandling();
@@ -71,10 +75,14 @@ public sealed class ProblemResponseTests : BaseUnitTestCase
         app.MapPost("/minimal/widgets", (NewWidget widget) => TypedResults.Ok(widget));
         app.MapGet("/throws/domain", IResult () => throw new WidgetGoneException());
         app.MapGet("/throws/not-found", IResult () => throw new WidgetNotFoundException());
+        app.MapGet("/throws/invalid", IResult () => throw new WidgetInvalidException());
+        app.MapGet("/throws/broken", IResult () => throw new WidgetBrokenException());
+        app.MapGet("/throws/bad-request", IResult () => throw new BadHttpRequestException(UnexpectedMessage));
         app.MapGet("/throws/bad-request-not-found", IResult () => throw new BadHttpRequestException(UnexpectedMessage, StatusCodes.Status404NotFound));
         app.MapGet("/throws/validation", IResult () => throw new CommandValidationException([NameMissing]));
         app.MapGet("/throws/unexpected", IResult () => throw new InvalidOperationException(UnexpectedMessage));
         app.MapGet(ErrorPagePath, () => TypedResults.Content(ErrorPage, MediaTypeNames.Text.Html));
+        app.MapGet(ServerErrorPagePath, () => TypedResults.Content(ErrorPage, MediaTypeNames.Text.Html, statusCode: StatusCodes.Status500InternalServerError));
 
         await app.StartAsync(CancellationToken);
 
@@ -239,7 +247,9 @@ public sealed class ProblemResponseTests : BaseUnitTestCase
     public async Task AnErrorPageOfTheAppAnswersAClientThatDoesNotAcceptJson(string path, int expectedStatus)
     {
         // Arrange
-        await using var server = await StartServerAsync(Environments.Production, options => options.ExceptionHandlingPath = ErrorPagePath);
+        await using var server = await StartServerAsync(
+            Environments.Production,
+            services => services.Configure<ExceptionHandlerOptions>(options => options.ExceptionHandlingPath = ErrorPagePath));
         using var client = server.GetTestClient();
 
         // Act
@@ -248,6 +258,105 @@ public sealed class ProblemResponseTests : BaseUnitTestCase
         // Assert
         Assert.Equal(expectedStatus, answer.Status);
         Assert.Equal(ErrorPage, answer.Body);
+        Assert.Equal([HandlerWarning], _logs.ProblemLines);
+    }
+
+    [Theory]
+    [InlineData("/throws/invalid", MediaTypeNames.Application.Json, StatusCodes.Status400BadRequest)]
+    [InlineData("/throws/invalid", MediaTypeNames.Text.Html, StatusCodes.Status400BadRequest)]
+    [InlineData("/throws/bad-request", MediaTypeNames.Application.Json, StatusCodes.Status400BadRequest)]
+    [InlineData("/throws/bad-request", MediaTypeNames.Text.Html, StatusCodes.Status400BadRequest)]
+    [InlineData("/throws/not-found", MediaTypeNames.Application.Json, StatusCodes.Status404NotFound)]
+    [InlineData("/throws/not-found", MediaTypeNames.Text.Html, StatusCodes.Status404NotFound)]
+    [InlineData("/throws/bad-request-not-found", MediaTypeNames.Application.Json, StatusCodes.Status404NotFound)]
+    [InlineData("/throws/bad-request-not-found", MediaTypeNames.Text.Html, StatusCodes.Status404NotFound)]
+    [InlineData("/throws/domain", MediaTypeNames.Application.Json, StatusCodes.Status409Conflict)]
+    [InlineData("/throws/domain", MediaTypeNames.Text.Html, StatusCodes.Status409Conflict)]
+    public async Task AClientErrorIsLoggedOnlyAsAWarningForEveryClient(string path, string accept, int expectedStatus)
+    {
+        // Act
+        var answer = await GetAsync(Client, path, accept);
+
+        // Assert
+        Assert.Equal(expectedStatus, answer.Status);
+        Assert.Equal([HandlerWarning], _logs.ProblemLines);
+    }
+
+    [Theory]
+    [InlineData("/throws/broken")]
+    [InlineData("/throws/unexpected")]
+    public async Task AServerErrorIsLoggedOnceAsAnErrorForAClientThatAcceptsJson(string path)
+    {
+        // Act
+        var answer = await GetAsync(Client, path, MediaTypeNames.Application.Json);
+
+        // Assert
+        Assert.Equal(StatusCodes.Status500InternalServerError, answer.Status);
+        Assert.Equal([HandlerError], _logs.ProblemLines);
+    }
+
+    [Theory]
+    [InlineData("/throws/broken")]
+    [InlineData("/throws/unexpected")]
+    public async Task AServerErrorIsAlsoLoggedByTheMiddlewareForAClientThatDoesNotAcceptJson(string path)
+    {
+        // Act
+        var answer = await GetAsync(Client, path, MediaTypeNames.Text.Html);
+
+        // Assert
+        Assert.Equal(StatusCodes.Status500InternalServerError, answer.Status);
+        Assert.Equal([HandlerError, MiddlewareError], _logs.ProblemLines);
+    }
+
+    [Fact]
+    public async Task AClientErrorThatTheErrorPageAnswersWithAServerErrorIsLoggedAsAnError()
+    {
+        // Arrange
+        await using var server = await StartServerAsync(
+            Environments.Production,
+            services => services.Configure<ExceptionHandlerOptions>(options => options.ExceptionHandlingPath = ServerErrorPagePath));
+        using var client = server.GetTestClient();
+
+        // Act
+        var answer = await GetAsync(client, "/throws/domain", MediaTypeNames.Text.Html);
+
+        // Assert
+        Assert.Equal(StatusCodes.Status500InternalServerError, answer.Status);
+        Assert.Equal([HandlerWarning, MiddlewareError], _logs.ProblemLines);
+    }
+
+    [Fact]
+    public async Task ASecondExceptionHandlerAnswersAClientThatDoesNotAcceptJsonAndTheClientErrorIsLoggedOnlyAsAWarning()
+    {
+        // Arrange
+        await using var server = await StartServerAsync(Environments.Production, services => services.AddExceptionHandler<ErrorPageExceptionHandler>());
+        using var client = server.GetTestClient();
+
+        // Act
+        var answer = await GetAsync(client, "/throws/domain", MediaTypeNames.Text.Html);
+
+        // Assert
+        Assert.Equal(StatusCodes.Status409Conflict, answer.Status);
+        Assert.Equal(ErrorPage, answer.Body);
+        Assert.Equal([HandlerWarning], _logs.ProblemLines);
+    }
+
+    [Theory]
+    [InlineData(MediaTypeNames.Application.Json)]
+    [InlineData(MediaTypeNames.Text.Html)]
+    public async Task ASuppressDiagnosticsCallbackOfTheAppDecidesWhatTheMiddlewareLogs(string accept)
+    {
+        // Arrange
+        await using var server = await StartServerAsync(
+            Environments.Production,
+            services => services.Configure<ExceptionHandlerOptions>(options => options.SuppressDiagnosticsCallback = _ => false));
+        using var client = server.GetTestClient();
+
+        // Act
+        await GetAsync(client, "/throws/domain", accept);
+
+        // Assert
+        Assert.Equal([HandlerWarning, MiddlewareError], _logs.ProblemLines);
     }
 
     [Theory]
@@ -338,7 +447,23 @@ public sealed class ProblemResponseTests : BaseUnitTestCase
 
     public sealed class WidgetNotFoundException() : DomainException(WidgetNotFound);
 
+    public sealed class WidgetInvalidException() : DomainException(InvalidWidget);
+
+    public sealed class WidgetBrokenException() : DomainException(WidgetBroken);
+
+    private sealed class ErrorPageExceptionHandler : IExceptionHandler
+    {
+        public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
+        {
+            await httpContext.Response.WriteAsync(ErrorPage, cancellationToken);
+
+            return true;
+        }
+    }
+
     private sealed record CapturedLog(string Category, LogLevel Level, Exception? Exception);
+
+    private sealed record LogLine(string? Category, LogLevel Level);
 
     private sealed class CapturingLoggerProvider : ILoggerProvider
     {
@@ -346,6 +471,9 @@ public sealed class ProblemResponseTests : BaseUnitTestCase
 
         public IEnumerable<CapturedLog> EntriesFor<TCategory>()
             => _entries.Where(entry => entry.Category == typeof(TCategory).FullName);
+
+        public IEnumerable<LogLine> ProblemLines
+            => _entries.Where(entry => entry.Level >= LogLevel.Warning).Select(entry => new LogLine(entry.Category, entry.Level));
 
         public ILogger CreateLogger(string categoryName) => new CapturingLogger(categoryName, _entries);
 

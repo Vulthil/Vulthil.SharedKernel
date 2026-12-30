@@ -25,7 +25,7 @@ internal sealed class GlobalExceptionHandler(
         ArgumentNullException.ThrowIfNull(httpContext);
 
         var problemDetails = CreateProblemDetails(exception);
-        var statusCode = problemDetails.Status ?? StatusCodes.Status500InternalServerError;
+        var statusCode = GetStatusCode(problemDetails);
 
         Log(httpContext, exception, statusCode);
 
@@ -38,6 +38,22 @@ internal sealed class GlobalExceptionHandler(
             ProblemDetails = problemDetails,
         }).ConfigureAwait(false);
     }
+
+    /// <summary>
+    /// Decides whether <see cref="ExceptionHandlerMiddleware"/> leaves out its own diagnostics, such as its
+    /// "unhandled exception" error log. It leaves them out when an <see cref="IExceptionHandler"/> answered the request,
+    /// as ASP.NET Core does by default, and also for a client error that this handler has logged as a warning but did not
+    /// answer, because the client does not accept JSON. A response with a server error keeps the diagnostics.
+    /// </summary>
+    public static bool SuppressMiddlewareDiagnostics(ExceptionHandlerSuppressDiagnosticsContext context)
+        => context.ExceptionHandledBy == ExceptionHandledType.ExceptionHandlerService
+            || !IsServerError(context.HttpContext.Response.StatusCode)
+                && !IsServerError(GetStatusCode(CreateProblemDetails(context.Exception)));
+
+    private static bool IsServerError(int statusCode) => statusCode >= StatusCodes.Status500InternalServerError;
+
+    private static int GetStatusCode(ProblemDetails problemDetails)
+        => problemDetails.Status ?? StatusCodes.Status500InternalServerError;
 
     private static ProblemDetails CreateProblemDetails(Exception exception) => exception switch
     {
@@ -74,7 +90,7 @@ internal sealed class GlobalExceptionHandler(
         var sanitizedMethod = SanitizeForLog(httpContext.Request.Method);
         var sanitizedPath = SanitizeForLog(httpContext.Request.Path.Value);
 
-        if (statusCode < StatusCodes.Status500InternalServerError)
+        if (!IsServerError(statusCode))
         {
             logger.LogWarning(
                 exception,

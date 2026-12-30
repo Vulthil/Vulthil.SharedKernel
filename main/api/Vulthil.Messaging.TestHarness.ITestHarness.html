@@ -96,7 +96,7 @@
 
   <h1 id="Vulthil_Messaging_TestHarness_ITestHarness" data-uid="Vulthil.Messaging.TestHarness.ITestHarness" class="text-break">
     <span dir="auto">Interface ITestHarness</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.TestHarness/ITestHarness.cs/#L41"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.TestHarness/ITestHarness.cs/#L45"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -154,9 +154,13 @@ captured in <a class="xref" href="Vulthil.Messaging.TestHarness.ITestHarness.htm
 or send itself still completes, and throws only what such a stub throws. Like the broker, the harness never delivers
 the fault to a registered <code>IConsumer&lt;Fault&lt;T&gt;&gt;</code>. A request consumer's exception is surfaced as a
 failed request result.</p>
-<p>A message that a consumer failed for good is kept when its queue has a dead-letter queue. The application's
-<a class="xref" href="Vulthil.Messaging.Abstractions.Consumers.IDeadLetterReplayer.html">IDeadLetterReplayer</a> delivers it to that queue again, as on the broker: every consumer of the queue runs.
-The consumers have run when the replay call completes.</p>
+<p>A queue that cannot read the JSON of a message as its message type runs no consumer, no retry and no fault, as on
+the broker, and the other queues and the stubs still get the message. The outermost call throws the exception after
+that, by the same rules as for a <a class="xref" href="Vulthil.Messaging.TestHarness.ITestHarness.html#Vulthil_Messaging_TestHarness_ITestHarness_Handle__1_System_Func_Vulthil_Messaging_Abstractions_Consumers_IMessageContext___0__System_Threading_Tasks_Task__">Handle&lt;TMessage&gt;(Func&lt;IMessageContext&lt;TMessage&gt;, Task&gt;)</a> stub that throws. Nobody answers a request that cannot
+be read, so a consumer that makes one gets a timeout failure.</p>
+<p>A message that a consumer failed for good, or that its queue could not read, is kept when that queue has a
+dead-letter queue. The application's <a class="xref" href="Vulthil.Messaging.Abstractions.Consumers.IDeadLetterReplayer.html">IDeadLetterReplayer</a> delivers it to that queue again, as on the
+broker: every consumer of the queue runs. The consumers have run when the replay call completes.</p>
 <p>The harness is a singleton per host. It is also registered as a
 <a class="xref" href="Vulthil.Extensions.Testing.IResettableTestState.html">IResettableTestState</a>, so <code>Vulthil.xUnit</code> clears its captured messages,
 its dead-lettered messages and its stubs after each test, and drops the messages that still wait for their delivery
@@ -172,7 +176,7 @@ time. <a class="xref" href="Vulthil.Messaging.TestHarness.ITestHarness.html#Vult
 
   <h3 id="Vulthil_Messaging_TestHarness_ITestHarness_Clear" data-uid="Vulthil.Messaging.TestHarness.ITestHarness.Clear">
     <span dir="auto">Clear()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.TestHarness/ITestHarness.cs/#L112"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.TestHarness/ITestHarness.cs/#L123"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Clears all captured published, sent, consumed, and requested messages. Registered stubs are retained, and so are the
@@ -201,7 +205,7 @@ can deliver again.</p>
 
   <h3 id="Vulthil_Messaging_TestHarness_ITestHarness_Consumed__1" data-uid="Vulthil.Messaging.TestHarness.ITestHarness.Consumed``1">
     <span dir="auto">Consumed&lt;TMessage&gt;()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.TestHarness/ITestHarness.cs/#L56"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.TestHarness/ITestHarness.cs/#L60"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets the messages delivered to a registered consumer that are assignable to <code class="typeparamref">TMessage</code>, in order. A message handled by several consumers is captured once per consumer.</p>
@@ -239,7 +243,7 @@ can deliver again.</p>
 
   <h3 id="Vulthil_Messaging_TestHarness_ITestHarness_Handle__1_System_Func_Vulthil_Messaging_Abstractions_Consumers_IMessageContext___0__System_Threading_Tasks_Task__" data-uid="Vulthil.Messaging.TestHarness.ITestHarness.Handle``1(System.Func{Vulthil.Messaging.Abstractions.Consumers.IMessageContext{``0},System.Threading.Tasks.Task})">
     <span dir="auto">Handle&lt;TMessage&gt;(Func&lt;IMessageContext&lt;TMessage&gt;, Task&gt;)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.TestHarness/ITestHarness.cs/#L77"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.TestHarness/ITestHarness.cs/#L88"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Registers a stub that runs whenever a <code class="typeparamref">TMessage</code> is published or sent (to any address), in
@@ -279,6 +283,13 @@ ran the stub throws the exception after that, and <a class="xref" href="Vulthil.
 a delivery time. A single exception is thrown itself, and several come in one <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.aggregateexception">AggregateException</a>, in the
 order in which the stubs threw them. When the token of the call ends the delivery, the call throws an
 <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.operationcanceledexception">OperationCanceledException</a>, and what the stubs threw before that is its inner exception.</p>
+<p>
+When a consumer or another stub makes the call, that call completes as on a broker, and the outermost call throws the
+exception: the one that the test made, or <a class="xref" href="Vulthil.Messaging.TestHarness.ITestHarness.html#Vulthil_Messaging_TestHarness_ITestHarness_WaitForDueMessagesAsync_System_Threading_CancellationToken_">WaitForDueMessagesAsync(CancellationToken)</a>. A request also throws what the stubs
+threw for the messages that its request consumer or its <a class="xref" href="Vulthil.Messaging.TestHarness.ITestHarness.html#Vulthil_Messaging_TestHarness_ITestHarness_Respond__2_System_Func_Vulthil_Messaging_Abstractions_Consumers_IMessageContext___0____1__">Respond&lt;TRequest, TResponse&gt;(Func&lt;IMessageContext&lt;TRequest&gt;, TResponse&gt;)</a> stub published,
+after the reply is complete. A call that nobody waited for, and that is still running when the outermost call is
+complete, throws the later exceptions itself.
+</p>
 </div>
 
 
@@ -288,7 +299,7 @@ order in which the stubs threw them. When the token of the call ends the deliver
 
   <h3 id="Vulthil_Messaging_TestHarness_ITestHarness_Published__1" data-uid="Vulthil.Messaging.TestHarness.ITestHarness.Published``1">
     <span dir="auto">Published&lt;TMessage&gt;()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.TestHarness/ITestHarness.cs/#L45"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.TestHarness/ITestHarness.cs/#L49"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets the messages published via <code>IPublisher.PublishAsync</code> that are assignable to <code class="typeparamref">TMessage</code>, in order.</p>
@@ -326,7 +337,7 @@ order in which the stubs threw them. When the token of the call ends the deliver
 
   <h3 id="Vulthil_Messaging_TestHarness_ITestHarness_Requested__1" data-uid="Vulthil.Messaging.TestHarness.ITestHarness.Requested``1">
     <span dir="auto">Requested&lt;TMessage&gt;()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.TestHarness/ITestHarness.cs/#L60"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.TestHarness/ITestHarness.cs/#L64"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets the requests issued via <code>IRequester.RequestAsync</code> that are assignable to <code class="typeparamref">TMessage</code>, in order.</p>
@@ -364,7 +375,7 @@ order in which the stubs threw them. When the token of the call ends the deliver
 
   <h3 id="Vulthil_Messaging_TestHarness_ITestHarness_Respond__2_System_Func_Vulthil_Messaging_Abstractions_Consumers_IMessageContext___0____1__" data-uid="Vulthil.Messaging.TestHarness.ITestHarness.Respond``2(System.Func{Vulthil.Messaging.Abstractions.Consumers.IMessageContext{``0},``1})">
     <span dir="auto">Respond&lt;TRequest, TResponse&gt;(Func&lt;IMessageContext&lt;TRequest&gt;, TResponse&gt;)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.TestHarness/ITestHarness.cs/#L87"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.TestHarness/ITestHarness.cs/#L98"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Registers a stub that answers requests of type <code class="typeparamref">TRequest</code> with a
@@ -408,7 +419,7 @@ takes precedence over a real request consumer for the same request type.</p>
 
   <h3 id="Vulthil_Messaging_TestHarness_ITestHarness_Sent__1" data-uid="Vulthil.Messaging.TestHarness.ITestHarness.Sent``1">
     <span dir="auto">Sent&lt;TMessage&gt;()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.TestHarness/ITestHarness.cs/#L52"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.TestHarness/ITestHarness.cs/#L56"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets the messages sent via <code>ISendEndpoint.SendAsync</code> that are assignable to <code class="typeparamref">TMessage</code>,
@@ -447,7 +458,7 @@ in order. The <a class="xref" href="Vulthil.Messaging.TestHarness.CapturedMessag
 
   <h3 id="Vulthil_Messaging_TestHarness_ITestHarness_WaitForDueMessagesAsync_System_Threading_CancellationToken_" data-uid="Vulthil.Messaging.TestHarness.ITestHarness.WaitForDueMessagesAsync(System.Threading.CancellationToken)">
     <span dir="auto">WaitForDueMessagesAsync(CancellationToken)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.TestHarness/ITestHarness.cs/#L104"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.TestHarness/ITestHarness.cs/#L115"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Waits until every message whose delivery time has come has run its consumers and stubs. Call it after the test
@@ -499,7 +510,7 @@ failures come in one <a class="xref" href="https://learn.microsoft.com/dotnet/ap
 </article>
 
         <div class="contribution d-print-none">
-          <a href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.TestHarness/ITestHarness.cs/#L41" class="edit-link">Edit this page</a>
+          <a href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Messaging/Vulthil.Messaging.TestHarness/ITestHarness.cs/#L45" class="edit-link">Edit this page</a>
         </div>
 
 

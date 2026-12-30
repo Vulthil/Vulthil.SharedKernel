@@ -1,11 +1,15 @@
 <Project>
 	<Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.targets', '$(MSBuildThisFileDirectory)../'))" />
 
-	<!-- The samples reference the projects instead of the packages, so they do not get this file and the source generator
-	     from NuGet. -->
+	<!-- The samples reference the projects instead of the packages, so they do not get this file, the source generator and
+	     the analyzer from NuGet. -->
 	<Import Project="$(MSBuildThisFileDirectory)..\src\SharedKernel\Vulthil.SharedKernel.Http\build\Vulthil.SharedKernel.Http.targets" />
 	<ItemGroup Condition="'@(OpenApiClient)' != ''">
 		<ProjectReference Include="$(MSBuildThisFileDirectory)..\src\SharedKernel\Vulthil.SharedKernel.Http.Generator\Vulthil.SharedKernel.Http.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
+	</ItemGroup>
+	<ItemGroup Condition="'$(MSBuildProjectExtension)' != '.dcproj'">
+		<!-- Without IsAspireProjectResource, an Aspire AppHost takes the analyzer for an application to start. -->
+		<ProjectReference Include="$(MSBuildThisFileDirectory)..\src\Results\Vulthil.Results.Analyzers\Vulthil.Results.Analyzers.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" IsAspireProjectResource="false" />
 	</ItemGroup>
 
 </Project>

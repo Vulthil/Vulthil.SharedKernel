@@ -39,7 +39,7 @@ public sealed class DeliveredShipmentArchiveTests(HarnessWebApplicationFactory f
     private async Task<ShipmentId> AddShipmentAsync(ShipmentStatus status, DateTimeOffset scannedAtUtc)
     {
         var shipment = Shipment.Create(Guid.NewGuid(), "Ada", "acme-express", scannedAtUtc.AddDays(-1), null).Value;
-        shipment.RecordTrackingUpdate(status, "Hamburg", scannedAtUtc);
+        shipment.RecordTrackingUpdate(status, "Hamburg", scannedAtUtc).IsSuccess.ShouldBeTrue();
 
         await using var scope = Factory.Services.CreateAsyncScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<ShipmentsDbContext>();

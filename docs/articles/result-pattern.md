@@ -286,6 +286,41 @@ return (CancelShipmentError)new ShipmentNotFound(shipmentId);
 Every case of the union must derive from `Error`. For any other error case, the `Error` property of the outcome throws
 `InvalidOperationException`.
 
+## Ignored Results
+
+A result that nobody reads hides its failure: nothing throws, and the code continues. The package has an analyzer that
+reports such a call when you build:
+
+```csharp
+await orders.SaveAsync(cancellationToken);            // warning VRES001
+
+return await orders.SaveAsync(cancellationToken);     // the caller gets the failure
+_ = await orders.SaveAsync(cancellationToken);        // ignored on purpose
+```
+
+| Id | Severity | Meaning |
+|---|---|---|
+| `VRES001` | Warning | A statement drops a `Result`, a `Result<T>`, an `Outcome<TValue, TError>` or another `IOutcome`, or a task of one |
+
+The rule also reports a task that the code does not await. It does not report a result when other code already got the
+failure:
+
+- `TapError` and `Recover` give the error to your function. A `Tap` after them changes nothing.
+- Your own extension method that takes a result and returns the same type, for example a method that logs the error.
+- A check that returns the value it checked, such as `Assert.IsType<Result>(result)`.
+
+The rule looks at one statement at a time. It does not see a variable that nobody reads, the results of a
+`Task.WhenAll`, or a lambda that returns the task of a result as a plain `Task`.
+
+Each project that uses the package gets the rule, also when the package comes through another package or project. With
+`TreatWarningsAsErrors`, an ignored result stops the build. To change the severity, for example in tests, add this to
+`.editorconfig`:
+
+```ini
+[tests/**.cs]
+dotnet_diagnostic.VRES001.severity = none
+```
+
 ## Sharp Edges
 
 A few behaviors are easy to trip over. They are intentional for now; genuinely breaking fixes (marked below) are

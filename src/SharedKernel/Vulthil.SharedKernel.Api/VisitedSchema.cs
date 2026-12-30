@@ -38,21 +38,6 @@ internal sealed record VisitedSchema(OpenApiSchema Schema, JsonTypeInfo TypeInfo
     public IEnumerable<VisitedSchema> WithInnerSchemas() =>
         InnerSchemas().SelectMany(static inner => inner.WithInnerSchemas()).Prepend(this);
 
-    /// <summary>
-    /// Makes the schema of each property that can be null allow null.
-    /// </summary>
-    public void AllowNullProperties()
-    {
-        var nullable = ValueTypeInfo.Properties.Where(static property => property.IsGetNullable || property.IsSetNullable);
-        foreach (var name in nullable.Select(static property => property.Name))
-        {
-            if (FindProperty(name) is { } schema)
-            {
-                Schema.Properties![name] = schema.AllowNull();
-            }
-        }
-    }
-
     private IEnumerable<VisitedSchema> InnerSchemas()
     {
         var typeInfo = ValueTypeInfo;

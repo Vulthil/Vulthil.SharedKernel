@@ -38,8 +38,15 @@ public interface IUnitOfWork
     /// change tracker held unsaved changes before the call, the retry throws instead and the transaction is rolled back.
     /// </para>
     /// <para>
+    /// A rollback clears the change tracker, so a later save cannot write changes of the rolled-back transaction. Changes
+    /// made before the call are part of the transaction and are dropped with it. An entity loaded before the call is no
+    /// longer tracked after a rollback: load it again before you change it, because a change to the old instance is not
+    /// saved.
+    /// </para>
+    /// <para>
     /// If a transaction is already active, <paramref name="operation"/> simply joins it (the outer scope owns the
-    /// commit), so this composes with an outer caller that already opened a transaction.
+    /// commit), so this composes with an outer caller that already opened a transaction. A failed
+    /// <paramref name="operation"/> then rolls back nothing and leaves the change tracker as it is.
     /// </para>
     /// </remarks>
     /// <typeparam name="TResult">The type produced by <paramref name="operation"/>.</typeparam>
@@ -62,8 +69,8 @@ public interface IUnitOfWork
     /// <see cref="Vulthil.Results.Result"/> from a command handler — rather than only on a thrown exception. The same
     /// execution-strategy, change-tracker and ambient-transaction semantics as
     /// <see cref="ExecuteInTransactionAsync{TResult}(System.Func{System.Threading.CancellationToken, System.Threading.Tasks.Task{TResult}}, System.Threading.CancellationToken)"/>
-    /// apply; when a transaction is already active the outer scope owns the commit and <paramref name="shouldCommit"/>
-    /// is not consulted.
+    /// apply, so a returned failure clears the change tracker like a thrown exception does; when a transaction is already
+    /// active the outer scope owns the commit and <paramref name="shouldCommit"/> is not consulted.
     /// </remarks>
     /// <typeparam name="TResult">The type produced by <paramref name="operation"/>.</typeparam>
     /// <param name="operation">The work to run inside the transaction.</param>

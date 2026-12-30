@@ -15,8 +15,12 @@ public interface IUnitOfWorkTransaction : IAsyncDisposable
     /// <param name="cancellationToken">A token to observe for cancellation.</param>
     Task CommitAsync(CancellationToken cancellationToken = default);
     /// <summary>
-    /// Rolls back the transaction, discarding all changes.
+    /// Rolls back the transaction, discarding all changes it made in the database.
     /// </summary>
+    /// <remarks>
+    /// The change tracker keeps its changes, so a later save can still write them. The
+    /// <c>ExecuteInTransactionAsync</c> methods of <see cref="IUnitOfWork"/> clear it after a rollback.
+    /// </remarks>
     /// <param name="cancellationToken">A token to observe for cancellation.</param>
     Task RollbackAsync(CancellationToken cancellationToken = default);
 }

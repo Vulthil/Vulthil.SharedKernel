@@ -36,6 +36,7 @@ internal sealed class DbContextUnitOfWork(DbContext context) : IUnitOfWork
 
         var hadUnsavedChanges = context.ChangeTracker.HasChanges();
         return await UnitOfWorkRetry.ExecuteAsync(
+            [context],
             context.Database.CreateExecutionStrategy(),
             BeginTransactionAsync,
             () => UnitOfWorkRetry.Prepare([context], hadUnsavedChanges),

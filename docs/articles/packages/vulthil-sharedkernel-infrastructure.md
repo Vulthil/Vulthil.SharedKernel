@@ -105,8 +105,10 @@ context:
   of retrying, because a retry would repeat the committed changes.
 - Retries follow the execution strategy of the first registered context. With two kinds of database, a transient
   fault of the second kind is not retried.
+- A rollback clears the change tracker of every context that the unit opened a transaction on. A context that was
+  already in a transaction keeps its tracked changes, because the owner of that transaction decides about them.
 - A context whose provider has no transactions (for example Cosmos DB) stays out of the transaction: its saves are
-  not rolled back with the others.
+  not rolled back with the others, and it keeps its tracked changes, so a later save can still write them.
 - Every transactional unit opens a transaction, and a connection, on every context, even when it uses only one.
 
 To use another unit of work instead, register `IUnitOfWork` yourself after the `AddDbContext` calls. For example,

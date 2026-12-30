@@ -10,6 +10,11 @@ namespace Vulthil.SharedKernel.Application.Behaviors;
 /// succeeds and rolling back when it returns a failed <see cref="Result"/> or
 /// <see cref="Outcome{TValue, TError}"/>, or throws.
 /// </summary>
+/// <remarks>
+/// A rollback also clears the change tracker, so a later save in the same scope cannot write the changes of the failed
+/// command. See
+/// <see cref="IUnitOfWork.ExecuteInTransactionAsync{TResult}(Func{CancellationToken, Task{TResult}}, Func{TResult, bool}, CancellationToken)"/>.
+/// </remarks>
 public sealed class TransactionalPipelineBehavior<TCommand, TResponse>(
     IUnitOfWork unitOfWork)
     : IPipelineHandler<TCommand, TResponse>

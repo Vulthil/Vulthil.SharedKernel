@@ -183,6 +183,13 @@ public sealed record TransferFundsCommand(Guid FromAccount, Guid ToAccount, deci
     : ITransactionalCommand<Result>;
 ```
 
+After a rollback the `DbContext` tracks nothing, so the next save in the same scope cannot write what the failed command changed. Two things follow for the code that sends the command:
+
+- Unsaved changes from before the command are part of its transaction, so a rollback drops them too. Save them before you send the command, or make them after it.
+- An entity loaded before the command is no longer tracked. Load it again before you change it. A change to the old instance is not saved, and no error tells you.
+
+A command sent while a transaction is open, for example by a consumer behind the [inbox](inbox-pattern.md), joins that transaction. If the command fails, nothing is rolled back and its changes stay tracked, so a consumer that goes on also saves the changes of the failed command. Throw in the consumer when they must not be saved.
+
 ### Behaviors of your own
 
 `Result` and `Outcome` both implement `IOutcome`, so one behavior can handle a failure of either. With the constraint, the

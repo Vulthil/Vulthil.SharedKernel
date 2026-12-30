@@ -35,7 +35,8 @@ namespace Vulthil.xUnit;
 /// Every host the factory builds — its own and each one derived through <c>WithWebHostBuilder</c> — uses the same scope
 /// views, so the same databases and virtual hosts. Only the newest live host runs its
 /// <c>IRestartableHostedService</c>s: while a derived host runs, the hosts before it pause their restartable services
-/// (for example the outbox relay and the message consumers), and they resume when the derived host stops.
+/// (for example the outbox relay and the message consumers), and they resume when the derived host stops or fails to
+/// start.
 /// </para>
 /// </remarks>
 public abstract class BaseWebApplicationFactory<TEntryPoint> : WebApplicationFactory<TEntryPoint>, IAsyncLifetime
@@ -232,6 +233,37 @@ public abstract class BaseWebApplicationFactory<TEntryPoint> : WebApplicationFac
                     options => options.HttpMessageHandlerBuilderActions.Add(builder => builder.PrimaryHandler = mock.CreateHandler()));
             }
         });
+    }
+
+    /// <inheritdoc />
+    /// <remarks>
+    /// A host that fails to start is disposed before the failure is thrown. So its hosted services do not run on beside
+    /// the later tests, and the hosts that it paused resume their restartable services.
+    /// </remarks>
+    protected override IHost CreateHost(IHostBuilder builder)
+    {
+        var trackingBuilder = new HostTrackingBuilder(builder);
+        try
+        {
+            return base.CreateHost(trackingBuilder);
+        }
+        catch
+        {
+            DisposeFailedHost(trackingBuilder.Host);
+            throw;
+        }
+    }
+
+    private static void DisposeFailedHost(IHost? host)
+    {
+        try
+        {
+            host?.Dispose();
+        }
+        catch (Exception)
+        {
+            // An exception from here would replace the start failure, which is the one that the test must show.
+        }
     }
 
     /// <summary>

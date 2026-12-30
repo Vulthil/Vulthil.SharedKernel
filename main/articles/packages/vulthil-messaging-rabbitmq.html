@@ -167,7 +167,8 @@ uses the same lane, and several keys can share one.</li>
 <p>Transport tuning binds from the <code>Messaging:RabbitMq</code> section and can be overridden in
 code (code takes precedence). The publisher pools channels for concurrent publishing —
 each leased channel awaits its own publisher confirm — so <code>PublishChannelPoolSize</code>
-(default <code>10</code>) bounds how many publishes can be in flight at once.</p>
+(default <code>10</code>) bounds how many publishes can be in flight at once, together with the copies that
+the consumers publish for a <a href="../messaging.html#when-the-broker-does-not-store-the-retry-copy">delayed retry</a>.</p>
 <pre><code class="lang-json">{
   &quot;Messaging&quot;: {
     &quot;RabbitMq&quot;: {

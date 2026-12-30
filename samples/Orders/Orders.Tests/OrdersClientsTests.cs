@@ -181,15 +181,16 @@ public sealed class OrdersClientsTests(OrdersWebApplicationFactory factory, ITes
         var placed = await clients.GetRequiredService<OrdersClient>().PlaceOrderAsync(new PlaceOrderRequest { Description = "Tea" }, CancellationToken);
 
         // Act
-        var fulfillments = await Polling.WaitAsync(
+        var fulfillment = await Polling.WaitAsync(
             TimeSpan.FromSeconds(10),
             async () => (await clients.GetRequiredService<FulfillmentsClient>().GetInProgressAsync(CancellationToken))
-                .Ensure(found => found.Count > 0, Error.NotFound("Fulfillment.NotFound", "The fulfillment does not exist yet.")),
+                .Bind(found => found.SingleOrDefault(inProgress => inProgress.OrderId == placed.Value.Id)
+                    .ToResult(Error.NotFound("Fulfillment.NotFound", "The fulfillment does not exist yet."))),
             cancellationToken: CancellationToken);
 
         // Assert
-        fulfillments.IsSuccess.ShouldBeTrue();
-        fulfillments.Value.ShouldHaveSingleItem().OrderId.ShouldBe(placed.Value.Id);
+        fulfillment.IsSuccess.ShouldBeTrue();
+        fulfillment.Value.Status.ShouldBeOfType<FulfillmentStatusInProgressStatus>();
     }
 
     [Fact]

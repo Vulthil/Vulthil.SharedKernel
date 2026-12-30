@@ -29,6 +29,8 @@ public sealed class ProblemResponseTests : BaseUnitTestCase
     private const string UnexpectedMessage = "sensitive internal detail";
     private const string ErrorPagePath = "/error-page";
     private const string ServerErrorPagePath = "/server-error-page";
+    private const string StatusCodePagePath = "/status";
+    private const string BrokenStatusCodePagePath = "/broken-status";
     private const string ErrorPage = "<h1>Something went wrong</h1>";
 
     internal static readonly Error WidgetNotFound = Error.NotFound("Widget.NotFound", "Widget 1 was not found.");
@@ -56,7 +58,10 @@ public sealed class ProblemResponseTests : BaseUnitTestCase
         _client = _app.GetTestClient();
     }
 
-    private async Task<WebApplication> StartServerAsync(string environment, Action<IServiceCollection>? configureServices = null)
+    private async Task<WebApplication> StartServerAsync(
+        string environment,
+        Action<IServiceCollection>? configureServices = null,
+        Action<WebApplication>? configurePipeline = null)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = environment });
         builder.WebHost.UseTestServer();
@@ -66,7 +71,7 @@ public sealed class ProblemResponseTests : BaseUnitTestCase
         configureServices?.Invoke(builder.Services);
 
         var app = builder.Build();
-        app.UseProblemDetailsHandling();
+        (configurePipeline ?? (static app => app.UseProblemDetailsHandling())).Invoke(app);
         app.MapControllers();
         app.MapGet("/minimal/not-found", () => WidgetNotFound.ToIResult());
         app.MapGet("/minimal/gone", () => WidgetGone.ToIResult());
@@ -81,6 +86,9 @@ public sealed class ProblemResponseTests : BaseUnitTestCase
         app.MapGet("/throws/bad-request-not-found", IResult () => throw new BadHttpRequestException(UnexpectedMessage, StatusCodes.Status404NotFound));
         app.MapGet("/throws/validation", IResult () => throw new CommandValidationException([NameMissing]));
         app.MapGet("/throws/unexpected", IResult () => throw new InvalidOperationException(UnexpectedMessage));
+        app.MapGet("/throws/domain/{name}", IResult (string name) => throw new WidgetGoneException());
+        app.MapGet(StatusCodePagePath, (int code) => TypedResults.Problem(statusCode: code));
+        app.MapGet(BrokenStatusCodePagePath, IResult () => throw new WidgetBrokenException());
         app.MapGet(ErrorPagePath, () => TypedResults.Content(ErrorPage, MediaTypeNames.Text.Html));
         app.MapGet(ServerErrorPagePath, () => TypedResults.Content(ErrorPage, MediaTypeNames.Text.Html, statusCode: StatusCodes.Status500InternalServerError));
 
@@ -247,9 +255,7 @@ public sealed class ProblemResponseTests : BaseUnitTestCase
     public async Task AnErrorPageOfTheAppAnswersAClientThatDoesNotAcceptJson(string path, int expectedStatus)
     {
         // Arrange
-        await using var server = await StartServerAsync(
-            Environments.Production,
-            services => services.Configure<ExceptionHandlerOptions>(options => options.ExceptionHandlingPath = ErrorPagePath));
+        await using var server = await StartServerAsync(Environments.Production, UseErrorPage);
         using var client = server.GetTestClient();
 
         // Act
@@ -259,6 +265,82 @@ public sealed class ProblemResponseTests : BaseUnitTestCase
         Assert.Equal(expectedStatus, answer.Status);
         Assert.Equal(ErrorPage, answer.Body);
         Assert.Equal([HandlerWarning], _logs.ProblemLines);
+    }
+
+    [Theory]
+    [InlineData("/throws/domain", LogLevel.Warning)]
+    [InlineData("/throws/unexpected", LogLevel.Error)]
+    public async Task TheProblemAndTheLogNameTheFailedPathWhenTheAppHasAnErrorPage(string path, LogLevel expectedLevel)
+    {
+        // Arrange
+        await using var server = await StartServerAsync(Environments.Production, UseErrorPage);
+        using var client = server.GetTestClient();
+
+        // Act
+        var problem = await GetProblemAsync(client, path);
+
+        // Assert
+        Assert.Equal($"GET {path}", problem.Instance);
+        var entry = Assert.Single(_logs.EntriesFor<GlobalExceptionHandler>());
+        Assert.Equal(expectedLevel, entry.Level);
+        Assert.Contains($"GET {path}", entry.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("http://localhost/", "throws/domain/a%20b")]
+    [InlineData("http://localhost/shop/", "throws/domain")]
+    public async Task TheInstanceIsTheSameWithAndWithoutAnErrorPage(string baseAddress, string path)
+    {
+        // Arrange
+        await using var server = await StartServerAsync(Environments.Production);
+        await using var serverWithErrorPage = await StartServerAsync(Environments.Production, UseErrorPage);
+        server.GetTestServer().BaseAddress = new Uri(baseAddress);
+        serverWithErrorPage.GetTestServer().BaseAddress = new Uri(baseAddress);
+        using var client = server.GetTestClient();
+        using var clientWithErrorPage = serverWithErrorPage.GetTestClient();
+
+        // Act
+        var problem = await GetProblemAsync(client, path);
+        var problemWithErrorPage = await GetProblemAsync(clientWithErrorPage, path);
+
+        // Assert
+        Assert.Equal($"GET /{path}", problem.Instance);
+        Assert.Equal(problem.Instance, problemWithErrorPage.Instance);
+    }
+
+    [Fact]
+    public async Task TheProblemOfAStatusCodePageNamesTheFailedPath()
+    {
+        // Arrange
+        await using var server = await StartServerAsync(
+            Environments.Production,
+            configurePipeline: static app => app.UseProblemDetailsHandling().UseStatusCodePagesWithReExecute(StatusCodePagePath, "?code={0}"));
+        using var client = server.GetTestClient();
+
+        // Act
+        var problem = await GetProblemAsync(client, "/missing");
+
+        // Assert
+        Assert.Equal(StatusCodes.Status404NotFound, problem.Status);
+        Assert.Equal("GET /missing", problem.Instance);
+    }
+
+    [Fact]
+    public async Task TheProblemAndTheLogNameTheFailedPathWhenTheStatusCodePageThrows()
+    {
+        // Arrange
+        await using var server = await StartServerAsync(
+            Environments.Production,
+            configurePipeline: static app => app.UseStatusCodePagesWithReExecute(BrokenStatusCodePagePath).UseExceptionHandler());
+        using var client = server.GetTestClient();
+
+        // Act
+        var problem = await GetProblemAsync(client, "/missing");
+
+        // Assert
+        Assert.Equal(StatusCodes.Status500InternalServerError, problem.Status);
+        Assert.Equal("GET /missing", problem.Instance);
+        Assert.Contains("GET /missing", Assert.Single(_logs.EntriesFor<GlobalExceptionHandler>()).Message, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -401,9 +483,14 @@ public sealed class ProblemResponseTests : BaseUnitTestCase
         Assert.IsType<BadHttpRequestException>(entry.Exception);
     }
 
-    private async Task<CapturedProblem> GetProblemAsync(string path)
+    private static void UseErrorPage(IServiceCollection services)
+        => services.Configure<ExceptionHandlerOptions>(options => options.ExceptionHandlingPath = ErrorPagePath);
+
+    private Task<CapturedProblem> GetProblemAsync(string path) => GetProblemAsync(Client, path);
+
+    private static async Task<CapturedProblem> GetProblemAsync(HttpClient client, string path)
     {
-        using var response = await Client.GetAsync(new Uri(path, UriKind.Relative), CancellationToken);
+        using var response = await client.GetAsync(new Uri(path, UriKind.Relative), CancellationToken);
 
         return await ReadProblemAsync(response);
     }
@@ -461,7 +548,7 @@ public sealed class ProblemResponseTests : BaseUnitTestCase
         }
     }
 
-    private sealed record CapturedLog(string Category, LogLevel Level, Exception? Exception);
+    private sealed record CapturedLog(string Category, LogLevel Level, string Message, Exception? Exception);
 
     private sealed record LogLine(string? Category, LogLevel Level);
 
@@ -490,7 +577,7 @@ public sealed class ProblemResponseTests : BaseUnitTestCase
             public bool IsEnabled(LogLevel logLevel) => true;
 
             public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
-                => entries.Enqueue(new CapturedLog(category, logLevel, exception));
+                => entries.Enqueue(new CapturedLog(category, logLevel, formatter(state, exception), exception));
         }
     }
 }

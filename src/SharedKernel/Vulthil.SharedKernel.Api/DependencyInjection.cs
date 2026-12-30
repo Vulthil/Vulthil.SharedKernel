@@ -90,7 +90,8 @@ public static class DependencyInjection
             // The first one, so that the other transformers do not get the properties that a file type loses.
             options.AddSchemaTransformer(new FileTypesSchemaTransformer());
             options.AddSchemaTransformer(new ProblemDetailsSchemaTransformer());
-            options.AddSchemaTransformer(new ValueTypesSchemaTransformer());
+            var valueTypes = new ValueTypesSchemaTransformer();
+            options.AddSchemaTransformer(valueTypes);
 #if !NET11_0_OR_GREATER
             var emptyCollections = new EmptyCollectionsTransformer(options);
             options.AddSchemaTransformer(emptyCollections);
@@ -99,6 +100,7 @@ public static class DependencyInjection
             var nullItems = new NullItemsTransformer();
             options.AddSchemaTransformer(nullItems);
             options.AddDocumentTransformer(nullItems);
+            options.AddDocumentTransformer(valueTypes);
             options.AddDocumentTransformer(new PolymorphicTypesDocumentTransformer());
             configure(options);
         });

@@ -17,8 +17,8 @@ namespace Vulthil.SharedKernel.Api.Tests;
 
 /// <summary>
 /// Pins the parts of a generated OpenAPI document that a client generator needs to choose the right type: the type of an
-/// enum that is sent as text, the format of a <see cref="decimal"/>, the base type of a JSON polymorphic type, and the items
-/// of a list that can be null.
+/// enum that is sent as text, the format of a <see cref="decimal"/>, the base type of a JSON polymorphic type, and the
+/// properties and items that can be null.
 /// </summary>
 public sealed class ClientTypesOpenApiDocumentTests : BaseUnitTestCase
 {
@@ -43,6 +43,57 @@ public sealed class ClientTypesOpenApiDocumentTests : BaseUnitTestCase
 
         // Assert
         TypesOf(schemas[Prefix + "Size"]!).ShouldBe(["integer"]);
+    }
+
+    public static TheoryData<Delegate> EndpointsWhereANullableTextEnumComesFirst => new(
+        static () => new Paint(null, Color.Red),
+        static ([FromQuery] Color? color) => 1,
+        static ([FromQuery] Color? color, [FromQuery] Color otherColor) => 1,
+        static ([FromBody] Color? color) => 1,
+        static Color? () => null,
+        static () => new List<Color?>(),
+        static () => new Dictionary<string, Color?>(),
+        static () => new Room(null));
+
+    [Theory]
+    [MemberData(nameof(EndpointsWhereANullableTextEnumComesFirst))]
+    public async Task TheSchemaOfATextEnumHasNoNullWhenANullableOneComesFirst(Delegate endpoint)
+    {
+        // Arrange & Act
+        var schemas = await ReadSchemasAsync(host => host.MapPost("/paint", endpoint));
+
+        // Assert
+        TypesOf(schemas[Prefix + "Color"]!).ShouldBe(["string"]);
+        schemas[Prefix + "Color"]!["enum"]!.AsArray().Select(static value => (string?)value).ShouldBe(["Red", "Blue"]);
+    }
+
+    [Fact]
+    public async Task OnlyTheNullablePropertyOfATextEnumCanBeNull()
+    {
+        // Arrange & Act
+        var schemas = await ReadSchemasAsync(host => host.MapPost("/paint", static () => new Paint(null, Color.Red)));
+
+        // Assert
+        var properties = schemas[Prefix + "Paint"]!["properties"]!;
+        NullableReferenceIn(properties["undercoat"]!).ShouldBe("Color");
+        ((string?)properties["topcoat"]!["$ref"]).ShouldBe($"#/components/schemas/{Prefix}Color");
+    }
+
+    [Fact]
+    public async Task ATextEnumWithoutASchemaOfItsOwnIsNullableWhereItCanBeNull()
+    {
+        // Arrange & Act
+        var document = await ReadDocumentAsync(
+            host => host.MapPost("/paint", static ([FromBody] List<Color?> colors) => new Paint(null, Color.Red)),
+            configureOpenApi: static options => options.CreateSchemaReferenceId = static _ => null);
+
+        // Assert
+        var operation = document["paths"]!["/paint"]!["post"]!;
+        var properties = JsonSchemaOf(operation["responses"]!["200"]!)["properties"]!;
+        ShouldBeANullableColor(properties["undercoat"]!);
+        ShouldBeANullableColor(JsonSchemaOf(operation["requestBody"]!)["items"]!);
+        TypesOf(properties["topcoat"]!).ShouldBe(["string"]);
+        properties["topcoat"]!["enum"]!.AsArray().Select(static value => (string?)value).ShouldBe(["Red", "Blue"]);
     }
 
     [Fact]
@@ -292,6 +343,39 @@ public sealed class ClientTypesOpenApiDocumentTests : BaseUnitTestCase
     }
 
     [Fact]
+    public async Task APropertyOfAnErrorRecordIsNullableWhenItsTypeIs()
+    {
+        // Arrange & Act
+        var schemas = await ReadSchemasAsync(host => host.MapGet("/refund", static () => new Outcome<int, RefundRefused>(1).ToIResult()));
+
+        // Assert
+        var properties = schemas["RefundRefusedData"]!["allOf"]![1]!["properties"]!;
+        TypesOf(NullableSchemaIn(properties["before"]!)).ShouldBe(["object"]);
+        TypesOf(properties["after"]!).ShouldBe(["object"]);
+        TypesOf(NullableSchemaIn(properties["size"]!)).ShouldBe(["integer"]);
+        TypesOf(NullableSchemaIn(properties["price"]!)).ShouldBe(["object"]);
+        TypesOf(properties["count"]!).ShouldContain("null");
+        properties["count"]!.AsObject().ContainsKey("oneOf").ShouldBeFalse();
+        ShouldBeANullableColor(properties["color"]!);
+        TypesOf(properties["otherColor"]!).ShouldBe(["string"]);
+    }
+
+    [Fact]
+    public async Task APropertyInsideAPropertyOfAnErrorRecordIsNullableWhenItsTypeIs()
+    {
+        // Arrange & Act
+        var schemas = await ReadSchemasAsync(host => host.MapGet("/refund", static () => new Outcome<int, InvoicesWrong>(1).ToIResult()));
+
+        // Assert
+        var properties = schemas["InvoicesWrongData"]!["allOf"]![1]!["properties"]!;
+        TypesOf(NullableSchemaIn(properties["invoice"]!["properties"]!["total"]!)).ShouldBe(["object"]);
+        TypesOf(NullableSchemaIn(properties["others"]!["items"]!["properties"]!["total"]!)).ShouldBe(["object"]);
+        var paint = NullableSchemaIn(properties["paint"]!)["properties"]!;
+        ShouldBeANullableColor(paint["undercoat"]!);
+        TypesOf(paint["topcoat"]!).ShouldBe(["string"]);
+    }
+
+    [Fact]
     public async Task AnInlineItemThatAllowsNullStaysAsItIs()
     {
         // Arrange & Act
@@ -355,13 +439,22 @@ public sealed class ClientTypesOpenApiDocumentTests : BaseUnitTestCase
 
     private static JsonNode JsonSchemaOf(JsonNode body) => body["content"]!["application/json"]!["schema"]!;
 
-    private static string? NullableReferenceIn(JsonNode schema)
+    private static string? NullableReferenceIn(JsonNode schema) =>
+        ((string?)NullableSchemaIn(schema)["$ref"])?.Replace($"#/components/schemas/{Prefix}", string.Empty, StringComparison.Ordinal);
+
+    private static JsonNode NullableSchemaIn(JsonNode schema)
     {
         var choices = schema["oneOf"]!.AsArray();
         choices.Count.ShouldBe(2);
         TypesOf(choices[0]!).ShouldBe(["null"]);
 
-        return ((string?)choices[1]!["$ref"])?.Replace($"#/components/schemas/{Prefix}", string.Empty, StringComparison.Ordinal);
+        return choices[1]!;
+    }
+
+    private static void ShouldBeANullableColor(JsonNode schema)
+    {
+        TypesOf(schema).ShouldBe(["null", "string"], ignoreOrder: true);
+        schema["enum"]!.AsArray().Select(static value => (string?)value).ShouldBe(["Red", "Blue", null]);
     }
 
     private static string?[] TypesOf(JsonNode schema) => schema["type"] switch
@@ -397,6 +490,12 @@ public sealed class ClientTypesOpenApiDocumentTests : BaseUnitTestCase
 
     public sealed record Order(Color Color, Color? OtherColor, Size Size);
 
+    public sealed record Paint(Color? Undercoat, Color Topcoat);
+
+    public readonly record struct Wall(Color? Undercoat, Color Topcoat);
+
+    public sealed record Room(Wall? Wall);
+
     public sealed record Price(decimal Amount, decimal? Discount, double Weight);
 
     public readonly record struct Money(decimal Amount, decimal? Tax, Color Color);
@@ -425,6 +524,15 @@ public sealed class ClientTypesOpenApiDocumentTests : BaseUnitTestCase
     [PublicError]
     [ErrorType(ErrorType.Conflict)]
     public sealed record FeesTooHigh(IReadOnlyList<Money?> Fees) : Error("Fees.TooHigh", "The fees are too high.", ErrorType.Conflict);
+
+    [PublicError]
+    [ErrorType(ErrorType.Conflict)]
+    public sealed record RefundRefused(Money? Before, Money After, int? Count, Color? Color, Color OtherColor, Size? Size, Price? Price)
+        : Error("Refund.Refused", "The refund is refused.");
+
+    [PublicError]
+    [ErrorType(ErrorType.Conflict)]
+    public sealed record InvoicesWrong(Invoice Invoice, IReadOnlyList<Invoice> Others, Paint? Paint) : Error("Invoices.Wrong", "The invoices are wrong.");
 
     [JsonPolymorphic]
     [JsonDerivedType(typeof(Card), "card")]

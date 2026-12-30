@@ -18,7 +18,8 @@ public static class ProblemDetailsExtensions
     /// <remarks>
     /// <para>
     /// Every produced <see cref="Microsoft.AspNetCore.Mvc.ProblemDetails"/> is enriched with the request
-    /// method and path as the instance, the request identifier, and the current trace identifier when available.
+    /// method and path as the instance, the request identifier, and the current trace identifier when available. The
+    /// path is the one that the client asked for, also when an error page of the application answers the request.
     /// This enrichment composes with any consumer-supplied <see cref="ProblemDetailsOptions.CustomizeProblemDetails"/>
     /// delegate (configured via <see cref="Microsoft.Extensions.DependencyInjection.OptionsServiceCollectionExtensions.Configure{TOptions}(IServiceCollection, Action{TOptions})"/>
     /// or another call to <c>AddProblemDetails</c>) rather than overwriting it, regardless of registration order.
@@ -87,7 +88,7 @@ public static class ProblemDetailsExtensions
         var httpContext = context.HttpContext;
         var problemDetails = context.ProblemDetails;
 
-        problemDetails.Instance ??= $"{httpContext.Request.Method} {httpContext.Request.Path}";
+        problemDetails.Instance ??= $"{httpContext.Request.Method} {httpContext.GetRequestedPath()}";
         problemDetails.Extensions["requestId"] = httpContext.TraceIdentifier;
 
         var traceId = Activity.Current?.Id;

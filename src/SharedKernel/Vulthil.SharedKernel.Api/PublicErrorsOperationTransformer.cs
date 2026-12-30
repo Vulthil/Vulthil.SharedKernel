@@ -136,6 +136,13 @@ internal sealed class PublicErrorsOperationTransformer(SchemaNames schemaNames) 
         var recordSchema = await context.GetOrCreateSchemaAsync(errorRecord, parameterDescription: null, cancellationToken).ConfigureAwait(false);
         var inherited = ErrorData.InheritedPropertyNames(errorRecord, options).ToHashSet(StringComparer.Ordinal);
 
+        // ASP.NET Core marks a property as nullable only when it replaces the schema of the property with a reference, and
+        // the schemas in this record stay inline.
+        foreach (var visited in new VisitedSchema(recordSchema, options.GetTypeInfo(errorRecord), Property: null).WithInnerSchemas().ToArray())
+        {
+            visited.AllowNullProperties();
+        }
+
         var properties = new Dictionary<string, IOpenApiSchema>(StringComparer.Ordinal)
         {
             [ProblemMembers.ErrorDataType] = new OpenApiSchema { Type = JsonSchemaType.String, Enum = [errorRecord.Name] },

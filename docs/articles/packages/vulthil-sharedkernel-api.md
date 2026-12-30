@@ -114,7 +114,7 @@ then has the wrong types or cannot read an answer. `AddOpenApiServices` adds the
 | An enum that is sent as text (`JsonStringEnumConverter`) | `type: string` next to its values |
 | A `decimal` | `format: decimal`, and not `double`, so money stays exact |
 | A `[JsonPolymorphic]` type with a discriminator | A base schema with the discriminator. The schema of each case inherits from it with `allOf` |
-| A list or a dictionary that comes a second time in a `[JsonPolymorphic]` type | The type of its items. ASP.NET Core 10 can write an empty schema for it |
+| A list or a dictionary that comes a second time, such as the second `List<List<int>>` of a type | The type of its items. ASP.NET Core can write an empty schema for it |
 | An item of a list or a value of a dictionary that can be null, such as in `List<Money?>` | A choice between `null` and the schema of the struct or enum, the same as for a property of that type |
 | A file, such as `TypedResults.File`, a `FileResult` of a controller, or `.Produces<FileContentHttpResult>()` | Binary content with the media type `*/*`, because only the running endpoint knows the media type of its file |
 
@@ -123,17 +123,18 @@ then has the wrong types or cannot read an answer. `AddOpenApiServices` adds the
 - **Some types with cases stay `anyOf`:** a type whose cases are sent without the discriminator, and a type whose cases
   allow no other JSON properties (`JsonUnmappedMemberHandling.Disallow`).
 - **A nullable struct** such as `Money?` has the same schema as the struct, with the facts of this table in its members.
+- **A type in a C# union** has the same schema as in any other answer, with the facts of this table in its members.
 - **The document does not show null items of a reference type**, such as in `List<Item?>`. The JSON facts of the list do not
   have that information.
 - **The document knows a file from the return type of the endpoint, or from a file type that the endpoint names.**
   `Results.File` returns `IResult`, so use `TypedResults.File`, or add `.Produces<FileContentHttpResult>()`. When you know
   the media type, describe it with `.Produces<Stream>(200, "application/pdf")`, and the document has that media type.
 - **A client of version 2.3.0 or earlier gets other types** when it is generated again: a `double` becomes a `decimal`, and
-  the cases get a base type. A client of version 2.4.2 or earlier gets the same `decimal` in a nullable struct, binary
-  content for a file, and items that can be null (`Money?` in place of `Money`). A property of a public error record that
-  can be null gets a nullable type too, and an enum that is never null gets a type without null (`Color` in place of
-  `Color?`). A type inside a public error record has its own name, as in any other answer (`Money`), and is not a copy with
-  a name from the record (`RefundRefusedAmount`). The JSON of the requests and responses is the same.
+  the cases get a base type. A client of version 2.4.2 or earlier gets the same `decimal` in a nullable struct and in a C#
+  union, binary content for a file, and items that can be null (`Money?` in place of `Money`). A property of a public error
+  record that can be null gets a nullable type too, and an enum that is never null gets a type without null (`Color` in
+  place of `Color?`). A type inside a public error record has its own name, as in any other answer (`Money`), and is not a
+  copy with a name from the record (`RefundRefusedAmount`). The JSON of the requests and responses is the same.
 
 ### Write the OpenAPI document in a build
 

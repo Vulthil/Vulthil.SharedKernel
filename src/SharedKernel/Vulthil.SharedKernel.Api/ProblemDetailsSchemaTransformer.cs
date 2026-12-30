@@ -16,22 +16,30 @@ internal sealed class ProblemDetailsSchemaTransformer : IOpenApiSchemaTransforme
     /// <inheritdoc />
     public Task TransformAsync(OpenApiSchema schema, OpenApiSchemaTransformerContext context, CancellationToken cancellationToken)
     {
-        if (schema.Properties is not { } properties)
+        foreach (var visited in VisitedSchema.Of(schema, context))
         {
-            return Task.CompletedTask;
+            AddErrorMembers(visited);
         }
 
-        if (context.JsonTypeInfo.Type == typeof(HttpValidationProblemDetails)
+        return Task.CompletedTask;
+    }
+
+    private static void AddErrorMembers(VisitedSchema visited)
+    {
+        if (visited.Schema.Properties is not { } properties)
+        {
+            return;
+        }
+
+        if (visited.TypeInfo.Type == typeof(HttpValidationProblemDetails)
             && properties.TryGetValue(ProblemMembers.Errors, out var errors))
         {
             properties[ProblemMembers.ErrorCodes] = errors;
         }
-        else if (context.JsonTypeInfo.Type == typeof(ProblemDetails))
+        else if (visited.TypeInfo.Type == typeof(ProblemDetails))
         {
             AddErrorMaps(properties);
         }
-
-        return Task.CompletedTask;
     }
 
     private static void AddErrorMaps(IDictionary<string, IOpenApiSchema> properties)

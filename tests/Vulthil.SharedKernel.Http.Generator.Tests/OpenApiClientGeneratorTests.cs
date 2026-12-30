@@ -230,6 +230,26 @@ public sealed class OpenApiClientGeneratorTests : BaseUnitTestCase
     }
 
     [Fact]
+    public void TheOtherMembersOfABaseRecordHaveANameThatNoCaseUses()
+    {
+        // Act
+        var run = Run(DocumentWithPet(
+            """
+            {
+              "Pet": { "properties": { "$type": { "type": "string" } }, "additionalProperties": {}, "discriminator": { "propertyName": "$type", "mapping": { "cat": "#/components/schemas/Cat" } } },
+              "Cat": { "allOf": [{ "$ref": "#/components/schemas/Pet" }, { "properties": { "additionalProperties": { "type": "string" } }, "additionalProperties": {} }] }
+            }
+            """));
+
+        // Assert
+        run.Diagnostics.ShouldBeEmpty();
+        run.CodeOf("Pet").ShouldContain("IDictionary<string, global::System.Text.Json.JsonElement>? AdditionalProperties2 { get; init; }");
+        run.CodeOf("Cat").ShouldContain("public string? AdditionalProperties { get; init; }");
+        run.CodeOf("Cat").ShouldNotContain("JsonExtensionData");
+        run.ShouldCompile();
+    }
+
+    [Fact]
     public void ADiscriminatorWithoutAMappingUsesTheNamesOfTheSchemas()
     {
         // Act
@@ -595,6 +615,30 @@ public sealed class OpenApiClientGeneratorTests : BaseUnitTestCase
         run.Diagnostics.ShouldBeEmpty();
         run.CodeOf("Pet").ShouldContain("IDictionary<string, global::System.Text.Json.JsonElement>? AdditionalProperties { get; init; }");
         run.Code.ShouldNotContain("JsonPolymorphic");
+        run.ShouldCompile();
+    }
+
+    [Theory]
+    [InlineData("""{ "type": "integer" }""", "1")]
+    [InlineData("""{ "type": ["integer", "string"] }""", "1")]
+    [InlineData("""{ "type": ["integer", "string"], "enum": [1, "a"] }""", "1")]
+    [InlineData("""{ "enum": [1, "a"] }""", "1")]
+    [InlineData("""{ "type": ["integer", "string"], "enum": ["1", 2] }""", "\"1\"")]
+    [InlineData("""{ "type": "string" }""", "\"1\"")]
+    public void AValueOfTheDiscriminatorIsANumberWhenTheSchemaSaysSo(string discriminator, string value)
+    {
+        // Act
+        var run = Run(DocumentWithPet(
+            $$"""
+            {
+              "Pet": { "properties": { "$type": {{discriminator}} }, "discriminator": { "propertyName": "$type", "mapping": { "1": "#/components/schemas/Cat" } } },
+              "Cat": { "allOf": [{ "$ref": "#/components/schemas/Pet" }, { "properties": { "name": { "type": "string" } } }] }
+            }
+            """));
+
+        // Assert
+        run.Diagnostics.ShouldBeEmpty();
+        run.Code.ShouldContain($"JsonDerivedType(typeof(Cat), {value})");
         run.ShouldCompile();
     }
 

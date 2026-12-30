@@ -37,16 +37,50 @@
     "/move": {
       "get": { "tags": ["Cases"], "operationId": "GetMove", "responses": { "200": { "description": "OK", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Move" } } } } } },
       "put": { "tags": ["Cases"], "operationId": "SetMove", "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Move" } } } }, "responses": { "204": { "description": "No Content" } } }
+    },
+    "/pet": {
+      "get": { "tags": ["Cases"], "operationId": "GetPet", "responses": { "200": { "description": "OK", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Pet" } } } } } },
+      "put": { "tags": ["Cases"], "operationId": "SetPet", "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Pet" } } } }, "responses": { "204": { "description": "No Content" } } }
+    },
+    "/mixed": {
+      "get": { "tags": ["Cases"], "operationId": "GetMixed", "responses": { "200": { "description": "OK", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/IMixed" } } } } } },
+      "put": { "tags": ["Cases"], "operationId": "SetMixed", "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/IMixed" } } } }, "responses": { "204": { "description": "No Content" } } }
+    },
+    "/bag": {
+      "get": { "tags": ["Cases"], "operationId": "GetBag", "responses": { "200": { "description": "OK", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/IBag" } } } } } },
+      "put": { "tags": ["Cases"], "operationId": "SetBag", "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/IBag" } } } }, "responses": { "204": { "description": "No Content" } } },
+      "delete": { "tags": ["Cases"], "operationId": "DeleteBag", "responses": { "204": { "description": "No Content" }, "409": { "description": "Conflict", "content": { "application/problem+json": { "schema": { "allOf": [{ "$ref": "#/components/schemas/ProblemDetails" }, { "type": "object", "properties": { "errorData": { "oneOf": [{ "$ref": "#/components/schemas/BagWrongData" }], "discriminator": { "propertyName": "$type", "mapping": { "BagWrong": "#/components/schemas/BagWrongData" } } } } }] } } } } } }
+    },
+    "/animal": {
+      "get": { "tags": ["Cases"], "operationId": "GetAnimal", "responses": { "200": { "description": "OK", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Animal" } } } } } },
+      "put": { "tags": ["Cases"], "operationId": "SetAnimal", "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Animal" } } } }, "responses": { "204": { "description": "No Content" } } }
+    },
+    "/extra": {
+      "get": { "tags": ["Cases"], "operationId": "GetExtra", "responses": { "200": { "description": "OK", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Extra" } } } } } },
+      "put": { "tags": ["Cases"], "operationId": "SetExtra", "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Extra" } } } }, "responses": { "204": { "description": "No Content" } } }
     }
   },
   "components": {
     "schemas": {
+      "Animal": { "required": ["$type"], "type": "object", "properties": { "$type": { "type": "string" } }, "discriminator": { "propertyName": "$type", "mapping": { "cat": "#/components/schemas/AnimalCat", "dog": "#/components/schemas/AnimalDog" } }, "additionalProperties": {} },
+      "AnimalCat": { "allOf": [{ "$ref": "#/components/schemas/Animal" }, { "required": ["name"], "type": "object", "properties": { "name": { "type": "string" } }, "additionalProperties": {} }] },
+      "AnimalDog": { "allOf": [{ "$ref": "#/components/schemas/Animal" }, { "required": ["additionalProperties"], "type": "object", "properties": { "additionalProperties": { "pattern": "^-?(?:0|[1-9]\\d*)$", "type": ["integer", "string"], "format": "int32" } }, "additionalProperties": {} }] },
+      "BagWrongData": { "allOf": [{ "$ref": "#/components/schemas/ErrorData" }, { "required": ["$type", "extra"], "type": "object", "properties": { "$type": { "enum": ["BagWrong"], "type": "string" }, "extra": { "$ref": "#/components/schemas/Extra" } }, "additionalProperties": {} }] },
       "Contact": { "type": "object", "anyOf": [{ "$ref": "#/components/schemas/ContactUnknown" }, { "$ref": "#/components/schemas/ContactMember" }, { "$ref": "#/components/schemas/ContactGuest" }], "discriminator": { "propertyName": "$type", "mapping": { "member": "#/components/schemas/ContactMember", "guest": "#/components/schemas/ContactGuest" } } },
       "ContactGuest": { "required": ["$type", "number"], "type": "object", "properties": { "$type": { "enum": ["guest"], "type": "string" }, "number": { "pattern": "^-?(?:0|[1-9]\\d*)$", "type": ["integer", "string"], "format": "int32" } } },
       "ContactMember": { "required": ["$type", "name", "fee"], "type": "object", "properties": { "$type": { "enum": ["member"], "type": "string" }, "name": { "type": "string" }, "fee": { "$ref": "#/components/schemas/Money" } } },
       "ContactUnknown": { "required": ["reason"], "type": "object", "properties": { "reason": { "type": "string" } } },
+      "ErrorData": { "required": ["$type"], "type": "object", "properties": { "$type": { "type": "string" } }, "discriminator": { "propertyName": "$type", "mapping": { "BagWrong": "#/components/schemas/BagWrongData" } } },
+      "Extra": { "required": ["name", "additionalProperties"], "type": "object", "properties": { "name": { "type": "string" }, "additionalProperties": { "pattern": "^-?(?:0|[1-9]\\d*)$", "type": ["integer", "string"], "format": "int32" } }, "additionalProperties": {} },
+      "IBag": { "required": ["$type"], "type": "object", "properties": { "$type": { "type": "string" } }, "discriminator": { "propertyName": "$type", "mapping": { "any": "#/components/schemas/IBagAny", "open": "#/components/schemas/IBagOpen" } } },
+      "IBagAny": { "allOf": [{ "$ref": "#/components/schemas/IBag" }, { "type": "object", "additionalProperties": {} }] },
+      "IBagOpen": { "allOf": [{ "$ref": "#/components/schemas/IBag" }, { "required": ["name"], "type": "object", "properties": { "name": { "type": "string" } }, "additionalProperties": {} }] },
       "ILabels": { "type": "object", "anyOf": [{ "additionalProperties": { "pattern": "^-?(?:0|[1-9]\\d*)$", "type": ["integer", "string"], "format": "int32" } }, { "$ref": "#/components/schemas/ILabelsFixed" }], "discriminator": { "propertyName": "$type", "mapping": { "fixed": "#/components/schemas/ILabelsFixed" } } },
       "ILabelsFixed": { "required": ["$type", "text"], "type": "object", "properties": { "$type": { "enum": ["fixed"], "type": "string" }, "text": { "type": "string" } } },
+      "IMixed": { "required": ["$type"], "type": "object", "properties": { "$type": { "enum": ["a", 2, "3"], "type": ["integer", "string"] } }, "discriminator": { "propertyName": "$type", "mapping": { "a": "#/components/schemas/IMixedText", "2": "#/components/schemas/IMixedCount", "3": "#/components/schemas/IMixedFlag" } } },
+      "IMixedCount": { "allOf": [{ "$ref": "#/components/schemas/IMixed" }, { "required": ["count", "inner"], "type": "object", "properties": { "count": { "pattern": "^-?(?:0|[1-9]\\d*)$", "type": ["integer", "string"], "format": "int32" }, "inner": { "type": "array", "items": { "$ref": "#/components/schemas/IMixed" } } } }] },
+      "IMixedFlag": { "allOf": [{ "$ref": "#/components/schemas/IMixed" }, { "required": ["flag"], "type": "object", "properties": { "flag": { "type": "boolean" } } }] },
+      "IMixedText": { "allOf": [{ "$ref": "#/components/schemas/IMixed" }, { "required": ["text"], "type": "object", "properties": { "text": { "type": "string" } } }] },
       "IStock": { "required": ["$type"], "type": "object", "properties": { "$type": { "type": "string" } }, "discriminator": { "propertyName": "$type", "mapping": { "fees": "#/components/schemas/IStockFeeCollection", "shelf": "#/components/schemas/IStockShelf" } } },
       "IStockFeeCollection": { "allOf": [{ "$ref": "#/components/schemas/IStock" }, { "type": "object", "properties": { "$values": { "type": "array", "items": { "oneOf": [{ "type": "null" }, { "$ref": "#/components/schemas/Money" }] } } } }] },
       "IStockShelf": { "allOf": [{ "$ref": "#/components/schemas/IStock" }, { "required": ["place", "money"], "type": "object", "properties": { "place": { "type": "string" }, "money": { "$ref": "#/components/schemas/Money" } } }] },
@@ -66,6 +100,10 @@
       "Parcel": { "required": ["id"], "properties": { "id": { "type": "string" } }, "type": "object", "anyOf": [{ "$ref": "#/components/schemas/ParcelLoose" }, { "$ref": "#/components/schemas/ParcelBox" }], "discriminator": { "propertyName": "$type", "mapping": { "box": "#/components/schemas/ParcelBox" } } },
       "ParcelBox": { "required": ["$type", "height"], "type": "object", "properties": { "$type": { "enum": ["box"], "type": "string" }, "height": { "pattern": "^-?(?:0|[1-9]\\d*)$", "type": ["integer", "string"], "format": "int32" } } },
       "ParcelLoose": { "required": ["weight"], "type": "object", "properties": { "weight": { "pattern": "^-?(?:0|[1-9]\\d*)$", "type": ["integer", "string"], "format": "int32" } } },
+      "Pet": { "required": ["$type"], "type": "object", "properties": { "$type": { "type": "integer" } }, "discriminator": { "propertyName": "$type", "mapping": { "1": "#/components/schemas/PetCat", "-2": "#/components/schemas/PetDog" } } },
+      "PetCat": { "allOf": [{ "$ref": "#/components/schemas/Pet" }, { "required": ["name", "friend"], "type": "object", "properties": { "name": { "type": "string" }, "friend": { "oneOf": [{ "type": "null" }, { "$ref": "#/components/schemas/Pet" }] } } }] },
+      "PetDog": { "allOf": [{ "$ref": "#/components/schemas/Pet" }, { "required": ["age"], "type": "object", "properties": { "age": { "pattern": "^-?(?:0|[1-9]\\d*)$", "type": ["integer", "string"], "format": "int32" } } }] },
+      "ProblemDetails": { "type": "object", "properties": { "detail": { "type": ["null", "string"] } } },
       "Step": { "type": "object", "anyOf": [{ "$ref": "#/components/schemas/StepFirst" }, { "$ref": "#/components/schemas/StepSecond" }, { "$ref": "#/components/schemas/StepFree" }], "discriminator": { "propertyName": "$type", "mapping": { "1": "#/components/schemas/StepFirst", "2": "#/components/schemas/StepSecond" } } },
       "StepFirst": { "required": ["$type", "text"], "type": "object", "properties": { "$type": { "enum": [1], "type": "integer" }, "text": { "type": "string" } } },
       "StepFree": { "required": ["reason"], "type": "object", "properties": { "reason": { "type": "string" } } },

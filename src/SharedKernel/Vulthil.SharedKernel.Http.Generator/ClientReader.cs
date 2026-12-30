@@ -220,7 +220,7 @@ internal sealed class ClientReader(
                 if (document.Follow(document.Find(mapping![name]!.Value)) is { } schema)
                 {
                     types.IgnoreDiscriminator(schema, discriminator);
-                    errors.Add(new ErrorCaseModel(name, types.PropertiesOf(schema, name)));
+                    errors.Add(new ErrorCaseModel(name, types.PropertiesOf(schema, name), types.HasAdditionalProperties(schema)));
                 }
             }
         }

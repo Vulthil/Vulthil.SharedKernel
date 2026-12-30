@@ -115,10 +115,12 @@ var message = await products.AddProductAsync(request, cancellationToken) switch
 | An object | A `sealed partial record`. A member that is required and never null is `required` in C# |
 | An object with a `discriminator` | A base record, and one record for each case |
 | An `enum` of texts | An enum |
+| An object with properties and an empty `additionalProperties` | A record that has the members without a property in `AdditionalProperties`, and that sends them back |
 | `uuid`, `date-time`, `date`, `time`, `uri` | `Guid`, `DateTimeOffset`, `DateOnly`, `TimeOnly`, `Uri` |
 | `decimal`, `int32`, an integer without a format | `decimal`, `int`, `long` |
 
-A case that the client does not know yet comes back as the base record. A member that the client does not know is ignored.
+A case that the client does not know yet comes back as the base record. A member that the client does not know is ignored,
+except when the record has `AdditionalProperties`.
 
 A case without a value for the `discriminator` has no record of its own: it is the base record, which also has the
 properties of that case. Such a property can be null, unless every case has it. A case that is a list has its items in

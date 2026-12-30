@@ -565,8 +565,13 @@ A `Handle<T>` stub can contain an assertion. When the stub throws, the harness f
 gets the message, every consumer and every other stub runs, every fault is captured, and a message that failed for good
 is kept for a replay. Only then does the call throw the exception:
 
-- The publish, send, or replay call that ran the stub throws it. For a message with a delivery time,
+- The publish, send, request, or replay call of the test throws it. For a message with a delivery time,
   `WaitForDueMessagesAsync()` throws it.
+- A consumer or another stub that publishes the message does not get the exception, because on a broker it cannot see
+  what another service does. Its call completes, so the stub causes no retry, fault, or dead letter. The outermost call,
+  which the test made, throws the exception, also when consumers publish to other consumers.
+- A request throws it when the request consumer or the `Respond` stub published the message. The reply is then complete,
+  but the test gets the exception and not the result.
 - A single exception is thrown itself. Several come in one `AggregateException`, in the order in which the stubs threw
   them.
 - A replay delivers all of its messages before it throws, so only a message that failed again is left for the next one.
@@ -584,9 +589,13 @@ harness.Handle<Fault<OrderCreatedEvent>>(context =>
 await publisher.PublishAsync(new OrderCreatedEvent(orderId));
 ```
 
-The exception goes to the caller of the publish. When that is not the test but a consumer or the outbox relay, that
-caller sees a publish that failed, and handles it with its own retries. In such a test, collect the messages in the stub
-and assert on them in the test body.
+A stub that throws does not make the publish of a consumer fail. To test a consumer whose publish fails, let a
+[publish filter](messaging.md#publish-filters) throw for the message.
+
+Code that publishes with no delivery around it, such as an endpoint or the outbox relay, gets the exception itself. The
+relay logs it and publishes the message again until the message is dead-lettered, so the test does not get the exception.
+The same is true for a publish that a consumer starts but does not wait for, when it ends after the call of the test. In
+such a test, collect the messages in the stub and assert on them in the test body.
 
 ### Swapping the transport in integration tests
 

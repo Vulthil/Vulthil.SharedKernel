@@ -91,11 +91,12 @@ internal sealed class InMemoryTransport : ITransport, IDeadLetterReplayer
     /// Delivers a request and returns the reply envelope: a registered <see cref="ITestHarness.Respond{TRequest, TResponse}"/>
     /// responder takes precedence, then the request consumer of the first queue that has one for the request URN
     /// (<c>AddRequestConsumer</c> rejects a second request consumer for a request type, so normally only one queue has
-    /// one); returns <see langword="null"/> when neither exists.
+    /// one); returns <see langword="null"/> when neither exists. What a stub throws for a message that the responder or the
+    /// request consumer publishes is added to <paramref name="failures"/>.
     /// </summary>
     /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> ended the delivery before the
     /// request consumer answered.</exception>
-    public async Task<MessageEnvelope?> DeliverRequestAsync(MessageEnvelope envelope, CancellationToken cancellationToken)
+    public async Task<MessageEnvelope?> DeliverRequestAsync(MessageEnvelope envelope, DeliveryFailures failures, CancellationToken cancellationToken)
     {
         var responder = _harness.ResponderFor(envelope.MessageType);
         if (responder is not null)
@@ -110,8 +111,7 @@ internal sealed class InMemoryTransport : ITransport, IDeadLetterReplayer
             if (queue.Plans.GetPlanByUrn(envelope.MessageType) is { } plan
                 && plan.Handlers.FirstOrDefault(handler => handler.Kind == HandlerKind.RequestConsumer) is { } requestConsumer)
             {
-                // The dispatcher never publishes a fault for a request consumer, so no stub adds a failure here.
-                var (_, reply) = await DispatchAsync([requestConsumer], plan, envelope, new DeliveryFailures(), cancellationToken).ConfigureAwait(false);
+                var (_, reply) = await DispatchAsync([requestConsumer], plan, envelope, failures, cancellationToken).ConfigureAwait(false);
                 return reply;
             }
         }
@@ -128,16 +128,16 @@ internal sealed class InMemoryTransport : ITransport, IDeadLetterReplayer
     {
         var request = ReplayRequest.Create(_provider, queueName, maximum);
         var deadLettered = _harness.DeadLetteredIn(queueName).Take(request.Maximum).ToList();
-        await DeliveryFailures.ThrowAfterAsync(async failures =>
+        return await DeliveryFailures.RunAsync(async failures =>
         {
             foreach (var envelope in deadLettered)
             {
                 await DeliverToQueueAsync(_queues[queueName], envelope, failures, cancellationToken).ConfigureAwait(false);
                 _harness.RemoveDeadLettered(queueName, envelope);
             }
-        }, cancellationToken).ConfigureAwait(false);
 
-        return deadLettered.Count;
+            return deadLettered.Count;
+        }, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task DeliverToQueueAsync(

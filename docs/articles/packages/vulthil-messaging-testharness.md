@@ -24,6 +24,8 @@ queue configuration that a real transport would.
   the configured delays), then a `Fault<T>` is published and captured — assert it via
   `Published<Fault<TMessage>>()`. As on the broker, the fault never reaches an `IConsumer<Fault<TMessage>>`. A
   request consumer's exception becomes a failed `Result<TResponse>` on the requesting side
+- An exception of a `Handle` stub does not change the delivery: the call of the test throws it after the delivery is
+  complete, also when a consumer published the message (see [Stubs that throw](../testing.md#stubs-that-throw))
 - The harness registers an `IDeadLetterReplayer`: a message that failed for good on a queue with a dead-letter queue is
   kept, and a replay delivers it to that queue again
 - Keep assertions on `ITestHarness` deterministic and explicit; `Clear()` between phases

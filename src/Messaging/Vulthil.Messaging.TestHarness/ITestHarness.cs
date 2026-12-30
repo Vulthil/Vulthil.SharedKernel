@@ -73,6 +73,13 @@ public interface ITestHarness
     /// a delivery time. A single exception is thrown itself, and several come in one <see cref="AggregateException"/>, in the
     /// order in which the stubs threw them. When the token of the call ends the delivery, the call throws an
     /// <see cref="OperationCanceledException"/>, and what the stubs threw before that is its inner exception.
+    /// <para>
+    /// When a consumer or another stub makes the call, that call completes as on a broker, and the outermost call throws the
+    /// exception: the one that the test made, or <see cref="WaitForDueMessagesAsync"/>. A request also throws what the stubs
+    /// threw for the messages that its request consumer or its <see cref="Respond{TRequest, TResponse}"/> stub published,
+    /// after the reply is complete. A call that nobody waited for, and that is still running when the outermost call is
+    /// complete, throws the later exceptions itself.
+    /// </para>
     /// </remarks>
     void Handle<TMessage>(Func<IMessageContext<TMessage>, Task> handler) where TMessage : notnull;
 

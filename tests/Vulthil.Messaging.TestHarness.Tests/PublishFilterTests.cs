@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Vulthil.Messaging.Abstractions.Consumers;
 using Vulthil.Messaging.Abstractions.Publishers;
 using Vulthil.Messaging.Transport;
 using Vulthil.xUnit;
@@ -83,6 +84,26 @@ public sealed class PublishFilterTests : BaseUnitTestCase
         entry.DestinationAddress.ToString().ShouldContain("pings");
     }
 
+    [Fact]
+    public async Task AFilterThatThrowsMakesThePublishOfAConsumerFail()
+    {
+        // Arrange
+        using var host = BuildHost(messaging =>
+        {
+            messaging.AddPublishFilter<BrokenPongFilter>();
+            messaging.ConfigureQueue("pings", queue => queue.AddConsumer<PingConsumer>());
+        });
+        using var scope = host.Services.CreateScope();
+
+        // Act
+        await scope.ServiceProvider.GetRequiredService<IPublisher>().PublishAsync(new Ping("hi"), CancellationToken);
+
+        // Assert
+        var harness = host.Services.GetRequiredService<ITestHarness>();
+        harness.Published<Fault<Ping>>().ShouldHaveSingleItem().Message.ExceptionMessage.ShouldBe("broken");
+        harness.Published<Pong>().ShouldBeEmpty();
+    }
+
     private static IHost BuildHost(Action<IMessagingConfigurator> configureFilters)
     {
         var builder = Host.CreateApplicationBuilder();
@@ -96,6 +117,19 @@ public sealed class PublishFilterTests : BaseUnitTestCase
     }
 
     public sealed record Ping(string Value);
+    public sealed record Pong(string Value);
+
+    public sealed class PingConsumer : IConsumer<Ping>
+    {
+        public Task ConsumeAsync(IMessageContext<Ping> messageContext, CancellationToken cancellationToken = default)
+            => messageContext.PublishAsync(new Pong(messageContext.Message.Value));
+    }
+
+    public sealed class BrokenPongFilter : IPublishFilter
+    {
+        public Task PublishAsync(PublishFilterContext context, PublishFilterDelegate next)
+            => context.Message is Pong ? throw new InvalidOperationException("broken") : next(context);
+    }
 
     public sealed class FilterRecorder
     {

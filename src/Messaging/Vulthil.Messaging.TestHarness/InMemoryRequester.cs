@@ -47,10 +47,18 @@ internal sealed class InMemoryRequester : IRequester
         var envelope = OutgoingEnvelope.Build(_provider, message, context, requestId);
         _harness.RecordRequested(message, envelope);
 
+        return await DeliveryFailures.RunAsync(
+            failures => DeliverAsync<TResponse>(envelope, failures, cancellationToken),
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<Result<TResponse>> DeliverAsync<TResponse>(MessageEnvelope envelope, DeliveryFailures failures, CancellationToken cancellationToken)
+        where TResponse : notnull
+    {
         MessageEnvelope? reply;
         try
         {
-            reply = await _transport.DeliverRequestAsync(envelope, cancellationToken).ConfigureAwait(false);
+            reply = await _transport.DeliverRequestAsync(envelope, failures, cancellationToken).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {

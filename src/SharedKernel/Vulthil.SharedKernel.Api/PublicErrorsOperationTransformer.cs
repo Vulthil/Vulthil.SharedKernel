@@ -64,7 +64,7 @@ internal sealed class PublicErrorsOperationTransformer(SchemaNames schemaNames) 
         var records = new Dictionary<string, OpenApiSchemaReference>(StringComparer.Ordinal);
         foreach (var errorRecord in errorRecords)
         {
-            var schema = await CreateRecordSchemaAsync(errorRecord, context, cancellationToken).ConfigureAwait(false);
+            var schema = await CreateRecordSchemaAsync(errorRecord, document, context, cancellationToken).ConfigureAwait(false);
 
             // The base finds a record by its simple name, so only the first record with a name can have the base.
             var canHaveBase = !recordsWithBase.TryGetValue(errorRecord.Name, out var namesake) || IsSchemaOf(errorRecord, FindComponent(document, namesake));
@@ -129,6 +129,7 @@ internal sealed class PublicErrorsOperationTransformer(SchemaNames schemaNames) 
 
     private static async Task<OpenApiSchema> CreateRecordSchemaAsync(
         Type errorRecord,
+        OpenApiDocument document,
         OpenApiOperationTransformerContext context,
         CancellationToken cancellationToken)
     {
@@ -136,11 +137,11 @@ internal sealed class PublicErrorsOperationTransformer(SchemaNames schemaNames) 
         var recordSchema = await context.GetOrCreateSchemaAsync(errorRecord, parameterDescription: null, cancellationToken).ConfigureAwait(false);
         var inherited = ErrorData.InheritedPropertyNames(errorRecord, options).ToHashSet(StringComparer.Ordinal);
 
-        // ASP.NET Core marks a property as nullable only when it replaces the schema of the property with a reference, and
-        // the schemas in this record stay inline.
-        foreach (var visited in new VisitedSchema(recordSchema, options.GetTypeInfo(errorRecord), Property: null).WithInnerSchemas().ToArray())
+        // The copy of the record inside itself is not complete, so the component must be the whole schema.
+        var record = new VisitedSchema(recordSchema, options.GetTypeInfo(errorRecord), Property: null);
+        if (record.WithInnerSchemas().Skip(1).Any(inner => inner.TypeInfo.Type == errorRecord))
         {
-            visited.AllowNullProperties();
+            document.MoveToComponents(recordSchema);
         }
 
         var properties = new Dictionary<string, IOpenApiSchema>(StringComparer.Ordinal)
@@ -151,7 +152,7 @@ internal sealed class PublicErrorsOperationTransformer(SchemaNames schemaNames) 
         {
             if (!inherited.Contains(name))
             {
-                properties[name] = property;
+                properties[name] = document.MovePropertyToComponents(property);
             }
         }
 

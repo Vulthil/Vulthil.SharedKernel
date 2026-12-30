@@ -336,10 +336,7 @@ public sealed class ClientTypesOpenApiDocumentTests : BaseUnitTestCase
         var schemas = await ReadSchemasAsync(host => host.MapGet("/fees", static () => new Outcome<int, FeesTooHigh>(1).ToIResult()));
 
         // Assert
-        var choices = schemas["FeesTooHighData"]!["allOf"]![1]!["properties"]!["fees"]!["items"]!["oneOf"]!.AsArray();
-        choices.Count.ShouldBe(2);
-        TypesOf(choices[0]!).ShouldBe(["null"]);
-        TypesOf(choices[1]!).ShouldBe(["object"]);
+        NullableReferenceIn(schemas["FeesTooHighData"]!["allOf"]![1]!["properties"]!["fees"]!["items"]!).ShouldBe("Money");
     }
 
     [Fact]
@@ -350,14 +347,14 @@ public sealed class ClientTypesOpenApiDocumentTests : BaseUnitTestCase
 
         // Assert
         var properties = schemas["RefundRefusedData"]!["allOf"]![1]!["properties"]!;
-        TypesOf(NullableSchemaIn(properties["before"]!)).ShouldBe(["object"]);
-        TypesOf(properties["after"]!).ShouldBe(["object"]);
-        TypesOf(NullableSchemaIn(properties["size"]!)).ShouldBe(["integer"]);
-        TypesOf(NullableSchemaIn(properties["price"]!)).ShouldBe(["object"]);
+        NullableReferenceIn(properties["before"]!).ShouldBe("Money");
+        ((string?)properties["after"]!["$ref"]).ShouldBe($"#/components/schemas/{Prefix}Money");
+        NullableReferenceIn(properties["size"]!).ShouldBe("Size");
+        NullableReferenceIn(properties["price"]!).ShouldBe("Price");
         TypesOf(properties["count"]!).ShouldContain("null");
         properties["count"]!.AsObject().ContainsKey("oneOf").ShouldBeFalse();
-        ShouldBeANullableColor(properties["color"]!);
-        TypesOf(properties["otherColor"]!).ShouldBe(["string"]);
+        NullableReferenceIn(properties["color"]!).ShouldBe("Color");
+        ((string?)properties["otherColor"]!["$ref"]).ShouldBe($"#/components/schemas/{Prefix}Color");
     }
 
     [Fact]
@@ -368,11 +365,12 @@ public sealed class ClientTypesOpenApiDocumentTests : BaseUnitTestCase
 
         // Assert
         var properties = schemas["InvoicesWrongData"]!["allOf"]![1]!["properties"]!;
-        TypesOf(NullableSchemaIn(properties["invoice"]!["properties"]!["total"]!)).ShouldBe(["object"]);
-        TypesOf(NullableSchemaIn(properties["others"]!["items"]!["properties"]!["total"]!)).ShouldBe(["object"]);
-        var paint = NullableSchemaIn(properties["paint"]!)["properties"]!;
-        ShouldBeANullableColor(paint["undercoat"]!);
-        TypesOf(paint["topcoat"]!).ShouldBe(["string"]);
+        ((string?)properties["others"]!["items"]!["$ref"]).ShouldBe((string?)properties["invoice"]!["$ref"]);
+        NullableReferenceIn(schemas[Prefix + "Invoice"]!["properties"]!["total"]!).ShouldBe("Money");
+        NullableReferenceIn(properties["paint"]!).ShouldBe("Paint");
+        var paint = schemas[Prefix + "Paint"]!["properties"]!;
+        NullableReferenceIn(paint["undercoat"]!).ShouldBe("Color");
+        ((string?)paint["topcoat"]!["$ref"]).ShouldBe($"#/components/schemas/{Prefix}Color");
     }
 
     [Fact]

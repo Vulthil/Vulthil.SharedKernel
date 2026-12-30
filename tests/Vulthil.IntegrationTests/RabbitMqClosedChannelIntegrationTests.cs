@@ -29,6 +29,7 @@ public sealed class RabbitMqClosedChannelIntegrationTests(IntegrationTestContain
     private const string QueueName = "closed-channel";
     private const string FaultExchangeName = "closed-channel-faults";
     private const string BusHealthCheckName = "vulthil_messaging_rabbitmq_bus";
+    private const int ConsumerChannelClosedEventId = 1114;
 
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(60);
 
@@ -75,14 +76,13 @@ public sealed class RabbitMqClosedChannelIntegrationTests(IntegrationTestContain
         using var host = await StartBusAsync(broker, logs);
         await DeleteTheFaultExchangeAsync(broker.ConnectionString);
         await SendToTheQueueAsync(broker.ConnectionString, new Probe(1, Fails: true));
-        var beforeTheStop = await WaitForTheBusAsync(host, HealthStatus.Unhealthy);
+        await WaitForTheClosedChannelErrorAsync(logs);
         var errorsBeforeTheStop = logs.Entries.Count;
 
         // Act
         await host.StopAsync(CancellationToken);
 
         // Assert
-        beforeTheStop.Status.ShouldBe(HealthStatus.Unhealthy);
         logs.Entries.Skip(errorsBeforeTheStop).ShouldBeEmpty();
     }
 
@@ -130,6 +130,24 @@ public sealed class RabbitMqClosedChannelIntegrationTests(IntegrationTestContain
             CancellationToken);
 
         return last;
+    }
+
+    /// <summary>
+    /// Waits until the bus has logged that the broker closed its consumer channel.
+    /// </summary>
+    /// <remarks>
+    /// An unhealthy bus does not tell that this error is in the log, because the worker reports the closed channel to the
+    /// health check before it logs the error. The error is the last one before a stop: the failure of the consumer is
+    /// logged before the fault publish that makes the broker close the channel.
+    /// </remarks>
+    private static async Task WaitForTheClosedChannelErrorAsync(ErrorLogs logs)
+    {
+        var logged = await Polling.WaitAsync(
+            new PollingOptions(Patience) { TimerTick = TimeSpan.FromMilliseconds(100) },
+            _ => Task.FromResult(logs.Entries.Any(error => error.EventId == ConsumerChannelClosedEventId)),
+            CancellationToken);
+
+        logged.IsSuccess.ShouldBeTrue("The bus did not log that the broker closed its consumer channel.");
     }
 
     private static async Task DeleteTheFaultExchangeAsync(string connectionString)
@@ -185,14 +203,16 @@ public sealed class RabbitMqClosedChannelIntegrationTests(IntegrationTestContain
 
     private sealed record ListedConnection(string Name);
 
+    private sealed record LoggedError(int EventId, string Text);
+
     /// <summary>
-    /// Keeps the text of every error that the host logs, with its event id and its exception.
+    /// Keeps every error that the host logs: its event id, and its text with its exception.
     /// </summary>
     private sealed class ErrorLogs : ILoggerProvider
     {
-        private readonly ConcurrentQueue<string> _entries = new();
+        private readonly ConcurrentQueue<LoggedError> _entries = new();
 
-        public IReadOnlyList<string> Entries => [.. _entries];
+        public IReadOnlyList<LoggedError> Entries => [.. _entries];
 
         public ILogger CreateLogger(string categoryName) => new ErrorLogger(_entries);
 
@@ -200,7 +220,7 @@ public sealed class RabbitMqClosedChannelIntegrationTests(IntegrationTestContain
         {
         }
 
-        private sealed class ErrorLogger(ConcurrentQueue<string> entries) : ILogger
+        private sealed class ErrorLogger(ConcurrentQueue<LoggedError> entries) : ILogger
         {
             public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
 
@@ -210,7 +230,7 @@ public sealed class RabbitMqClosedChannelIntegrationTests(IntegrationTestContain
             {
                 if (IsEnabled(logLevel))
                 {
-                    entries.Enqueue($"{eventId.Id}: {formatter(state, exception)} {exception}");
+                    entries.Enqueue(new LoggedError(eventId.Id, $"{formatter(state, exception)} {exception}"));
                 }
             }
         }

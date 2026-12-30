@@ -23,13 +23,13 @@ internal sealed record VisitedSchema(OpenApiSchema Schema, JsonTypeInfo TypeInfo
 
     /// <summary>
     /// Returns the schema that ASP.NET Core gives to a transformer. ASP.NET Core does not visit the schemas inside a
-    /// nullable struct, so for such a type the answer has them too.
+    /// nullable struct or a C# union, so for such a type the answer has them too.
     /// </summary>
     public static IEnumerable<VisitedSchema> Of(OpenApiSchema schema, OpenApiSchemaTransformerContext context)
     {
         var visited = new VisitedSchema(schema, context.JsonTypeInfo, context.JsonPropertyInfo);
 
-        return Nullable.GetUnderlyingType(context.JsonTypeInfo.Type) is null ? [visited] : visited.WithInnerSchemas();
+        return HasUnvisitedSchemas(context.JsonTypeInfo) ? visited.WithInnerSchemas() : [visited];
     }
 
     /// <summary>
@@ -45,9 +45,33 @@ internal sealed record VisitedSchema(OpenApiSchema Schema, JsonTypeInfo TypeInfo
         var elements = typeInfo.ElementType is { } elementType
             ? new[] { Inner(Schema.Items, elementType), Inner(Schema.AdditionalProperties, elementType) }
             : [];
-        var cases = (typeInfo.PolymorphismOptions?.DerivedTypes ?? []).Zip(Schema.AnyOf ?? [], (derived, choice) => Inner(choice, derived.DerivedType));
+        var cases = CaseTypesOf(typeInfo).Zip(Schema.AnyOf ?? [], (caseType, choice) => Inner(choice, caseType));
 
         return properties.Concat(elements).Concat(cases).OfType<VisitedSchema>();
+    }
+
+    private static bool HasUnvisitedSchemas(JsonTypeInfo typeInfo)
+    {
+#if NET11_0_OR_GREATER
+        if (typeInfo.Kind == JsonTypeInfoKind.Union)
+        {
+            return true;
+        }
+#endif
+
+        return Nullable.GetUnderlyingType(typeInfo.Type) is not null;
+    }
+
+    private static IEnumerable<Type> CaseTypesOf(JsonTypeInfo typeInfo)
+    {
+#if NET11_0_OR_GREATER
+        if (typeInfo is { Kind: JsonTypeInfoKind.Union, UnionCases: { } unionCases })
+        {
+            return unionCases.Select(static unionCase => unionCase.CaseType);
+        }
+#endif
+
+        return typeInfo.PolymorphismOptions?.DerivedTypes.Select(static derived => derived.DerivedType) ?? [];
     }
 
     private IOpenApiSchema? FindProperty(string name) => Schema.Properties?.TryGetValue(name, out var schema) == true ? schema : null;

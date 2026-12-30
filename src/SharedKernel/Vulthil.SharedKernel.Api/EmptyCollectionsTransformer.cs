@@ -1,4 +1,3 @@
-#if !NET11_0_OR_GREATER
 using System.Runtime.CompilerServices;
 using System.Text.Json.Serialization.Metadata;
 using Microsoft.AspNetCore.OpenApi;
@@ -7,97 +6,99 @@ using Microsoft.OpenApi;
 namespace Vulthil.SharedKernel.Api;
 
 /// <summary>
-/// Describes the lists and dictionaries that ASP.NET Core 10 leaves empty. For a collection that comes a second time, the
-/// JSON schema can point to the first one. ASP.NET Core 10 cannot follow such a pointer into the cases of a JSON
-/// polymorphic type (<c>anyOf</c>), and writes a schema that allows any value.
+/// Describes the lists and dictionaries that ASP.NET Core leaves empty. For a collection that comes a second time, the
+/// JSON schema points to the first one. ASP.NET Core does not follow a pointer that is inside a schema that another pointer
+/// leads to, and ASP.NET Core 10 cannot follow a pointer into the cases of a JSON polymorphic type (<c>anyOf</c>). It then
+/// writes a schema that allows any value.
 /// </summary>
-/// <param name="options">The options of the document, which name the components.</param>
-internal sealed class EmptyCollectionsTransformer(OpenApiOptions options) : IOpenApiSchemaTransformer, IOpenApiDocumentTransformer
+internal sealed class EmptyCollectionsTransformer : IOpenApiSchemaTransformer, IOpenApiDocumentTransformer
 {
-    private readonly ConditionalWeakTable<OpenApiDocument, List<VisitedSchema>> _emptyCollections = [];
+    private readonly ConditionalWeakTable<OpenApiDocument, List<VisitedSchema>> _collections = [];
 
     /// <inheritdoc />
     public Task TransformAsync(OpenApiSchema schema, OpenApiSchemaTransformerContext context, CancellationToken cancellationToken)
     {
         if (context.Document is { } document)
         {
-            // A schema gets its content only when the document is complete, because a type that contains a list of itself has
-            // no end before its component exists.
-            _emptyCollections.GetOrCreateValue(document).AddRange(VisitedSchema.Of(schema, context).Where(IsEmptyCollection));
+            _collections.GetOrCreateValue(document).AddRange(VisitedSchema.Of(schema, context).Where(IsCollection));
         }
 
         return Task.CompletedTask;
     }
 
     /// <inheritdoc />
-    public async Task TransformAsync(OpenApiDocument document, OpenApiDocumentTransformerContext context, CancellationToken cancellationToken)
+    public Task TransformAsync(OpenApiDocument document, OpenApiDocumentTransformerContext context, CancellationToken cancellationToken)
     {
-        if (!_emptyCollections.TryGetValue(document, out var emptyCollections))
+        if (_collections.TryGetValue(document, out var collections))
+        {
+            var describedCollections = collections.Where(IsDescribed).ToLookup(PointerKeyOf, static collection => collection.Schema);
+            foreach (var collection in collections.Where(IsEmpty))
+            {
+                if (describedCollections[PointerKeyOf(collection)].FirstOrDefault() is { } describedCollection)
+                {
+                    Describe(collection.Schema, describedCollection, document);
+                }
+            }
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private static bool IsCollection(VisitedSchema visited) => visited.TypeInfo.Kind is JsonTypeInfoKind.Enumerable or JsonTypeInfoKind.Dictionary;
+
+    // A collection that is a case can have its type in the schema around it, or be an object that contains the items. It is
+    // not empty, and no other schema can be a copy of it.
+    private static bool IsDescribed(VisitedSchema collection) =>
+        collection.Schema.Type?.HasFlag(collection.TypeInfo.Kind == JsonTypeInfoKind.Dictionary ? JsonSchemaType.Object : JsonSchemaType.Array) == true;
+
+    private static bool IsEmpty(VisitedSchema collection) =>
+        collection.Schema is { Type: null, Items: null, AdditionalProperties: null, Properties: null };
+
+    // The JSON schema points only to a schema of the same type in the same property, or outside a property.
+    private static (Type Type, JsonPropertyInfo? Property) PointerKeyOf(VisitedSchema collection) => (collection.TypeInfo.Type, collection.Property);
+
+    private static void Describe(OpenApiSchema emptyCollection, OpenApiSchema describedCollection, OpenApiDocument document)
+    {
+        // ASP.NET Core leaves the types inline in a schema that is not in the document, and the described collection can be there.
+        describedCollection.Items = MoveToComponents(describedCollection.Items, document);
+        describedCollection.AdditionalProperties = MoveToComponents(describedCollection.AdditionalProperties, document);
+
+        // A type without a component that contains a list of itself has no end, so that list stays empty.
+        if (Contains(describedCollection, emptyCollection))
         {
             return;
         }
 
-        // A schema that this loop asks for can add an empty collection to the list.
-        foreach (var (schema, typeInfo, property) in emptyCollections.ToArray())
+        // The two share the schema of their items and not a copy of it, because it can contain an empty collection too.
+        emptyCollection.Type = describedCollection.Type;
+        emptyCollection.Items = describedCollection.Items;
+        emptyCollection.AdditionalProperties = describedCollection.AdditionalProperties;
+    }
+
+    private static IOpenApiSchema? MoveToComponents(IOpenApiSchema? schema, OpenApiDocument document) =>
+        schema is null ? null : document.MoveToComponents(schema);
+
+    private static bool Contains(OpenApiSchema schema, OpenApiSchema wanted)
+    {
+        // Collections share their items, so the same schema can be there many times.
+        var found = new HashSet<OpenApiSchema>(ReferenceEqualityComparer.Instance);
+        var remaining = new Stack<OpenApiSchema>([schema]);
+        while (remaining.TryPop(out var current))
         {
-            await DescribeAsync(schema, typeInfo, document, context, cancellationToken).ConfigureAwait(false);
-            if (property is { IsGetNullable: true } or { IsSetNullable: true })
+            foreach (var inner in InlineSchemasIn(current).Where(found.Add))
             {
-                schema.Type |= JsonSchemaType.Null;
+                remaining.Push(inner);
             }
         }
+
+        return found.Contains(wanted);
     }
 
-    private static bool IsEmptyCollection(VisitedSchema visited) => visited.Schema.Type is null && IsCollection(visited.TypeInfo);
-
-    private static bool IsCollection(JsonTypeInfo typeInfo) => typeInfo.Kind is JsonTypeInfoKind.Enumerable or JsonTypeInfoKind.Dictionary;
-
-    private async Task DescribeAsync(
-        OpenApiSchema schema,
-        JsonTypeInfo typeInfo,
-        OpenApiDocument document,
-        OpenApiDocumentTransformerContext context,
-        CancellationToken cancellationToken)
+    private static IEnumerable<OpenApiSchema> InlineSchemasIn(OpenApiSchema schema)
     {
-        var elementTypeInfo = typeInfo.Options.GetTypeInfo(typeInfo.ElementType!);
-        var element = await CreateElementAsync(elementTypeInfo, document, context, cancellationToken).ConfigureAwait(false);
-        if (Nullable.GetUnderlyingType(elementTypeInfo.Type) is not null)
-        {
-            element = element.AllowNull();
-        }
+        IEnumerable<IOpenApiSchema?>?[] inner =
+            [schema.Properties?.Values, schema.AnyOf, schema.OneOf, schema.AllOf, [schema.Items, schema.AdditionalProperties]];
 
-        if (typeInfo.Kind == JsonTypeInfoKind.Dictionary)
-        {
-            schema.Type = JsonSchemaType.Object;
-            schema.AdditionalProperties = element;
-        }
-        else
-        {
-            schema.Type = JsonSchemaType.Array;
-            schema.Items = element;
-        }
-    }
-
-    private async Task<IOpenApiSchema> CreateElementAsync(
-        JsonTypeInfo typeInfo,
-        OpenApiDocument document,
-        OpenApiDocumentTransformerContext context,
-        CancellationToken cancellationToken)
-    {
-        if (options.CreateSchemaReferenceId(typeInfo) is { } name && document.Components?.Schemas?.ContainsKey(name) == true)
-        {
-            return new OpenApiSchemaReference(name, document);
-        }
-
-        if (!IsCollection(typeInfo))
-        {
-            return await context.GetOrCreateSchemaAsync(typeInfo.Type, parameterDescription: null, cancellationToken).ConfigureAwait(false);
-        }
-
-        var collection = new OpenApiSchema();
-        await DescribeAsync(collection, typeInfo, document, context, cancellationToken).ConfigureAwait(false);
-
-        return collection;
+        return inner.SelectMany(static schemas => schemas ?? []).OfType<OpenApiSchema>();
     }
 }
-#endif

@@ -92,11 +92,9 @@ public static class DependencyInjection
             options.AddSchemaTransformer(new ProblemDetailsSchemaTransformer());
             var valueTypes = new ValueTypesSchemaTransformer();
             options.AddSchemaTransformer(valueTypes);
-#if !NET11_0_OR_GREATER
-            var emptyCollections = new EmptyCollectionsTransformer(options);
+            var emptyCollections = new EmptyCollectionsTransformer();
             options.AddSchemaTransformer(emptyCollections);
             options.AddDocumentTransformer(emptyCollections);
-#endif
             var nullItems = new NullItemsTransformer();
             options.AddSchemaTransformer(nullItems);
             options.AddDocumentTransformer(nullItems);

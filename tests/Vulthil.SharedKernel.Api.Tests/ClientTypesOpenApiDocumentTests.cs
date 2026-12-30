@@ -210,6 +210,18 @@ public sealed class ClientTypesOpenApiDocumentTests : BaseUnitTestCase
     }
 
     [Fact]
+    public async Task AProblemInANullableStructHasTheErrorMembers()
+    {
+        // Arrange & Act
+        var schemas = await ReadSchemasAsync(host => host.MapPost("/attempt", static Attempt? () => null));
+
+        // Assert
+        var properties = schemas[nameof(ProblemDetails)]!["properties"]!.AsObject();
+        properties.ContainsKey("errors").ShouldBeTrue();
+        properties.ContainsKey("errorCodes").ShouldBeTrue();
+    }
+
+    [Fact]
     public async Task ANullableStructThatContainsItselfIsDescribed()
     {
         // Arrange & Act
@@ -505,6 +517,8 @@ public sealed class ClientTypesOpenApiDocumentTests : BaseUnitTestCase
     public sealed record Quote(Terms? Terms);
 
     public readonly record struct Branch(decimal Weight, IReadOnlyList<Branch?> Children);
+
+    public readonly record struct Attempt(ProblemDetails? Problem);
 
     public sealed record Note(object Value, IReadOnlyList<object> Others);
 

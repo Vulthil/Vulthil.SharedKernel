@@ -253,7 +253,8 @@ the media type, describe it with <code>.Produces&lt;Stream&gt;(200, &quot;applic
 the cases get a base type. A client of version 2.4.2 or earlier gets the same <code>decimal</code> in a nullable struct, binary
 content for a file, and items that can be null (<code>Money?</code> in place of <code>Money</code>). A property of a public error record that
 can be null gets a nullable type too, and an enum that is never null gets a type without null (<code>Color</code> in place of
-<code>Color?</code>). The JSON of the requests and responses is the same.</li>
+<code>Color?</code>). A type inside a public error record has its own name, as in any other answer (<code>Money</code>), and is not a copy with
+a name from the record (<code>RefundRefusedAmount</code>). The JSON of the requests and responses is the same.</li>
 </ul>
 <h3 id="write-the-openapi-document-in-a-build">Write the OpenAPI document in a build</h3>
 <p>A client generator needs the document as a file. Set one property in the project file of the service, and each build writes

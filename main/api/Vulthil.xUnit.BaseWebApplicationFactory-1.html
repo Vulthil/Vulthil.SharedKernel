@@ -460,7 +460,7 @@ See <a class="xref" href="Vulthil.xUnit.BaseWebApplicationFactory-1.html#Vulthil
 
   <h3 id="Vulthil_xUnit_BaseWebApplicationFactory_1_CreateHost_Microsoft_Extensions_Hosting_IHostBuilder_" data-uid="Vulthil.xUnit.BaseWebApplicationFactory`1.CreateHost(Microsoft.Extensions.Hosting.IHostBuilder)">
     <span dir="auto">CreateHost(IHostBuilder)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/BaseWebApplicationFactory.cs/#L243"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/BaseWebApplicationFactory.cs/#L244"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Creates the <a class="xref" href="https://learn.microsoft.com/dotnet/api/microsoft.extensions.hosting.ihost">IHost</a> with the bootstrapped application in <code class="paramref">builder</code>.
@@ -495,7 +495,8 @@ This is only called for applications using <a class="xref" href="https://learn.m
 
   <h4 class="section" id="Vulthil_xUnit_BaseWebApplicationFactory_1_CreateHost_Microsoft_Extensions_Hosting_IHostBuilder__remarks">Remarks</h4>
   <div class="markdown level1 remarks"><p>A host that fails to start is disposed before the failure is thrown. So its hosted services do not run on beside
-the later tests, and the hosts that it paused resume their restartable services.</p>
+the later tests, and the hosts that it paused resume their restartable services. The start failure is thrown
+also when the application catches it, or disposes the host before the failure reaches the test.</p>
 </div>
 
 
@@ -540,7 +541,7 @@ unique scope per factory instance — that is, per test class when the factory i
 
   <h3 id="Vulthil_xUnit_BaseWebApplicationFactory_1_DisposeAsync" data-uid="Vulthil.xUnit.BaseWebApplicationFactory`1.DisposeAsync">
     <span dir="auto">DisposeAsync()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/BaseWebApplicationFactory.cs/#L278"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/BaseWebApplicationFactory.cs/#L268"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Performs application-defined tasks associated with freeing, releasing, or
@@ -664,7 +665,7 @@ resetting unmanaged resources asynchronously.</p>
 
   <h3 id="Vulthil_xUnit_BaseWebApplicationFactory_1_InitializeAsync" data-uid="Vulthil.xUnit.BaseWebApplicationFactory`1.InitializeAsync">
     <span dir="auto">InitializeAsync()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/BaseWebApplicationFactory.cs/#L275"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/BaseWebApplicationFactory.cs/#L265"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Starts the consumed host containers (once per test run, on the host) and provisions this factory's scope in

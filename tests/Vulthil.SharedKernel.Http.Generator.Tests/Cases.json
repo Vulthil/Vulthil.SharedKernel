@@ -1,0 +1,78 @@
+{
+  "openapi": "3.1.1",
+  "info": { "title": "A service with JSON polymorphic types, as ASP.NET Core describes them", "version": "1.0.0" },
+  "paths": {
+    "/stock": {
+      "get": { "tags": ["Cases"], "operationId": "GetStock", "responses": { "200": { "description": "OK", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/IStock" } } } } } },
+      "put": { "tags": ["Cases"], "operationId": "SetStock", "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/IStock" } } } }, "responses": { "204": { "description": "No Content" } } }
+    },
+    "/contact": {
+      "get": { "tags": ["Cases"], "operationId": "GetContact", "responses": { "200": { "description": "OK", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Contact" } } } } } },
+      "put": { "tags": ["Cases"], "operationId": "SetContact", "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Contact" } } } }, "responses": { "204": { "description": "No Content" } } }
+    },
+    "/note": {
+      "get": { "tags": ["Cases"], "operationId": "GetNote", "responses": { "200": { "description": "OK", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Note" } } } } } },
+      "put": { "tags": ["Cases"], "operationId": "SetNote", "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Note" } } } }, "responses": { "204": { "description": "No Content" } } }
+    },
+    "/text": {
+      "get": { "tags": ["Cases"], "operationId": "GetText", "responses": { "200": { "description": "OK", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/IText" } } } } } },
+      "put": { "tags": ["Cases"], "operationId": "SetText", "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/IText" } } } }, "responses": { "204": { "description": "No Content" } } }
+    },
+    "/vehicle": {
+      "get": { "tags": ["Cases"], "operationId": "GetVehicle", "responses": { "200": { "description": "OK", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Vehicle" } } } } } },
+      "put": { "tags": ["Cases"], "operationId": "SetVehicle", "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Vehicle" } } } }, "responses": { "204": { "description": "No Content" } } }
+    },
+    "/parcel": {
+      "get": { "tags": ["Cases"], "operationId": "GetParcel", "responses": { "200": { "description": "OK", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Parcel" } } } } } },
+      "put": { "tags": ["Cases"], "operationId": "SetParcel", "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Parcel" } } } }, "responses": { "204": { "description": "No Content" } } }
+    },
+    "/step": {
+      "get": { "tags": ["Cases"], "operationId": "GetStep", "responses": { "200": { "description": "OK", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Step" } } } } } },
+      "put": { "tags": ["Cases"], "operationId": "SetStep", "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Step" } } } }, "responses": { "204": { "description": "No Content" } } }
+    },
+    "/labels": {
+      "get": { "tags": ["Cases"], "operationId": "GetLabels", "responses": { "200": { "description": "OK", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ILabels" } } } } } },
+      "put": { "tags": ["Cases"], "operationId": "SetLabels", "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ILabels" } } } }, "responses": { "204": { "description": "No Content" } } }
+    },
+    "/move": {
+      "get": { "tags": ["Cases"], "operationId": "GetMove", "responses": { "200": { "description": "OK", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Move" } } } } } },
+      "put": { "tags": ["Cases"], "operationId": "SetMove", "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Move" } } } }, "responses": { "204": { "description": "No Content" } } }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Contact": { "type": "object", "anyOf": [{ "$ref": "#/components/schemas/ContactUnknown" }, { "$ref": "#/components/schemas/ContactMember" }, { "$ref": "#/components/schemas/ContactGuest" }], "discriminator": { "propertyName": "$type", "mapping": { "member": "#/components/schemas/ContactMember", "guest": "#/components/schemas/ContactGuest" } } },
+      "ContactGuest": { "required": ["$type", "number"], "type": "object", "properties": { "$type": { "enum": ["guest"], "type": "string" }, "number": { "pattern": "^-?(?:0|[1-9]\\d*)$", "type": ["integer", "string"], "format": "int32" } } },
+      "ContactMember": { "required": ["$type", "name", "fee"], "type": "object", "properties": { "$type": { "enum": ["member"], "type": "string" }, "name": { "type": "string" }, "fee": { "$ref": "#/components/schemas/Money" } } },
+      "ContactUnknown": { "required": ["reason"], "type": "object", "properties": { "reason": { "type": "string" } } },
+      "ILabels": { "type": "object", "anyOf": [{ "additionalProperties": { "pattern": "^-?(?:0|[1-9]\\d*)$", "type": ["integer", "string"], "format": "int32" } }, { "$ref": "#/components/schemas/ILabelsFixed" }], "discriminator": { "propertyName": "$type", "mapping": { "fixed": "#/components/schemas/ILabelsFixed" } } },
+      "ILabelsFixed": { "required": ["$type", "text"], "type": "object", "properties": { "$type": { "enum": ["fixed"], "type": "string" }, "text": { "type": "string" } } },
+      "IStock": { "required": ["$type"], "type": "object", "properties": { "$type": { "type": "string" } }, "discriminator": { "propertyName": "$type", "mapping": { "fees": "#/components/schemas/IStockFeeCollection", "shelf": "#/components/schemas/IStockShelf" } } },
+      "IStockFeeCollection": { "allOf": [{ "$ref": "#/components/schemas/IStock" }, { "type": "object", "properties": { "$values": { "type": "array", "items": { "oneOf": [{ "type": "null" }, { "$ref": "#/components/schemas/Money" }] } } } }] },
+      "IStockShelf": { "allOf": [{ "$ref": "#/components/schemas/IStock" }, { "required": ["place", "money"], "type": "object", "properties": { "place": { "type": "string" }, "money": { "$ref": "#/components/schemas/Money" } } }] },
+      "IText": { "type": "object", "anyOf": [{ "$ref": "#/components/schemas/ITextPlain" }, { "$ref": "#/components/schemas/ITextRich" }, { "$ref": "#/components/schemas/ITextMany" }], "discriminator": { "propertyName": "kind", "mapping": { "rich": "#/components/schemas/ITextRich", "many": "#/components/schemas/ITextMany" } } },
+      "ITextMany": { "required": ["kind"], "type": "object", "properties": { "kind": { "enum": ["many"], "type": "string" }, "$values": { "type": "array", "items": { "$ref": "#/components/schemas/IText" } } } },
+      "ITextPlain": { "required": ["text"], "type": "object", "properties": { "text": { "type": "string" } } },
+      "ITextRich": { "required": ["kind", "text", "inner"], "type": "object", "properties": { "kind": { "enum": ["rich"], "type": "string" }, "text": { "type": "string" }, "inner": { "oneOf": [{ "type": "null" }, { "$ref": "#/components/schemas/IText" }] } } },
+      "Money": { "required": ["amount"], "type": "object", "properties": { "amount": { "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$", "type": ["number", "string"], "format": "decimal" } } },
+      "Move": { "type": "object", "anyOf": [{ "$ref": "#/components/schemas/MoveUp" }, { "$ref": "#/components/schemas/MoveDown" }], "discriminator": { "propertyName": "$type" } },
+      "MoveDown": { "required": ["why"], "type": "object", "properties": { "why": { "type": "string" } } },
+      "MoveUp": { "required": ["steps"], "type": "object", "properties": { "steps": { "pattern": "^-?(?:0|[1-9]\\d*)$", "type": ["integer", "string"], "format": "int32" } } },
+      "Note": { "type": "object", "anyOf": [{ "$ref": "#/components/schemas/NoteText" }, { "$ref": "#/components/schemas/NoteCount" }, { "$ref": "#/components/schemas/NoteLink" }, { "$ref": "#/components/schemas/NoteTag" }], "discriminator": { "propertyName": "$type", "mapping": { "link": "#/components/schemas/NoteLink", "tag": "#/components/schemas/NoteTag" } } },
+      "NoteCount": { "required": ["title", "count"], "type": "object", "properties": { "title": { "type": "string" }, "count": { "pattern": "^-?(?:0|[1-9]\\d*)$", "type": ["integer", "string"], "format": "int32" } } },
+      "NoteLink": { "required": ["$type", "title", "count"], "type": "object", "properties": { "$type": { "enum": ["link"], "type": "string" }, "title": { "type": "string" }, "count": { "pattern": "^-?(?:0|[1-9]\\d*)$", "type": ["null", "integer", "string"], "format": "int32" } } },
+      "NoteTag": { "required": ["$type", "title"], "type": "object", "properties": { "$type": { "enum": ["tag"], "type": "string" }, "title": { "pattern": "^-?(?:0|[1-9]\\d*)$", "type": ["integer", "string"], "format": "int32" } } },
+      "NoteText": { "required": ["title", "language"], "type": "object", "properties": { "title": { "type": "string" }, "language": { "type": ["null", "string"] } } },
+      "Parcel": { "required": ["id"], "properties": { "id": { "type": "string" } }, "type": "object", "anyOf": [{ "$ref": "#/components/schemas/ParcelLoose" }, { "$ref": "#/components/schemas/ParcelBox" }], "discriminator": { "propertyName": "$type", "mapping": { "box": "#/components/schemas/ParcelBox" } } },
+      "ParcelBox": { "required": ["$type", "height"], "type": "object", "properties": { "$type": { "enum": ["box"], "type": "string" }, "height": { "pattern": "^-?(?:0|[1-9]\\d*)$", "type": ["integer", "string"], "format": "int32" } } },
+      "ParcelLoose": { "required": ["weight"], "type": "object", "properties": { "weight": { "pattern": "^-?(?:0|[1-9]\\d*)$", "type": ["integer", "string"], "format": "int32" } } },
+      "Step": { "type": "object", "anyOf": [{ "$ref": "#/components/schemas/StepFirst" }, { "$ref": "#/components/schemas/StepSecond" }, { "$ref": "#/components/schemas/StepFree" }], "discriminator": { "propertyName": "$type", "mapping": { "1": "#/components/schemas/StepFirst", "2": "#/components/schemas/StepSecond" } } },
+      "StepFirst": { "required": ["$type", "text"], "type": "object", "properties": { "$type": { "enum": [1], "type": "integer" }, "text": { "type": "string" } } },
+      "StepFree": { "required": ["reason"], "type": "object", "properties": { "reason": { "type": "string" } } },
+      "StepSecond": { "required": ["$type", "count"], "type": "object", "properties": { "$type": { "enum": [2], "type": "integer" }, "count": { "pattern": "^-?(?:0|[1-9]\\d*)$", "type": ["integer", "string"], "format": "int32" } } },
+      "Vehicle": { "type": "object", "anyOf": [{ "$ref": "#/components/schemas/VehicleTruck" }, { "$ref": "#/components/schemas/VehicleVehicle" }], "discriminator": { "propertyName": "$type", "mapping": { "truck": "#/components/schemas/VehicleTruck" } } },
+      "VehicleTruck": { "required": ["$type", "load", "plate", "owner"], "type": "object", "properties": { "$type": { "enum": ["truck"], "type": "string" }, "load": { "pattern": "^-?(?:0|[1-9]\\d*)$", "type": ["integer", "string"], "format": "int32" }, "plate": { "type": "string" }, "owner": { "type": ["null", "string"] } } },
+      "VehicleVehicle": { "required": ["plate", "owner"], "type": "object", "properties": { "plate": { "type": "string" }, "owner": { "type": ["null", "string"] } } }
+    }
+  }
+}

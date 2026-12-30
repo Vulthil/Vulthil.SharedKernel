@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace Vulthil.SharedKernel.Http.Generator;
 
 /// <summary>
@@ -5,7 +7,8 @@ namespace Vulthil.SharedKernel.Http.Generator;
 /// </summary>
 internal sealed class TypeCatalog
 {
-    private const string AnyJson = "global::System.Text.Json.JsonElement";
+    // The type of a value that has no type of its own.
+    public static readonly CSharpType AnyJson = Other("global::System.Text.Json.JsonElement");
 
     private readonly OpenApiDocument _document;
     private readonly Identifiers _typeNames;
@@ -93,6 +96,7 @@ internal sealed class TypeCatalog
             .Select(static properties => properties.Last())
             .Select(property => new PropertyModel(
                 property.Name,
+                property.Schema,
                 Find(property.Schema, ownerName + Identifiers.ToPascalCase(property.Name)),
                 required.Contains(property.Name),
                 (property.Schema["description"] ?? _document.Follow(property.Schema)?["description"])?.Value))];
@@ -163,7 +167,7 @@ internal sealed class TypeCatalog
     {
         _reportUntyped(name, reason);
 
-        return Other(AnyJson);
+        return AnyJson;
     }
 
     private CSharpType Read(JsonNode schema, string name)
@@ -207,7 +211,7 @@ internal sealed class TypeCatalog
 
         return types switch
         {
-            [] => schema["const"] is { Kind: JsonNodeKind.Text } ? Scalar("string") : Other(AnyJson),
+            [] => schema["const"] is { Kind: JsonNodeKind.Text } ? Scalar("string") : AnyJson,
             ["string"] => ReadText(schema, name),
             ["integer"] => Scalar(IntegerOf(schema["format"]?.Value)),
             ["number"] => Scalar(schema["format"]?.Value switch { "decimal" => "decimal", "float" => "float", _ => "double" }),
@@ -244,16 +248,19 @@ internal sealed class TypeCatalog
 
     private CSharpType ReadList(JsonNode schema, string name)
     {
-        var item = schema["items"] is { Kind: JsonNodeKind.Object } items ? Find(items, name + "Item") : Other(AnyJson);
+        var item = schema["items"] is { Kind: JsonNodeKind.Object } items ? Find(items, name + "Item") : AnyJson;
 
         return new CSharpType(
             $"global::System.Collections.Generic.IReadOnlyList<{item}>",
-            item.Shape == CSharpTypeShape.Scalar ? CSharpTypeShape.ScalarList : CSharpTypeShape.Other);
+            item.Shape == CSharpTypeShape.Scalar ? CSharpTypeShape.ScalarList : CSharpTypeShape.Other)
+        {
+            Item = item,
+        };
     }
 
     private CSharpType ReadMap(JsonNode schema, string name)
     {
-        var value = schema["additionalProperties"] is { Kind: JsonNodeKind.Object } values ? Find(values, name + "Value") : Other(AnyJson);
+        var value = schema["additionalProperties"] is { Kind: JsonNodeKind.Object } values ? Find(values, name + "Value") : AnyJson;
 
         return Other($"global::System.Collections.Generic.IReadOnlyDictionary<string, {value}>");
     }
@@ -275,18 +282,19 @@ internal sealed class TypeCatalog
         _records[schema] = record;
         _types[schema] = type;
 
-        if (IsBase(schema))
+        if (IsBase(schema) && FindCases(schema).Count > 0)
         {
             IgnoreDiscriminator(schema, schema["discriminator"]!);
         }
 
         var (parts, bases) = ReadExtended(schema);
-        record.HasAdditionalProperties = parts.Any(static part => part["additionalProperties"] is { Kind: JsonNodeKind.Object } or { IsTrue: true });
+        record.HasAdditionalProperties = HasAdditionalProperties(parts);
         record.Properties.AddRange(PropertiesOf(schema, record.Name));
         foreach (var baseSchema in bases)
         {
             Find(baseSchema, record.Name + "Base");
             record.DeriveFrom(_records[baseSchema]);
+            record.IncludesBase |= record.Base == _records[baseSchema];
         }
 
         if (bases.Count > 1)
@@ -296,6 +304,7 @@ internal sealed class TypeCatalog
 
         if (IsBase(schema))
         {
+            record.HasAdditionalProperties |= IsWithoutMembers(schema);
             ReadCases(schema, record);
         }
         else if (parts.SelectMany(Choices).Any(static choice => choice["$ref"] is not null || choice["properties"] is not null))
@@ -317,16 +326,22 @@ internal sealed class TypeCatalog
         record.Discriminator = schema["discriminator"]!["propertyName"]!.Value;
         var cases = FindCases(schema);
 
-        foreach (var choice in Choices(schema).Select(_document.Follow).Where(choice => choice is not null && cases.TrueForAll(known => known.Target != choice)))
+        foreach (var choice in Choices(schema).Select(_document.Follow).Where(choice => choice is not null && TypesOf(choice) is not ["null"] && cases.TrueForAll(known => known.Target != choice)))
         {
-            if (HasProperty(choice!, record.Discriminator))
+            if (FindProperty(choice!, record.Discriminator) is not null)
             {
                 _reportUntyped(record.Name, "one of its choices has no name in the document");
             }
+            else if (TypesOf(choice!) is { Length: > 0 } types && !types.Contains("object"))
+            {
+                _reportUntyped(record.Name, $"one of its cases is not an object, so its JSON has no '{record.Discriminator}'");
+            }
             else
             {
-                // ASP.NET Core lists a base class that is not abstract as one more choice, without the discriminator.
-                record.Properties.AddRange(PropertiesOf(choice!, record.Name));
+                // System.Text.Json writes such a case without the discriminator, and it reads this JSON as the base type.
+                // ASP.NET Core also lists a base class that is not abstract like this.
+                record.PlainCases.Add(PropertiesOf(choice!, record.Name));
+                record.HasAdditionalProperties |= HasAdditionalProperties(Parts(choice!));
             }
         }
 
@@ -348,13 +363,13 @@ internal sealed class TypeCatalog
                     ? $"it is a case of '{otherBase.Name}' already, and a record can have only one base"
                     : $"'{record.Name}' derives from it");
             }
-            else if (record.Cases.Find(known => known.Value == derived) is { Key: { } knownValue })
+            else if (record.Cases.Find(known => known.Record == derived) is { } knownCase)
             {
-                _reportUntyped(name, $"it is the same record as '{knownValue}', and a record can have only one name in a choice");
+                _reportUntyped(name, $"it is the same record as '{knownCase.Value}', and a record can have only one name in a choice");
             }
             else
             {
-                record.Cases.Add(new KeyValuePair<string, RecordModel>(value, derived));
+                record.Cases.Add(new CaseModel(value, IsNumber(value, FindProperty(target, record.Discriminator) ?? FindProperty(schema, record.Discriminator)), derived));
             }
         }
     }
@@ -366,11 +381,12 @@ internal sealed class TypeCatalog
     private List<(string Value, JsonNode Target)> FindCases(JsonNode schema)
     {
         var discriminator = schema["discriminator"]!;
+        var discriminatorName = discriminator["propertyName"]!.Value;
         var mapping = discriminator["mapping"];
         var cases = new List<(string Value, JsonNode Target)>();
         foreach (var value in mapping?.Names ?? [])
         {
-            if (_document.Follow(_document.Find(mapping![value]!.Value)) is { } target)
+            if (_document.Follow(_document.Find(mapping![value]!.Value)) is { } target && (target != schema || !IsWithoutMembers(schema)))
             {
                 cases.Add((value, target));
             }
@@ -379,7 +395,7 @@ internal sealed class TypeCatalog
         var mapped = new HashSet<JsonNode>(cases.Select(static known => known.Target));
         var choices = new HashSet<JsonNode>(Choices(schema)
             .Select(_document.Follow)
-            .Where(choice => choice is not null && (mapping is null || HasProperty(choice, discriminator["propertyName"]!.Value)))!);
+            .Where(choice => choice is not null && (FindProperty(choice, discriminatorName) is not null || mapping is null && !IsWithoutValues(schema, discriminatorName)))!);
 
         cases.AddRange((_document.Schemas?.Names ?? [])
             .Select(name => (Value: name, Target: _document.Schemas![name]!))
@@ -391,5 +407,20 @@ internal sealed class TypeCatalog
         return cases;
     }
 
-    private bool HasProperty(JsonNode schema, string name) => Parts(schema).Any(part => part["properties"]?[name] is not null);
+    // ASP.NET Core leaves out all cases of a base schema when one of them allows every object. The JSON can then have any
+    // member, and a value of the discriminator that refers to the base schema itself does not describe its case.
+    private bool IsWithoutMembers(JsonNode schema) => Choices(schema).Count == 0 && Parts(schema).All(static part => part["properties"] is null);
+
+    // Other tools can leave out the mapping and also the property, and the names of the schemas are then the values. ASP.NET
+    // Core leaves out both of them only when no case has a value, and `$type` is the name that it uses.
+    private bool IsWithoutValues(JsonNode schema, string discriminatorName) => discriminatorName == "$type" && FindProperty(schema, discriminatorName) is null;
+
+    private static bool IsNumber(string value, JsonNode? discriminator) =>
+        discriminator is not null && TypesOf(discriminator) is ["integer"] && int.TryParse(value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out _);
+
+    private static bool HasAdditionalProperties(IReadOnlyList<JsonNode> parts) =>
+        parts.Any(static part => part["additionalProperties"] is { Kind: JsonNodeKind.Object } or { IsTrue: true });
+
+    private JsonNode? FindProperty(JsonNode schema, string name) =>
+        Parts(schema).Select(part => _document.Follow(part["properties"]?[name])).FirstOrDefault(static property => property is not null);
 }

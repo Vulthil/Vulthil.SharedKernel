@@ -120,6 +120,10 @@ var message = await products.AddProductAsync(request, cancellationToken) switch
 
 A case that the client does not know yet comes back as the base record. A member that the client does not know is ignored.
 
+A case without a value for the `discriminator` has no record of its own: it is the base record, which also has the
+properties of that case. Such a property can be null, unless every case has it. A case that is a list has its items in
+`Values`.
+
 #### Your own code in a client
 
 The clients and the records of the types are `partial`, and the error records are not. A partial class can use the `httpClient` of the generated part:

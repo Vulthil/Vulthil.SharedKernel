@@ -43,6 +43,11 @@ internal sealed class OpenApiClientGenerator : IIncrementalGenerator
             (endpoint, reason) => Report(Diagnostics.UnsupportedEndpoint, item.Name, endpoint, reason),
             endpoint => Report(Diagnostics.FileAnswer, item.Name, endpoint));
         var clients = reader.Read();
+        var cases = new CaseCompleter((value, reason) => Report(Diagnostics.UntypedValue, item.Name, value, reason));
+        foreach (var record in types.Records)
+        {
+            cases.Complete(record);
+        }
 
         output.AddSource($"{item.Namespace.Replace("@", "")}.{item.Name}Clients.g.cs", new ClientFileWriter(item, features).Write(clients, types));
 

@@ -31,6 +31,15 @@ internal sealed class JsonNode
 
     public JsonNode? this[string name] => _members.TryGetValue(name, out var member) ? member : null;
 
+    public bool HasContentOf(JsonNode other) =>
+        this == other
+        || Kind == other.Kind
+            && Value == other.Value
+            && Items.Count == other.Items.Count
+            && Items.Zip(other.Items, static (item, otherItem) => item.HasContentOf(otherItem)).All(static isSame => isSame)
+            && Names.Count == other.Names.Count
+            && Names.All(name => other[name] is { } member && this[name]!.HasContentOf(member));
+
     public static JsonNode CreateText(string value) => new(JsonNodeKind.Text, value);
 
     public static JsonNode CreateLiteral(string value) => new(JsonNodeKind.Literal, value);

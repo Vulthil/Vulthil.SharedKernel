@@ -146,7 +146,7 @@ lost with the connection — and is retried by your own policy, not the transpor
 `UseRabbitMq` registers an OpenTelemetry `ActivitySource`
 (`"Vulthil.Messaging.RabbitMq"`) and a health check
 (`"vulthil_messaging_rabbitmq_bus"`). The check is `Unhealthy` until the bus has
-started, and later while a consumer channel is closed and waits to consume again. Both registrations are gated on the Aspire
+started, and later while a consumer channel that the broker closed is not open again. Both registrations are gated on the Aspire
 client's `DisableTracing` / `DisableHealthChecks` flags, so the toggles propagate
 through to the Vulthil instrumentation. See
 [Messaging — Observability](../messaging.md#observability) and

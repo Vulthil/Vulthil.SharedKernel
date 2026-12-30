@@ -634,16 +634,32 @@ consume on a queue that it still deletes can make it close the whole connection.
 fails is tried again, and the wait doubles up to 30 seconds, until the declare succeeds or the
 consumers stop. The deliveries in progress still finish.
 
-The broker closes the channel when the queue is deleted again before the consume. Only the
-RabbitMQ client opens a closed channel again, after a connection recovery, so the bus logs error
-1114 once and waits for the channel. While the connection stays up, no recovery comes, so the
-bus health check reports `Unhealthy` until the channel is open again (see
-[Health Checks](#health-checks)). Restart the process when the channel does not consume again.
 When the connection itself is lost, the client recovers it also while the queue does not exist, and
 the bus then declares and consumes the queue again.
 
 A delete removes the messages in the queue, and a message that is published while the queue does
 not exist reaches no queue. Both are lost.
+
+### When the broker closes a consumer channel
+
+When one operation on a channel fails, the broker closes that channel, and the connection stays up.
+For a consumer channel, this happens for example when:
+
+- A consumer fails for good and the [fault exchange](#faults) was deleted. The bus publishes a fault
+  on the consumer channel.
+- A handler runs longer than the broker's `consumer_timeout`. RabbitMQ 4.2 then closes the channel.
+  RabbitMQ 4.4 cancels the consumer of a quorum queue instead.
+- The queue is deleted again before the bus consumes it again after a cancel.
+
+The closed channel consumes nothing, and its unacknowledged messages go back to the queue. Only the
+RabbitMQ client opens a closed channel again, after a connection recovery. While the connection stays
+up, no recovery comes. So the bus logs error 1114 with the broker's reason, and the bus health check
+reports `Unhealthy` until the channel is open again (see [Health Checks](#health-checks)). Restart the
+process when the channel does not consume again. Also remove the cause, because the message that
+closed the channel comes back and can close the next one.
+
+A lost connection closes every channel too, but the bus does not report that: the client recovers the
+connection with its channels and consumers.
 
 ## Retries
 
@@ -689,6 +705,9 @@ the retry queue has a length limit and refuses new messages. The message then ta
 Both errors carry the broker's reason. The bus declares the retry queue and its exchange when it
 starts, so a restart brings back what was deleted. You can then
 [send the dead-lettered messages again](#replaying-dead-lettered-messages).
+
+The copy has no AMQP `user-id`, also when the message had one: the broker refuses the `user-id` of a
+user that is not the user of the connection.
 
 The copies use the publisher's channels, so they count toward
 [`PublishChannelPoolSize`](packages/vulthil-messaging-rabbitmq.md#transport-options).
@@ -803,7 +822,9 @@ await publisher.PublishAsync(new OrderCreatedEvent(orderId), ctx =>
 ```
 
 Fault publishing is best-effort: a failure to publish the fault is logged and never prevents the
-original delivery from being settled (nacked for dead-lettering).
+original delivery from being settled (nacked for dead-lettering). A deleted fault exchange is
+different: the broker then [closes the consumer channel](#when-the-broker-closes-a-consumer-channel),
+and the message goes back to the queue. The bus declares the fault exchange when it starts.
 
 ### Poison deliveries
 
@@ -1558,10 +1579,13 @@ reports:
   succeeds or the host stops, so the probe stays `Unhealthy` (and each failed attempt
   is logged) instead of faulting the host.
 - `Healthy` ("RabbitMQ bus started.") after a successful startup.
-- `Unhealthy` after startup while a consumer channel is closed and waits to consume
-  again (error 1114). The description names each such channel by its queue and
-  channel index. Only a connection recovery opens such a channel again, so when the
-  state stays, restart the process. The check is tagged `ready`: a readiness probe
+- `Unhealthy` after startup while a consumer channel that the broker closed is not open
+  again (error 1114, see
+  [When the broker closes a consumer channel](#when-the-broker-closes-a-consumer-channel)).
+  The description names each such channel by its queue and channel index. Only a
+  connection recovery opens such a channel again, so when the state stays, restart the
+  process. A lost connection does not change the state: Aspire's connection-level health
+  check reports it. The check is tagged `ready`: a readiness probe
   then takes the instance out of service, and an orchestrator restarts it only when
   a probe that restarts (such as a liveness probe) uses this check.
 

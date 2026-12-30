@@ -170,14 +170,28 @@ internal static class RabbitMqOutgoingMessages
         headers.Remove(MessageHeaders.DeliveryTime);
         headers[RabbitMqConstants.RetryCountHeader] = retryCount;
         headers[RabbitMqConstants.RetryHandlersHeader] = RabbitMqConstants.SerializeRetryHandlerIdentities(handlerIdentities);
-        var properties = new BasicProperties(delivery.BasicProperties)
-        {
-            Type = delivery.BasicProperties.Type ?? delivery.Exchange,
-            Headers = headers,
-            Expiration = RabbitMqConstants.FormatExpiration(delay),
-        };
+        var properties = CopyForRepublish(delivery.BasicProperties);
+        properties.Type = delivery.BasicProperties.Type ?? delivery.Exchange;
+        properties.Headers = headers;
+        properties.Expiration = RabbitMqConstants.FormatExpiration(delay);
 
         return new RabbitMqOutgoingMessage($"{queueName}.Retry", delivery.RoutingKey, Mandatory: true, properties, delivery.Body);
+    }
+
+    /// <summary>
+    /// Copies the properties of a received message, for a message that this process publishes in its place.
+    /// </summary>
+    /// <remarks>
+    /// The broker refuses a message whose user id is not the user of the connection, and the original publisher can be
+    /// another user, so the copy has no user id.
+    /// </remarks>
+    /// <param name="received">The properties of the received message.</param>
+    /// <returns>The copy, which shares the header dictionary of the received message.</returns>
+    public static BasicProperties CopyForRepublish(IReadOnlyBasicProperties received)
+    {
+        var properties = new BasicProperties(received);
+        properties.ClearUserId();
+        return properties;
     }
 
     /// <summary>
@@ -371,19 +385,12 @@ internal static class RabbitMqOutgoingMessages
         Timestamp = new AmqpTimestamp(DateTimeOffset.UtcNow.ToUnixTimeSeconds()),
     };
 
-    /// <remarks>
-    /// The broker refuses a message whose user id is not the user of the connection, and the original publisher can be
-    /// another user, so the copy has no user id.
-    /// </remarks>
     private static BasicProperties CopyWithoutHeaders(RabbitMqDeadLetter deadLetter, IReadOnlyCollection<string> removedHeaders)
     {
-        var properties = new BasicProperties(deadLetter.Message.BasicProperties)
-        {
-            Headers = deadLetter.Message.BasicProperties.Headers?
-                .Where(header => !removedHeaders.Contains(header.Key))
-                .ToDictionary(StringComparer.Ordinal),
-        };
-        properties.ClearUserId();
+        var properties = CopyForRepublish(deadLetter.Message.BasicProperties);
+        properties.Headers = deadLetter.Message.BasicProperties.Headers?
+            .Where(header => !removedHeaders.Contains(header.Key))
+            .ToDictionary(StringComparer.Ordinal);
         return properties;
     }
 

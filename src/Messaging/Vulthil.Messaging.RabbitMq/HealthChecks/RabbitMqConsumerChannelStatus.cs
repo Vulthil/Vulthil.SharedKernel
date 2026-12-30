@@ -3,9 +3,9 @@ using System.Collections.Concurrent;
 namespace Vulthil.Messaging.RabbitMq.HealthChecks;
 
 /// <summary>
-/// Tracks the consumer channels that are closed while their worker waits to consume again, so the health check can
-/// report them. Only a connection recovery opens such a channel again: while the connection stays up, the channel
-/// consumes nothing until the process restarts.
+/// Tracks the consumer channels that the broker closed while the connection stayed up, so the health check can report
+/// them. Only a connection recovery opens such a channel again: until then, or until the process restarts, the channel
+/// consumes nothing.
 /// </summary>
 internal sealed class RabbitMqConsumerChannelStatus
 {

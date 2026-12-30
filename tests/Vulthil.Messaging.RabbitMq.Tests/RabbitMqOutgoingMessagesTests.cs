@@ -440,6 +440,20 @@ public sealed class RabbitMqOutgoingMessagesTests : BaseUnitTestCase
     }
 
     [Fact]
+    public void ARetryHasNoUserIdBecauseTheBrokerRefusesTheUserIdOfAnotherPublisher()
+    {
+        // Arrange
+        var delivery = Delivery(new BasicProperties { Type = MessageUrn, UserId = "publisher" });
+
+        // Act
+        var retry = RabbitMqOutgoingMessages.Retry(delivery, "orders", retryCount: 1, ["orders:OrderPlaced"], TimeSpan.FromSeconds(3));
+
+        // Assert
+        retry.Properties.IsUserIdPresent().ShouldBeFalse();
+        delivery.BasicProperties.UserId.ShouldBe("publisher");
+    }
+
+    [Fact]
     public void ARetryOfADeliveryWithoutATypeNamesTheExchangeItCameThroughAsItsType()
     {
         // Act
@@ -512,6 +526,7 @@ public sealed class RabbitMqOutgoingMessagesTests : BaseUnitTestCase
         {
             Type = MessageUrn,
             MessageId = "message-1",
+            UserId = "publisher",
             Persistent = true,
             Headers = new Dictionary<string, object?>
             {
@@ -531,6 +546,7 @@ public sealed class RabbitMqOutgoingMessagesTests : BaseUnitTestCase
         WireRow.Of(copy).ShouldBe(new WireRow(
             Exchange: "", RoutingKey: "shared.Error", Mandatory: true, MessageUrn, ContentType: null,
             CorrelationId: null, ReplyTo: null, Persistent: true, Expiration: null, HasMessageId: true, HasTimestamp: false));
+        copy.Properties.UserId.ShouldBeNull();
         copy.Properties.Headers.ShouldNotBeNull().Keys.ShouldBe([RabbitMqConstants.RetryCountHeader, "x-death", "x-first-death-queue"], ignoreOrder: true);
     }
 

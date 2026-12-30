@@ -190,7 +190,7 @@ public sealed class TopologyCheckTests : BaseUnitTestCase
     private void RespondWithBackoff(DrainBackoff backoff) =>
         _api.Respond(HttpMethod.Get, BackoffQueuePath, JsonSerializer.Serialize(new { name = BackoffQueue, arguments = backoff.ToArguments() }));
 
-    private List<string> HoldMessages(int count, TimeSpan timePerMove = default)
+    private List<string> HoldMessages(int count, TimeSpan timePerMove = default, BasicProperties? properties = null)
     {
         var steps = new List<string>();
         var held = (uint)count;
@@ -209,7 +209,7 @@ public sealed class TopologyCheckTests : BaseUnitTestCase
                 held--;
                 steps.Add("moved");
                 _timeProvider.Advance(timePerMove);
-                return new BasicGetResult(held + 1, false, Queue, string.Empty, held, new BasicProperties(), ReadOnlyMemory<byte>.Empty);
+                return new BasicGetResult(held + 1, false, Queue, string.Empty, held, properties ?? new BasicProperties(), ReadOnlyMemory<byte>.Empty);
             });
         GetMock<IChannel>()
             .Setup(channel => channel.QueueBindAsync(Queue, Queue, string.Empty, It.IsAny<IDictionary<string, object?>>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
@@ -376,6 +376,31 @@ public sealed class TopologyCheckTests : BaseUnitTestCase
         // Assert
         steps.ShouldBe(["routed", "moved", "moved"]);
         VerifyQueueDeleted(HoldingQueue, Times.Once());
+    }
+
+    [Fact]
+    public async Task AHeldMessageMovesWithoutItsUserIdBecauseTheBrokerRefusesTheUserIdOfAnotherPublisher()
+    {
+        // Arrange
+        _settings = _settings with { RemoveStaleBindings = false };
+        _api
+            .Respond(HttpMethod.Get, HoldingQueuePath, EmptyHoldingQueueJson)
+            .Respond(HttpMethod.Get, QueuePath, ConsumersJson(_ownTag));
+        HoldMessages(1, properties: new BasicProperties { MessageId = "message-1", UserId = "publisher" });
+
+        // Act
+        await CompleteWithStatisticsWaitsAsync(Target.CheckAsync(_queue, CancellationToken));
+
+        // Assert
+        GetMock<IChannel>().Verify(
+            channel => channel.BasicPublishAsync(
+                string.Empty,
+                Queue,
+                true,
+                It.Is<BasicProperties>(properties => properties.MessageId == "message-1" && !properties.IsUserIdPresent()),
+                It.IsAny<ReadOnlyMemory<byte>>(),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
     }
 
     [Fact]

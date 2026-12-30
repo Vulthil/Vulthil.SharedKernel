@@ -7,9 +7,9 @@ namespace Vulthil.Messaging.RabbitMq.HealthChecks;
 /// after <see cref="RabbitMqBus"/>.<c>StartAsync</c> completes successfully.
 /// </summary>
 /// <remarks>
-/// A started bus is reported as <see cref="HealthStatus.Unhealthy"/> while a consumer channel is closed and its worker
-/// waits to consume again (see <see cref="RabbitMqConsumerChannelStatus"/>): the queue then gets fewer consumers than
-/// the bus configured, or none, and only a connection recovery or a restart of the process changes that.
+/// A started bus is reported as <see cref="HealthStatus.Unhealthy"/> while a consumer channel that the broker closed is
+/// not open again (see <see cref="RabbitMqConsumerChannelStatus"/>): the queue then gets fewer consumers than the bus
+/// configured, or none, and only a connection recovery or a restart of the process changes that.
 /// </remarks>
 internal sealed class RabbitMqBusHealthCheck : IHealthCheck
 {

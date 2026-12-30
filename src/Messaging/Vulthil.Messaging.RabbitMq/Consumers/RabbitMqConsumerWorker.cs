@@ -27,6 +27,7 @@ internal sealed class RabbitMqConsumerWorker : IAsyncDisposable
 
     private readonly DeliveryDispatcher _dispatcher;
     private readonly QueueDefinition _queueDefinition;
+    private readonly IConnection _connection;
     private readonly IChannel _channel;
     private readonly IInternalPublisher _publisher;
     private readonly QueueDispatchPlans _plans;
@@ -39,6 +40,7 @@ internal sealed class RabbitMqConsumerWorker : IAsyncDisposable
     private readonly RabbitMqConsumerChannelStatus _channelStatus;
     private readonly DeliveryDrain _drain = new();
     private readonly Lock _resumeGate = new();
+    private readonly Lock _channelStatusGate = new();
     private Task _resuming = Task.CompletedTask;
     private int _earlyDeliveryLogged;
 
@@ -59,6 +61,7 @@ internal sealed class RabbitMqConsumerWorker : IAsyncDisposable
     public RabbitMqConsumerWorker(
         DeliveryDispatcher dispatcher,
         QueueDefinition queue,
+        IConnection connection,
         IChannel channel,
         IInternalPublisher publisher,
         QueueDispatchPlans plans,
@@ -72,6 +75,7 @@ internal sealed class RabbitMqConsumerWorker : IAsyncDisposable
     {
         _dispatcher = dispatcher;
         _queueDefinition = queue;
+        _connection = connection;
         _channel = channel;
         _publisher = publisher;
         _plans = plans;
@@ -117,9 +121,82 @@ internal sealed class RabbitMqConsumerWorker : IAsyncDisposable
 
     public async Task StartAsync(CancellationToken cancellationToken)
     {
+        ObserveChannel();
         await ConsumeAsync(cancellationToken).ConfigureAwait(false);
 
         MessagingLog.WorkerStarted(_logger, _queueDefinition.Name, _channelIndex, _queueDefinition.PrefetchCount, _queueDefinition.ConcurrencyLimit);
+    }
+
+    /// <remarks>
+    /// <para>
+    /// The broker closes a channel, but not its connection, when one operation on it fails, for example a fault publish to
+    /// an exchange that was deleted. The channel then consumes nothing. Only the client opens it again, after a connection
+    /// recovery, and while the connection stays up, no recovery comes. So the worker logs the close and reports the channel
+    /// to the bus health check, which then reports the bus as unhealthy and lets an orchestrator restart the process.
+    /// </para>
+    /// <para>
+    /// Only these two events and the stop change the reported state, so a resume after a broker cancel cannot take back a
+    /// close. The worker listens to the channel and not to its consumer, because the client tells a consumer about the close
+    /// only after the handlers on the channel have ended, and a handler that hangs can be the reason for the close.
+    /// </para>
+    /// </remarks>
+    private void ObserveChannel()
+    {
+        _channel.ChannelShutdownAsync += OnChannelShutdownAsync;
+        if (_channel is IRecoverable recoverable)
+        {
+            recoverable.RecoveryAsync += OnChannelRecoveredAsync;
+        }
+    }
+
+    /// <remarks>
+    /// A lost connection closes the channel too. That is not reported: the client recovers the connection with its channels,
+    /// and the health check of the connection covers the time until then. The client raises this event for one channel after
+    /// the other and waits for the handlers on each of them, so the event of a lost connection can come after the recovery,
+    /// when the channel is open again.
+    /// </remarks>
+    private Task OnChannelShutdownAsync(object sender, ShutdownEventArgs reason)
+    {
+        lock (_channelStatusGate)
+        {
+            if (_drain.IsStopping || _channel.IsOpen || !_connection.IsOpen)
+            {
+                return Task.CompletedTask;
+            }
+
+            _channelStatus.ReportClosed(_queueDefinition.Name, _channelIndex);
+        }
+
+        MessagingLog.ConsumerChannelClosed(_logger, _queueDefinition.Name, _channelIndex, reason.ReplyText);
+        return Task.CompletedTask;
+    }
+
+    /// <remarks>
+    /// The client consumes again before it raises this event, so the broker can already have closed the channel once more.
+    /// </remarks>
+    private Task OnChannelRecoveredAsync(object sender, AsyncEventArgs eventArgs)
+    {
+        lock (_channelStatusGate)
+        {
+            if (!_drain.IsStopping && _channel.IsOpen)
+            {
+                _channelStatus.ReportOpen(_queueDefinition.Name, _channelIndex);
+            }
+        }
+
+        return Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// Takes back a reported close when the worker stops. The next start opens a new channel and reports it under the same
+    /// queue and index, so this runs after the stop began, when the channel's events no longer change the reported state.
+    /// </summary>
+    private void ForgetReportedClose()
+    {
+        lock (_channelStatusGate)
+        {
+            _channelStatus.ReportOpen(_queueDefinition.Name, _channelIndex);
+        }
     }
 
     private async Task ConsumeAsync(CancellationToken cancellationToken)
@@ -170,24 +247,15 @@ internal sealed class RabbitMqConsumerWorker : IAsyncDisposable
     /// because a broker that refuses it now, for example while it restarts, can accept it later.
     /// </para>
     /// <para>
-    /// A closed channel cannot consume, and only the client opens it again, after a connection recovery. The broker
-    /// closes it, for example, when the queue is deleted again between the declare and the consume. While it is closed,
-    /// the worker logs one error and only waits; a declare or consume on it would fail at every try. While the
-    /// connection stays up, no recovery comes, so the worker also reports the channel to the bus health check, which
-    /// then reports the bus as unhealthy and lets an orchestrator restart the process.
+    /// The broker closes the channel, for example, when the queue is deleted again between the declare and the consume.
+    /// While it is closed (see <see cref="ObserveChannel"/>), the resume only waits, because a declare or consume on it
+    /// would fail at every try.
     /// </para>
     /// </remarks>
     private async Task ResumeConsumingAsync()
     {
-        try
-        {
-            await ForgetCanceledConsumerAsync().ConfigureAwait(false);
-            await ResumeConsumingUntilConsumedOrStoppedAsync().ConfigureAwait(false);
-        }
-        finally
-        {
-            _channelStatus.ReportOpen(_queueDefinition.Name, _channelIndex);
-        }
+        await ForgetCanceledConsumerAsync().ConfigureAwait(false);
+        await ResumeConsumingUntilConsumedOrStoppedAsync().ConfigureAwait(false);
     }
 
     private async Task ForgetCanceledConsumerAsync()
@@ -211,45 +279,35 @@ internal sealed class RabbitMqConsumerWorker : IAsyncDisposable
     private async Task ResumeConsumingUntilConsumedOrStoppedAsync()
     {
         var retryDelay = InitialResumeDelay;
-        var waitForChannelLogged = false;
         while (await TryWaitBeforeResumeAsync(retryDelay).ConfigureAwait(false))
         {
             retryDelay = TimeSpan.FromTicks(Math.Min(retryDelay.Ticks * 2, MaxResumeDelay.Ticks));
             if (!_channel.IsOpen)
             {
-                _channelStatus.ReportClosed(_queueDefinition.Name, _channelIndex);
-                if (!waitForChannelLogged)
-                {
-                    waitForChannelLogged = true;
-                    MessagingLog.ConsumerResumeWaitsForChannel(_logger, _queueDefinition.Name, _channelIndex, _channel.CloseReason?.ReplyText);
-                }
+                continue;
             }
-            else
-            {
-                _channelStatus.ReportOpen(_queueDefinition.Name, _channelIndex);
-                waitForChannelLogged = false;
-                try
-                {
-                    await _declareQueueAsync(_drain.Stopping).ConfigureAwait(false);
-                    if (await TryConsumeAgainAsync().ConfigureAwait(false))
-                    {
-                        MessagingLog.ConsumerResumed(_logger, _queueDefinition.Name, _channelIndex);
-                    }
 
-                    return;
-                }
-                catch (OperationCanceledException) when (_drain.Stopping.IsCancellationRequested)
+            try
+            {
+                await _declareQueueAsync(_drain.Stopping).ConfigureAwait(false);
+                if (await TryConsumeAgainAsync().ConfigureAwait(false))
                 {
-                    return;
+                    MessagingLog.ConsumerResumed(_logger, _queueDefinition.Name, _channelIndex);
                 }
-                catch (Exception) when (!_channel.IsOpen)
-                {
-                    // The next round logs the wait for the channel, with the broker's reason for the close.
-                }
-                catch (Exception exception)
-                {
-                    MessagingLog.ConsumerResumeFailed(_logger, exception, _queueDefinition.Name, _channelIndex, retryDelay.TotalSeconds);
-                }
+
+                return;
+            }
+            catch (OperationCanceledException) when (_drain.Stopping.IsCancellationRequested)
+            {
+                return;
+            }
+            catch (Exception) when (!_channel.IsOpen)
+            {
+                // The channel's shutdown event already logged the close, with the broker's reason.
+            }
+            catch (Exception exception)
+            {
+                MessagingLog.ConsumerResumeFailed(_logger, exception, _queueDefinition.Name, _channelIndex, retryDelay.TotalSeconds);
             }
         }
     }
@@ -800,6 +858,7 @@ internal sealed class RabbitMqConsumerWorker : IAsyncDisposable
     public async Task StopAsync(CancellationToken stopDeadline)
     {
         var drained = _drain.BeginStop();
+        ForgetReportedClose();
         await _drain.SignalStoppingAsync().ConfigureAwait(false);
         await WaitForResumeAsync().ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
         var cancelFailure = _plans.UsesSingleActiveConsumer ? null : await TryCancelConsumerAsync().ConfigureAwait(false);

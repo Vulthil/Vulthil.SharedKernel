@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
@@ -6,6 +7,7 @@ using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using RabbitMQ.Client;
 using Vulthil.Extensions.Testing;
 using Vulthil.IntegrationTests.Fixtures;
@@ -22,6 +24,7 @@ namespace Vulthil.IntegrationTests;
 /// Runs a running bus against a real broker that closes the bus's consumer channel but not its connection: a consumer
 /// publishes its fault on that channel, and the fault exchange does not exist. The queue then has no consumer until a
 /// connection recovery, and the bus health check tells so. The failed message is not lost: it comes back after the recovery.
+/// A host that stops while the channel is closed logs no error.
 /// </summary>
 public sealed class RabbitMqClosedChannelIntegrationTests(IntegrationTestContainerHost containerHost) : BaseUnitTestCase
 {
@@ -61,9 +64,38 @@ public sealed class RabbitMqClosedChannelIntegrationTests(IntegrationTestContain
         await host.StopAsync(CancellationToken);
     }
 
-    private static async Task<IHost> StartBusAsync(ITestContainerWithConnectionString broker)
+    [Fact]
+    public async Task ABusWhoseConsumerChannelTheBrokerClosedStopsWithoutAnErrorInTheLog()
+    {
+        // Arrange
+        var container = containerHost.Containers.OfType<IMessageBrokerTestContainer>().Single();
+        await containerHost.EnsureStartedAsync(container);
+        await using var scope = container.CreateScope($"closedchannelstop_{Guid.NewGuid().ToString("N")[..8]}");
+        await scope.InitializeAsync();
+        var broker = (ITestContainerWithConnectionString)scope;
+        using var logs = new ErrorLogs();
+        using var host = await StartBusAsync(broker, logs);
+        await DeleteTheFaultExchangeAsync(broker.ConnectionString);
+        await SendToTheQueueAsync(broker.ConnectionString, new Probe(1, Fails: true));
+        var beforeTheStop = await WaitForTheBusAsync(host, HealthStatus.Unhealthy);
+        var errorsBeforeTheStop = logs.Entries.Count;
+
+        // Act
+        await host.StopAsync(CancellationToken);
+
+        // Assert
+        beforeTheStop.Status.ShouldBe(HealthStatus.Unhealthy);
+        logs.Entries.Skip(errorsBeforeTheStop).ShouldBeEmpty();
+    }
+
+    private static async Task<IHost> StartBusAsync(ITestContainerWithConnectionString broker, ILoggerProvider? logs = null)
     {
         var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
+        if (logs is not null)
+        {
+            builder.Logging.AddProvider(logs);
+        }
+
         builder.Configuration[$"ConnectionStrings:{broker.ConnectionStringKey}"] = broker.ConnectionString;
         builder.Services.AddSingleton<ReceivedProbes>();
         builder.AddMessaging(messaging =>
@@ -155,6 +187,37 @@ public sealed class RabbitMqClosedChannelIntegrationTests(IntegrationTestContain
     }
 
     private sealed record ListedConnection(string Name);
+
+    /// <summary>
+    /// Keeps the text of every error that the host logs, with its event id and its exception.
+    /// </summary>
+    private sealed class ErrorLogs : ILoggerProvider
+    {
+        private readonly ConcurrentQueue<string> _entries = new();
+
+        public IReadOnlyList<string> Entries => [.. _entries];
+
+        public ILogger CreateLogger(string categoryName) => new ErrorLogger(_entries);
+
+        public void Dispose()
+        {
+        }
+
+        private sealed class ErrorLogger(ConcurrentQueue<string> entries) : ILogger
+        {
+            public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+            public bool IsEnabled(LogLevel logLevel) => logLevel >= LogLevel.Error;
+
+            public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+            {
+                if (IsEnabled(logLevel))
+                {
+                    entries.Enqueue($"{eventId.Id}: {formatter(state, exception)} {exception}");
+                }
+            }
+        }
+    }
 
     public sealed record Probe(int Id, bool Fails);
 

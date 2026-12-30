@@ -851,8 +851,8 @@ internal sealed class RabbitMqConsumerWorker : IAsyncDisposable
     /// every channel shares. A delivery that stays unsettled is delivered again.
     /// </para>
     /// <para>
-    /// A failed cancel never skips the channel close; the failure is thrown after the close. An
-    /// <see cref="ObjectDisposedException"/> (AutoRecovery already disposed the channel) is ignored.
+    /// A failed cancel never skips the channel close; the failure is thrown after the close. A cancel that fails because
+    /// its channel closed is no failure of the stop (see <see cref="ConsumerEndedWithItsChannel"/>).
     /// </para>
     /// </remarks>
     public async Task StopAsync(CancellationToken stopDeadline)
@@ -886,7 +886,9 @@ internal sealed class RabbitMqConsumerWorker : IAsyncDisposable
     public ValueTask DisposeAsync() => new(StopAsync(new CancellationToken(canceled: true)));
 
     /// <remarks>
-    /// A consumer that the broker canceled has no tag left, so the stop does not cancel it again.
+    /// A consumer that the broker canceled has no tag left, so the stop does not cancel it again. The stop also cancels on
+    /// a closed channel: the client forgets the consumer before it sends the cancel, so a connection recovery during the
+    /// stop opens the channel without it.
     /// </remarks>
     private async Task<Exception?> TryCancelConsumerAsync()
     {
@@ -897,9 +899,8 @@ internal sealed class RabbitMqConsumerWorker : IAsyncDisposable
                 : ValueTask.CompletedTask).ConfigureAwait(false);
             return null;
         }
-        catch (ObjectDisposedException)
+        catch (Exception exception) when (ConsumerEndedWithItsChannel(exception))
         {
-            // AutoRecovery already disposed the channel, so no consumer is left to cancel.
             return null;
         }
         catch (Exception exception)
@@ -907,6 +908,19 @@ internal sealed class RabbitMqConsumerWorker : IAsyncDisposable
             return exception;
         }
     }
+
+    /// <summary>
+    /// Tells whether a cancel failed because its channel closed. The broker removes the consumer with the channel and
+    /// returns its unsettled deliveries to the queue, so no consumer is left to cancel.
+    /// </summary>
+    /// <remarks>
+    /// The client throws an <see cref="AlreadyClosedException"/> when the channel closed before the cancel, its base type
+    /// <see cref="OperationInterruptedException"/> when it closed while the cancel waited for its answer, and an
+    /// <see cref="ObjectDisposedException"/> when the channel is disposed. These count also when the channel is open,
+    /// because a connection recovery can have opened it again since. Any other exception counts only on a closed channel.
+    /// </remarks>
+    private bool ConsumerEndedWithItsChannel(Exception cancelFailure)
+        => cancelFailure is OperationInterruptedException or ObjectDisposedException || !_channel.IsOpen;
 
     private async Task CloseChannelAfterDrainAsync(Task drain)
     {

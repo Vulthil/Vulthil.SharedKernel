@@ -86,7 +86,7 @@ public sealed class RabbitMqBusStopTests : BaseUnitTestCase
         await Target.StartAsync(CancellationToken);
         _consumerChannels[0].Mock
             .Setup(c => c.BasicCancelAsync(It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
-            .ThrowsAsync(new InvalidOperationException("connection closed"));
+            .ThrowsAsync(new InvalidOperationException("The cancel failed."));
 
         // Act
         var exception = await Should.ThrowAsync<AggregateException>(() => Target.StopAsync(CancellationToken));
@@ -231,6 +231,8 @@ public sealed class RabbitMqBusStopTests : BaseUnitTestCase
     /// </summary>
     private sealed class ConsumerChannel
     {
+        public ConsumerChannel() => Mock.SetupGet(channel => channel.IsOpen).Returns(true);
+
         public Mock<IChannel> Mock { get; } = new();
 
         public IAsyncBasicConsumer? Consumer { get; set; }

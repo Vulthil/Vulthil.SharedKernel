@@ -1,9 +1,11 @@
 using System.Collections.Concurrent;
 using System.Text.Json;
+using System.Threading.Channels;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using RabbitMQ.Client;
 using RabbitMQ.Client.Events;
+using RabbitMQ.Client.Exceptions;
 using Vulthil.Messaging.Abstractions.Consumers;
 using Vulthil.Messaging.Queues;
 using Vulthil.Messaging.RabbitMq.Consumers;
@@ -19,6 +21,7 @@ public sealed class RabbitMqConsumerWorkerStopTests : BaseUnitTestCase
     private const string HeldOrder = "order-1";
 
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(5);
+    private static readonly ShutdownEventArgs ClosedByTheBroker = new(ShutdownInitiator.Peer, 404, "NOT_FOUND - no exchange 'Fault.Exchange'");
 
     private readonly QueueDefinition _queue = new(QueueName);
     private readonly GatedConsumer _consumer = new();
@@ -29,6 +32,7 @@ public sealed class RabbitMqConsumerWorkerStopTests : BaseUnitTestCase
 
     private IAsyncBasicConsumer? _capturedConsumer;
     private RetryPolicyDefinition? _retryPolicy;
+    private bool _channelOpen = true;
 
     public RabbitMqConsumerWorkerStopTests()
     {
@@ -43,6 +47,7 @@ public sealed class RabbitMqConsumerWorkerStopTests : BaseUnitTestCase
         Use("consumer-tag");
 
         _channel = GetMock<IChannel>();
+        _channel.SetupGet(c => c.IsOpen).Returns(() => _channelOpen);
         _channel
             .Setup(c => c.BasicConsumeAsync(
                 It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<bool>(),
@@ -310,19 +315,76 @@ public sealed class RabbitMqConsumerWorkerStopTests : BaseUnitTestCase
     }
 
     [Fact]
-    public async Task AFailedCancelStillClosesTheChannelAndIsThrownAfterTheClose()
+    public async Task AFailedCancelOnAnOpenChannelStillClosesTheChannelAndIsThrownAfterTheClose()
     {
         // Arrange
         _channel
             .Setup(c => c.BasicCancelAsync(It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
-            .ThrowsAsync(new InvalidOperationException("connection closed"));
+            .ThrowsAsync(new TimeoutException("The broker did not answer the cancel."));
         var worker = await StartWorkerAsync();
 
         // Act
-        var exception = await Should.ThrowAsync<InvalidOperationException>(() => worker.StopAsync(CancellationToken));
+        var exception = await Should.ThrowAsync<TimeoutException>(() => worker.StopAsync(CancellationToken));
 
         // Assert
-        exception.Message.ShouldBe("connection closed");
+        exception.Message.ShouldBe("The broker did not answer the cancel.");
+        ChannelCalls.ShouldBe(["close"]);
+    }
+
+    [Fact]
+    public async Task StoppingAfterTheBrokerClosedTheChannelDoesNotFailAndStillDisposesTheChannel()
+    {
+        // Arrange
+        _channel
+            .Setup(c => c.BasicCancelAsync(It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new AlreadyClosedException(ClosedByTheBroker));
+        var worker = await StartWorkerAsync();
+        _channelOpen = false;
+
+        // Act
+        await Should.NotThrowAsync(() => worker.StopAsync(CancellationToken));
+
+        // Assert
+        ChannelCalls.ShouldBe(["close"]);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AChannelThatClosesWhileTheCancelWaitsForItsAnswerDoesNotFailTheStop(bool recovered)
+    {
+        // Arrange
+        var answer = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _channel
+            .Setup(c => c.BasicCancelAsync(It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
+            .Callback(() => _channelCalls.Enqueue("cancel"))
+            .Returns(answer.Task);
+        var worker = await StartWorkerAsync();
+        var stop = worker.StopAsync(CancellationToken);
+
+        // Act
+        _channelOpen = recovered;
+        answer.SetException(new OperationInterruptedException(ClosedByTheBroker));
+        await Should.NotThrowAsync(() => stop.WaitAsync(Patience, CancellationToken));
+
+        // Assert
+        ChannelCalls.ShouldBe(["cancel", "close"]);
+    }
+
+    [Fact]
+    public async Task ACancelThatFailsForAnotherReasonOnAClosedChannelDoesNotFailTheStop()
+    {
+        // Arrange
+        _channel
+            .Setup(c => c.BasicCancelAsync(It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
+            .Callback(() => _channelOpen = false)
+            .ThrowsAsync(new ChannelClosedException());
+        var worker = await StartWorkerAsync();
+
+        // Act
+        await Should.NotThrowAsync(() => worker.StopAsync(CancellationToken));
+
+        // Assert
         ChannelCalls.ShouldBe(["close"]);
     }
 

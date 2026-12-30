@@ -90,14 +90,24 @@ public static class DependencyInjection
             // The first one, so that the other transformers do not get the properties that a file type loses.
             options.AddSchemaTransformer(new FileTypesSchemaTransformer());
             options.AddSchemaTransformer(new ProblemDetailsSchemaTransformer());
-            var valueTypes = new ValueTypesSchemaTransformer();
-            options.AddSchemaTransformer(valueTypes);
-            var emptyCollections = new EmptyCollectionsTransformer();
-            options.AddSchemaTransformer(emptyCollections);
-            options.AddDocumentTransformer(emptyCollections);
+            options.AddSchemaTransformer(new PropertyFactsSchemaTransformer());
+            var emptySchemas = new EmptySchemasTransformer();
+            options.AddSchemaTransformer(emptySchemas);
+            options.AddDocumentTransformer(emptySchemas);
+#if NET11_0_OR_GREATER
+            // Before the value types, because an enum in a union that can be null has the wrong type.
+            var unions = new UnionsTransformer();
+            options.AddSchemaTransformer(unions);
+#endif
             var nullItems = new NullItemsTransformer();
             options.AddSchemaTransformer(nullItems);
             options.AddDocumentTransformer(nullItems);
+#if NET11_0_OR_GREATER
+            // After the null items, because an item can be a union that allows null itself.
+            options.AddDocumentTransformer(unions);
+#endif
+            var valueTypes = new ValueTypesSchemaTransformer();
+            options.AddSchemaTransformer(valueTypes);
             options.AddDocumentTransformer(valueTypes);
             options.AddDocumentTransformer(new PolymorphicTypesDocumentTransformer());
             configure(options);

@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using Microsoft.OpenApi;
 
 namespace Vulthil.SharedKernel.Api;
@@ -18,17 +19,13 @@ internal static class ComponentSchemas
     private const string UnionKey = "x-schema-is-union";
     private const string NullablePropertyKey = "x-is-nullable-property";
     private const string PropertyDescriptionKey = "x-ref-description";
+    private const string PropertyDefaultKey = "x-ref-default";
+    private const string PropertyDeprecatedKey = "x-ref-deprecated";
 
     /// <summary>
-    /// Returns a reference to the component of the schema, or the schema itself when it has no name. The schemas inside it
-    /// move too.
-    /// </summary>
-    public static IOpenApiSchema MoveToComponents(this OpenApiDocument document, IOpenApiSchema schema) =>
-        document.MoveToComponents(schema, polymorphicTypeName: null);
-
-    /// <summary>
-    /// Does the same for the schema of a property. The null of a property is not in the component, because other places use
-    /// the component too.
+    /// Returns a reference to the component of the schema of a property, or the schema itself when it has no name. The
+    /// schemas inside it move too. The null of a property is not in the component, because other places use the component
+    /// too.
     /// </summary>
     public static IOpenApiSchema MovePropertyToComponents(this OpenApiDocument document, IOpenApiSchema property)
     {
@@ -37,7 +34,37 @@ internal static class ComponentSchemas
         return IsMarked(property, NullablePropertyKey) ? schema.AllowNull() : schema;
     }
 
-    private static IOpenApiSchema MoveToComponents(this OpenApiDocument document, IOpenApiSchema schema, string? polymorphicTypeName)
+    /// <summary>
+    /// Moves the schemas inside the schema to the components, and leaves the schema itself in its place.
+    /// </summary>
+    public static void MoveInnerSchemas(this OpenApiDocument document, OpenApiSchema schema) =>
+        document.MoveInnerSchemas(schema, FindText(schema, NameKey));
+
+    /// <summary>
+    /// Returns whether the schema has a name, so that ASP.NET Core moves it to the components.
+    /// </summary>
+    public static bool HasComponentName(this OpenApiSchema schema) => !string.IsNullOrEmpty(FindText(schema, NameKey));
+
+    /// <summary>
+    /// Marks the schema of a property that can be null. Only a schema with a name has the mark, because any other schema has
+    /// the null itself.
+    /// </summary>
+    public static void MarkNullableProperty(this OpenApiSchema property)
+    {
+        if (property.HasComponentName())
+        {
+            property.Metadata![NullablePropertyKey] = true;
+        }
+    }
+
+    /// <summary>
+    /// Marks the schema of a property with the default value of the property, for the reference to the component. A default
+    /// value that the property already has as a mark stays.
+    /// </summary>
+    public static void MarkPropertyDefault(this OpenApiSchema property, JsonNode defaultValue) =>
+        property.Metadata!.TryAdd(PropertyDefaultKey, defaultValue);
+
+    private static IOpenApiSchema MoveToComponents(this OpenApiDocument document, IOpenApiSchema schema, string? polymorphicTypeName = null)
     {
         if (schema is not OpenApiSchema inlineSchema)
         {
@@ -65,7 +92,12 @@ internal static class ComponentSchemas
             document.MoveInnerSchemas(inlineSchema, name);
         }
 
-        return new OpenApiSchemaReference(componentName, document) { Description = FindText(inlineSchema, PropertyDescriptionKey) };
+        return new OpenApiSchemaReference(componentName, document)
+        {
+            Description = FindText(inlineSchema, PropertyDescriptionKey),
+            Default = Find(inlineSchema, PropertyDefaultKey) as JsonNode,
+            Deprecated = IsMarked(inlineSchema, PropertyDeprecatedKey),
+        };
     }
 
     private static void MoveInnerSchemas(this OpenApiDocument document, OpenApiSchema schema, string? name)

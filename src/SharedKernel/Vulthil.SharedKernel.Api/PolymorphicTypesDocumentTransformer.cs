@@ -26,10 +26,21 @@ internal sealed class PolymorphicTypesDocumentTransformer : IOpenApiDocumentTran
                     InheritFrom(new OpenApiSchemaReference(name, document), caseSchema);
                 }
             }
+            else if (schema is OpenApiSchema { AnyOf: null, Discriminator: { } discriminator } schemaWithoutCases)
+            {
+                schemaWithoutCases.Discriminator = WithoutMissingCases(discriminator, document);
+            }
         }
 
         return Task.CompletedTask;
     }
+
+    // When a case has no properties and no discriminator, any object is a value of the type, so the JSON schema leaves out
+    // the cases. The discriminator still refers to a component for each of them.
+    private static OpenApiDiscriminator? WithoutMissingCases(OpenApiDiscriminator discriminator, OpenApiDocument document) =>
+        discriminator.Mapping?.Values.All(reference => document.Components?.Schemas?.ContainsKey(reference.Reference.Id ?? string.Empty) == true) == false
+            ? null
+            : discriminator;
 
     private static List<OpenApiSchema>? FindCases(OpenApiSchema baseSchema, string discriminatorName, OpenApiDocument document)
     {

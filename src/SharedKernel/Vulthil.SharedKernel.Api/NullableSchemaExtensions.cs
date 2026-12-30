@@ -12,6 +12,6 @@ internal static class NullableSchemaExtensions
         : new OpenApiSchema { OneOf = [new OpenApiSchema { Type = JsonSchemaType.Null }, schema] };
 
     // The inline schema of a nullable type has no type in two forms, and both allow null: any value, and a choice with null.
-    private static bool AllowsNull(IOpenApiSchema schema) =>
+    public static bool AllowsNull(this IOpenApiSchema schema) =>
         schema is OpenApiSchema inlineSchema && inlineSchema.Type?.HasFlag(JsonSchemaType.Null) != false;
 }

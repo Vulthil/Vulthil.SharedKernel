@@ -49,7 +49,7 @@ internal static class HostedServicePauses
             provider.GetRequiredService<ILogger<PausableHostedService>>()));
     }
 
-    private static IHostedService CreateService(ServiceDescriptor descriptor, IServiceProvider provider) =>
+    internal static IHostedService CreateService(ServiceDescriptor descriptor, IServiceProvider provider) =>
         (IHostedService)(descriptor.ImplementationInstance
             ?? descriptor.ImplementationFactory?.Invoke(provider)
             ?? ActivatorUtilities.CreateInstance(provider, descriptor.ImplementationType!));

@@ -50,6 +50,36 @@ public sealed class TestHostResetTests : BaseUnitTestCase
         }
     }
 
+    public sealed class DisposableService(ICollection<string> log, string name, Action onFirstDispose) : IHostedService, IDisposable
+    {
+        private Action? _onFirstDispose = onFirstDispose;
+
+        public Task StartAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+        public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+        public void Dispose()
+        {
+            log.Add($"dispose:{name}");
+            Interlocked.Exchange(ref _onFirstDispose, null)?.Invoke();
+        }
+    }
+
+    public sealed class AsyncDisposableService(ICollection<string> log, string name) : IHostedService, IDisposable, IAsyncDisposable
+    {
+        public Task StartAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+        public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+        public void Dispose() => log.Add($"dispose:{name}");
+
+        public ValueTask DisposeAsync()
+        {
+            log.Add($"disposeAsync:{name}");
+            return ValueTask.CompletedTask;
+        }
+    }
+
     private static readonly Func<CancellationToken, Task> Throw = _ => throw new InvalidOperationException("boom");
 
     private Task ResetAsync(IServiceProvider host, IReadOnlyCollection<IResettableResource> resources, params IResettableTestState[] testStates) =>
@@ -381,5 +411,30 @@ public sealed class TestHostResetTests : BaseUnitTestCase
 
         // Assert
         _log.ShouldBe(["stopping:lifecycle", "stop:lifecycle", "stopped:lifecycle"]);
+    }
+
+    [Fact]
+    public async Task ADisposalAfterAFailedDisposalThatBlocksOrFailsDoesNotKeepTheOtherServicesFromTheirDisposal()
+    {
+        // Arrange
+        using var release = new ManualResetEventSlim();
+        var disposeCalled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var blocking = new DisposableService(_log, "blocking", onFirstDispose: () =>
+        {
+            disposeCalled.SetResult();
+            release.Wait(CancellationToken);
+        });
+        using var failing = new DisposableService(_log, "failing", onFirstDispose: () => throw new InvalidOperationException("boom"));
+        await using var asyncDisposable = new AsyncDisposableService(_log, "async");
+
+        // Act
+        var disposal = Target.DisposeAfterFailedDisposalAsync([blocking, failing, new PlainService(_log), asyncDisposable]);
+        await disposeCalled.Task.WaitAsync(TimeSpan.FromSeconds(10), CancellationToken);
+        _timeProvider.Advance(TestHostReset.StepTimeout);
+        await disposal.WaitAsync(TimeSpan.FromSeconds(10), CancellationToken);
+        release.Set();
+
+        // Assert
+        _log.ShouldBe(["dispose:blocking", "dispose:failing", "disposeAsync:async"]);
     }
 }

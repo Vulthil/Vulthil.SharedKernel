@@ -277,6 +277,13 @@ internal sealed class TestHostScope : IAsyncDisposable
         /// <returns>A task that completes when every service stopped, failed to stop or timed out.</returns>
         public Task StopServicesAsync(IEnumerable<IHostedService> startedServices) => scope._reset.StopAfterFailedStartAsync(startedServices);
 
+        /// <summary>
+        /// Disposes the services that the service provider of their host did not reach when its disposal failed.
+        /// </summary>
+        /// <param name="undisposedServices">The services to dispose, in the order to dispose them.</param>
+        /// <returns>A task that completes when every service is disposed, failed to dispose or timed out.</returns>
+        public Task DisposeServicesAsync(IEnumerable<IHostedService> undisposedServices) => scope._reset.DisposeAfterFailedDisposalAsync(undisposedServices);
+
         public async ValueTask DisposeAsync()
         {
             try

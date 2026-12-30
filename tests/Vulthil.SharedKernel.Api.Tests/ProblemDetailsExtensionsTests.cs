@@ -189,6 +189,23 @@ public sealed class ProblemDetailsExtensionsTests : BaseUnitTestCase
     }
 
     [Fact]
+    public void ComposedCustomizationPreservesAnAlreadySetInstanceOnAnErrorPage()
+    {
+        // Arrange
+        var customize = CreateComposedCustomization();
+        var httpContext = new DefaultHttpContext();
+        httpContext.Features.Set<IExceptionHandlerPathFeature>(new ExceptionHandlerFeature { Path = "/widgets/1" });
+        var problemDetails = new ProblemDetails { Instance = "custom-instance" };
+        var context = new ProblemDetailsContext { HttpContext = httpContext, ProblemDetails = problemDetails };
+
+        // Act
+        customize.Invoke(context);
+
+        // Assert
+        Assert.Equal("custom-instance", problemDetails.Instance);
+    }
+
+    [Fact]
     public void ComposedCustomizationPreservesAnAlreadySetInstance()
     {
         // Arrange

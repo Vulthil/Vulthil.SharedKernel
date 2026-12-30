@@ -88,7 +88,7 @@ internal sealed class GlobalExceptionHandler(
     private void Log(HttpContext httpContext, Exception exception, int statusCode)
     {
         var sanitizedMethod = SanitizeForLog(httpContext.Request.Method);
-        var sanitizedPath = SanitizeForLog(httpContext.Request.Path.Value);
+        var sanitizedPath = SanitizeForLog(httpContext.GetRequestedPath().Value);
 
         if (!IsServerError(statusCode))
         {

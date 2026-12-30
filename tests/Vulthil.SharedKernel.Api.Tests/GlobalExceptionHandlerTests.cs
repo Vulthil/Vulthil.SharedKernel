@@ -116,6 +116,23 @@ public sealed class GlobalExceptionHandlerTests : BaseUnitTestCase
     }
 
     [Fact]
+    public async Task TryHandleAsyncLogsTheFailedPathWithoutLineBreaks()
+    {
+        // Arrange
+        var httpContext = new DefaultHttpContext();
+        httpContext.Request.Method = "GET";
+        httpContext.Request.Path = "/error-page";
+        httpContext.Features.Set<IExceptionHandlerPathFeature>(new ExceptionHandlerFeature { Path = "/orders/7\r\nforged\u2028line" });
+
+        // Act
+        await Target.TryHandleAsync(httpContext, new OrderLockedException(), CancellationToken);
+
+        // Assert
+        var logged = Assert.Single(GetMock<ILogger<GlobalExceptionHandler>>().Invocations, invocation => invocation.Method.Name == nameof(ILogger.Log));
+        Assert.Equal("Exception while processing GET /orders/7forgedline answered with 409", logged.Arguments[2]?.ToString());
+    }
+
+    [Fact]
     public async Task TryHandleAsyncAnswersABadHttpRequestExceptionThatCarriesAnErrorWithTheProblemItsErrorMapsTo()
     {
         // Arrange

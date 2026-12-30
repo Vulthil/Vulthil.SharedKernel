@@ -130,8 +130,9 @@ then has the wrong types or cannot read an answer. `AddOpenApiServices` adds the
   the media type, describe it with `.Produces<Stream>(200, "application/pdf")`, and the document has that media type.
 - **A client of version 2.3.0 or earlier gets other types** when it is generated again: a `double` becomes a `decimal`, and
   the cases get a base type. A client of version 2.4.2 or earlier gets the same `decimal` in a nullable struct, binary
-  content for a file, and items that can be null (`Money?` in place of `Money`). The JSON of the requests and responses is
-  the same.
+  content for a file, and items that can be null (`Money?` in place of `Money`). A property of a public error record that
+  can be null gets a nullable type too, and an enum that is never null gets a type without null (`Color` in place of
+  `Color?`). The JSON of the requests and responses is the same.
 
 ### Write the OpenAPI document in a build
 

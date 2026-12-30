@@ -17,7 +17,7 @@ namespace Vulthil.SharedKernel.Api;
 /// </remarks>
 internal sealed class SchemaNames
 {
-    private readonly ConcurrentDictionary<string, Type> _owners = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, object> _owners = new(StringComparer.Ordinal);
 
     /// <summary>
     /// Returns the name of the component schema of a type, or <see langword="null"/> when the document writes the schema
@@ -43,16 +43,36 @@ internal sealed class SchemaNames
     }
 
     /// <summary>
+    /// Returns the name of a case of a JSON polymorphic type. ASP.NET Core puts the name of the polymorphic type in front of
+    /// it to make the name of the component.
+    /// </summary>
+    /// <param name="polymorphicType">The polymorphic type.</param>
+    /// <param name="polymorphicTypeName">The name of the component schema of the polymorphic type.</param>
+    /// <param name="caseType">The type of the case.</param>
+    /// <param name="defaultName">
+    /// The name that the case has already, or <see langword="null"/> for a type that the document writes inline in any other
+    /// place, such as a list.
+    /// </param>
+    public string NameOfCase(JsonTypeInfo polymorphicType, string polymorphicTypeName, Type caseType, string? defaultName)
+    {
+        defaultName ??= IsNestedInItsPolymorphicType(caseType, polymorphicType.Options) ? SimpleNameOf(caseType) : QualifiedNameOf(caseType);
+
+        return Reserve(polymorphicTypeName + defaultName, (polymorphicType.Type, caseType))[polymorphicTypeName.Length..];
+    }
+
+    /// <summary>
     /// Takes a component name for the schema of a type. Returns <see langword="false"/> when the name belongs to another
     /// type.
     /// </summary>
-    public bool TryReserve(string name, Type owner) => _owners.GetOrAdd(name, owner) == owner;
+    public bool TryReserve(string name, Type owner) => TryReserveFor(name, owner);
 
-    private string Reserve(string name, Type type)
+    private bool TryReserveFor(string name, object owner) => _owners.GetOrAdd(name, owner).Equals(owner);
+
+    private string Reserve(string name, object owner)
     {
         var number = 1;
         var uniqueName = name;
-        while (!TryReserve(uniqueName, type))
+        while (!TryReserveFor(uniqueName, owner))
         {
             number++;
             uniqueName = $"{name}{number}";

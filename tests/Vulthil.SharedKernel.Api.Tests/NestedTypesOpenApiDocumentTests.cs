@@ -110,7 +110,7 @@ public sealed class NestedTypesOpenApiDocumentTests : BaseUnitTestCase
         var schemas = SchemasOf(await ReadDocumentAsync(static IStock () => null!));
 
         // Assert
-        var items = schemas[Prefix + "IStock"]!["anyOf"]![0]!["properties"]!["$values"]!["items"]!;
+        var items = schemas[$"{Prefix}IStock{Prefix}FeeCollection"]!["allOf"]![1]!["properties"]!["$values"]!["items"]!;
         ((string?)items["oneOf"]![0]!["type"]).ShouldBe("null");
         ((string?)items["oneOf"]![1]!["$ref"]).ShouldBe($"#/components/schemas/{Prefix}Money");
     }

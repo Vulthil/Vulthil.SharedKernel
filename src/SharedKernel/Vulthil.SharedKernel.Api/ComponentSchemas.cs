@@ -41,9 +41,24 @@ internal static class ComponentSchemas
         document.MoveInnerSchemas(schema, FindText(schema, NameKey));
 
     /// <summary>
-    /// Returns whether the schema has a name, so that ASP.NET Core moves it to the components.
+    /// Returns the name of the schema, or <see langword="null"/> when it has no name. ASP.NET Core moves a schema with a name
+    /// to the components.
     /// </summary>
-    public static bool HasComponentName(this OpenApiSchema schema) => !string.IsNullOrEmpty(FindText(schema, NameKey));
+    public static string? FindComponentName(this OpenApiSchema schema) => FindText(schema, NameKey) is { Length: > 0 } name ? name : null;
+
+    /// <summary>
+    /// Returns whether the schema has a name.
+    /// </summary>
+    public static bool HasComponentName(this OpenApiSchema schema) => schema.FindComponentName() is not null;
+
+    /// <summary>
+    /// Gives the schema a name, so that it moves to the components.
+    /// </summary>
+    public static void SetComponentName(this OpenApiSchema schema, string name)
+    {
+        schema.Metadata ??= new Dictionary<string, object>(StringComparer.Ordinal);
+        schema.Metadata[NameKey] = name;
+    }
 
     /// <summary>
     /// Marks the schema of a property that can be null. Only a schema with a name has the mark, because any other schema has

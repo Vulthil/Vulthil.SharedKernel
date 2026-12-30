@@ -88,7 +88,7 @@ public sealed class RepeatedCollectionsOpenApiDocumentTests : BaseUnitTestCase
         var schemas = SchemasOf(await ReadDocumentAsync(static () => new Family(new Numbered(), [], [])));
 
         // Assert
-        var numbered = schemas[Prefix + "Group"]!["anyOf"]![0]!.AsObject();
+        var numbered = schemas[$"{Prefix}Group{Prefix}Numbered"]!["allOf"]![1]!.AsObject();
         numbered["properties"]!["$values"]!["items"].ShouldNotBeNull();
         numbered.ContainsKey("items").ShouldBeFalse();
     }

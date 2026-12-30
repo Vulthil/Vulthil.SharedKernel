@@ -85,7 +85,7 @@ first one. `AddOpenApiServices` gives each type its own name:
 | A nested type, such as `PlaceOrder.Request` | The names of the types around it come first: `PlaceOrderRequest` |
 | A generic type with a nested type in it, such as `Page<PlaceOrder.Response>` | `PageOfPlaceOrderResponse` |
 | A case that is nested in its `[JsonPolymorphic]` type, such as `DeliveryStatus.Failed` | ASP.NET Core puts the name of that type first: `DeliveryStatusFailed` |
-| A type whose name another type already has, for example from another namespace | A number at the end: `Address`, `Address2` |
+| A type or a case whose name another type already has, for example from another namespace | A number at the end: `Address`, `Address2` |
 
 - **The numbers follow the order of the endpoints.** A new endpoint can move a number to another type. Give the types
   different names when a client is generated from the document.
@@ -114,6 +114,7 @@ then has the wrong types or cannot read an answer. `AddOpenApiServices` adds the
 | An enum that is sent as text (`JsonStringEnumConverter`) | `type: string` next to its values |
 | A `decimal` | `format: decimal`, and not `double`, so money stays exact |
 | A `[JsonPolymorphic]` type with a discriminator | A base schema with the discriminator. The schema of each case inherits from it with `allOf` |
+| A case that is a list or a dictionary, such as `class Fees : List<Money>, IStock` | A schema with a name, the same as for any other case. The items of the list are in `$values` |
 | A type that comes a second time, such as the second `List<List<int>>` of a type, or a class inside a class that comes again | Its complete schema. ASP.NET Core can write an empty schema for it |
 | An item of a list or a value of a dictionary that can be null, such as in `List<Money?>` | A choice between `null` and the schema of the struct or enum, the same as for a property of that type |
 | A property with a default value, or a property with `[Obsolete]` | The fact at the property, and not in the schema of its type, because other properties use that schema too |
@@ -121,8 +122,8 @@ then has the wrong types or cannot read an answer. `AddOpenApiServices` adds the
 
 - **A type with cases is a base type in the client.** The client can check the case with `is`, as in the service. A
   generator that makes a union from `anyOf` gets a base type here too.
-- **Some types with cases stay `anyOf`:** a type whose cases are sent without the discriminator, and a type whose cases
-  allow no other JSON properties (`JsonUnmappedMemberHandling.Disallow`).
+- **Some types with cases stay `anyOf`:** a type whose cases are sent without the discriminator, a type with a case that
+  is a dictionary, and a type whose cases allow no other JSON properties (`JsonUnmappedMemberHandling.Disallow`).
 - **A nullable struct** such as `Money?` has the same schema as the struct, with the facts of this table in its members.
 - **A type in a C# union** has the same schema as in any other answer, with the facts of this table in its members.
 - **A C# union with a case that can be null**, such as `union Payment(Money?, Refusal)`, can be `null` in the JSON, so its

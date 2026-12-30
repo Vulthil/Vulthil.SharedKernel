@@ -137,6 +137,7 @@ internal sealed class EmptySchemasTransformer : IOpenApiSchemaTransformer, IOpen
         emptySchema.AdditionalProperties = describedSchema.AdditionalProperties;
         emptySchema.AdditionalPropertiesAllowed = describedSchema.AdditionalPropertiesAllowed;
         emptySchema.AnyOf = describedSchema.AnyOf;
+        emptySchema.Discriminator = describedSchema.Discriminator;
     }
 
     private static bool Contains(OpenApiSchema schema, OpenApiSchema wanted)

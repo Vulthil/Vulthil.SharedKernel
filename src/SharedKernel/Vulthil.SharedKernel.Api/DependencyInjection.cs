@@ -91,6 +91,7 @@ public static class DependencyInjection
             options.AddSchemaTransformer(new FileTypesSchemaTransformer());
             options.AddSchemaTransformer(new ProblemDetailsSchemaTransformer());
             options.AddSchemaTransformer(new PropertyFactsSchemaTransformer());
+            options.AddSchemaTransformer(new PolymorphicCasesSchemaTransformer(schemaNames));
             var emptySchemas = new EmptySchemasTransformer();
             options.AddSchemaTransformer(emptySchemas);
             options.AddDocumentTransformer(emptySchemas);

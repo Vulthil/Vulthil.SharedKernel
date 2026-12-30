@@ -9,8 +9,10 @@ namespace Vulthil.SharedKernel.Api;
 /// <summary>
 /// Handles otherwise-uncaught exceptions by writing an RFC 7807 <see cref="ProblemDetails"/> response and logging the
 /// failure. An exception that carries an error (<see cref="IHasError"/>, such as a domain exception) is answered with
-/// the problem response its error maps to — the same response a failed result with that error produces. Every other
-/// exception is answered with a generic 500 whose body never includes the exception message.
+/// the problem response its error maps to — the same response a failed result with that error produces. A
+/// <see cref="BadHttpRequestException"/>, which ASP.NET Core throws for a request it cannot read, is answered with its
+/// own <see cref="BadHttpRequestException.StatusCode"/>. Every other exception is answered with a generic 500. The body
+/// of these last two never includes the exception message.
 /// </summary>
 /// <param name="problemDetailsService">The service used to write the problem-details response.</param>
 /// <param name="logger">The logger used to record the exception.</param>
@@ -22,9 +24,7 @@ internal sealed class GlobalExceptionHandler(
     {
         ArgumentNullException.ThrowIfNull(httpContext);
 
-        var problemDetails = exception is IHasError { Error: { } error }
-            ? CustomResults.CreateProblemDetails(error)
-            : CreateUnexpectedErrorProblemDetails();
+        var problemDetails = CreateProblemDetails(exception);
         var statusCode = problemDetails.Status ?? StatusCodes.Status500InternalServerError;
 
         Log(httpContext, exception, statusCode);
@@ -39,6 +39,24 @@ internal sealed class GlobalExceptionHandler(
         }).ConfigureAwait(false);
     }
 
+    private static ProblemDetails CreateProblemDetails(Exception exception) => exception switch
+    {
+        IHasError { Error: { } error } => CustomResults.CreateProblemDetails(error),
+        BadHttpRequestException badRequest => CreateBadRequestProblemDetails(badRequest),
+        _ => CreateUnexpectedErrorProblemDetails(),
+    };
+
+    /// <summary>
+    /// Creates a body with only a status code. The problem-details service adds the title and the type of that code, as
+    /// it does for an empty error response. ASP.NET Core throws for a request that a minimal API cannot bind only when
+    /// <c>RouteHandlerOptions.ThrowOnBadRequest</c> is on, as it is by default in Development, and otherwise sets the
+    /// status code, so both ways give the client the same status code.
+    /// </summary>
+    private static ProblemDetails CreateBadRequestProblemDetails(BadHttpRequestException exception) => new()
+    {
+        Status = exception.StatusCode,
+    };
+
     private static ProblemDetails CreateUnexpectedErrorProblemDetails() => new()
     {
         Title = "An unexpected error occurred",
@@ -47,8 +65,9 @@ internal sealed class GlobalExceptionHandler(
     };
 
     /// <summary>
-    /// Logs a server error at <see cref="LogLevel.Error"/>. A client error comes from the error the exception carries,
-    /// so the request was answered as designed and the exception is logged at <see cref="LogLevel.Warning"/>.
+    /// Logs a server error at <see cref="LogLevel.Error"/>. A client error comes from the exception itself: from the error
+    /// it carries, or from the status code of a bad request. The request was answered as designed, so the exception is
+    /// logged at <see cref="LogLevel.Warning"/>.
     /// </summary>
     private void Log(HttpContext httpContext, Exception exception, int statusCode)
     {
@@ -59,7 +78,7 @@ internal sealed class GlobalExceptionHandler(
         {
             logger.LogWarning(
                 exception,
-                "Exception while processing {Method} {Path} answered with {StatusCode} from the error it carries",
+                "Exception while processing {Method} {Path} answered with {StatusCode}",
                 sanitizedMethod,
                 sanitizedPath,
                 statusCode);

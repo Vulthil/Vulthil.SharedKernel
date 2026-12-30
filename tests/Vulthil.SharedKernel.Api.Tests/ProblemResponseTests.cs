@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Net.Http.Headers;
 using System.Text.Json.Nodes;
 using FluentValidation.Results;
 using Microsoft.AspNetCore.Builder;
@@ -7,6 +8,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Vulthil.Results;
 using Vulthil.SharedKernel.Application;
@@ -40,25 +42,33 @@ public sealed class ProblemResponseTests : BaseUnitTestCase
 
     protected override async ValueTask InitializeAsyncCore()
     {
-        var builder = WebApplication.CreateBuilder();
+        _app = await StartServerAsync(Environments.Production);
+        _client = _app.GetTestClient();
+    }
+
+    private async Task<WebApplication> StartServerAsync(string environment)
+    {
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = environment });
         builder.WebHost.UseTestServer();
         builder.Logging.ClearProviders().AddProvider(_logs);
         builder.Services.AddProblemDetailsHandling();
         builder.Services.AddControllers().AddApplicationPart(typeof(ProblemResponseTests).Assembly);
 
-        _app = builder.Build();
-        _app.UseProblemDetailsHandling();
-        _app.MapControllers();
-        _app.MapGet("/minimal/not-found", () => WidgetNotFound.ToIResult());
-        _app.MapGet("/minimal/gone", () => WidgetGone.ToIResult());
-        _app.MapGet("/minimal/validation", () => InvalidWidget.ToIResult());
-        _app.MapGet("/minimal/name-missing", () => Result.Failure<string>(new ValidationError([Error.Validation(NameMissing.ErrorCode, NameMissing.ErrorMessage) with { Field = NameMissing.PropertyName }])).ToIResult());
-        _app.MapGet("/throws/domain", IResult () => throw new WidgetGoneException());
-        _app.MapGet("/throws/validation", IResult () => throw new CommandValidationException([NameMissing]));
-        _app.MapGet("/throws/unexpected", IResult () => throw new InvalidOperationException(UnexpectedMessage));
+        var app = builder.Build();
+        app.UseProblemDetailsHandling();
+        app.MapControllers();
+        app.MapGet("/minimal/not-found", () => WidgetNotFound.ToIResult());
+        app.MapGet("/minimal/gone", () => WidgetGone.ToIResult());
+        app.MapGet("/minimal/validation", () => InvalidWidget.ToIResult());
+        app.MapGet("/minimal/name-missing", () => Result.Failure<string>(new ValidationError([Error.Validation(NameMissing.ErrorCode, NameMissing.ErrorMessage) with { Field = NameMissing.PropertyName }])).ToIResult());
+        app.MapPost("/minimal/widgets", (NewWidget widget) => TypedResults.Ok(widget));
+        app.MapGet("/throws/domain", IResult () => throw new WidgetGoneException());
+        app.MapGet("/throws/validation", IResult () => throw new CommandValidationException([NameMissing]));
+        app.MapGet("/throws/unexpected", IResult () => throw new InvalidOperationException(UnexpectedMessage));
 
-        await _app.StartAsync(CancellationToken);
-        _client = _app.GetTestClient();
+        await app.StartAsync(CancellationToken);
+
+        return app;
     }
 
     protected override async ValueTask DisposeAsyncCore()
@@ -193,9 +203,66 @@ public sealed class ProblemResponseTests : BaseUnitTestCase
         Assert.IsType<InvalidOperationException>(entry.Exception);
     }
 
+    [Theory]
+    [InlineData("/minimal/widgets", "application/json", StatusCodes.Status400BadRequest)]
+    [InlineData("/minimal/widgets", null, StatusCodes.Status415UnsupportedMediaType)]
+    [InlineData("/mvc/widgets", "application/json", StatusCodes.Status400BadRequest)]
+    [InlineData("/mvc/widgets", null, StatusCodes.Status415UnsupportedMediaType)]
+    public async Task ARequestThatCannotBeReadGetsTheSameStatusCodeInDevelopmentAsInProduction(string path, string? contentType, int expectedStatus)
+    {
+        // Arrange
+        await using var developmentServer = await StartServerAsync(Environments.Development);
+        using var developmentClient = developmentServer.GetTestClient();
+
+        // Act
+        var development = await PostMalformedJsonAsync(developmentClient, path, contentType);
+        var production = await PostMalformedJsonAsync(Client, path, contentType);
+
+        // Assert
+        Assert.Equal(expectedStatus, production.Status);
+        Assert.Equal(expectedStatus, development.Status);
+        Assert.Equal(expectedStatus, (int?)development.Body["status"]);
+        Assert.Equal("application/problem+json", development.ContentType);
+        Assert.Equal($"POST {path}", development.Instance);
+        Assert.False(string.IsNullOrEmpty(development.RequestId));
+    }
+
+    [Fact]
+    public async Task MalformedJsonIsAnsweredInDevelopmentWithoutTheExceptionMessageAndLoggedAsAWarning()
+    {
+        // Arrange
+        await using var developmentServer = await StartServerAsync(Environments.Development);
+        using var developmentClient = developmentServer.GetTestClient();
+
+        // Act
+        var problem = await PostMalformedJsonAsync(developmentClient, "/minimal/widgets", "application/json");
+
+        // Assert
+        Assert.Equal("Bad Request", (string?)problem.Body["title"]);
+        Assert.Equal(["status", "title", "type"], problem.Body.Select(member => member.Key).Order(StringComparer.Ordinal));
+        var entry = Assert.Single(_logs.EntriesFor<GlobalExceptionHandler>());
+        Assert.Equal(LogLevel.Warning, entry.Level);
+        Assert.IsType<BadHttpRequestException>(entry.Exception);
+    }
+
     private async Task<CapturedProblem> GetProblemAsync(string path)
     {
         using var response = await Client.GetAsync(new Uri(path, UriKind.Relative), CancellationToken);
+
+        return await ReadProblemAsync(response);
+    }
+
+    private static async Task<CapturedProblem> PostMalformedJsonAsync(HttpClient client, string path, string? contentType)
+    {
+        using var content = new StringContent("""{ "name": """);
+        content.Headers.ContentType = contentType is null ? null : new MediaTypeHeaderValue(contentType);
+        using var response = await client.PostAsync(new Uri(path, UriKind.Relative), content, CancellationToken);
+
+        return await ReadProblemAsync(response);
+    }
+
+    private static async Task<CapturedProblem> ReadProblemAsync(HttpResponseMessage response)
+    {
         var body = JsonNode.Parse(await response.Content.ReadAsStringAsync(CancellationToken))!.AsObject();
 
         var instance = (string?)body["instance"];
@@ -208,6 +275,8 @@ public sealed class ProblemResponseTests : BaseUnitTestCase
     }
 
     private sealed record CapturedProblem(int Status, string? ContentType, JsonObject Body, string? Instance, string? RequestId);
+
+    public sealed record NewWidget(string Name);
 
     public sealed class WidgetGoneException() : DomainException(WidgetGone);
 
@@ -253,4 +322,7 @@ public sealed class ProblemResponseTestsController : ControllerBase
 
     [HttpGet("validation")]
     public IActionResult WidgetIsInvalid() => ProblemResponseTests.InvalidWidget.ToActionResult(this);
+
+    [HttpPost("widgets")]
+    public IActionResult AddWidget(ProblemResponseTests.NewWidget widget) => Ok(widget);
 }

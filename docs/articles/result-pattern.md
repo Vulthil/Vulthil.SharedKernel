@@ -444,8 +444,14 @@ implements `IHasError` is answered with the same problem response as a failed re
   `Outcome`; it carries the `ValidationError`, so the client gets the same `400` validation problem as a failed result.
 - An exception of your own can implement `IHasError` to be answered the same way.
 
-Every other exception is answered with a generic `500` whose body never includes the exception message. The handler
-logs a client error (`4xx`) at `Warning` and a server error at `Error`.
+A `BadHttpRequestException` is answered with its own `StatusCode`. ASP.NET Core throws it for a request it cannot read:
+`400` for malformed JSON or a missing parameter, `413` for a body that is too large, `415` for a body that is not JSON. By
+default, a minimal API throws it for a request it cannot bind only in Development (`RouteHandlerOptions.ThrowOnBadRequest`)
+and otherwise only sets the status code, so the client gets the same status code in every environment.
+
+Every other exception is answered with a generic `500`. The body of a `BadHttpRequestException` or a generic `500` never
+includes the exception message; the log has it. The handler logs a client error (`4xx`) at `Warning` and a server error
+at `Error`.
 
 ### Documenting the errors an endpoint can produce
 

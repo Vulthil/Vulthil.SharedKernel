@@ -453,6 +453,18 @@ Every other exception is answered with a generic `500`. The body of a `BadHttpRe
 includes the exception message; the log has it. The handler logs a client error (`4xx`) at `Warning` and a server error
 at `Error`.
 
+The exception handler middleware of ASP.NET Core can add its own `Error` line for an unhandled exception. It adds none for
+a client error, also when the client does not accept JSON, or when an error page of your own answers the request with a
+status code below `500`. To decide yourself, set `SuppressDiagnosticsCallback`. Your callback replaces this rule. It also
+controls the `Microsoft.AspNetCore.Diagnostics.HandledException` diagnostic event and the `error.type` tag that the
+middleware adds to the `http.server.request.duration` metric:
+
+```csharp
+builder.Services.Configure<ExceptionHandlerOptions>(options =>
+    options.SuppressDiagnosticsCallback = context =>
+        context.ExceptionHandledBy == ExceptionHandledType.ExceptionHandlerService); // The default of ASP.NET Core.
+```
+
 ### Documenting the errors an endpoint can produce
 
 An [`Outcome`](#outcome-the-errors-in-the-type) names its errors in its type, so it documents them itself (see

@@ -28,6 +28,12 @@ public static class ProblemDetailsExtensions
     /// can get the status code of an exception without a body, and the exception handler middleware otherwise replaces
     /// such a 404 with a 500. Configure <see cref="ExceptionHandlerOptions"/> after this call to change the setting.
     /// </para>
+    /// <para>
+    /// This also sets <see cref="ExceptionHandlerOptions.SuppressDiagnosticsCallback"/>, unless the application sets its own
+    /// callback. The global exception handler logs an exception that maps to a client error as a warning, and the exception
+    /// handler middleware then adds no error log for it, also when the client does not accept JSON. The middleware keeps
+    /// its default behavior for a server error.
+    /// </para>
     /// </remarks>
     /// <param name="services">The service collection.</param>
     /// <returns>The service collection for chaining.</returns>
@@ -37,7 +43,11 @@ public static class ProblemDetailsExtensions
 
         services.AddProblemDetails();
         services.PostConfigure<ProblemDetailsOptions>(ComposeProblemDetailsEnrichment);
-        services.Configure<ExceptionHandlerOptions>(options => options.AllowStatusCode404Response = true);
+        services.Configure<ExceptionHandlerOptions>(options =>
+        {
+            options.AllowStatusCode404Response = true;
+            options.SuppressDiagnosticsCallback ??= GlobalExceptionHandler.SuppressMiddlewareDiagnostics;
+        });
         services.AddExceptionHandler<GlobalExceptionHandler>();
 
         return services;

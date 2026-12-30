@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
@@ -65,6 +66,75 @@ public sealed class ProblemDetailsExtensionsTests : BaseUnitTestCase
         // Assert
         Assert.Equal("/error", options.ExceptionHandlingPath.Value);
         Assert.False(options.AllowStatusCode404Response);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AddProblemDetailsHandlingKeepsTheSuppressDiagnosticsCallbackOfTheAppRegardlessOfRegistrationOrder(bool appConfiguresFirst)
+    {
+        // Arrange
+        var services = new ServiceCollection();
+        static bool AppCallback(ExceptionHandlerSuppressDiagnosticsContext context) => false;
+        Func<ExceptionHandlerSuppressDiagnosticsContext, bool> appCallback = AppCallback;
+
+        if (appConfiguresFirst)
+        {
+            services.Configure<ExceptionHandlerOptions>(options => options.SuppressDiagnosticsCallback = appCallback);
+            services.AddProblemDetailsHandling();
+        }
+        else
+        {
+            services.AddProblemDetailsHandling();
+            services.Configure<ExceptionHandlerOptions>(options => options.SuppressDiagnosticsCallback = appCallback);
+        }
+
+        using var provider = services.BuildServiceProvider();
+
+        // Act
+        var options = provider.GetRequiredService<IOptions<ExceptionHandlerOptions>>().Value;
+
+        // Assert
+        Assert.Same(appCallback, options.SuppressDiagnosticsCallback);
+    }
+
+    public static TheoryData<ExceptionHandledType> EveryHandledType => new(Enum.GetValues<ExceptionHandledType>());
+
+    public static MatrixTheoryData<ExceptionHandledType, int> EveryHandledTypeWithAServerErrorAndAClientErrorStatus => new(
+        Enum.GetValues<ExceptionHandledType>(),
+        [StatusCodes.Status500InternalServerError, StatusCodes.Status404NotFound]);
+
+    [Theory]
+    [MemberData(nameof(EveryHandledType))]
+    public void TheMiddlewareDiagnosticsOfAClientErrorAreSuppressedHoweverItWasAnswered(ExceptionHandledType handledBy)
+    {
+        // Act
+        var suppressed = SuppressesDiagnostics(new BadHttpRequestException("The request is malformed."), StatusCodes.Status400BadRequest, handledBy);
+
+        // Assert
+        Assert.True(suppressed);
+    }
+
+    [Theory]
+    [MemberData(nameof(EveryHandledTypeWithAServerErrorAndAClientErrorStatus))]
+    public void TheMiddlewareDiagnosticsOfAServerErrorAreSuppressedOnlyWhenAnExceptionHandlerAnsweredIt(ExceptionHandledType handledBy, int responseStatus)
+    {
+        // Act
+        var suppressed = SuppressesDiagnostics(new InvalidOperationException(), responseStatus, handledBy);
+
+        // Assert
+        Assert.Equal(handledBy == ExceptionHandledType.ExceptionHandlerService, suppressed);
+    }
+
+    [Theory]
+    [MemberData(nameof(EveryHandledType))]
+    public void TheMiddlewareDiagnosticsOfAClientErrorAnsweredWithAServerErrorAreSuppressedOnlyWhenAnExceptionHandlerAnsweredIt(ExceptionHandledType handledBy)
+    {
+        // Act
+        var suppressed = SuppressesDiagnostics(new BadHttpRequestException("The request is malformed."), StatusCodes.Status500InternalServerError, handledBy);
+
+        // Assert
+        Assert.Equal(handledBy == ExceptionHandledType.ExceptionHandlerService, suppressed);
     }
 
     [Fact]
@@ -179,6 +249,25 @@ public sealed class ProblemDetailsExtensionsTests : BaseUnitTestCase
 
         // Assert
         Assert.Equal(activity.Id, problemDetails.Extensions["traceId"]);
+    }
+
+    private static bool SuppressesDiagnostics(Exception exception, int responseStatus, ExceptionHandledType handledBy)
+    {
+        var services = new ServiceCollection();
+        services.AddProblemDetailsHandling();
+        using var provider = services.BuildServiceProvider();
+        var callback = provider.GetRequiredService<IOptions<ExceptionHandlerOptions>>().Value.SuppressDiagnosticsCallback;
+        Assert.NotNull(callback);
+
+        var httpContext = new DefaultHttpContext();
+        httpContext.Response.StatusCode = responseStatus;
+
+        return callback(new ExceptionHandlerSuppressDiagnosticsContext
+        {
+            HttpContext = httpContext,
+            Exception = exception,
+            ExceptionHandledBy = handledBy,
+        });
     }
 
     private static Action<ProblemDetailsContext> CreateComposedCustomization()

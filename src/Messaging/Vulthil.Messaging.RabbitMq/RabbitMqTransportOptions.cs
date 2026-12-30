@@ -17,7 +17,8 @@ public sealed class RabbitMqTransportOptions
     /// <summary>
     /// Gets or sets the maximum number of channels the publisher pools for concurrent publishing. Each channel
     /// awaits its own publisher confirm, so a larger pool allows more in-flight publishes at the cost of more
-    /// broker channels. Must be at least 1. Default is 10.
+    /// broker channels. The consumers publish the copies for the delayed retry queues on the same channels. Must be at
+    /// least 1. Default is 10.
     /// </summary>
     [Range(1, int.MaxValue)]
     public int PublishChannelPoolSize { get; set; } = DefaultPublishChannelPoolSize;

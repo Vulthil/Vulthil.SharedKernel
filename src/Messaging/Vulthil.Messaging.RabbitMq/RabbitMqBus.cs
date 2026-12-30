@@ -4,6 +4,7 @@ using Vulthil.Messaging.Queues;
 using Vulthil.Messaging.RabbitMq.Consumers;
 using Vulthil.Messaging.RabbitMq.HealthChecks;
 using Vulthil.Messaging.RabbitMq.Logging;
+using Vulthil.Messaging.RabbitMq.Publishing;
 using Vulthil.Messaging.RabbitMq.Topology;
 using Vulthil.Messaging.Transport;
 
@@ -13,6 +14,7 @@ internal sealed class RabbitMqBus : ITransport, IAsyncDisposable
 {
     private readonly DeliveryDispatcher _dispatcher;
     private readonly IConnection _connection;
+    private readonly IInternalPublisher _publisher;
     private readonly IMessageConfigurationProvider _messageConfigurationProvider;
     private readonly RabbitMqBusStartupStatus _startupStatus;
     private readonly RabbitMqConsumerChannelStatus _channelStatus;
@@ -26,6 +28,7 @@ internal sealed class RabbitMqBus : ITransport, IAsyncDisposable
     public RabbitMqBus(
         DeliveryDispatcher dispatcher,
         IConnection connection,
+        IInternalPublisher publisher,
         IMessageConfigurationProvider messageConfigurationProvider,
         RabbitMqBusStartupStatus startupStatus,
         RabbitMqConsumerChannelStatus channelStatus,
@@ -36,6 +39,7 @@ internal sealed class RabbitMqBus : ITransport, IAsyncDisposable
     {
         _dispatcher = dispatcher;
         _connection = connection;
+        _publisher = publisher;
         _messageConfigurationProvider = messageConfigurationProvider;
         _startupStatus = startupStatus;
         _channelStatus = channelStatus;
@@ -139,6 +143,7 @@ internal sealed class RabbitMqBus : ITransport, IAsyncDisposable
                         _dispatcher,
                         queue,
                         channel,
+                        _publisher,
                         plans,
                         _messageConfigurationProvider,
                         workerLogger,

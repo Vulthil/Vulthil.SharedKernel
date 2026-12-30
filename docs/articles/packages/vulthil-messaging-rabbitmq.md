@@ -91,7 +91,8 @@ is lower.
 Transport tuning binds from the `Messaging:RabbitMq` section and can be overridden in
 code (code takes precedence). The publisher pools channels for concurrent publishing —
 each leased channel awaits its own publisher confirm — so `PublishChannelPoolSize`
-(default `10`) bounds how many publishes can be in flight at once.
+(default `10`) bounds how many publishes can be in flight at once, together with the copies that
+the consumers publish for a [delayed retry](../messaging.md#when-the-broker-does-not-store-the-retry-copy).
 
 ```json
 {

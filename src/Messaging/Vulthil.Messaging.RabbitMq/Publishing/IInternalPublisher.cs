@@ -13,8 +13,9 @@ internal interface IInternalPublisher
         CancellationToken cancellationToken);
 
     /// <summary>
-    /// Publishes a built send to the broker's default exchange, routed to its destination queue. No topology
-    /// declaration is performed — the destination queue is owned by the receiving service.
+    /// Publishes a built message that must reach a queue: a send, or the copy of a delivery for its queue's retry queue.
+    /// It completes when the broker confirmed the message, and throws when the broker refused it or no queue took it. No
+    /// topology declaration is performed — the consuming side owns the destination queue.
     /// </summary>
     Task InternalSendAsync(
         RabbitMqOutgoingMessage message,

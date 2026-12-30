@@ -8,6 +8,7 @@ using Vulthil.Messaging.Abstractions.Consumers;
 using Vulthil.Messaging.Queues;
 using Vulthil.Messaging.RabbitMq.Consumers;
 using Vulthil.Messaging.RabbitMq.HealthChecks;
+using Vulthil.Messaging.RabbitMq.Publishing;
 using Vulthil.Messaging.Transport;
 using Vulthil.xUnit;
 
@@ -26,6 +27,7 @@ public sealed class RabbitMqConsumerWorkerRetryTests : BaseUnitTestCase
     private readonly QueueDefinition _queue = new(QueueName);
     private readonly IMessageConfigurationProvider _provider = TestProviders.Build();
     private readonly List<CapturedPublish> _publishes = [];
+    private readonly List<RabbitMqOutgoingMessage> _retryCopies = [];
     private readonly FakeTimeProvider _timeProvider = new();
     private readonly Mock<IChannel> _channel;
 
@@ -68,6 +70,10 @@ public sealed class RabbitMqConsumerWorkerRetryTests : BaseUnitTestCase
             .Callback((string exchange, string routingKey, bool _, BasicProperties props, ReadOnlyMemory<byte> body, CancellationToken _) =>
                 _publishes.Add(new CapturedPublish(exchange, routingKey, props, body.ToArray())))
             .Returns(ValueTask.CompletedTask);
+        GetMock<IInternalPublisher>()
+            .Setup(p => p.InternalSendAsync(It.IsAny<RabbitMqOutgoingMessage>(), It.IsAny<CancellationToken>()))
+            .Callback((RabbitMqOutgoingMessage message, CancellationToken _) => _retryCopies.Add(message))
+            .Returns(Task.CompletedTask);
     }
 
     private static string HandlerIdentity(Type consumerType, Type messageType)
@@ -173,9 +179,11 @@ public sealed class RabbitMqConsumerWorkerRetryTests : BaseUnitTestCase
         _ackCount.ShouldBe(1);
         _nackCount.ShouldBe(0);
 
-        var republish = _publishes.ShouldHaveSingleItem();
+        _publishes.ShouldBeEmpty();
+        var republish = _retryCopies.ShouldHaveSingleItem();
         republish.Exchange.ShouldBe(RetryExchange);
         republish.RoutingKey.ShouldBe(QueueName);
+        republish.Mandatory.ShouldBeTrue();
         republish.Properties.Expiration.ShouldBe("5000");
         republish.Properties.Headers!.ShouldContainKeyAndValue(RetryCountHeader, 1);
 
@@ -197,7 +205,7 @@ public sealed class RabbitMqConsumerWorkerRetryTests : BaseUnitTestCase
         await DeliverAsync(new OrderMessage("order-fractional"));
 
         // Assert
-        var republish = _publishes.ShouldHaveSingleItem();
+        var republish = _retryCopies.ShouldHaveSingleItem();
         republish.Exchange.ShouldBe(RetryExchange);
         republish.Properties.Expiration.ShouldBe(expectedExpiration);
     }
@@ -218,7 +226,7 @@ public sealed class RabbitMqConsumerWorkerRetryTests : BaseUnitTestCase
         await DeliverAsync(new OrderMessage("order-jittered"));
 
         // Assert
-        var expiration = _publishes.ShouldHaveSingleItem().Properties.Expiration.ShouldNotBeNull();
+        var expiration = _retryCopies.ShouldHaveSingleItem().Properties.Expiration.ShouldNotBeNull();
         long.TryParse(expiration, NumberStyles.None, CultureInfo.InvariantCulture, out var milliseconds).ShouldBeTrue();
         milliseconds.ShouldBeInRange(800L, 1200L);
     }
@@ -250,6 +258,7 @@ public sealed class RabbitMqConsumerWorkerRetryTests : BaseUnitTestCase
         _ackCount.ShouldBe(1);
         _nackCount.ShouldBe(0);
         _publishes.ShouldBeEmpty();
+        _retryCopies.ShouldBeEmpty();
     }
 
     [Fact]
@@ -275,6 +284,7 @@ public sealed class RabbitMqConsumerWorkerRetryTests : BaseUnitTestCase
         _ackCount.ShouldBe(1);
         _nackCount.ShouldBe(0);
         _publishes.ShouldBeEmpty();
+        _retryCopies.ShouldBeEmpty();
     }
 
     [Fact]
@@ -339,6 +349,7 @@ public sealed class RabbitMqConsumerWorkerRetryTests : BaseUnitTestCase
         _ackCount.ShouldBe(1);
         _nackCount.ShouldBe(0);
         _publishes.ShouldBeEmpty();
+        _retryCopies.ShouldBeEmpty();
     }
 
     [Fact]
@@ -365,6 +376,7 @@ public sealed class RabbitMqConsumerWorkerRetryTests : BaseUnitTestCase
         _ackCount.ShouldBe(0);
         _nackCount.ShouldBe(0);
         _publishes.ShouldBeEmpty();
+        _retryCopies.ShouldBeEmpty();
     }
 
     private sealed record CapturedPublish(string Exchange, string RoutingKey, BasicProperties Properties, byte[] Body);

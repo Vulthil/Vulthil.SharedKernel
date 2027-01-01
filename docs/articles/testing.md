@@ -117,7 +117,8 @@ Key features:
   `Client` or `ScopedServices` — `GetMock<IWeatherClient>()`, `Use<IWeatherClient>(stub)` or `UseReal<...>()` — and
   the test runs on a per-test copy of the host with that service replaced. Register under the type the application
   resolves (`Use<IWeatherClient>(stub)`, not `Use(stub)`). A test that registers nothing runs on the shared host;
-  registering after the host is built throws, so a test never silently runs against the real service. Outbound HTTP
+  registering after the host is built throws, so a test never silently runs against the real service. A mock that many
+  tests of the class need is faster as a [shared mock](#shared-mocks), and outbound HTTP
   has its own mock, see [below](#mocking-outbound-http-dependencies). The per-test host uses the class's databases and
   virtual hosts, so while it runs, the shared host pauses its restartable hosted services (see the reset below) and
   resumes them after the test: the two hosts never compete for the same queue or the same database rows.
@@ -272,6 +273,94 @@ The view creates the namespace when the factory starts and deletes it when the c
 
 A scope lives as long as its factory: one test class. All tests of the class — and the per-test hosts they build — share its database and virtual host. The database is reset after each test, but the queues are not purged, so a message that one test leaves in a queue is delivered during the next test of the class. Wait for the messages a test publishes before the test ends.
 
+### Settings of the test host
+
+The test host reads the same settings as the application on the PC of a developer, because it runs in the Development
+environment. Control what it sees in `ConfigureCustomWebHost`:
+
+```csharp
+protected override void ConfigureCustomWebHost(IWebHostBuilder builder) => builder
+    .UseSetting("Carrier:SimulatorEnabled", "false")  // gives a setting a value
+    .ClearSetting("KeyVault:Url")                     // makes a setting empty, so Program.cs adds no key vault
+    .RemoveUserSecrets();                             // takes away the user secrets of the developer
+```
+
+- `ClearSetting(key)` sets the setting to an empty string. It wins over the appsettings files, the user secrets, the
+  environment variables and the sources that `Program.cs` adds. The setting is empty and not missing, so test it with
+  `string.IsNullOrEmpty`. The settings below the key keep their values.
+- `RemoveUserSecrets()` makes a test that needs a user secret fail on the PC of the developer too, and not first in CI.
+  A `secrets.json` file of the project itself stays.
+
+`Program.cs` also reads settings before it calls `builder.Build()`. What it sees there depends on the method:
+
+| Method | Before `builder.Build()` | After it |
+|---|---|---|
+| `ClearSetting` | Empty, when `Program.cs` gives its `args` to `WebApplication.CreateBuilder(args)` | Always empty |
+| `RemoveUserSecrets` | The user secrets are still there | The user secrets are gone |
+
+For a user secret that `Program.cs` reads before `builder.Build()`, add a `ClearSetting` or a `UseSetting` for that key.
+
+> [!IMPORTANT]
+> Give `args` to `WebApplication.CreateBuilder(args)`. The settings of a test reach `Program.cs` through them. Without
+> them, the application does not get the Development environment or a value from `UseSetting`, and it gets the
+> connection strings of the containers only when it calls `builder.Build()`. Code that reads a connection string before
+> that moment then connects to another database than the test.
+
+### Shared mocks
+
+Register a mock on the factory when many tests of a class need it. The shared host then uses this one mock for the
+whole class, so no test builds a host of its own:
+
+```csharp
+public sealed class AppWebFactory : BaseWebApplicationFactory<Program>
+{
+    public AppWebFactory(AppContainerHost containerHost) : base(containerHost)
+    {
+        // The setups given here are the start of every test. They are optional.
+        AddSharedMock<IWeatherClient>(mock => mock
+            .Setup(client => client.GetTemperatureAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(20));
+    }
+}
+
+public sealed class WeatherTests(AppWebFactory factory) : BaseIntegrationTestCase<Program>(factory), IClassFixture<AppWebFactory>
+{
+    [Fact]
+    public async Task Warns_when_it_freezes()
+    {
+        SharedMock<IWeatherClient>()
+            .Setup(client => client.GetTemperatureAsync("oslo", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(-5);
+
+        var warning = await Client.GetStringAsync("/warnings/oslo", CancellationToken);
+
+        warning.ShouldBe("Frost");
+        SharedMock<IWeatherClient>().Verify(client => client.GetTemperatureAsync("oslo", It.IsAny<CancellationToken>()), Times.Once);
+    }
+}
+```
+
+`SharedMock<T>()` and `GetMock<T>()` are different:
+
+| | `SharedMock<T>()` | `GetMock<T>()` |
+|---|---|---|
+| Registered | One time, in the constructor of the factory | In the test |
+| Host | The shared host of the class | A new host for this test, which costs time |
+| Setup | At any time in the test | Register it before the first use of `Factory`, `Client` or `ScopedServices` |
+| Use it when | Many tests need the mock | One test needs a mock and the other tests need the real service |
+
+- The mock replaces every registration of the service, also one from `ConfigureCustomWebHost`. A registration with a key
+  stays.
+- A double that a test registers itself (`Use`, `GetMock`, `UseReal`) replaces the shared mock in the host of that test
+  only. A per-test host with other doubles uses the same shared mock.
+- After each test, the mock loses its setups and its recorded calls, and the default setups are applied again. This
+  happens in the same pause as the reset of the database. A plain `BackgroundService` that calls the mock keeps running
+  in that pause, unless the factory [pauses it too](#pausing-other-hosted-services).
+- The recorded calls also hold what the application calls while a host starts or stops, and while its background services
+  start again after a reset. The test that runs next sees these calls.
+- A second `AddSharedMock` for the same service throws, and so does `SharedMock<T>()` for a service without a shared
+  mock.
+
 ### Mocking outbound HTTP dependencies
 
 For a service that calls an external API through an `HttpClient` from `IHttpClientFactory`, register an in-process HTTP mock on the factory. It replaces that client's primary message handler, so the real client code runs (URL building, serialization, the delegating-handler pipeline) and only the wire is faked. Both **typed** clients (`AddHttpClient<TClient, ...>()`, generic client types included) and **named** clients (`AddHttpClient("name")`) are supported; for typed clients the implementation type does not need to be accessible:
@@ -327,7 +416,7 @@ var request = HttpMock<IWeatherClient>().ReceivedRequests.ShouldHaveSingleItem()
 request.Headers["Authorization"].ShouldHaveSingleItem().ShouldBe("Bearer test-token");
 ```
 
-Mock state is reset after each test, together with the database, so stubs and captured requests never leak between tests. The test case resets the mocks in its teardown; a test does not call a reset itself.
+Mock state is reset after each test, together with the database, so stubs and captured requests never leak between tests. The test case resets the mocks in its teardown, also when the test never used the host; a test does not call a reset itself.
 
 ### Keeping tables with fixed data
 

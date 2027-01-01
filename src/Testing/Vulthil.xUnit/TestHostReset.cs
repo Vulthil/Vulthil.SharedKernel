@@ -19,6 +19,8 @@ internal sealed class TestHostReset(TimeProvider timeProvider)
     /// <summary>The bound on each stop, reset and restart step.</summary>
     internal static readonly TimeSpan StepTimeout = TimeSpan.FromSeconds(30);
 
+    private const string FailedResetMessage = "Resetting the test host after the test failed; every remaining step still ran.";
+
     /// <summary>
     /// Returns the restartable hosted services that the host of <paramref name="hostServices"/> runs.
     /// </summary>
@@ -55,13 +57,25 @@ internal sealed class TestHostReset(TimeProvider timeProvider)
 
         var resetSteps = resources
             .Select(resource => RunStepAsync(token => resource.ResetAsync(resourceServices, token).AsTask(), $"Resetting '{resource.GetType().Name}'", (resource as IHasResetTimeout)?.ResetTimeout))
-            .Concat(testStates.Select(testState => RunStepAsync(token => testState.ResetAsync(token).AsTask(), $"Resetting '{testState.GetType().Name}'")));
+            .Concat(ResetSteps(testStates));
         var resetFailures = await Task.WhenAll(resetSteps).ConfigureAwait(false);
         failures.AddRange(resetFailures.OfType<Exception>());
 
         await StartAsync(stoppedServices, failures).ConfigureAwait(false);
 
-        ThrowIfFailed(failures, "Resetting the test host after the test failed; every remaining step still ran.");
+        ThrowIfFailed(failures, FailedResetMessage);
+    }
+
+    /// <summary>
+    /// Resets test states in parallel when no test host runs, so there is no service to pause.
+    /// </summary>
+    /// <param name="testStates">The test states to reset.</param>
+    /// <returns>A task that completes when every test state is reset.</returns>
+    /// <exception cref="AggregateException">One or more resets failed or timed out; every other one still ran.</exception>
+    public async Task ResetAsync(IReadOnlyCollection<IResettableTestState> testStates)
+    {
+        var failures = await Task.WhenAll(ResetSteps(testStates)).ConfigureAwait(false);
+        ThrowIfFailed([.. failures.OfType<Exception>()], FailedResetMessage);
     }
 
     /// <summary>
@@ -164,6 +178,12 @@ internal sealed class TestHostReset(TimeProvider timeProvider)
                 failures);
         }
     }
+
+    private IEnumerable<Task<Exception?>> ResetSteps(IEnumerable<IResettableTestState> testStates) =>
+        testStates.Select(testState => RunStepAsync(token => testState.ResetAsync(token).AsTask(), $"Resetting '{NameOf(testState)}'"));
+
+    private static string NameOf(IResettableTestState testState) =>
+        testState is SharedMock sharedMock ? $"{nameof(SharedMock)}<{sharedMock.ServiceType.Name}>" : testState.GetType().Name;
 
     private static string NameOf(IRestartableHostedService service) =>
         service is PausableHostedService pausable ? pausable.ServiceName : service.GetType().Name;

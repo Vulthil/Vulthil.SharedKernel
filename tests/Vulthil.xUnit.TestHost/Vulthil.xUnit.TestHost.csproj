@@ -1,2 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
+
+	<PropertyGroup>
+		<!-- The tests write and delete the user secrets of this id. The test runs of both target frameworks, and those of
+		     several checkouts on one PC, can run at the same time, so each of them has an id of its own. -->
+		<UserSecretsId>vulthil-xunit-test-host-$(TargetFramework)-$([MSBuild]::StableStringHash('$(MSBuildProjectDirectory)'))</UserSecretsId>
+	</PropertyGroup>
+
 </Project>

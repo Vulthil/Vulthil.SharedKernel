@@ -2,7 +2,11 @@
 // starts and disposes on a thread of its own.
 using Vulthil.xUnit.TestHost;
 
-var builder = WebApplication.CreateBuilder(args);
+var ignoresArguments = args.Contains($"--{TestHostSettings.IgnoresArguments}={bool.TrueString}");
+var builder = ignoresArguments ? WebApplication.CreateBuilder() : WebApplication.CreateBuilder(args);
+builder.Configuration.AddJsonFile("secrets.json", optional: true);
+builder.Configuration[TestHostSettings.WrittenByTheApplication] = bool.TrueString;
+builder.Services.AddSingleton(new EarlySettings(builder.Configuration[TestHostSettings.Probe]));
 var catchesFailures = builder.Configuration.GetValue<bool>(TestHostSettings.CatchesFailures);
 
 try

@@ -207,7 +207,7 @@ public sealed class TestHostScopeTests : BaseUnitTestCase
     }
 
     [Fact]
-    public async Task ResetPausesTheRunningHostAndResetsTheResourcesWithTheNewestHost()
+    public async Task ResetPausesTheRunningHostAndResetsTheResourcesWithTheNewestHostAndTheMocks()
     {
         // Arrange
         var container = AddContainer("db", "Db");
@@ -218,12 +218,11 @@ public sealed class TestHostScopeTests : BaseUnitTestCase
         await Target.CreateHostLifecycle(testHost).StartAsync(CancellationToken);
 
         // Act
-        await Target.ResetAsync([new RecordingResource(_log, "http")]);
+        await Target.ResetAsync([new RecordingTestState(_log, "mock")]);
 
         // Assert
         ServiceEvents().ShouldBe(["stop:shared", "stop:test", "start:test"]);
-        _log.ShouldContain("reset:db");
-        _log.ShouldContain("reset:http");
+        _log.ToArray()[^4..].ShouldBe(["stop:test", "reset:db", "reset-state:mock", "start:test"]);
         container.View!.ResetServices.ShouldHaveSingleItem().ShouldBeSameAs(testHost);
     }
 
@@ -282,16 +281,17 @@ public sealed class TestHostScopeTests : BaseUnitTestCase
     }
 
     [Fact]
-    public async Task ResetWithoutALiveHostDoesNothing()
+    public async Task ResetWithoutALiveHostResetsOnlyTheMocks()
     {
         // Arrange
         AddContainer("db", "Db");
         await Target.InitializeAsync();
 
         // Act
-        await Target.ResetAsync([new RecordingResource(_log, "http")]);
+        await Target.ResetAsync([new RecordingTestState(_log, "mock")]);
 
         // Assert
+        TestStateResets().ShouldBe(["reset-state:mock"]);
         _log.ShouldNotContain(entry => entry.StartsWith("reset:", StringComparison.Ordinal));
     }
 
@@ -678,15 +678,6 @@ public sealed class TestHostScopeTests : BaseUnitTestCase
         public Task StartAsync(CancellationToken cancellationToken) => throw new InvalidOperationException(message);
 
         public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
-    }
-
-    public sealed class RecordingResource(ConcurrentQueue<string> log, string name) : IResettableResource
-    {
-        public ValueTask ResetAsync(IServiceProvider serviceProvider, CancellationToken cancellationToken = default)
-        {
-            log.Enqueue($"reset:{name}");
-            return ValueTask.CompletedTask;
-        }
     }
 
     public sealed class RecordingTestState(ConcurrentQueue<string> log, string name) : IResettableTestState

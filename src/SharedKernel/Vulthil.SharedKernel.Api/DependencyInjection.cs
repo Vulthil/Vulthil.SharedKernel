@@ -66,6 +66,13 @@ public static class DependencyInjection
     /// names a file type has binary content.
     /// </para>
     /// <para>
+    /// Every operation has a <c>500</c> answer, an operation that needs a login has a <c>401</c>, and an operation that needs
+    /// more than a login, such as a role, has a <c>403</c> too. They have the problem details schema, and a body that the
+    /// operation describes itself for its <c>401</c> or <c>403</c> stays. Use
+    /// <see cref="SecuritySchemeExtensions.AddSecurityScheme"/> in <paramref name="configure"/> to show the login of the
+    /// application in the document.
+    /// </para>
+    /// <para>
     /// A project that sets the MSBuild property <c>OpenApiGenerateDocuments</c> to <c>true</c> writes the document in its
     /// build, which starts the application to read it. In that run the web server is the only hosted service that starts,
     /// and <c>ValidateOnStart</c> does not check the options, so the build needs no message broker, no database, and no

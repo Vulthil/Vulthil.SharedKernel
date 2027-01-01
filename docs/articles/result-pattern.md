@@ -487,7 +487,8 @@ app.UseProblemDetailsHandling();
 ```
 
 Without the middleware, the handler never runs. `UseProblemDetailsHandling()` also adds the status-code pages, so an
-empty error response (for example a `404` for an unknown route) gets a problem body too. An exception that
+empty error response (for example a `404` for an unknown route, or the
+[`401` and `403`](packages/vulthil-sharedkernel-api.md#401-and-403-answers) of the authorization) gets a problem body too. An exception that
 implements `IHasError` is answered with the same problem response as a failed result with its error:
 
 - A `DomainException` carries the `Error` it was created with, so
@@ -528,9 +529,10 @@ and the endpoint declares its errors once, in error terms, never as status codes
 - Controllers (or a minimal API lambda): `[ProducesError(ErrorType.NotFound)]`, one attribute per error type.
 
 Both emit standard response metadata (`ProducesErrorAttribute` is a `ProducesResponseTypeAttribute`), so OpenAPI
-documents exactly the declared problem responses — with the status and body schema taken from the same mapping the
+documents the declared problem responses — with the status and body schema taken from the same mapping the
 runtime uses — plus a `500` on every operation, because an unclassified `Failure` is always possible. An endpoint
-that declares nothing documents its success response and `500` only.
+that declares nothing documents its success response and `500`. An endpoint with authorization also documents the
+[`401` and `403`](packages/vulthil-sharedkernel-api.md#401-and-403-answers) of that authorization.
 
 ### An outcome documents itself
 

@@ -31,6 +31,7 @@
   </Folder>
   <Folder Name="/samples/">
     <File Path="samples/aspire.config.json" />
+    <File Path="samples/.editorconfig" />
     <File Path="samples/Directory.Build.props" />
     <File Path="samples/Directory.Build.targets" />
     <File Path="samples/README.md" />
@@ -85,6 +86,7 @@
     <File Path="src/Results/version.json" />
     <Project Path="src/Results/Vulthil.Results/Vulthil.Results.csproj" />
     <Project Path="src/Results/Vulthil.Results.Analyzers/Vulthil.Results.Analyzers.csproj" />
+    <Project Path="src/Results/Vulthil.Results.Analyzers.CodeFixes/Vulthil.Results.Analyzers.CodeFixes.csproj" />
   </Folder>
   <Folder Name="/src/Extensions/">
     <File Path="src/Extensions/Directory.Build.props" />

@@ -102,11 +102,12 @@ it is a struct with `Match`, `Map` and `Bind`. See
 ### Ignored results
 
 ```csharp
-await orders.SaveAsync(cancellationToken);        // warning VRES001: a failure is lost
-_ = await orders.SaveAsync(cancellationToken);    // ignored on purpose
+await orders.SaveAsync(cancellationToken);                 // warning VRES001: a failure is lost
+var result = await orders.SaveAsync(cancellationToken);    // warning VRES002, when no code reads 'result'
+_ = await orders.SaveAsync(cancellationToken);             // ignored on purpose
 ```
 
-The package has an analyzer that warns about a call whose result nobody reads. See
+The package has analyzers that warn about a result that nobody reads, and about a `Value` without a check. See
 [Result Pattern — Ignored Results](../result-pattern.md#ignored-results).
 
 ### Converting nullable values

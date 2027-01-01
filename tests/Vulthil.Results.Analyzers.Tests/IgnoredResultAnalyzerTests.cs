@@ -1,75 +1,11 @@
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
-using Microsoft.CodeAnalysis.Diagnostics;
 using Vulthil.xUnit;
 
 namespace Vulthil.Results.Analyzers.Tests;
 
-/// <summary>
-/// Runs the analyzer on small pieces of code that call the same shop service.
-/// </summary>
 public sealed class IgnoredResultAnalyzerTests : BaseUnitTestCase
 {
-    private const string ResultsAssembly = "Vulthil.Results.dll";
-
-    private const string Shop = """
-        global using System;
-        global using System.Collections.Generic;
-        global using System.Linq.Expressions;
-        global using System.Text.Json;
-        global using System.Threading.Tasks;
-        global using Vulthil.Results;
-
-        public abstract record StockError(string Code, string Description) : Error(Code, Description);
-        public sealed record SoldOut() : StockError("Stock.SoldOut", "Sold out");
-
-        public sealed class ImportResult() : Result(true, Error.None);
-
-        public interface ICommand<TResponse>;
-        public sealed record Ship : ICommand<Result<int>>;
-
-        public interface IShop
-        {
-            Result Save();
-            Result<int> Count();
-            Outcome<int, StockError> Reserve();
-            Task<Result> SaveAsync();
-            Task<Result<int>> CountAsync();
-            Task<Outcome<int, StockError>> ReserveAsync();
-            ValueTask<Result> CloseAsync();
-            TResponse Send<TResponse>(ICommand<TResponse> command);
-            void Ping();
-            Task<int> PingAsync();
-        }
-
-        public static class ShopExtensions
-        {
-            public static Result Log(this Result result) => result;
-            public static Task<Result<T>> LogAsync<T>(this Task<Result<T>> result) => result;
-            public static Task<T> WithTimeout<T>(this Task<T> task) => task;
-            public static Result<string> Print(this Result<int> result) => result.Map(count => $"{count}");
-            public static T ShouldBeOfType<T>(this object? value) => (T)value!;
-            public static T ShouldNotBeNull<T>(this T value) => value;
-
-            extension(Result result)
-            {
-                public Result Trace() => result;
-            }
-        }
-
-        public static class Check
-        {
-            public static T IsType<T>(object? value) => (T)value!;
-        }
-
-        """;
-
-    private static readonly ImmutableArray<MetadataReference> _references =
-        [.. ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator).Select(static path => MetadataReference.CreateFromFile(path))];
-
-    private static readonly CSharpCompilation _shop = CreateCompilation(Shop, _references);
-
     public static TheoryData<string, string> ResultsThatNobodyReads => new()
     {
         { "shop.Save();", "Save" },
@@ -189,7 +125,7 @@ public sealed class IgnoredResultAnalyzerTests : BaseUnitTestCase
     public async Task AnIgnoredResultIsReported(string statement, string name)
     {
         // Act
-        var diagnostics = await AnalyzeStatementAsync(statement);
+        var diagnostics = await ShopCode.AnalyzeStatementAsync<IgnoredResultAnalyzer>(statement, CancellationToken);
 
         // Assert
         ShouldReport(diagnostics, name);
@@ -203,7 +139,7 @@ public sealed class IgnoredResultAnalyzerTests : BaseUnitTestCase
     public async Task AResultThatIsNotIgnoredIsNotReported(string statement)
     {
         // Act
-        var diagnostics = await AnalyzeStatementAsync(statement);
+        var diagnostics = await ShopCode.AnalyzeStatementAsync<IgnoredResultAnalyzer>(statement, CancellationToken);
 
         // Assert
         diagnostics.ShouldBeEmpty();
@@ -213,13 +149,13 @@ public sealed class IgnoredResultAnalyzerTests : BaseUnitTestCase
     public async Task AResponseWithTheOutcomeConstraintIsReported()
     {
         // Act
-        var diagnostics = await AnalyzeAsync("""
+        var diagnostics = await ShopCode.AnalyzeAsync<IgnoredResultAnalyzer>("""
             public sealed class Behavior<TResponse>
                 where TResponse : IOutcome
             {
                 public async Task HandleAsync(Func<Task<TResponse>> next) => await next();
             }
-            """);
+            """, CancellationToken);
 
         // Assert
         ShouldReport(diagnostics, "next");
@@ -229,7 +165,7 @@ public sealed class IgnoredResultAnalyzerTests : BaseUnitTestCase
     public async Task TheReportIsAWarningOnTheIgnoredCall()
     {
         // Act
-        var diagnostics = await AnalyzeStatementAsync("await shop.SaveAsync();");
+        var diagnostics = await ShopCode.AnalyzeStatementAsync<IgnoredResultAnalyzer>("await shop.SaveAsync();", CancellationToken);
 
         // Assert
         var diagnostic = diagnostics.ShouldHaveSingleItem();
@@ -241,7 +177,7 @@ public sealed class IgnoredResultAnalyzerTests : BaseUnitTestCase
     public async Task GeneratedCodeIsNotReported()
     {
         // Act
-        var diagnostics = await AnalyzeAsync("// <auto-generated/>\npublic static class Program { public static void Run(IShop shop) => shop.Save(); }");
+        var diagnostics = await ShopCode.AnalyzeAsync<IgnoredResultAnalyzer>("// <auto-generated/>\npublic static class Program { public static void Run(IShop shop) => shop.Save(); }", CancellationToken);
 
         // Assert
         diagnostics.ShouldBeEmpty();
@@ -259,10 +195,9 @@ public sealed class IgnoredResultAnalyzerTests : BaseUnitTestCase
                 public static void Run() => Save();
             }
             """;
-        var references = _references.RemoveAll(static reference => Path.GetFileName(reference.Display) == ResultsAssembly);
 
         // Act
-        var diagnostics = await AnalyzeAsync(CreateCompilation(Source, references));
+        var diagnostics = await ShopCode.AnalyzeWithoutThePackageAsync<IgnoredResultAnalyzer>(Source, CancellationToken);
 
         // Assert
         diagnostics.ShouldBeEmpty();
@@ -274,33 +209,4 @@ public sealed class IgnoredResultAnalyzerTests : BaseUnitTestCase
         diagnostic.Id.ShouldBe("VRES001");
         diagnostic.GetMessage(null).ShouldBe($"The result of '{name}' is ignored, so a failure is lost. Handle the result or return it. To ignore it on purpose, assign it to '_'.");
     }
-
-    private static Task<ImmutableArray<Diagnostic>> AnalyzeStatementAsync(string statement) => AnalyzeAsync($$"""
-        public static class Program
-        {
-            public static async Task RunAsync(IShop shop)
-            {
-                await Task.Yield();
-                {{statement}}
-            }
-        }
-        """);
-
-    private static Task<ImmutableArray<Diagnostic>> AnalyzeAsync(string source) =>
-        AnalyzeAsync(_shop.AddSyntaxTrees(Parse(source)));
-
-    private static async Task<ImmutableArray<Diagnostic>> AnalyzeAsync(CSharpCompilation compilation)
-    {
-        compilation.GetDiagnostics(CancellationToken).Where(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error).ShouldBeEmpty();
-
-        return await compilation.WithAnalyzers([new IgnoredResultAnalyzer()]).GetAnalyzerDiagnosticsAsync(CancellationToken);
-    }
-
-    private static CSharpCompilation CreateCompilation(string source, ImmutableArray<MetadataReference> references) => CSharpCompilation.Create(
-        "Shop",
-        [Parse(source)],
-        references,
-        new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
-
-    private static SyntaxTree Parse(string source) => CSharpSyntaxTree.ParseText(source, new CSharpParseOptions(LanguageVersion.Latest));
 }

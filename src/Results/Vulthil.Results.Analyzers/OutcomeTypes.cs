@@ -10,6 +10,7 @@ internal sealed class OutcomeTypes
 {
     private readonly Compilation _compilation;
     private readonly INamedTypeSymbol _outcome;
+    private readonly ISymbol? _valueOfResult;
     private readonly INamedTypeSymbol? _expressionTree;
     private readonly ImmutableArray<INamedTypeSymbol?> _tasks;
 
@@ -17,6 +18,7 @@ internal sealed class OutcomeTypes
     {
         _compilation = compilation;
         _outcome = outcome;
+        _valueOfResult = compilation.GetTypeByMetadataName("Vulthil.Results.Result`1")?.GetMembers("Value").SingleOrDefault();
         _expressionTree = compilation.GetTypeByMetadataName("System.Linq.Expressions.Expression`1");
         _tasks =
         [
@@ -46,6 +48,8 @@ internal sealed class OutcomeTypes
 
     public bool IsTask(ITypeSymbol? type) =>
         type is INamedTypeSymbol { IsGenericType: true } && _tasks.Contains(type.OriginalDefinition, SymbolEqualityComparer.Default);
+
+    public bool IsValueOfResult(IPropertySymbol property) => AreSame(property.OriginalDefinition, _valueOfResult);
 
     public bool IsExpressionTree(ITypeSymbol? type) => type is not null && AreSame(type.OriginalDefinition, _expressionTree);
 

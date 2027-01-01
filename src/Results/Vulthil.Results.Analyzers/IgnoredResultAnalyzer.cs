@@ -21,24 +21,24 @@ internal sealed class IgnoredResultAnalyzer : DiagnosticAnalyzer
         {
             if (OutcomeTypes.Of(start.Compilation) is { } types)
             {
-                var failures = new SeenFailures(types);
-                start.RegisterOperationAction(statement => Analyze(statement, types, failures), OperationKind.ExpressionStatement);
+                var handled = new HandledResults(types);
+                start.RegisterOperationAction(statement => Analyze(statement, types, handled), OperationKind.ExpressionStatement);
             }
         });
     }
 
-    private static void Analyze(OperationAnalysisContext context, OutcomeTypes types, SeenFailures failures)
+    private static void Analyze(OperationAnalysisContext context, OutcomeTypes types, HandledResults handled)
     {
         var value = ((IExpressionStatementOperation)context.Operation).Operation;
         if (value is IAssignmentOperation ||
             types.OutcomeOf(value.Type) is null ||
-            failures.Include(value) ||
+            handled.AreSeen(value) ||
             IsInExpressionTree(value, types))
         {
             return;
         }
 
-        context.ReportDiagnostic(Diagnostic.Create(Diagnostics.IgnoredResult, value.Syntax.GetLocation(), NameOf(value)));
+        context.ReportDiagnostic(Diagnostic.Create(Diagnostics.IgnoredResult, value.Syntax.GetLocation(), value.Describe()));
     }
 
     // An expression tree describes a call and does not make it, and C# does not allow the assignment to '_' in it.
@@ -54,21 +54,4 @@ internal sealed class IgnoredResultAnalyzer : DiagnosticAnalyzer
 
         return false;
     }
-
-    private static string NameOf(IOperation value) => value switch
-    {
-        IAwaitOperation awaited => NameOf(awaited.Operation),
-        IConditionalAccessOperation access => NameOf(access.WhenNotNull),
-        IInvocationOperation { Instance: { } task } when IsPartOfAwaiting(task.Type) => NameOf(task),
-        IInvocationOperation { TargetMethod.MethodKind: MethodKind.DelegateInvoke, Instance: { } function and not IConditionalAccessInstanceOperation } => NameOf(function),
-        IInvocationOperation call => call.TargetMethod.Name,
-        IMemberReferenceOperation reference => reference.Member.Name,
-        ILocalReferenceOperation reference => reference.Local.Name,
-        IParameterReferenceOperation reference => reference.Parameter.Name,
-        _ => value.Type?.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat) ?? value.Syntax.ToString(),
-    };
-
-    // A task and its awaiters have methods such as ConfigureAwait and GetResult, which say nothing about the call.
-    private static bool IsPartOfAwaiting(ITypeSymbol? type) =>
-        type?.ContainingNamespace?.ToDisplayString() is "System.Threading.Tasks" or "System.Runtime.CompilerServices";
 }

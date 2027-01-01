@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Mvc.Abstractions;
 using Microsoft.AspNetCore.Mvc.ApiExplorer;
 using Microsoft.AspNetCore.OpenApi;
 using Microsoft.Extensions.DependencyInjection;
@@ -147,7 +148,7 @@ public sealed class ProblemDetailsOperationTransformerTests : BaseUnitTestCase
     private static OpenApiOperationTransformerContext CreateContext() => new()
     {
         DocumentName = "v1",
-        Description = new ApiDescription(),
+        Description = new ApiDescription { ActionDescriptor = new ActionDescriptor() },
         Document = new OpenApiDocument(),
         ApplicationServices = new ServiceCollection().AddOpenApiServices().BuildServiceProvider(),
     };

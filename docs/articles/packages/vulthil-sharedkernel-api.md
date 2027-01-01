@@ -37,7 +37,8 @@ public sealed class GetUserEndpoint : IEndpoint
 returned as one problem response (RFC 7807) with the status mapped from the `ErrorType` and the error's description
 as `detail`. Every problem lists the error messages by field in `errors` and their codes under the same keys in
 `errorCodes`; a validation failure is the standard validation problem, with one entry for each inner error. Declare the errors an endpoint can produce with `ProducesErrors(...)` (or `[ProducesError(...)]`), in
-error terms, and OpenAPI documents exactly those problem responses plus a `500` on every operation. See
+error terms, and OpenAPI documents those problem responses. It also has a `500` on every operation, and the
+[`401` and `403`](#401-and-403-answers) of the authorization. See
 [Result Pattern — Mapping to HTTP Responses](../result-pattern.md#mapping-to-http-responses).
 
 An `Outcome<TValue, TError>` lists its errors in its type, so its `ToIResult()` documents them without `ProducesErrors(...)`.
@@ -64,7 +65,8 @@ app.MapOpenApiEndpoints();
 
 `AddProblemDetailsHandling()` registers the problem-details service and the exception handler, and
 `UseProblemDetailsHandling()` adds the middleware that runs them. Call it first, so it wraps the whole pipeline.
-See [Result Pattern — Exceptions that carry an error](../result-pattern.md#exceptions-that-carry-an-error).
+See [Result Pattern — Exceptions that carry an error](../result-pattern.md#exceptions-that-carry-an-error), and
+[401 and 403 answers](#401-and-403-answers) for the requests that authorization refuses.
 
 `MapEndpoints` maps to any `IEndpointRouteBuilder` and returns it, so a route group maps the endpoints under its
 prefix:
@@ -152,6 +154,129 @@ then has the wrong types or cannot read an answer. `AddOpenApiServices` adds the
   public error record has its own name, as in any other answer (`Money`), and is not a copy with a name from the record
   (`RefundRefusedAmount`). The JSON of the requests and responses is the same.
 
+### 401 and 403 answers
+
+ASP.NET Core answers a request without a login with `401`, and a request of a user without rights with `403`. Both answers
+have no body of their own. With `AddProblemDetailsHandling()` and `UseProblemDetailsHandling()` they have a complete problem
+body:
+
+```json
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.2",
+  "title": "Unauthorized",
+  "status": 401,
+  "instance": "GET /orders",
+  "requestId": "0HNR803REMK41:00000001",
+  "traceId": "00-b99bb0fe4a009243737adf57cae819bf-5a0b0a6ad9ae77a3-00"
+}
+```
+
+- **The place of `UseAuthorization()` does not matter.** `WebApplication` runs the authorization in front of your own
+  middleware when you do not call `UseAuthorization()`. Those answers have the body too, and so has the `500` of an exception
+  in an authorization handler. This does not work when you call `UseProblemDetailsHandling()` in a branch, such as in
+  `UseWhen(...)`.
+- **The rest of the answer stays the same:** the `WWW-Authenticate` header, a body that the authentication scheme writes
+  itself, the redirect of a cookie login, and an `IAuthorizationMiddlewareResultHandler` of the application.
+- **A client that does not accept JSON** gets the status code as plain text.
+- **An endpoint with `[SkipStatusCodePages]`** keeps an empty answer.
+
+`AddOpenApiServices` describes both answers, with the `ProblemDetails` schema as `application/problem+json`:
+
+| Operation | Answers |
+|---|---|
+| Needs a login, such as `[Authorize]` | `401` |
+| Needs more than a login, such as a role, a claim or a requirement of your own | `401` and `403` |
+| Open for everyone | None of them |
+
+- **An answer that the operation describes itself stays**, for example with `ProducesErrors(...)`, `.ProducesProblem(403)` or
+  `[ProducesResponseType<MyError>(401)]`. An answer without a body gets the `ProblemDetails` body.
+- **The document does not know a check that is not authorization**, such as your own middleware, an endpoint filter or an
+  MVC authorization filter that answers `401`. Declare that answer by hand:
+
+  ```csharp
+  app.MapGet("/orders", GetOrders)
+      .AddEndpointFilter<ApiKeyFilter>()
+      .ProducesErrors(ErrorType.Unauthorized);
+  ```
+
+  A controller or an action uses `[ProducesError(ErrorType.Unauthorized)]`.
+- **A cookie login sends a browser page to its login page** with `302`. An endpoint that returns plain text or HTML is such a
+  page, and the document still shows `401` for it.
+- **A policy that lets everyone in**, such as `RequireAssertion(_ => true)`, gives the operation both answers, because only a
+  request can tell the result of a policy.
+- **A policy that does not exist, or a policy provider that fails**, does not stop the document. The operation has both
+  answers, and a warning in the log tells the reason.
+- **An action of a controller can have several routes**, when the application calls `MapControllers()` in more than one route
+  group. The document has one operation for the action, and that is the route without a prefix. When each route has a prefix,
+  the operation has the answers of its strictest route.
+
+### Show the login in the OpenAPI document
+
+ASP.NET Core does not tell in the document which login an API uses. Describe the login with `AddSecurityScheme`:
+
+```csharp
+builder.Services.AddOpenApiServices("v1", options =>
+    options.AddSecurityScheme("bearer", _ => new OpenApiSecurityScheme
+    {
+        Type = SecuritySchemeType.Http,
+        Scheme = "bearer",
+    }));
+```
+
+The document then has the login with the name `bearer`, and each operation that needs a login refers to it. The method only
+describes the login, so register the authentication and the authorization of the application as usual.
+
+The function gets the services of the application, for example to read the address of a login server:
+
+```csharp
+options.AddSecurityScheme("oidc", services => new OpenApiSecurityScheme
+{
+    Type = SecuritySchemeType.OpenIdConnect,
+    OpenIdConnectUrl = new Uri($"{services.GetRequiredService<IOptions<LoginOptions>>().Value.Authority}/.well-known/openid-configuration"),
+});
+```
+
+The document follows the rules that ASP.NET Core uses for a request:
+
+| Operation | Has the login |
+|---|---|
+| `[Authorize]` on the endpoint, the controller or the action | Yes |
+| `RequireAuthorization(...)` on the endpoint, its route group or `MapControllers()` | Yes |
+| An attribute that implements `IAuthorizationRequirementData` | Yes |
+| An `AuthorizeFilter` in the filters of MVC | Yes |
+| No authorization of its own, and the application has a `FallbackPolicy` | Yes. The document asks the `IAuthorizationPolicyProvider` of the application, so your own provider works too |
+| `[AllowAnonymous]` or `AllowAnonymous()`, also next to one of the above | No |
+
+The [`401` and `403` answers](#401-and-403-answers) of these operations are in the document with and without
+`AddSecurityScheme`, and the limits of that section count for the login too.
+
+- **More than one login:** call the method for each one. Give each login the name of its authentication scheme, such as
+  `Bearer` or `Cookies` (upper and lower case do not matter). The document then shows which logins an operation accepts:
+  - `[Authorize(AuthenticationSchemes = "...")]`, or a policy with schemes: only the logins of those schemes.
+  - No schemes: the login of the default scheme, and not the logins of the other schemes.
+  - No login has the name of an accepted scheme: every login, because the document cannot know which one is right.
+- **The document needs a login too when the application has a `FallbackPolicy`.** Open it with
+  `app.MapOpenApiEndpoints().AllowAnonymous()`.
+
+A build that [writes the document](#write-the-openapi-document-in-a-build) runs the function too. When the function fails,
+for example because the build does not have a setting, the build stops with that error. A document without the login would be
+wrong. Give the function an address for the build:
+
+```csharp
+options.AddSecurityScheme("oidc", services =>
+{
+    var authority = OpenApiDocumentBuild.IsRunning
+        ? "https://login.example.com"
+        : services.GetRequiredService<IOptions<LoginOptions>>().Value.Authority;
+
+    return new OpenApiSecurityScheme
+    {
+        Type = SecuritySchemeType.OpenIdConnect,
+        OpenIdConnectUrl = new Uri($"{authority}/.well-known/openid-configuration"),
+    };
+});
+```
+
 ### Write the OpenAPI document in a build
 
 A client generator needs the document as a file. Set one property in the project file of the service, and each build writes
@@ -180,6 +305,9 @@ does not change:
 - **Options:** `ValidateOnStart` does not check the options, because a build does not have the settings of the application.
 - **Database:** `MigrateAsync` and `EnsureCreatedAsync` do nothing. `UseMySql` and `UseCosmos` accept a missing connection
   string.
+
+- **Logins:** the function of [`AddSecurityScheme`](#show-the-login-in-the-openapi-document) runs, so it needs a value for each
+  setting that the build does not have.
 
 The rest of `Program.cs` runs as usual. If it connects to another system before `app.RunAsync()`, or reads options that a
 build does not have, skip that part in the build:

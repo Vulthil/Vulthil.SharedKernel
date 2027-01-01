@@ -792,6 +792,31 @@ public sealed class OpenApiClientGeneratorTests : BaseUnitTestCase
     }
 
     [Fact]
+    public void ALoginInTheDocumentDoesNotChangeTheClient()
+    {
+        // Arrange
+        const string refusal = """{ "description": "No", "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/ProblemDetails" } } } }""";
+        var document = DocumentWith(
+            """{ "operationId": "AddThing", "responses": { "200": { "content": { "application/json": { "schema": { "type": "string" } } } } } }""",
+            """{ "ProblemDetails": { "type": "object", "properties": { "title": { "type": ["null", "string"] } } } }""");
+        var withLogin = document
+            .Replace("\"operationId\"", """ "security": [{ "bearer": [] }, { "oidc": ["things"] }], "operationId" """, StringComparison.Ordinal)
+            .Replace("\"schemas\"", """ "securitySchemes": { "bearer": { "type": "http", "scheme": "bearer" }, "oidc": { "type": "openIdConnect", "openIdConnectUrl": "https://login.test" } }, "schemas" """, StringComparison.Ordinal)
+            .Replace("\"responses\": {", $$""" "responses": { "401": {{refusal}}, "403": {{refusal}}, """, StringComparison.Ordinal);
+
+        // Act
+        var run = Run(withLogin);
+
+        // Assert
+        withLogin.ShouldContain("securitySchemes");
+        withLogin.ShouldContain("\"403\"");
+        run.Diagnostics.ShouldBeEmpty();
+        run.Code.ShouldContain("AddThingAsync");
+        run.Code.ShouldBe(Run(document).Code);
+        run.ShouldCompile();
+    }
+
+    [Fact]
     public void AFileThatIsNotAnOpenApiClientIsLeftAlone()
     {
         // Act

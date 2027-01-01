@@ -1,7 +1,9 @@
 using System.Diagnostics;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 
 namespace Vulthil.SharedKernel.Api;
@@ -50,6 +52,7 @@ public static class ProblemDetailsExtensions
             options.SuppressDiagnosticsCallback ??= GlobalExceptionHandler.SuppressMiddlewareDiagnostics;
         });
         services.AddExceptionHandler<GlobalExceptionHandler>();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IStartupFilter, EarlyProblemDetails>());
 
         return services;
     }
@@ -58,8 +61,16 @@ public static class ProblemDetailsExtensions
     /// Adds the exception-handling and status-code-pages middleware that produce ProblemDetails responses.
     /// </summary>
     /// <remarks>
+    /// <para>
     /// Register this as the first middleware so it wraps the entire request pipeline. The parameterless
     /// exception handler relies on the registered <see cref="IProblemDetailsService"/>.
+    /// </para>
+    /// <para>
+    /// Middleware in front of this one can refuse a request with a <c>401</c> or a <c>403</c>, or can throw. Such an answer gets
+    /// a problem body too, because <see cref="WebApplication"/> puts the authorization middleware in front of the middleware of
+    /// the application when the application does not add it itself. This does not apply to a call in a branch of the pipeline,
+    /// such as in <c>UseWhen</c>.
+    /// </para>
     /// </remarks>
     /// <param name="app">The application builder.</param>
     /// <returns>The application builder for chaining.</returns>
@@ -67,6 +78,7 @@ public static class ProblemDetailsExtensions
     {
         ArgumentNullException.ThrowIfNull(app);
 
+        EarlyProblemDetails.UseMark(app);
         app.UseExceptionHandler();
         app.UseStatusCodePages();
 

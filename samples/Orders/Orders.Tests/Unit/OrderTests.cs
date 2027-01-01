@@ -97,8 +97,8 @@ public sealed class OrderTests : BaseUnitTestCase
     {
         // Arrange
         var order = Order.Place("Espresso machine").Value;
-        order.CheckOut("Ada Lovelace");
-        order.CancelCheckout();
+        order.CheckOut("Ada Lovelace").IsSuccess.ShouldBeTrue();
+        order.CancelCheckout().IsSuccess.ShouldBeTrue();
 
         // Act
         var result = order.CheckOut("Ada Lovelace");
@@ -112,7 +112,7 @@ public sealed class OrderTests : BaseUnitTestCase
     {
         // Arrange
         var order = Order.Place("Espresso machine").Value;
-        order.CheckOut("Ada Lovelace");
+        order.CheckOut("Ada Lovelace").IsSuccess.ShouldBeTrue();
 
         // Act
         var exception = Should.Throw<OrderInCheckoutException>(() => order.MarkShipped(Now));
@@ -127,8 +127,8 @@ public sealed class OrderTests : BaseUnitTestCase
     {
         // Arrange
         var order = Order.Place("Espresso machine").Value;
-        order.CheckOut("Ada Lovelace");
-        order.CompleteCheckout(Now);
+        order.CheckOut("Ada Lovelace").IsSuccess.ShouldBeTrue();
+        order.CompleteCheckout(Now).IsSuccess.ShouldBeTrue();
 
         // Act
         var result = order.CompleteCheckout(Now.AddMinutes(1));
@@ -144,8 +144,8 @@ public sealed class OrderTests : BaseUnitTestCase
     {
         // Arrange
         var order = Order.Place("Espresso machine").Value;
-        order.CheckOut("Ada Lovelace");
-        order.CompleteCheckout(Now);
+        order.CheckOut("Ada Lovelace").IsSuccess.ShouldBeTrue();
+        order.CompleteCheckout(Now).IsSuccess.ShouldBeTrue();
 
         // Act
         var result = order.CancelCheckout();

@@ -72,7 +72,7 @@ public sealed class ShipmentTests : BaseUnitTestCase
     {
         // Arrange
         var shipment = Shipment.Create(Guid.NewGuid(), "Ada", "acme-express", Now, null).Value;
-        shipment.RecordTrackingUpdate(ShipmentStatus.InTransit, "Hamburg", Now.AddHours(1));
+        shipment.RecordTrackingUpdate(ShipmentStatus.InTransit, "Hamburg", Now.AddHours(1)).IsSuccess.ShouldBeTrue();
 
         // Act
         var result = shipment.RecordTrackingUpdate(ShipmentStatus.PickedUp, "Copenhagen", Now.AddHours(2));

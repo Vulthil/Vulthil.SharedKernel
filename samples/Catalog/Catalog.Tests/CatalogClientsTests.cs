@@ -42,7 +42,7 @@ public sealed class CatalogClientsTests(CatalogWebApplicationFactory factory, IT
         await using var clients = CreateClients();
         var productsClient = clients.GetRequiredService<ProductsClient>();
         var request = new AddProductRequest { Sku = "PAN-0001", Name = "Pan", Price = 30m };
-        await productsClient.AddProductAsync(request, CancellationToken);
+        (await productsClient.AddProductAsync(request, CancellationToken)).IsSuccess.ShouldBeTrue();
 
         // Act
         var second = await productsClient.AddProductAsync(request, CancellationToken);

@@ -31,6 +31,7 @@
   </Folder>
   <Folder Name="/samples/">
     <File Path="samples/aspire.config.json" />
+    <File Path="samples/.editorconfig" />
     <File Path="samples/Directory.Build.props" />
     <File Path="samples/Directory.Build.targets" />
     <File Path="samples/README.md" />
@@ -84,6 +85,8 @@
     <File Path="src/Results/Directory.Build.props" />
     <File Path="src/Results/version.json" />
     <Project Path="src/Results/Vulthil.Results/Vulthil.Results.csproj" />
+    <Project Path="src/Results/Vulthil.Results.Analyzers/Vulthil.Results.Analyzers.csproj" />
+    <Project Path="src/Results/Vulthil.Results.Analyzers.CodeFixes/Vulthil.Results.Analyzers.CodeFixes.csproj" />
   </Folder>
   <Folder Name="/src/Extensions/">
     <File Path="src/Extensions/Directory.Build.props" />
@@ -141,6 +144,7 @@
   <Folder Name="/tests/">
     <Project Path="tests/Vulthil.Extensions.Hosting.Tests/Vulthil.Extensions.Hosting.Tests.csproj" />
     <Project Path="tests/Vulthil.Extensions.Retention.Tests/Vulthil.Extensions.Retention.Tests.csproj" />
+    <Project Path="tests/Vulthil.Results.Analyzers.Tests/Vulthil.Results.Analyzers.Tests.csproj" />
     <Project Path="tests/Vulthil.Results.Tests/Vulthil.Results.Tests.csproj" />
   </Folder>
   <Folder Name="/tests/SharedKernel/">

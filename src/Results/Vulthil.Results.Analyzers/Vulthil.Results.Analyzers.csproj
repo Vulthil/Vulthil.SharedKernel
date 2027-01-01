@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<!-- The analyzer in the Vulthil.Results package. It has no package of its own. -->
+	<PropertyGroup>
+		<!-- The compiler in Visual Studio can run on .NET Framework, so an analyzer targets netstandard2.0. -->
+		<TargetFrameworks></TargetFrameworks>
+		<TargetFramework>netstandard2.0</TargetFramework>
+		<LangVersion>latest</LangVersion>
+		<IsPackable>false</IsPackable>
+		<EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<!-- The version of the compiler in the first .NET 10 SDK. An older compiler than this version does not load the
+		     analyzer, so a newer version here asks for a newer SDK in the projects that use the package. A PackageVersion
+		     would pin this version in every other project that gets the compiler from a package. -->
+		<PackageReference Include="Microsoft.CodeAnalysis.CSharp" VersionOverride="5.0.0" PrivateAssets="all" />
+	</ItemGroup>
+
+</Project>

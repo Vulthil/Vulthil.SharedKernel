@@ -5,4 +5,12 @@
 		<PackageTags>result;result-pattern;railway-oriented-programming;error-handling;errors;functional</PackageTags>
     </PropertyGroup>
 
+	<ItemGroup>
+		<!-- Builds the analyzer and the code fix first. They are a part of this package, not dependencies. -->
+		<ProjectReference Include="..\Vulthil.Results.Analyzers\Vulthil.Results.Analyzers.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
+		<ProjectReference Include="..\Vulthil.Results.Analyzers.CodeFixes\Vulthil.Results.Analyzers.CodeFixes.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
+		<None Include="..\Vulthil.Results.Analyzers\bin\$(Configuration)\netstandard2.0\Vulthil.Results.Analyzers.dll" Pack="true" PackagePath="analyzers\dotnet\cs\" Visible="false" />
+		<None Include="..\Vulthil.Results.Analyzers.CodeFixes\bin\$(Configuration)\netstandard2.0\Vulthil.Results.Analyzers.CodeFixes.dll" Pack="true" PackagePath="analyzers\dotnet\cs\" Visible="false" />
+	</ItemGroup>
+
 </Project>

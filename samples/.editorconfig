@@ -1,0 +1,3 @@
+# A test reads the value of a result without a check on purpose: a failure throws, and the test fails.
+[*/*.Tests/**.cs]
+dotnet_diagnostic.VRES003.severity = none

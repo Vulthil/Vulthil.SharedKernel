@@ -99,6 +99,17 @@ it is a struct with `Match`, `Map` and `Bind`. See
 `[PublicError]` on an error record makes the record part of the contract of an HTTP API. See
 [Result Pattern — Send the properties of an error](../result-pattern.md#send-the-properties-of-an-error).
 
+### Ignored results
+
+```csharp
+await orders.SaveAsync(cancellationToken);                 // warning VRES001: a failure is lost
+var result = await orders.SaveAsync(cancellationToken);    // warning VRES002, when no code reads 'result'
+_ = await orders.SaveAsync(cancellationToken);             // ignored on purpose
+```
+
+The package has analyzers that warn about a result that nobody reads, and about a `Value` without a check. See
+[Result Pattern — Ignored Results](../result-pattern.md#ignored-results).
+
 ### Converting nullable values
 
 ```csharp

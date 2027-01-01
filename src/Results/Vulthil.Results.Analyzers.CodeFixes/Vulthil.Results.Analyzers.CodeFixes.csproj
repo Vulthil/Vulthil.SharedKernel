@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<!-- The code fixes in the Vulthil.Results package. They are not in the analyzer project, because they need the
+	     Workspaces assemblies, which an editor has and the compiler of a build does not have. -->
+	<PropertyGroup>
+		<!-- Visual Studio can run on .NET Framework, so a code fix targets netstandard2.0. -->
+		<TargetFrameworks></TargetFrameworks>
+		<TargetFramework>netstandard2.0</TargetFramework>
+		<LangVersion>latest</LangVersion>
+		<IsPackable>false</IsPackable>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<!-- The same version as the compiler of the analyzer project. -->
+		<PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" VersionOverride="5.0.0" PrivateAssets="all" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="Vulthil.Results.Analyzers.Tests" />
+	</ItemGroup>
+
+</Project>

@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<Import Project="$([MSBuild]::GetPathOfFileAbove('Vulthil.TestRunner.props', '$(MSBuildThisFileDirectory)'))" />
+
+	<ItemGroup>
+		<!-- A compiler that knows C# 15. -->
+		<PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" VersionOverride="5.9.0" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\src\Results\Vulthil.Results\Vulthil.Results.csproj" />
+		<ProjectReference Include="..\..\src\Results\Vulthil.Results.Analyzers\Vulthil.Results.Analyzers.csproj" />
+		<ProjectReference Include="..\..\src\Results\Vulthil.Results.Analyzers.CodeFixes\Vulthil.Results.Analyzers.CodeFixes.csproj" />
+	</ItemGroup>
+
+</Project>

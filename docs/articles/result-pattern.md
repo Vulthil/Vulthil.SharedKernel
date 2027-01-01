@@ -286,6 +286,58 @@ return (CancelShipmentError)new ShipmentNotFound(shipmentId);
 Every case of the union must derive from `Error`. For any other error case, the `Error` property of the outcome throws
 `InvalidOperationException`.
 
+## Ignored Results
+
+A result that nobody reads hides its failure: nothing throws, and the code continues. The package has analyzers that
+report this when you build:
+
+```csharp
+await orders.SaveAsync(cancellationToken);                 // warning VRES001
+var result = await orders.SaveAsync(cancellationToken);    // warning VRES002, when no code reads 'result'
+
+return await orders.SaveAsync(cancellationToken);          // the caller gets the failure
+_ = await orders.SaveAsync(cancellationToken);             // ignored on purpose
+```
+
+| Id | Severity | Meaning |
+|---|---|---|
+| `VRES001` | Warning | A statement drops a result. In an editor, a code fix writes `_ =` before the call |
+| `VRES002` | Warning | A variable gets a result, and no code reads the variable |
+| `VRES003` | Warning | The code reads `Result<T>.Value`, which throws for a failure, and does not check the result |
+
+`VRES001` and `VRES002` are for a `Result`, a `Result<T>`, an `Outcome<TValue, TError>`, every other `IOutcome`, and a
+task of one, awaited or not. They do not report a result when other code already got the failure:
+
+- `TapError` and `Recover` give the error to your function. A `Tap` after them changes nothing.
+- Your own extension method that takes a result and returns the same type, for example a method that logs the error.
+- A check that returns the value it checked, such as `Assert.IsType<Result>(result)`.
+
+`VRES003` reports a value only when the code got the result from a call and uses it for nothing else:
+
+```csharp
+Result<Order> found = await FindOrderAsync(id);
+Console.WriteLine(found.Value.Description);    // warning VRES003
+
+Result<Order> other = await FindOrderAsync(otherId);
+Console.WriteLine(other.Match(                 // handles both cases
+    order => order.Description,
+    error => error.Description));
+```
+
+In a test, `result.Value` without a check is fine: a failure throws, and the test fails. Turn `VRES003` off for your
+test projects.
+
+The rules do not follow a result through the code. They do not see a variable that gets a second result before the first
+one is read, the results of a `Task.WhenAll`, or a lambda that returns the task of a result as a plain `Task`.
+
+Each project that uses the package gets the rules, also when the package comes through another package or project. With
+`TreatWarningsAsErrors`, they stop the build. To turn a rule off for some files, add it to `.editorconfig`:
+
+```ini
+[tests/**.cs]
+dotnet_diagnostic.VRES003.severity = none
+```
+
 ## Sharp Edges
 
 A few behaviors are easy to trip over. They are intentional for now; genuinely breaking fixes (marked below) are

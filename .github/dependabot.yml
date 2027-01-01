@@ -62,9 +62,10 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: "Aspire.Npgsql.EntityFrameworkCore.PostgreSQL"
         update-types: ["version-update:semver-major"]
-      # The source generator in Vulthil.SharedKernel.Http does not load in a compiler that is older than this version, so
-      # a bump asks for a newer SDK in the projects that use the package.
+      # The source generator in Vulthil.SharedKernel.Http and the analyzers in Vulthil.Results do not load in a compiler
+      # that is older than this version, so a bump asks for a newer SDK in the projects that use the packages.
       - dependency-name: "Microsoft.CodeAnalysis.CSharp"
+      - dependency-name: "Microsoft.CodeAnalysis.CSharp.Workspaces"
     groups:
       xunit:
         patterns:

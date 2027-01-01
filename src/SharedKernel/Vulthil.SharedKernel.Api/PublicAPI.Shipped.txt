@@ -57,3 +57,5 @@ static Vulthil.SharedKernel.Api.OutcomeHttpExtensions.ToIResult<TError>(this Vul
 static Vulthil.SharedKernel.Api.OutcomeHttpExtensions.ToIResult<TValue, TError>(this Vulthil.Results.Outcome<TValue, TError> outcome) -> Microsoft.AspNetCore.Http.HttpResults.Results<Microsoft.AspNetCore.Http.HttpResults.Ok<TValue>!, Vulthil.SharedKernel.Api.ProblemHttpResult<TError>!>!
 static Vulthil.SharedKernel.Api.OpenApiDocumentBuild.IsRunning.get -> bool
 Vulthil.SharedKernel.Api.OpenApiDocumentBuild
+static Vulthil.SharedKernel.Api.SecuritySchemeExtensions.AddSecurityScheme(this Microsoft.AspNetCore.OpenApi.OpenApiOptions! options, string! name, System.Func<System.IServiceProvider!, Microsoft.OpenApi.OpenApiSecurityScheme!>! createScheme) -> Microsoft.AspNetCore.OpenApi.OpenApiOptions!
+Vulthil.SharedKernel.Api.SecuritySchemeExtensions

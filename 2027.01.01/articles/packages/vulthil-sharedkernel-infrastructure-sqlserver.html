@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Vulthil.SharedKernel.Infrastructure.SqlServer | Vulthil.SharedKernel </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Vulthil.SharedKernel.Infrastructure.SqlServer | Vulthil.SharedKernel ">
+      
+      
+      <link rel="icon" href="../../images/favicon.ico">
+      <link rel="stylesheet" href="../../public/docfx.min.css">
+      <link rel="stylesheet" href="../../public/main.css">
+      <meta name="docfx:navrel" content="../../toc.html">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="../../">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/docs/articles/packages/vulthil-sharedkernel-infrastructure-sqlserver.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../../index.html">
+            <img id="logo" class="svg" src="../../images/logo.png" alt="Vulthil.SharedKernel">
+            Vulthil.SharedKernel
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="vulthilsharedkernelinfrastructuresqlserver">Vulthil.SharedKernel.Infrastructure.SqlServer</h1>
+
+<p>Use <code>Vulthil.SharedKernel.Infrastructure.SqlServer</code> to wire a SQL Server-backed <code>DbContext</code> together with the SQL Server-tuned outbox store. It works with Azure SQL Database too.</p>
+<h2 id="when-to-use">When to use</h2>
+<ul>
+<li>SQL Server or Azure SQL is the underlying database for an application's primary <code>DbContext</code></li>
+<li>Aspire-wired connection strings via <code>AddSqlServerDbContext</code></li>
+<li>Outbox processing should use the SQL Server store (row-level locking via <code>WITH (UPDLOCK, READPAST, ROWLOCK, READCOMMITTEDLOCK)</code>)</li>
+</ul>
+<h2 id="pattern">Pattern</h2>
+<ul>
+<li>Call <code>UseSqlServer(&quot;ConnectionStringKey&quot;)</code> on the database infrastructure configurator – it both registers the EF Core context and selects the SQL Server outbox store</li>
+<li>Call <code>modelBuilder.ApplySqlServerOutbox()</code> in <code>OnModelCreating</code> for the SQL Server-tuned outbox mapping: <code>nvarchar(max)</code> content and a filtered index over the pending rows. The relay needs this index to share the work, see <a href="#several-relays">Several relays</a></li>
+<li>Order between <code>UseSqlServer</code>, <code>EnableOutboxProcessing</code>, and <code>UseOutboxStore</code> does not matter; the configurator defers the underlying registrations until the full chain has executed, and the SQL Server outbox store is applied only as a default – a custom store selected via <code>UseOutboxStore</code> is always preserved</li>
+<li>The relay's locking fetch SQL is composed from the model's mapped identifiers, so custom outbox table or column names (a naming convention, <code>ToTable</code>, or <code>HasColumnName</code>) are supported</li>
+<li>The filter of the pending-message index names the mapped columns too. Through <code>UseSqlServer</code>, a model convention writes it from the final mapping, so <code>HasColumnName</code> renames can come before or after <code>ApplySqlServerOutbox</code>. A context registered another way gets the names mapped when <code>ApplySqlServerOutbox</code> runs, so put <code>HasColumnName</code> renames first. A filter you set on that index yourself is kept</li>
+<li>Retrying execution strategies are fully supported – the Aspire integration turns one on by default, and the outbox processor runs its transactional unit inside it (<code>Database.CreateExecutionStrategy().ExecuteAsync</code>), so there is no need to set <code>DisableRetry</code></li>
+<li>The package brings EF Core 10. On .NET 11 the application can use EF Core 11 instead: reference <code>Microsoft.EntityFrameworkCore.SqlServer</code> 11, see <a href="vulthil-sharedkernel-infrastructure.html#choosing-the-ef-core-version">Choosing the EF Core version</a></li>
+</ul>
+<h2 id="usage">Usage</h2>
+<h3 id="minimal-registration">Minimal registration</h3>
+<pre><code class="lang-csharp">builder.AddDbContext&lt;AppDbContext&gt;(config =&gt; config
+    .UseSqlServer(&quot;Default&quot;)
+    .EnableOutboxProcessing());
+</code></pre>
+<h3 id="with-sql-server-settings">With SQL Server settings</h3>
+<p><code>UseSqlServer</code> takes two optional delegates. <code>configureSettings</code> configures the Aspire settings
+(<code>MicrosoftEntityFrameworkCoreSqlServerSettings</code>). <code>configureDbContextOptions</code> configures the
+<code>DbContextOptionsBuilder</code>, for example to add interceptors or a naming convention:</p>
+<pre><code class="lang-csharp">builder.AddDbContext&lt;AppDbContext&gt;(config =&gt; config
+    .UseSqlServer(
+        &quot;Default&quot;,
+        configureSettings: settings =&gt; settings.CommandTimeout = 30,
+        configureDbContextOptions: options =&gt; options.AddInterceptors(new AuditInterceptor()))
+    .EnableOutboxProcessing(o =&gt;
+    {
+        o.BatchSize = 50;
+        o.MaxRetries = 5;
+    }));
+</code></pre>
+<h3 id="the-outbox-mapping">The outbox mapping</h3>
+<pre><code class="lang-csharp">protected override void OnModelCreating(ModelBuilder modelBuilder)
+{
+    base.OnModelCreating(modelBuilder);
+    modelBuilder.ApplySqlServerOutbox();
+}
+</code></pre>
+<h3 id="applying-migrations-on-startup">Applying migrations on startup</h3>
+<p><code>Vulthil.SharedKernel.Infrastructure.Relational</code> (pulled in transitively) exposes <code>MigrateAsync</code>:</p>
+<pre><code class="lang-csharp">var app = builder.Build();
+await app.MigrateAsync&lt;AppDbContext&gt;();
+app.Run();
+</code></pre>
+<h2 id="several-relays">Several relays</h2>
+<p>Several instances of a service can relay from one outbox table at the same time. Each relay locks the rows it claims
+until its batch commits, and the other relays skip those rows and claim the next ones. This works the same with
+<code>READ_COMMITTED_SNAPSHOT</code> on (the Azure SQL default) and off (the SQL Server default).</p>
+<p>SQL Server locks each row that it reads for the claim, not only the rows that it returns. With the index of
+<code>ApplySqlServerOutbox</code> it reads only the rows of the batch. Without the index it reads and locks every pending row, so
+one relay holds them all and the others get nothing until it commits. No message is relayed twice, but the relays
+cannot share the work.</p>
+<p>A <a href="../outbox-pattern.html#replaying-dead-lettered-messages">replay of dead-lettered messages</a> resets one row per
+statement, so it does not wait for the rows that a running relay holds.</p>
+<p>Do not run the relay under the <code>SERIALIZABLE</code> isolation level: SQL Server refuses <code>READPAST</code> there.</p>
+<h2 id="errors-in-a-relayed-handler">Errors in a relayed handler</h2>
+<p>When a handler fails, the relay rolls the transaction back to the savepoint it set before the handler ran, and goes on
+with the next message (see <a href="../outbox-pattern.html#dispatch-scope">Dispatch scope</a>). On SQL Server some errors in a
+handler's statement end the whole transaction, and no savepoint survives that: a failed conversion, a deadlock, and any
+error after <code>SET XACT_ABORT ON</code>. The relay then stops the batch, marks no message as processed, and counts a retry only
+for the failed message (see
+<a href="../outbox-pattern.html#errors-that-end-the-relay-transaction">Errors that end the relay transaction</a>).</p>
+<p>Keep <code>MultipleActiveResultSets</code> off in the connection string of an outbox-enabled context (off is the default). EF Core
+does not use savepoints when it is on, so the relay cannot undo what a failed handler saved.</p>
+<h2 id="order-of-messages">Order of messages</h2>
+<p>The relay fetches in <code>(OccurredOnUtc, Id)</code> order. Rows with exactly the same <code>OccurredOnUtc</code> have a fixed order
+between them, but it is not the order of their creation: SQL Server compares the last bytes of a <code>uniqueidentifier</code>
+first, and those bytes are random in a version-7 <code>Id</code>. Every captured message gets its own timestamp with a precision of
+100 nanoseconds, so equal timestamps are rare.</p>
+<h2 id="the-inbox-on-sql-server">The inbox on SQL Server</h2>
+<p><code>AddRelationalInbox&lt;T&gt;()</code> and <code>ApplyRelationalInbox()</code> work on SQL Server without extra setup. The default collation of
+SQL Server ignores the case of letters and spaces at the end, so it takes the message ids <code>order-Ab1</code> and <code>order-aB1</code>
+for the same message and skips the second one. The default ids of the framework are GUIDs and are not affected. When
+your ids differ only in case, give the key a binary collation:</p>
+<pre><code class="lang-csharp">modelBuilder.ApplyRelationalInbox();
+modelBuilder.Entity&lt;InboxMessage&gt;()
+    .Property(message =&gt; message.MessageId)
+    .UseCollation(&quot;Latin1_General_100_BIN2&quot;);
+</code></pre>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/docs/articles/packages/vulthil-sharedkernel-infrastructure-sqlserver.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          <span>Made with <a href="https://dotnet.github.io/docfx">docfx</a></span>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

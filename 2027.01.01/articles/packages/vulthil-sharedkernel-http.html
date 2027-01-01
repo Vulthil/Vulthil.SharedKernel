@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Vulthil.SharedKernel.Http | Vulthil.SharedKernel </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Vulthil.SharedKernel.Http | Vulthil.SharedKernel ">
+      
+      
+      <link rel="icon" href="../../images/favicon.ico">
+      <link rel="stylesheet" href="../../public/docfx.min.css">
+      <link rel="stylesheet" href="../../public/main.css">
+      <meta name="docfx:navrel" content="../../toc.html">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="../../">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/docs/articles/packages/vulthil-sharedkernel-http.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../../index.html">
+            <img id="logo" class="svg" src="../../images/logo.png" alt="Vulthil.SharedKernel">
+            Vulthil.SharedKernel
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="vulthilsharedkernelhttp">Vulthil.SharedKernel.Http</h1>
+
+<p>Use <code>Vulthil.SharedKernel.Http</code> in the callers of an API that answers with <code>Vulthil.SharedKernel.Api</code>.</p>
+<h2 id="when-to-use">When to use</h2>
+<ul>
+<li>Generating typed clients from the OpenAPI document of an API, for your own services or as a package for other teams</li>
+<li>Calling such an API with <code>HttpClient</code>, and handling its errors as <code>Result</code> or <code>Outcome</code></li>
+</ul>
+<p>The package needs only <code>Vulthil.Results</code>, so it also works in a console, desktop or browser application.</p>
+<h2 id="pattern">Pattern</h2>
+<ul>
+<li>Let the build generate the clients from the document, so you write no methods and no types</li>
+<li>Without a document, write one class for each API, and call <code>ToResultAsync</code> or <code>ToOutcomeAsync</code> directly on the request, so
+a failed connection becomes an error too</li>
+</ul>
+<h2 id="usage">Usage</h2>
+<h3 id="generate-clients-from-an-openapi-document">Generate clients from an OpenAPI document</h3>
+<p>Add the document to the project as an <code>OpenApiClient</code> item. Without such an item, the generator does nothing.</p>
+<pre><code class="lang-xml">&lt;ItemGroup&gt;
+  &lt;OpenApiClient Include=&quot;Catalog.json&quot; /&gt;
+&lt;/ItemGroup&gt;
+
+&lt;ItemGroup&gt;
+  &lt;PackageReference Include=&quot;Vulthil.SharedKernel.Http&quot; /&gt;
+  &lt;PackageReference Include=&quot;Microsoft.Extensions.Http&quot; /&gt;
+&lt;/ItemGroup&gt;
+</code></pre>
+<p>The name of the file is the name of the service, and the clients are in the root namespace of the project. Both can be
+different:</p>
+<pre><code class="lang-xml">&lt;OpenApiClient Include=&quot;openapi.json&quot; Name=&quot;Catalog&quot; Namespace=&quot;Shop.Catalog&quot; /&gt;
+</code></pre>
+<p>Register the clients and use them:</p>
+<pre><code class="lang-csharp">// In Program.cs
+builder.Services.AddCatalogClients(new Uri(&quot;https://catalog&quot;));
+</code></pre>
+<pre><code class="lang-csharp">public sealed class ProductPage(ProductsClient products)
+{
+    public Task&lt;Result&lt;ProductDto&gt;&gt; LoadAsync(Guid id, CancellationToken cancellationToken) =&gt;
+        products.GetProductAsync(id, cancellationToken);
+}
+</code></pre>
+<ul>
+<li><strong>Clients:</strong> each tag of the document is one client. The endpoints with the tag <code>Products</code> are in <code>ProductsClient</code>. For an
+endpoint with several tags, only the first one counts. Endpoints without a tag are in a client with the name of the
+service, here <code>CatalogClient</code>.</li>
+<li><strong>Methods:</strong> the name comes from the operation id, which <code>WithName(&quot;GetProduct&quot;)</code> sets. Without one, it comes from the verb
+and the path: <code>GET /products/{id}</code> is <code>GetByIdAsync</code>.</li>
+<li><strong>Answers:</strong> each method returns a <code>Result</code>, or an <code>Outcome</code> when the document has <a href="#errors">public errors</a>. A method
+never throws for an answer that failed, or for a service that does not answer.</li>
+<li><strong>Registration:</strong> <code>Add{Name}Clients</code> registers all clients of the document. It exists only in a project that references
+<code>Microsoft.Extensions.Http</code>. An optional function changes the HTTP client of each one:</li>
+</ul>
+<pre><code class="lang-csharp">builder.Services.AddCatalogClients(new Uri(&quot;https://catalog&quot;), client =&gt; client.AddStandardResilienceHandler());
+</code></pre>
+<p>To see the generated code, open <strong>Dependencies &gt; Analyzers</strong> in Visual Studio, or set <code>EmitCompilerGeneratedFiles</code> to <code>true</code>.</p>
+<h4 id="a-service-in-the-same-solution">A service in the same solution</h4>
+<p>A service with <code>Vulthil.SharedKernel.Api</code> can
+<a href="vulthil-sharedkernel-api.html#write-the-openapi-document-in-a-build">write its document in each build</a>. Point to that file, and
+reference the service for the build order only:</p>
+<pre><code class="lang-xml">&lt;ItemGroup&gt;
+  &lt;OpenApiClient Include=&quot;../Catalog/obj/Catalog.json&quot; /&gt;
+&lt;/ItemGroup&gt;
+
+&lt;ItemGroup&gt;
+  &lt;ProjectReference Include=&quot;../Catalog/Catalog.csproj&quot; ReferenceOutputAssembly=&quot;false&quot; PrivateAssets=&quot;all&quot; /&gt;
+&lt;/ItemGroup&gt;
+</code></pre>
+<p>A changed endpoint then changes the client in the same build, and code that uses it wrong does not compile. For a client in
+NuGet, pack this project. The application that installs it needs no document and no generator.</p>
+<h4 id="errors">Errors</h4>
+<p>For an endpoint whose document has <a href="../result-pattern.html#read-an-outcome">public errors</a>, the client has one record for all
+its errors. Each public error is a nested record with its own properties, and <code>Other</code> is every other error:</p>
+<pre><code class="lang-csharp">var message = await products.AddProductAsync(request, cancellationToken) switch
+{
+    AddProductResponse added =&gt; $&quot;Added {added.Id}.&quot;,
+    AddProductError.SkuTaken taken =&gt; $&quot;{taken.Sku} is taken.&quot;,
+    AddProductError.Other other =&gt; other.Description,
+    ValidationError invalid =&gt; invalid.Description,
+};
+</code></pre>
+<ul>
+<li>The code, the description and the type of an error are always the ones that the service sent.</li>
+<li>On .NET 11, <code>Outcome</code> is a union and the error record is closed, so the compiler warns about a <code>switch</code> that misses a case.
+On .NET 10, use <code>outcome.Error is AddProductError.SkuTaken taken</code>.</li>
+</ul>
+<h4 id="types">Types</h4>
+<table>
+<thead>
+<tr>
+<th>In the document</th>
+<th>In the client</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>An object</td>
+<td>A <code>sealed partial record</code>. A member that is required and never null is <code>required</code> in C#</td>
+</tr>
+<tr>
+<td>An object with a <code>discriminator</code></td>
+<td>A base record, and one record for each case</td>
+</tr>
+<tr>
+<td>An <code>enum</code> of texts</td>
+<td>An enum</td>
+</tr>
+<tr>
+<td>An object with properties and an empty <code>additionalProperties</code></td>
+<td>A record that has the members without a property in <code>AdditionalProperties</code>, and that sends them back</td>
+</tr>
+<tr>
+<td><code>uuid</code>, <code>date-time</code>, <code>date</code>, <code>time</code>, <code>uri</code></td>
+<td><code>Guid</code>, <code>DateTimeOffset</code>, <code>DateOnly</code>, <code>TimeOnly</code>, <code>Uri</code></td>
+</tr>
+<tr>
+<td><code>decimal</code>, <code>int32</code>, an integer without a format</td>
+<td><code>decimal</code>, <code>int</code>, <code>long</code></td>
+</tr>
+</tbody>
+</table>
+<p>A case that the client does not know yet comes back as the base record. A member that the client does not know is ignored,
+except when the record has <code>AdditionalProperties</code>.</p>
+<p>A case without a value for the <code>discriminator</code> has no record of its own: it is the base record, which also has the
+properties of that case. Such a property can be null, unless every case has it. A case that is a list has its items in
+<code>Values</code>.</p>
+<p>An <code>anyOf</code> or <code>oneOf</code> without a <code>discriminator</code> gets a base record too, when the client can find the cases without it:</p>
+<ul>
+<li>Each choice is a schema with a name that starts with the name of the type, such as <code>Parcel</code> and <code>ParcelLetter</code>.</li>
+<li>The cases have the same required member, and each case allows only its own value for it.</li>
+</ul>
+<p>For any other choice without a <code>discriminator</code>, the value is a <code>JsonElement</code> with the warning <code>VSKHTTP003</code>.</p>
+<h4 id="your-own-code-in-a-client">Your own code in a client</h4>
+<p>The clients and the records of the types are <code>partial</code>, and the error records are not. A partial class can use the <code>httpClient</code> of the generated part:</p>
+<pre><code class="lang-csharp">public sealed partial class ProductsClient
+{
+    public Task&lt;Result&gt; UploadPhotoAsync(Guid id, Stream photo, CancellationToken cancellationToken) =&gt;
+        httpClient.PutAsync($&quot;products/{id}/photo&quot;, new StreamContent(photo), cancellationToken)
+            .ToResultAsync(cancellationToken);
+}
+</code></pre>
+<h4 id="messages-of-the-generator">Messages of the generator</h4>
+<p>The generator reads OpenAPI 3 as JSON, and makes methods for endpoints that send and return JSON.</p>
+<table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Severity</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>VSKHTTP001</code></td>
+<td>Error</td>
+<td>The file is not an OpenAPI 3 document in JSON</td>
+</tr>
+<tr>
+<td><code>VSKHTTP002</code></td>
+<td>Error</td>
+<td>An endpoint needs something that the client cannot do, such as a file upload. To leave the endpoint out, add the id to <code>NoWarn</code></td>
+</tr>
+<tr>
+<td><code>VSKHTTP003</code></td>
+<td>Warning</td>
+<td>The document does not say enough about a value. The value is a <code>JsonElement</code>, or its record has only a part of the members</td>
+</tr>
+<tr>
+<td><code>VSKHTTP004</code></td>
+<td>Warning</td>
+<td>An endpoint answers with a file, and the document does not know its media type (<code>*/*</code>). The method returns a <code>Result</code> without the file</td>
+</tr>
+</tbody>
+</table>
+<p>To read a file, write <a href="#your-own-code-in-a-client">your own method</a> and add <code>VSKHTTP004</code> to <code>NoWarn</code>. If the document has
+the media type of the file, such as <code>application/pdf</code>, the endpoint has no method and the message is <code>VSKHTTP002</code>.</p>
+<h3 id="read-a-result">Read a result</h3>
+<pre><code class="lang-csharp">public sealed class OrdersClient(HttpClient httpClient)
+{
+    public Task&lt;Result&lt;OrderDto&gt;&gt; GetAsync(Guid id, CancellationToken cancellationToken) =&gt;
+        httpClient.GetAsync($&quot;orders/{id}&quot;, cancellationToken)
+            .ToResultAsync&lt;OrderDto&gt;(cancellationToken);
+}
+</code></pre>
+<pre><code class="lang-csharp">// In Program.cs
+builder.Services.AddHttpClient&lt;OrdersClient&gt;(client =&gt; client.BaseAddress = new Uri(&quot;https://orders&quot;));
+</code></pre>
+<p>A failed answer gives the error that the service answered with. A service that does not answer gives an error with a code
+from <code>HttpErrors</code>, such as <code>Http.Timeout</code>.</p>
+<h3 id="read-an-outcome">Read an outcome</h3>
+<pre><code class="lang-csharp">[PublicError]
+[ErrorType(ErrorType.NotFound)]
+public sealed record UnknownSku(string Sku) : StockError(&quot;Inventory.UnknownSku&quot;, $&quot;There is no SKU {Sku}.&quot;);
+
+Outcome&lt;StockLevel, StockError&gt; outcome = await httpClient.GetAsync($&quot;stock/{sku}&quot;, cancellationToken)
+    .ToOutcomeAsync&lt;StockLevel, StockError&gt;(error =&gt; new InventoryUnavailable(), cancellationToken);
+</code></pre>
+<p><code>UnknownSku</code> comes back with its <code>Sku</code>, and a <code>ValidationError</code> comes back as a <code>ValidationError</code>. The function chooses the
+error for every other failure, such as a timeout.</p>
+<h3 id="json-options">JSON options</h3>
+<p>Each method that reads a value or an error record has an overload with <code>JsonSerializerOptions</code>. Use it when the API does not
+have the default JSON options of ASP.NET Core. The other overloads use <code>JsonSerializerOptions.Web</code>.</p>
+<p>See <a href="../result-pattern.html#reading-http-responses">Result Pattern — Reading HTTP Responses</a> for every rule.</p>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/docs/articles/packages/vulthil-sharedkernel-http.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          <span>Made with <a href="https://dotnet.github.io/docfx">docfx</a></span>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

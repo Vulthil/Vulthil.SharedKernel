@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Class TestWebHostBuilderExtensions | Vulthil.SharedKernel </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Class TestWebHostBuilderExtensions | Vulthil.SharedKernel ">
+      
+      <meta name="description" content="Extension methods that control which settings a test host sees. Call them in .">
+      <link rel="icon" href="../images/favicon.ico">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/Vulthil/Vulthil.SharedKernel/new/main/docs/api/new?filename=Vulthil_xUnit_TestWebHostBuilderExtensions.md&amp;value=---%0Auid%3A%20Vulthil.xUnit.TestWebHostBuilderExtensions%0Asummary%3A%20&#39;*You%20can%20override%20summary%20for%20the%20API%20here%20using%20*MARKDOWN*%20syntax&#39;%0A---%0A%0A*Please%20type%20below%20more%20information%20about%20this%20API%3A*%0A%0A">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="ManagedReference">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../images/logo.png" alt="Vulthil.SharedKernel">
+            Vulthil.SharedKernel
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="Vulthil.xUnit.TestWebHostBuilderExtensions">
+
+
+
+  <h1 id="Vulthil_xUnit_TestWebHostBuilderExtensions" data-uid="Vulthil.xUnit.TestWebHostBuilderExtensions" class="text-break">
+    <span dir="auto">Class TestWebHostBuilderExtensions</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/TestWebHostBuilderExtensions.cs/#L17"><i class="bi bi-code-slash"></i></a>
+  </h1>
+
+  <div class="facts text-secondary">
+    <dl><dt>Namespace</dt><dd><span class="xref">Vulthil</span>.<a class="xref" href="Vulthil.xUnit.html">xUnit</a></dd></dl>
+  <dl><dt>Assembly</dt><dd>Vulthil.xUnit.dll</dd></dl>
+  </div>
+
+  <div class="markdown summary"><p>Extension methods that control which settings a test host sees. Call them in
+<a class="xref" href="Vulthil.xUnit.BaseWebApplicationFactory-1.html#Vulthil_xUnit_BaseWebApplicationFactory_1_ConfigureCustomWebHost_Microsoft_AspNetCore_Hosting_IWebHostBuilder_">ConfigureCustomWebHost(IWebHostBuilder)</a>.</p>
+</div>
+  <div class="markdown conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static class TestWebHostBuilderExtensions</code></pre>
+  </div>
+
+
+
+
+  <dl class="typelist inheritance">
+    <dt>Inheritance</dt>
+    <dd>
+      <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a></div>
+      <div><span class="xref">TestWebHostBuilderExtensions</span></div>
+    </dd>
+  </dl>
+
+
+
+  <dl class="typelist inheritedMembers">
+    <dt>Inherited Members</dt>
+    <dd>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.equals#system-object-equals(system-object)">object.Equals(object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.equals#system-object-equals(system-object-system-object)">object.Equals(object, object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.gethashcode">object.GetHashCode()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.gettype">object.GetType()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.memberwiseclone">object.MemberwiseClone()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.referenceequals">object.ReferenceEquals(object, object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.tostring">object.ToString()</a>
+    </div>
+  </dd></dl>
+
+
+
+
+  <h2 id="Vulthil_xUnit_TestWebHostBuilderExtensions_remarks">Remarks</h2>
+  <div class="markdown level0 remarks"><p>Both methods always work for code that reads a setting after <code>builder.Build()</code>. <code>Program.cs</code> can also read
+a setting before that moment; the remarks of each method say what it gets there.</p>
+</div>
+
+
+  <h2 class="section" id="methods">Methods
+</h2>
+
+
+  <a id="Vulthil_xUnit_TestWebHostBuilderExtensions_ClearSetting_" data-uid="Vulthil.xUnit.TestWebHostBuilderExtensions.ClearSetting*" data-overload></a>
+
+  <h3 id="Vulthil_xUnit_TestWebHostBuilderExtensions_ClearSetting_Microsoft_AspNetCore_Hosting_IWebHostBuilder_System_String_" data-uid="Vulthil.xUnit.TestWebHostBuilderExtensions.ClearSetting(Microsoft.AspNetCore.Hosting.IWebHostBuilder,System.String)">
+    <span dir="auto">ClearSetting(IWebHostBuilder, string)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/TestWebHostBuilderExtensions.cs/#L46"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Sets the setting <code class="paramref">key</code> to an empty string in the test host. The empty value wins over every
+other value of the setting: the appsettings files, the user secrets, the environment variables, and the sources
+that <code>Program.cs</code> adds.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static IWebHostBuilder ClearSetting(this IWebHostBuilder builder, string key)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>builder</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.hosting.iwebhostbuilder">IWebHostBuilder</a></dt>
+    <dd><p>The web host builder of the test host.</p>
+</dd>
+    <dt><code>key</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd><p>The full key of the setting, for example <code>KeyVault:Url</code>.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.hosting.iwebhostbuilder">IWebHostBuilder</a></dt>
+    <dd><p>The same <code class="paramref">builder</code>.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+  <h4 class="section" id="Vulthil_xUnit_TestWebHostBuilderExtensions_ClearSetting_Microsoft_AspNetCore_Hosting_IWebHostBuilder_System_String__remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>
+Use it to turn off a part of the application that a setting turns on, for example a key vault that
+<code>Program.cs</code> adds as a configuration source when its address is set:
+<pre><code class="lang-csharp">builder.ClearSetting("KeyVault:Url");</code></pre>
+
+<p>
+<code>Program.cs</code> sees the empty value from its first line when it gives its <code>args</code> to
+<code>WebApplication.CreateBuilder(args)</code>. In any other application, the setting is empty when the host is
+built, so code that reads it before that moment still gets the old value.
+</p>
+<p>
+The setting is empty and not missing, so test it with <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string.isnullorempty">IsNullOrEmpty(string)</a>. The settings
+below <code class="paramref">key</code> keep their values. A later <code>UseSetting</code> for the same key, for example in the
+host of one test, gives the setting a value again.
+</p>
+</div>
+
+
+
+
+  <a id="Vulthil_xUnit_TestWebHostBuilderExtensions_RemoveUserSecrets_" data-uid="Vulthil.xUnit.TestWebHostBuilderExtensions.RemoveUserSecrets*" data-overload></a>
+
+  <h3 id="Vulthil_xUnit_TestWebHostBuilderExtensions_RemoveUserSecrets_Microsoft_AspNetCore_Hosting_IWebHostBuilder_" data-uid="Vulthil.xUnit.TestWebHostBuilderExtensions.RemoveUserSecrets(Microsoft.AspNetCore.Hosting.IWebHostBuilder)">
+    <span dir="auto">RemoveUserSecrets(IWebHostBuilder)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/TestWebHostBuilderExtensions.cs/#L72"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Removes the user secrets of the developer from the test host, so a test that needs one of them fails on the PC
+of the developer too, and not first in CI.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static IWebHostBuilder RemoveUserSecrets(this IWebHostBuilder builder)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>builder</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.hosting.iwebhostbuilder">IWebHostBuilder</a></dt>
+    <dd><p>The web host builder of the test host.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.hosting.iwebhostbuilder">IWebHostBuilder</a></dt>
+    <dd><p>The same <code class="paramref">builder</code>.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+  <h4 class="section" id="Vulthil_xUnit_TestWebHostBuilderExtensions_RemoveUserSecrets_Microsoft_AspNetCore_Hosting_IWebHostBuilder__remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>
+The test host runs in the Development environment, and ASP.NET Core reads the user secrets there. This method
+removes every user secrets file, also one that <code>Program.cs</code> adds with <code>AddUserSecrets</code>. A
+<code>secrets.json</code> file in any other folder, such as one of the project itself, stays.
+</p>
+<p>
+The secrets are gone when the host is built. Code in <code>Program.cs</code> that reads a setting before
+<code>builder.Build()</code> still gets the value of the user secrets. Give such a setting a value with
+<code>UseSetting</code>, or clear it with <a class="xref" href="Vulthil.xUnit.TestWebHostBuilderExtensions.html#Vulthil_xUnit_TestWebHostBuilderExtensions_ClearSetting_Microsoft_AspNetCore_Hosting_IWebHostBuilder_System_String_">ClearSetting(IWebHostBuilder, string)</a>.
+</p>
+</div>
+
+
+
+
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/TestWebHostBuilderExtensions.cs/#L17" class="edit-link">Edit this page</a>
+        </div>
+
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          <span>Made with <a href="https://dotnet.github.io/docfx">docfx</a></span>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

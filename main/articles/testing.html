@@ -213,13 +213,15 @@ has its own mock, see <a href="#mocking-outbound-http-dependencies">below</a>. T
 virtual hosts, so while it runs, the shared host pauses its restartable hosted services (see the reset below) and
 resumes them after the test: the two hosts never compete for the same queue or the same database rows.</li>
 <li><strong>Automatic database reset</strong> – the database is reset with Respawn after each test, so tests sharing a factory
-start from a clean state. Hosted services implementing <code>IRestartableHostedService</code> (from
+start from a clean state. A database fixture can <a href="#keeping-tables-with-fixed-data">keep tables with fixed data</a>.
+Hosted services implementing <code>IRestartableHostedService</code> (from
 <code>Vulthil.Extensions.Hosting</code>) on every live host of the class are stopped around the reset and restarted afterwards,
 so a database-polling relay such as the outbox background service never contends with it, and the message consumers
 stop consuming until the reset is done. Any other hosted service keeps running, unless the factory
 <a href="#pausing-other-hosted-services">pauses it too</a>. Only the newest live host runs those services at any time: a per-test host
 pauses the hosts built before it until it stops or fails to start. Every stop, reset and restart step is bounded by
-its own 30-second timeout rather than the test's cancellation token, a failing step never skips the remaining ones,
+its own 30-second timeout rather than the test's cancellation token (a database fixture can set
+<a href="#a-longer-time-for-the-reset">a longer time</a> for its reset), a failing step never skips the remaining ones,
 and all failures are reported together — a test that timed out still leaves a clean fixture for the next one.</li>
 <li><strong>Test double reset</strong> – a test double that keeps state in the host's services, such as the
 <a href="#messaging-test-harness">messaging test harness</a>, is reset after each test in the same pause when it implements
@@ -382,6 +384,42 @@ case-insensitive:</p>
 request.Headers[&quot;Authorization&quot;].ShouldHaveSingleItem().ShouldBe(&quot;Bearer test-token&quot;);
 </code></pre>
 <p>Mock state is reset after each test, together with the database, so stubs and captured requests never leak between tests. The test case resets the mocks in its teardown; a test does not call a reset itself.</p>
+<h3 id="keeping-tables-with-fixed-data">Keeping tables with fixed data</h3>
+<p>The reset between tests empties every table except the migrations history table. A table with fixed data that a migration
+inserts, such as countries or roles, is then empty from the second test on. Override <code>TablesToKeep</code> on the database
+fixture to keep such tables:</p>
+<pre><code class="lang-csharp">using Respawn.Graph;
+
+internal sealed class PostgresTestContainer
+    : TestDatabaseContainerFixture&lt;AppDbContext, PostgreSqlBuilder, PostgreSqlContainer&gt;
+{
+    // Configure, DbAdapter, DbProviderFactory and ConnectionStringKey as above.
+
+    protected override IReadOnlyCollection&lt;Table&gt; TablesToKeep =&gt; [&quot;Countries&quot;, &quot;Roles&quot;, new Table(&quot;billing&quot;, &quot;Currencies&quot;)];
+}
+</code></pre>
+<ul>
+<li><strong>Names.</strong> Write each name exactly as it is in the database. A name without a schema keeps the tables with that name in
+every schema; <code>new Table(&quot;billing&quot;, &quot;Currencies&quot;)</code> keeps only the table of that schema. MySQL has no schemas inside a
+database, so the schema is ignored there.</li>
+<li><strong>Foreign key from a kept table to an emptied table.</strong> This does not work, because the kept rows would be deleted too or
+would point to rows that are gone. The reset fails before it empties a table, and the message names both tables. Keep the
+other table too: when <code>Countries</code> has a foreign key to <code>Continents</code>, keep both.</li>
+<li><strong>Foreign key from an emptied table to a kept table.</strong> This works: <code>Customers</code> is emptied, and <code>Countries</code> keeps its rows.</li>
+<li><strong>Rows that a test writes.</strong> A kept table also keeps the rows that a test adds or changes, and its identity values do not
+start again. Keep only tables that the tests read.</li>
+<li><strong>Migrations history.</strong> The reset always keeps the history table of the <code>DbContext</code> of the fixture, also when the
+application names it with <code>MigrationsHistoryTable(&quot;...&quot;)</code>. When another <code>DbContext</code> in the same database has a history
+table with a name of its own, add that table to <code>TablesToKeep</code>.</li>
+<li><strong>Other databases on the server.</strong> An override cannot change this: the reset stays inside the database of the scope.</li>
+</ul>
+<p><code>CosmosTestContainerFixture</code> has no <code>TablesToKeep</code>. Its reset deletes the database and creates it again from the model, so
+data that the model defines with <code>HasData</code> is there again after each reset.</p>
+<h4 id="a-longer-time-for-the-reset">A longer time for the reset</h4>
+<p>The reset of a database must finish within 30 seconds, or the test fails. Override <code>ResetTimeout</code> when a slow machine needs more:</p>
+<pre><code class="lang-csharp">protected override TimeSpan? ResetTimeout =&gt; TimeSpan.FromMinutes(2);
+</code></pre>
+<p>The time covers the whole reset of the database and is also the command timeout of the statements that empty the tables.</p>
 <h3 id="resetting-your-own-test-doubles">Resetting your own test doubles</h3>
 <p>A test double that keeps state in the test host's services — an in-memory email sender that records what it sent,
 a stub store — is reset after each test when it implements <code>IResettableTestState</code> (from <code>Vulthil.Extensions.Testing</code>)
@@ -416,7 +454,7 @@ public sealed class AppWebFactory(AppContainerHost containerHost) : BaseWebAppli
 }
 </code></pre>
 <p>After each test, the test case resets every <code>IResettableTestState</code> of every live host of the class. The reset runs
-in the same pause as the database reset and has the same 30-second bound; the token passed to <code>ResetAsync</code> is
+in the same pause as the database reset and has a 30-second bound of its own; the token passed to <code>ResetAsync</code> is
 cancelled when the bound runs out. The reset runs after each test, not before it: what the host records while it
 starts, or while its background services restart after a reset, is visible to the test that runs next.</p>
 <h3 id="pausing-other-hosted-services">Pausing other hosted services</h3>

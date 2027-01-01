@@ -15178,6 +15178,23 @@ references:
   fullName.vb: Vulthil.xUnit.Fixtures.TestDatabaseContainerFixture(Of TDbContext, TBuilderEntity, TContainerEntity).ExecuteServerCommandAsync
   nameWithType: TestDatabaseContainerFixture<TDbContext, TBuilderEntity, TContainerEntity>.ExecuteServerCommandAsync
   nameWithType.vb: TestDatabaseContainerFixture(Of TDbContext, TBuilderEntity, TContainerEntity).ExecuteServerCommandAsync
+- uid: Vulthil.xUnit.Fixtures.TestDatabaseContainerFixture`3.ResetTimeout
+  name: ResetTimeout
+  href: api/Vulthil.xUnit.Fixtures.TestDatabaseContainerFixture-3.html#Vulthil_xUnit_Fixtures_TestDatabaseContainerFixture_3_ResetTimeout
+  commentId: P:Vulthil.xUnit.Fixtures.TestDatabaseContainerFixture`3.ResetTimeout
+  fullName: Vulthil.xUnit.Fixtures.TestDatabaseContainerFixture<TDbContext, TBuilderEntity, TContainerEntity>.ResetTimeout
+  fullName.vb: Vulthil.xUnit.Fixtures.TestDatabaseContainerFixture(Of TDbContext, TBuilderEntity, TContainerEntity).ResetTimeout
+  nameWithType: TestDatabaseContainerFixture<TDbContext, TBuilderEntity, TContainerEntity>.ResetTimeout
+  nameWithType.vb: TestDatabaseContainerFixture(Of TDbContext, TBuilderEntity, TContainerEntity).ResetTimeout
+- uid: Vulthil.xUnit.Fixtures.TestDatabaseContainerFixture`3.ResetTimeout*
+  name: ResetTimeout
+  href: api/Vulthil.xUnit.Fixtures.TestDatabaseContainerFixture-3.html#Vulthil_xUnit_Fixtures_TestDatabaseContainerFixture_3_ResetTimeout_
+  commentId: Overload:Vulthil.xUnit.Fixtures.TestDatabaseContainerFixture`3.ResetTimeout
+  isSpec: "True"
+  fullName: Vulthil.xUnit.Fixtures.TestDatabaseContainerFixture<TDbContext, TBuilderEntity, TContainerEntity>.ResetTimeout
+  fullName.vb: Vulthil.xUnit.Fixtures.TestDatabaseContainerFixture(Of TDbContext, TBuilderEntity, TContainerEntity).ResetTimeout
+  nameWithType: TestDatabaseContainerFixture<TDbContext, TBuilderEntity, TContainerEntity>.ResetTimeout
+  nameWithType.vb: TestDatabaseContainerFixture(Of TDbContext, TBuilderEntity, TContainerEntity).ResetTimeout
 - uid: Vulthil.xUnit.Fixtures.TestDatabaseContainerFixture`3.SanitizeDatabaseName(System.String)
   name: SanitizeDatabaseName(string)
   href: api/Vulthil.xUnit.Fixtures.TestDatabaseContainerFixture-3.html#Vulthil_xUnit_Fixtures_TestDatabaseContainerFixture_3_SanitizeDatabaseName_System_String_
@@ -15196,6 +15213,23 @@ references:
   fullName.vb: Vulthil.xUnit.Fixtures.TestDatabaseContainerFixture(Of TDbContext, TBuilderEntity, TContainerEntity).SanitizeDatabaseName
   nameWithType: TestDatabaseContainerFixture<TDbContext, TBuilderEntity, TContainerEntity>.SanitizeDatabaseName
   nameWithType.vb: TestDatabaseContainerFixture(Of TDbContext, TBuilderEntity, TContainerEntity).SanitizeDatabaseName
+- uid: Vulthil.xUnit.Fixtures.TestDatabaseContainerFixture`3.TablesToKeep
+  name: TablesToKeep
+  href: api/Vulthil.xUnit.Fixtures.TestDatabaseContainerFixture-3.html#Vulthil_xUnit_Fixtures_TestDatabaseContainerFixture_3_TablesToKeep
+  commentId: P:Vulthil.xUnit.Fixtures.TestDatabaseContainerFixture`3.TablesToKeep
+  fullName: Vulthil.xUnit.Fixtures.TestDatabaseContainerFixture<TDbContext, TBuilderEntity, TContainerEntity>.TablesToKeep
+  fullName.vb: Vulthil.xUnit.Fixtures.TestDatabaseContainerFixture(Of TDbContext, TBuilderEntity, TContainerEntity).TablesToKeep
+  nameWithType: TestDatabaseContainerFixture<TDbContext, TBuilderEntity, TContainerEntity>.TablesToKeep
+  nameWithType.vb: TestDatabaseContainerFixture(Of TDbContext, TBuilderEntity, TContainerEntity).TablesToKeep
+- uid: Vulthil.xUnit.Fixtures.TestDatabaseContainerFixture`3.TablesToKeep*
+  name: TablesToKeep
+  href: api/Vulthil.xUnit.Fixtures.TestDatabaseContainerFixture-3.html#Vulthil_xUnit_Fixtures_TestDatabaseContainerFixture_3_TablesToKeep_
+  commentId: Overload:Vulthil.xUnit.Fixtures.TestDatabaseContainerFixture`3.TablesToKeep
+  isSpec: "True"
+  fullName: Vulthil.xUnit.Fixtures.TestDatabaseContainerFixture<TDbContext, TBuilderEntity, TContainerEntity>.TablesToKeep
+  fullName.vb: Vulthil.xUnit.Fixtures.TestDatabaseContainerFixture(Of TDbContext, TBuilderEntity, TContainerEntity).TablesToKeep
+  nameWithType: TestDatabaseContainerFixture<TDbContext, TBuilderEntity, TContainerEntity>.TablesToKeep
+  nameWithType.vb: TestDatabaseContainerFixture(Of TDbContext, TBuilderEntity, TContainerEntity).TablesToKeep
 - uid: Vulthil.xUnit.Http
   name: Vulthil.xUnit.Http
   href: api/Vulthil.xUnit.Http.html

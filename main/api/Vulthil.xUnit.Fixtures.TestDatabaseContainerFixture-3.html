@@ -96,7 +96,7 @@
 
   <h1 id="Vulthil_xUnit_Fixtures_TestDatabaseContainerFixture_3" data-uid="Vulthil.xUnit.Fixtures.TestDatabaseContainerFixture`3" class="text-break">
     <span dir="auto">Class TestDatabaseContainerFixture&lt;TDbContext, TBuilderEntity, TContainerEntity&gt;</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/Fixtures/TestDatabaseContainerFixture.cs/#L20"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/Fixtures/TestDatabaseContainerFixture.cs/#L23"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -237,7 +237,7 @@ uniquely named database on the shared server, so parallel test classes never see
 
   <h3 id="Vulthil_xUnit_Fixtures_TestDatabaseContainerFixture_3__ctor_Xunit_Sdk_IMessageSink_" data-uid="Vulthil.xUnit.Fixtures.TestDatabaseContainerFixture`3.#ctor(Xunit.Sdk.IMessageSink)">
     <span dir="auto">TestDatabaseContainerFixture(IMessageSink?)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/Fixtures/TestDatabaseContainerFixture.cs/#L34"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/Fixtures/TestDatabaseContainerFixture.cs/#L37"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Initializes the fixture. Container logs go to <code class="paramref">messageSink</code> when one is given, otherwise to
@@ -276,7 +276,7 @@ context's diagnostic messages.</p>
 
   <h3 id="Vulthil_xUnit_Fixtures_TestDatabaseContainerFixture_3_ConnectionStringKey" data-uid="Vulthil.xUnit.Fixtures.TestDatabaseContainerFixture`3.ConnectionStringKey">
     <span dir="auto">ConnectionStringKey</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/Fixtures/TestDatabaseContainerFixture.cs/#L46"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/Fixtures/TestDatabaseContainerFixture.cs/#L49"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets the configuration key name where the connection string should be injected.</p>
@@ -308,7 +308,7 @@ context's diagnostic messages.</p>
 
   <h3 id="Vulthil_xUnit_Fixtures_TestDatabaseContainerFixture_3_DbAdapter" data-uid="Vulthil.xUnit.Fixtures.TestDatabaseContainerFixture`3.DbAdapter">
     <span dir="auto">DbAdapter</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/Fixtures/TestDatabaseContainerFixture.cs/#L42"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/Fixtures/TestDatabaseContainerFixture.cs/#L45"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets the Respawn database adapter matching the container's database engine.</p>
@@ -336,6 +336,96 @@ context's diagnostic messages.</p>
 
 
 
+  <a id="Vulthil_xUnit_Fixtures_TestDatabaseContainerFixture_3_ResetTimeout_" data-uid="Vulthil.xUnit.Fixtures.TestDatabaseContainerFixture`3.ResetTimeout*" data-overload></a>
+
+  <h3 id="Vulthil_xUnit_Fixtures_TestDatabaseContainerFixture_3_ResetTimeout" data-uid="Vulthil.xUnit.Fixtures.TestDatabaseContainerFixture`3.ResetTimeout">
+    <span dir="auto">ResetTimeout</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/Fixtures/TestDatabaseContainerFixture.cs/#L87"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Gets how long one reset between tests can take, or <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a>, the default, for the 30 seconds that
+every reset step gets. The time covers the whole reset of a scope and is also the command timeout of the
+statements that empty the tables. Set a longer time when a slow machine needs it, at most one day.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">protected virtual TimeSpan? ResetTimeout { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.timespan">TimeSpan</a>?</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="Vulthil_xUnit_Fixtures_TestDatabaseContainerFixture_3_TablesToKeep_" data-uid="Vulthil.xUnit.Fixtures.TestDatabaseContainerFixture`3.TablesToKeep*" data-overload></a>
+
+  <h3 id="Vulthil_xUnit_Fixtures_TestDatabaseContainerFixture_3_TablesToKeep" data-uid="Vulthil.xUnit.Fixtures.TestDatabaseContainerFixture`3.TablesToKeep">
+    <span dir="auto">TablesToKeep</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/Fixtures/TestDatabaseContainerFixture.cs/#L80"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Gets the tables that the reset between tests does not empty, for example tables with fixed data that a migration
+inserts. The default is none: the reset then empties every table except the migrations history table.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">protected virtual IReadOnlyCollection&lt;Table&gt; TablesToKeep { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ireadonlycollection-1">IReadOnlyCollection</a>&lt;<span class="xref">Table</span>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+  <h4 class="section" id="Vulthil_xUnit_Fixtures_TestDatabaseContainerFixture_3_TablesToKeep_examples">Examples</h4>
+  <pre><code class="lang-csharp">protected override IReadOnlyCollection&lt;Table&gt; TablesToKeep =&gt; ["Countries", new Table("lookup", "Currencies")];</code></pre>
+
+
+  <h4 class="section" id="Vulthil_xUnit_Fixtures_TestDatabaseContainerFixture_3_TablesToKeep_remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>
+The reset always keeps the migrations history table of <code class="typeparamref">TDbContext</code>, also when the
+application gives it another name, so an override does not have to add it. Add the history table of another context
+in the same database when it does not have the default name.
+</p>
+<p>
+Write each name exactly as it is in the database. A name without a schema keeps the tables with that name in every
+schema; use <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">Table(string, string)</a> to keep the table of one schema. MySQL has no schemas inside a
+database, so the schema is ignored there.
+</p>
+<p>
+A table that is kept cannot have a foreign key to a table that is emptied, because its rows would be deleted too or
+would point to rows that are gone. The reset then fails, empties nothing, and names both tables; keep the other
+table too. The opposite direction works: a table that is emptied can have a foreign key to a table that is kept.
+</p>
+<p>
+The tables keep the rows that the tests write to them, and their identity values do not start again.
+</p>
+</div>
+
+
+
+
   <h2 class="section" id="methods">Methods
 </h2>
 
@@ -344,7 +434,7 @@ context's diagnostic messages.</p>
 
   <h3 id="Vulthil_xUnit_Fixtures_TestDatabaseContainerFixture_3_BuildScopedConnectionString_System_String_" data-uid="Vulthil.xUnit.Fixtures.TestDatabaseContainerFixture`3.BuildScopedConnectionString(System.String)">
     <span dir="auto">BuildScopedConnectionString(string)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/Fixtures/TestDatabaseContainerFixture.cs/#L100"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/Fixtures/TestDatabaseContainerFixture.cs/#L146"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Builds a connection string pointing at <code class="paramref">databaseName</code> on this server by rewriting the
@@ -384,7 +474,7 @@ container's default connection string. Override when the provider does not use t
 
   <h3 id="Vulthil_xUnit_Fixtures_TestDatabaseContainerFixture_3_ConfigureServices_Microsoft_Extensions_DependencyInjection_IServiceCollection_" data-uid="Vulthil.xUnit.Fixtures.TestDatabaseContainerFixture`3.ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection)">
     <span dir="auto">ConfigureServices(IServiceCollection)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/Fixtures/TestDatabaseContainerFixture.cs/#L61"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/Fixtures/TestDatabaseContainerFixture.cs/#L102"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Registers or replaces services for this container in the test host. Invoked through
@@ -426,7 +516,7 @@ call <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywo
 
   <h3 id="Vulthil_xUnit_Fixtures_TestDatabaseContainerFixture_3_ConfigureWebHost_Microsoft_AspNetCore_Hosting_IWebHostBuilder_" data-uid="Vulthil.xUnit.Fixtures.TestDatabaseContainerFixture`3.ConfigureWebHost(Microsoft.AspNetCore.Hosting.IWebHostBuilder)">
     <span dir="auto">ConfigureWebHost(IWebHostBuilder)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/Fixtures/TestDatabaseContainerFixture.cs/#L49"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/Fixtures/TestDatabaseContainerFixture.cs/#L90"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Configures the test host for this container. Invoked by <a class="xref" href="Vulthil.xUnit.BaseWebApplicationFactory-1.html">BaseWebApplicationFactory&lt;TEntryPoint&gt;</a>
@@ -461,7 +551,7 @@ during host build, after connection strings are injected and before the factory'
 
   <h3 id="Vulthil_xUnit_Fixtures_TestDatabaseContainerFixture_3_CreateDatabaseAsync_System_String_" data-uid="Vulthil.xUnit.Fixtures.TestDatabaseContainerFixture`3.CreateDatabaseAsync(System.String)">
     <span dir="auto">CreateDatabaseAsync(string)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/Fixtures/TestDatabaseContainerFixture.cs/#L118"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/Fixtures/TestDatabaseContainerFixture.cs/#L164"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Creates the database <code class="paramref">databaseName</code> on the server, using a connection to the container's
@@ -501,7 +591,7 @@ default database. Override for engines that need non-standard DDL.</p>
 
   <h3 id="Vulthil_xUnit_Fixtures_TestDatabaseContainerFixture_3_CreateScope_System_String_" data-uid="Vulthil.xUnit.Fixtures.TestDatabaseContainerFixture`3.CreateScope(System.String)">
     <span dir="auto">CreateScope(string)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/Fixtures/TestDatabaseContainerFixture.cs/#L88"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/Fixtures/TestDatabaseContainerFixture.cs/#L132"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Creates a scope view backed by its own database on this server, named after <code class="paramref">scopeId</code>. The
@@ -536,6 +626,12 @@ view creates the database when it initializes, applies migrations through
 
 
 
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.invalidoperationexception">InvalidOperationException</a></dt>
+    <dd><p><a class="xref" href="Vulthil.xUnit.Fixtures.TestDatabaseContainerFixture-3.html#Vulthil_xUnit_Fixtures_TestDatabaseContainerFixture_3_ResetTimeout">ResetTimeout</a> is not longer than zero, or is longer than one day.</p>
+</dd>
+  </dl>
 
 
 
@@ -543,7 +639,7 @@ view creates the database when it initializes, applies migrations through
 
   <h3 id="Vulthil_xUnit_Fixtures_TestDatabaseContainerFixture_3_DropDatabaseAsync_System_String_" data-uid="Vulthil.xUnit.Fixtures.TestDatabaseContainerFixture`3.DropDatabaseAsync(System.String)">
     <span dir="auto">DropDatabaseAsync(string)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/Fixtures/TestDatabaseContainerFixture.cs/#L130"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/Fixtures/TestDatabaseContainerFixture.cs/#L176"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Drops the database <code class="paramref">databaseName</code> on the server. Invoked best-effort when a scope is
@@ -586,7 +682,7 @@ switches the database to single-user first — so consumers normally never overr
 
   <h3 id="Vulthil_xUnit_Fixtures_TestDatabaseContainerFixture_3_ExecuteServerCommandAsync_System_String_" data-uid="Vulthil.xUnit.Fixtures.TestDatabaseContainerFixture`3.ExecuteServerCommandAsync(System.String)">
     <span dir="auto">ExecuteServerCommandAsync(string)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/Fixtures/TestDatabaseContainerFixture.cs/#L151"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/Fixtures/TestDatabaseContainerFixture.cs/#L197"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Executes a single DDL command against the container's default database.</p>
@@ -625,7 +721,7 @@ switches the database to single-user first — so consumers normally never overr
 
   <h3 id="Vulthil_xUnit_Fixtures_TestDatabaseContainerFixture_3_SanitizeDatabaseName_System_String_" data-uid="Vulthil.xUnit.Fixtures.TestDatabaseContainerFixture`3.SanitizeDatabaseName(System.String)">
     <span dir="auto">SanitizeDatabaseName(string)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/Fixtures/TestDatabaseContainerFixture.cs/#L173"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/Fixtures/TestDatabaseContainerFixture.cs/#L219"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Normalizes <code class="paramref">scopeId</code> into an identifier that is safe to use unquoted as a database name on
@@ -666,7 +762,7 @@ characters.</p>
 </article>
 
         <div class="contribution d-print-none">
-          <a href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/Fixtures/TestDatabaseContainerFixture.cs/#L20" class="edit-link">Edit this page</a>
+          <a href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/Fixtures/TestDatabaseContainerFixture.cs/#L23" class="edit-link">Edit this page</a>
         </div>
 
 

@@ -96,25 +96,26 @@ internal sealed class TestHostScope : IAsyncDisposable
 
     /// <summary>
     /// Resets the scope between tests: pauses the restartable services of every running live host, resets the scope's
-    /// resettable views, <paramref name="additionalResources"/> and the <see cref="IResettableTestState"/>s of every live
-    /// host, and resumes the services it paused. Does nothing when no host is live. Resources resolve application
-    /// services from the newest live host — the one the test ran on.
+    /// resettable views, <paramref name="mocks"/> and the <see cref="IResettableTestState"/>s of every live
+    /// host, and resumes the services it paused. Resources resolve application services from the newest live host — the
+    /// one the test ran on. When no host is live, only <paramref name="mocks"/> are reset.
     /// </summary>
     /// <remarks>
     /// The test states of every live host are reset, not only the newest host's, because the next test can run on an
     /// older host: the class's shared host, after a test that ran on a per-test host. A test state that two hosts share
     /// is reset once.
     /// </remarks>
-    /// <param name="additionalResources">Resources the adapter owns, reset together with the scope's views.</param>
+    /// <param name="mocks">The mocks that the factory owns. A test can set them up without a host.</param>
     /// <returns>A task that completes when every step has run.</returns>
     /// <exception cref="AggregateException">One or more steps failed or timed out; every other step still ran.</exception>
-    public async Task ResetAsync(IReadOnlyCollection<IResettableResource> additionalResources)
+    public async Task ResetAsync(IReadOnlyCollection<IResettableTestState> mocks)
     {
         await _hostsGate.WaitAsync().ConfigureAwait(false);
         try
         {
             if (_liveHosts.Count == 0)
             {
+                await _reset.ResetAsync(mocks).ConfigureAwait(false);
                 return;
             }
 
@@ -122,9 +123,10 @@ internal sealed class TestHostScope : IAsyncDisposable
                 .Where(host => !host.IsPaused)
                 .SelectMany(host => TestHostReset.RestartableServicesOf(host.Services))
                 .ToList();
-            var resources = _containers.OfType<IResettableResource>().Concat(additionalResources).ToList();
+            var resources = _containers.OfType<IResettableResource>().ToList();
             var testStates = _liveHosts
                 .SelectMany(host => host.Services.GetServices<IResettableTestState>())
+                .Concat(mocks)
                 .Distinct<IResettableTestState>(ReferenceEqualityComparer.Instance)
                 .ToList();
             await _reset.ResetAsync(runningServices, resources, _liveHosts[^1].Services, testStates).ConfigureAwait(false);

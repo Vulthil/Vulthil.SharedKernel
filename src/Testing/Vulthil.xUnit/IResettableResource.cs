@@ -5,7 +5,7 @@ namespace Vulthil.xUnit;
 
 /// <summary>
 /// A test resource whose state can be reset to a clean baseline between tests &#8212; for example a database
-/// reset via Respawn, or an HTTP mock whose configured responses and captured requests are cleared.
+/// reset via Respawn.
 /// </summary>
 /// <remarks>
 /// <see cref="BaseIntegrationTestCase{TEntryPoint}"/> resets every registered resettable resource after each test.

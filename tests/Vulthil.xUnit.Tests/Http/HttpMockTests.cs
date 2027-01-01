@@ -156,7 +156,7 @@ public sealed class HttpMockTests : BaseUnitTestCase
         using var beforeReset = await client.GetAsync(Url("/ping"), CancellationToken);
 
         // Act
-        await Target.ResetAsync(serviceProvider: null!, CancellationToken);
+        await Target.ResetAsync(CancellationToken);
 
         // Assert
         Target.ReceivedRequests.ShouldBeEmpty();

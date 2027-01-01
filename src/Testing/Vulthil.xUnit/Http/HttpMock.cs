@@ -4,6 +4,7 @@ using System.Net.Mime;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Vulthil.Extensions.Testing;
 
 namespace Vulthil.xUnit.Http;
 
@@ -12,7 +13,7 @@ namespace Vulthil.xUnit.Http;
 /// requests as durable state, and hands out lightweight <see cref="HttpMessageHandler"/> instances (which the
 /// HTTP client factory owns and may dispose) that delegate back to this shared state.
 /// </summary>
-internal sealed class HttpMock : IHttpMock, IResettableResource
+internal sealed class HttpMock : IHttpMock, IResettableTestState
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
@@ -51,7 +52,7 @@ internal sealed class HttpMock : IHttpMock, IResettableResource
         return rule;
     }
 
-    public ValueTask ResetAsync(IServiceProvider serviceProvider, CancellationToken cancellationToken = default)
+    public ValueTask ResetAsync(CancellationToken cancellationToken = default)
     {
         lock (_gate)
         {

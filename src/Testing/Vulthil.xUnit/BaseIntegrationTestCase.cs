@@ -13,7 +13,8 @@ namespace Vulthil.xUnit;
 /// a unit test does: any service registered on the test case — <see cref="BaseUnitTestCase.Use{TService}"/>,
 /// <see cref="BaseUnitTestCase.GetMock{TMock}"/>, <see cref="BaseUnitTestCase.UseReal{TService}"/> or
 /// <see cref="BaseUnitTestCase.UseRealFor{TService, TImplementation}"/> — before the host is first touched replaces
-/// that service in a per-test copy of the host, so an external dependency is mocked with one line.
+/// that service in a per-test copy of the host, so an external dependency is mocked with one line. A mock that many
+/// tests need belongs on the factory: <see cref="SharedMock{TService}"/> needs no copy of the host.
 /// </summary>
 /// <remarks>
 /// Supply the factory as an <see cref="IClassFixture{TFixture}"/> (or collection fixture) so its containers are
@@ -165,6 +166,21 @@ public abstract class BaseIntegrationTestCase<TEntryPoint> : BaseUnitTestCase
         where TClient : class
         => FactoryFixture.GetHttpMock<TClient>();
 
+    /// <summary>
+    /// Gets the mock that the factory shares between all of its test hosts for <typeparamref name="TService"/>, to set it
+    /// up and to verify it. The test needs no host of its own, and it can set up the mock at any time. After the test, the
+    /// mock is reset to the default setups of the factory.
+    /// </summary>
+    /// <remarks>
+    /// <see cref="GetMock{TMock}"/> is different: it gives a new mock and puts it in a new host for this test only.
+    /// </remarks>
+    /// <typeparam name="TService">The service type registered via <c>AddSharedMock</c> on the factory.</typeparam>
+    /// <returns>The shared mock, the instance that the application uses.</returns>
+    /// <exception cref="InvalidOperationException">The factory has no shared mock for <typeparamref name="TService"/>.</exception>
+    protected Mock<TService> SharedMock<TService>()
+        where TService : class
+        => FactoryFixture.GetSharedMock<TService>();
+
     /// <inheritdoc />
     /// <remarks>The registration also swaps <typeparamref name="TService"/> into this test's host; see <see cref="ConfigureTestCaseServices"/>.</remarks>
     protected override void Use<TService>(TService service)
@@ -201,35 +217,47 @@ public abstract class BaseIntegrationTestCase<TEntryPoint> : BaseUnitTestCase
     private protected override ValueTask OnInitializedAsync() => ResetScopeAsync();
 
     /// <summary>
-    /// Resets the fixture's live hosts (restartable services paused, resettable resources and test states reset),
-    /// disposes the scope, the client and any per-test derived factory, then disposes everything the auto-mocker holds.
-    /// Override (calling the base implementation) for further cleanup.
+    /// Disposes the scope, resets the fixture's mocks and live hosts (restartable services paused, resettable resources and
+    /// test states reset), disposes the client and any per-test derived factory, then disposes everything the auto-mocker
+    /// holds. Override (calling the base implementation) for further cleanup.
     /// </summary>
     /// <returns>A task representing the cleanup work.</returns>
     protected override async ValueTask DisposeAsyncCore()
     {
         try
         {
-            // A test that never touched Factory changed nothing, so there is nothing to reset.
-            if (_lazyFactory.IsValueCreated)
-            {
-                await FactoryFixture.ResetAsync().ConfigureAwait(false);
-            }
+            // A service of the scope can still use the database or call a mock when it is disposed, so the scope ends
+            // before the reset.
+            await ResetScopeAsync().ConfigureAwait(false);
         }
         finally
         {
-            await ResetScopeAsync().ConfigureAwait(false);
-            if (_client.IsValueCreated)
+            try
             {
-                _client.Value.Dispose();
+                // A test that never touched Factory changed nothing in a host, but it can have set up a mock of the factory.
+                if (_lazyFactory.IsValueCreated || FactoryFixture.HasMocks)
+                {
+                    await FactoryFixture.ResetAsync().ConfigureAwait(false);
+                }
             }
-
-            if (_lazyFactory.IsValueCreated && !ReferenceEquals(_lazyFactory.Value, FactoryFixture))
+            finally
             {
-                await _lazyFactory.Value.DisposeAsync().ConfigureAwait(false);
+                await DisposeHostAccessAsync().ConfigureAwait(false);
+                await base.DisposeAsyncCore().ConfigureAwait(false);
             }
+        }
+    }
 
-            await base.DisposeAsyncCore().ConfigureAwait(false);
+    private async ValueTask DisposeHostAccessAsync()
+    {
+        if (_client.IsValueCreated)
+        {
+            _client.Value.Dispose();
+        }
+
+        if (_lazyFactory.IsValueCreated && !ReferenceEquals(_lazyFactory.Value, FactoryFixture))
+        {
+            await _lazyFactory.Value.DisposeAsync().ConfigureAwait(false);
         }
     }
 

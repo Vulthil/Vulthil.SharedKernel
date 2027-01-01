@@ -44,6 +44,7 @@ public abstract class BaseWebApplicationFactory<TEntryPoint> : WebApplicationFac
 {
     private readonly TestHostScope _scope;
     private readonly Dictionary<string, HttpMock> _httpMocks = [];
+    private readonly Dictionary<Type, SharedMock> _sharedMocks = [];
     private readonly List<Func<Type, bool>> _pausedHostedServices = [];
 
     /// <summary>
@@ -112,6 +113,54 @@ public abstract class BaseWebApplicationFactory<TEntryPoint> : WebApplicationFac
     private static string TypedClientName<TClient>()
         where TClient : class
         => new ServiceCollection().AddHttpClient<TClient>().Name;
+
+    /// <summary>
+    /// Registers one Moq mock for <typeparamref name="TService"/> that every test host of this factory uses. A test gets
+    /// the same mock from <see cref="GetSharedMock{TService}"/> (or <c>SharedMock&lt;TService&gt;()</c> on the test case)
+    /// to set it up and to verify it, so the tests of a class need no host of their own. Call it from the constructor of
+    /// the factory.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// The mock replaces every registration of <typeparamref name="TService"/> that has no key, also one from
+    /// <see cref="ConfigureCustomWebHost(IWebHostBuilder)"/>. A test that registers its own double for the service, for
+    /// example with <c>GetMock&lt;TService&gt;()</c> or <c>Use&lt;TService&gt;(...)</c>, gets that double in its own host.
+    /// </para>
+    /// <para>
+    /// After each test, the mock loses its setups and its recorded calls, and <paramref name="configureDefaults"/> runs
+    /// again. This happens while the restartable services are paused, together with the reset of the database.
+    /// </para>
+    /// </remarks>
+    /// <typeparam name="TService">The service to mock, under the type that the application resolves.</typeparam>
+    /// <param name="configureDefaults">
+    /// The setups that every test starts with. It runs now and after each test. A setup of the test wins over them.
+    /// </param>
+    /// <exception cref="InvalidOperationException">The factory has a shared mock for <typeparamref name="TService"/> already.</exception>
+    protected void AddSharedMock<TService>(Action<Mock<TService>>? configureDefaults = null)
+        where TService : class
+    {
+        if (_sharedMocks.ContainsKey(typeof(TService)))
+        {
+            throw new InvalidOperationException(
+                $"A shared mock for '{typeof(TService).Name}' is already registered. Call AddSharedMock<{typeof(TService).Name}>() one time, in the constructor of the factory, and give it all default setups.");
+        }
+
+        var mock = new Mock<TService>();
+        _sharedMocks.Add(typeof(TService), new SharedMock(typeof(TService), mock, () => configureDefaults?.Invoke(mock)));
+    }
+
+    /// <summary>
+    /// Gets the shared mock registered for <typeparamref name="TService"/>, the instance that the test hosts use.
+    /// </summary>
+    /// <typeparam name="TService">The mocked service.</typeparam>
+    /// <returns>The registered mock.</returns>
+    /// <exception cref="InvalidOperationException">No shared mock was registered for <typeparamref name="TService"/>.</exception>
+    public Mock<TService> GetSharedMock<TService>()
+        where TService : class
+        => _sharedMocks.TryGetValue(typeof(TService), out var sharedMock)
+            ? (Mock<TService>)sharedMock.Mock
+            : throw new InvalidOperationException(
+                $"No shared mock registered for '{typeof(TService).Name}'. Call AddSharedMock<{typeof(TService).Name}>() in the constructor of the factory, or use GetMock<{typeof(TService).Name}>() for a mock in the host of one test.");
 
     /// <summary>
     /// Pauses the hosted service <typeparamref name="THostedService"/> while the state of the test host is reset between
@@ -203,7 +252,7 @@ public abstract class BaseWebApplicationFactory<TEntryPoint> : WebApplicationFac
 
         foreach (var (key, connectionString) in _scope.ConnectionStrings)
         {
-            builder.UseSetting(key, connectionString);
+            builder.UseWinningSetting(key, connectionString);
         }
 
         foreach (var container in _scope.Containers)
@@ -223,6 +272,11 @@ public abstract class BaseWebApplicationFactory<TEntryPoint> : WebApplicationFac
 
         builder.ConfigureServices(services =>
         {
+            foreach (var sharedMock in _sharedMocks.Values)
+            {
+                sharedMock.ReplaceIn(services);
+            }
+
             HostedServicePauses.Apply(services, _pausedHostedServices);
             services.AddSingleton<TestHostScope.HostLifecycle>(_scope.CreateHostLifecycle);
             services.Insert(0, ServiceDescriptor.Singleton<IHostedService>(provider => provider.GetRequiredService<TestHostScope.HostLifecycle>()));
@@ -280,11 +334,16 @@ public abstract class BaseWebApplicationFactory<TEntryPoint> : WebApplicationFac
 
     /// <summary>
     /// Resets the factory's scope between tests: pauses the restartable services of every running host built by this
-    /// factory (its own and any derived through <c>WithWebHostBuilder</c>), resets the scope's resources, the HTTP
-    /// mocks and the <see cref="Vulthil.Extensions.Testing.IResettableTestState"/>s of every live host, then resumes the
-    /// paused services. Does nothing when no host is live, so a test that built no host never builds one just to reset
-    /// it.
+    /// factory (its own and any derived through <c>WithWebHostBuilder</c>), resets the scope's resources, the mocks and
+    /// the <see cref="Vulthil.Extensions.Testing.IResettableTestState"/>s of every live host, then resumes the paused
+    /// services. When no host is live, it resets only the mocks, so a test that built no host never builds one just to
+    /// reset it.
     /// </summary>
     /// <returns>A task that completes when every step has run.</returns>
-    internal Task ResetAsync() => _scope.ResetAsync([.. _httpMocks.Values]);
+    internal Task ResetAsync() => _scope.ResetAsync([.. _httpMocks.Values, .. _sharedMocks.Values]);
+
+    /// <summary>
+    /// Gets whether the factory has a mock that a test can set up without a host.
+    /// </summary>
+    internal bool HasMocks => _httpMocks.Count + _sharedMocks.Count > 0;
 }

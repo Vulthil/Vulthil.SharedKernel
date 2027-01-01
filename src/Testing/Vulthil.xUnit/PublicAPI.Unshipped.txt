@@ -1,3 +1,9 @@
 #nullable enable
+static Vulthil.xUnit.TestWebHostBuilderExtensions.ClearSetting(this Microsoft.AspNetCore.Hosting.IWebHostBuilder! builder, string! key) -> Microsoft.AspNetCore.Hosting.IWebHostBuilder!
+static Vulthil.xUnit.TestWebHostBuilderExtensions.RemoveUserSecrets(this Microsoft.AspNetCore.Hosting.IWebHostBuilder! builder) -> Microsoft.AspNetCore.Hosting.IWebHostBuilder!
 virtual Vulthil.xUnit.Fixtures.TestDatabaseContainerFixture<TDbContext, TBuilderEntity, TContainerEntity>.ResetTimeout.get -> System.TimeSpan?
 virtual Vulthil.xUnit.Fixtures.TestDatabaseContainerFixture<TDbContext, TBuilderEntity, TContainerEntity>.TablesToKeep.get -> System.Collections.Generic.IReadOnlyCollection<Respawn.Graph.Table!>!
+Vulthil.xUnit.BaseIntegrationTestCase<TEntryPoint>.SharedMock<TService>() -> Moq.Mock<TService!>!
+Vulthil.xUnit.BaseWebApplicationFactory<TEntryPoint>.AddSharedMock<TService>(System.Action<Moq.Mock<TService!>!>? configureDefaults = null) -> void
+Vulthil.xUnit.BaseWebApplicationFactory<TEntryPoint>.GetSharedMock<TService>() -> Moq.Mock<TService!>!
+Vulthil.xUnit.TestWebHostBuilderExtensions

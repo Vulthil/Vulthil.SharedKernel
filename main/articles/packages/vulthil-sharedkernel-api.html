@@ -125,7 +125,8 @@
 returned as one problem response (RFC 7807) with the status mapped from the <code>ErrorType</code> and the error's description
 as <code>detail</code>. Every problem lists the error messages by field in <code>errors</code> and their codes under the same keys in
 <code>errorCodes</code>; a validation failure is the standard validation problem, with one entry for each inner error. Declare the errors an endpoint can produce with <code>ProducesErrors(...)</code> (or <code>[ProducesError(...)]</code>), in
-error terms, and OpenAPI documents exactly those problem responses plus a <code>500</code> on every operation. See
+error terms, and OpenAPI documents those problem responses. It also has a <code>500</code> on every operation, and the
+<a href="#401-and-403-answers"><code>401</code> and <code>403</code></a> of the authorization. See
 <a href="../result-pattern.html#mapping-to-http-responses">Result Pattern — Mapping to HTTP Responses</a>.</p>
 <p>An <code>Outcome&lt;TValue, TError&gt;</code> lists its errors in its type, so its <code>ToIResult()</code> documents them without <code>ProducesErrors(...)</code>.
 See <a href="../result-pattern.html#an-outcome-documents-itself">Result Pattern — An outcome documents itself</a>.</p>
@@ -146,7 +147,8 @@ app.MapOpenApiEndpoints();
 </code></pre>
 <p><code>AddProblemDetailsHandling()</code> registers the problem-details service and the exception handler, and
 <code>UseProblemDetailsHandling()</code> adds the middleware that runs them. Call it first, so it wraps the whole pipeline.
-See <a href="../result-pattern.html#exceptions-that-carry-an-error">Result Pattern — Exceptions that carry an error</a>.</p>
+See <a href="../result-pattern.html#exceptions-that-carry-an-error">Result Pattern — Exceptions that carry an error</a>, and
+<a href="#401-and-403-answers">401 and 403 answers</a> for the requests that authorization refuses.</p>
 <p><code>MapEndpoints</code> maps to any <code>IEndpointRouteBuilder</code> and returns it, so a route group maps the endpoints under its
 prefix:</p>
 <pre><code class="lang-csharp">app.MapGroup(&quot;api&quot;).WithTags(&quot;Orders&quot;).MapEndpoints();
@@ -285,6 +287,161 @@ place of <code>Color?</code>). A class that had an empty schema gets its own typ
 public error record has its own name, as in any other answer (<code>Money</code>), and is not a copy with a name from the record
 (<code>RefundRefusedAmount</code>). The JSON of the requests and responses is the same.</li>
 </ul>
+<h3 id="401-and-403-answers">401 and 403 answers</h3>
+<p>ASP.NET Core answers a request without a login with <code>401</code>, and a request of a user without rights with <code>403</code>. Both answers
+have no body of their own. With <code>AddProblemDetailsHandling()</code> and <code>UseProblemDetailsHandling()</code> they have a complete problem
+body:</p>
+<pre><code class="lang-json">{
+  &quot;type&quot;: &quot;https://tools.ietf.org/html/rfc9110#section-15.5.2&quot;,
+  &quot;title&quot;: &quot;Unauthorized&quot;,
+  &quot;status&quot;: 401,
+  &quot;instance&quot;: &quot;GET /orders&quot;,
+  &quot;requestId&quot;: &quot;0HNR803REMK41:00000001&quot;,
+  &quot;traceId&quot;: &quot;00-b99bb0fe4a009243737adf57cae819bf-5a0b0a6ad9ae77a3-00&quot;
+}
+</code></pre>
+<ul>
+<li><strong>The place of <code>UseAuthorization()</code> does not matter.</strong> <code>WebApplication</code> runs the authorization in front of your own
+middleware when you do not call <code>UseAuthorization()</code>. Those answers have the body too, and so has the <code>500</code> of an exception
+in an authorization handler. This does not work when you call <code>UseProblemDetailsHandling()</code> in a branch, such as in
+<code>UseWhen(...)</code>.</li>
+<li><strong>The rest of the answer stays the same:</strong> the <code>WWW-Authenticate</code> header, a body that the authentication scheme writes
+itself, the redirect of a cookie login, and an <code>IAuthorizationMiddlewareResultHandler</code> of the application.</li>
+<li><strong>A client that does not accept JSON</strong> gets the status code as plain text.</li>
+<li><strong>An endpoint with <code>[SkipStatusCodePages]</code></strong> keeps an empty answer.</li>
+</ul>
+<p><code>AddOpenApiServices</code> describes both answers, with the <code>ProblemDetails</code> schema as <code>application/problem+json</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Operation</th>
+<th>Answers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Needs a login, such as <code>[Authorize]</code></td>
+<td><code>401</code></td>
+</tr>
+<tr>
+<td>Needs more than a login, such as a role, a claim or a requirement of your own</td>
+<td><code>401</code> and <code>403</code></td>
+</tr>
+<tr>
+<td>Open for everyone</td>
+<td>None of them</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><p><strong>An answer that the operation describes itself stays</strong>, for example with <code>ProducesErrors(...)</code>, <code>.ProducesProblem(403)</code> or
+<code>[ProducesResponseType&lt;MyError&gt;(401)]</code>. An answer without a body gets the <code>ProblemDetails</code> body.</p>
+</li>
+<li><p><strong>The document does not know a check that is not authorization</strong>, such as your own middleware, an endpoint filter or an
+MVC authorization filter that answers <code>401</code>. Declare that answer by hand:</p>
+<pre><code class="lang-csharp">app.MapGet(&quot;/orders&quot;, GetOrders)
+    .AddEndpointFilter&lt;ApiKeyFilter&gt;()
+    .ProducesErrors(ErrorType.Unauthorized);
+</code></pre>
+<p>A controller or an action uses <code>[ProducesError(ErrorType.Unauthorized)]</code>.</p>
+</li>
+<li><p><strong>A cookie login sends a browser page to its login page</strong> with <code>302</code>. An endpoint that returns plain text or HTML is such a
+page, and the document still shows <code>401</code> for it.</p>
+</li>
+<li><p><strong>A policy that lets everyone in</strong>, such as <code>RequireAssertion(_ =&gt; true)</code>, gives the operation both answers, because only a
+request can tell the result of a policy.</p>
+</li>
+<li><p><strong>A policy that does not exist, or a policy provider that fails</strong>, does not stop the document. The operation has both
+answers, and a warning in the log tells the reason.</p>
+</li>
+<li><p><strong>An action of a controller can have several routes</strong>, when the application calls <code>MapControllers()</code> in more than one route
+group. The document has one operation for the action, and that is the route without a prefix. When each route has a prefix,
+the operation has the answers of its strictest route.</p>
+</li>
+</ul>
+<h3 id="show-the-login-in-the-openapi-document">Show the login in the OpenAPI document</h3>
+<p>ASP.NET Core does not tell in the document which login an API uses. Describe the login with <code>AddSecurityScheme</code>:</p>
+<pre><code class="lang-csharp">builder.Services.AddOpenApiServices(&quot;v1&quot;, options =&gt;
+    options.AddSecurityScheme(&quot;bearer&quot;, _ =&gt; new OpenApiSecurityScheme
+    {
+        Type = SecuritySchemeType.Http,
+        Scheme = &quot;bearer&quot;,
+    }));
+</code></pre>
+<p>The document then has the login with the name <code>bearer</code>, and each operation that needs a login refers to it. The method only
+describes the login, so register the authentication and the authorization of the application as usual.</p>
+<p>The function gets the services of the application, for example to read the address of a login server:</p>
+<pre><code class="lang-csharp">options.AddSecurityScheme(&quot;oidc&quot;, services =&gt; new OpenApiSecurityScheme
+{
+    Type = SecuritySchemeType.OpenIdConnect,
+    OpenIdConnectUrl = new Uri($&quot;{services.GetRequiredService&lt;IOptions&lt;LoginOptions&gt;&gt;().Value.Authority}/.well-known/openid-configuration&quot;),
+});
+</code></pre>
+<p>The document follows the rules that ASP.NET Core uses for a request:</p>
+<table>
+<thead>
+<tr>
+<th>Operation</th>
+<th>Has the login</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>[Authorize]</code> on the endpoint, the controller or the action</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>RequireAuthorization(...)</code> on the endpoint, its route group or <code>MapControllers()</code></td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>An attribute that implements <code>IAuthorizationRequirementData</code></td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>An <code>AuthorizeFilter</code> in the filters of MVC</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>No authorization of its own, and the application has a <code>FallbackPolicy</code></td>
+<td>Yes. The document asks the <code>IAuthorizationPolicyProvider</code> of the application, so your own provider works too</td>
+</tr>
+<tr>
+<td><code>[AllowAnonymous]</code> or <code>AllowAnonymous()</code>, also next to one of the above</td>
+<td>No</td>
+</tr>
+</tbody>
+</table>
+<p>The <a href="#401-and-403-answers"><code>401</code> and <code>403</code> answers</a> of these operations are in the document with and without
+<code>AddSecurityScheme</code>, and the limits of that section count for the login too.</p>
+<ul>
+<li><strong>More than one login:</strong> call the method for each one. Give each login the name of its authentication scheme, such as
+<code>Bearer</code> or <code>Cookies</code> (upper and lower case do not matter). The document then shows which logins an operation accepts:
+<ul>
+<li><code>[Authorize(AuthenticationSchemes = &quot;...&quot;)]</code>, or a policy with schemes: only the logins of those schemes.</li>
+<li>No schemes: the login of the default scheme, and not the logins of the other schemes.</li>
+<li>No login has the name of an accepted scheme: every login, because the document cannot know which one is right.</li>
+</ul>
+</li>
+<li><strong>The document needs a login too when the application has a <code>FallbackPolicy</code>.</strong> Open it with
+<code>app.MapOpenApiEndpoints().AllowAnonymous()</code>.</li>
+</ul>
+<p>A build that <a href="#write-the-openapi-document-in-a-build">writes the document</a> runs the function too. When the function fails,
+for example because the build does not have a setting, the build stops with that error. A document without the login would be
+wrong. Give the function an address for the build:</p>
+<pre><code class="lang-csharp">options.AddSecurityScheme(&quot;oidc&quot;, services =&gt;
+{
+    var authority = OpenApiDocumentBuild.IsRunning
+        ? &quot;https://login.example.com&quot;
+        : services.GetRequiredService&lt;IOptions&lt;LoginOptions&gt;&gt;().Value.Authority;
+
+    return new OpenApiSecurityScheme
+    {
+        Type = SecuritySchemeType.OpenIdConnect,
+        OpenIdConnectUrl = new Uri($&quot;{authority}/.well-known/openid-configuration&quot;),
+    };
+});
+</code></pre>
 <h3 id="write-the-openapi-document-in-a-build">Write the OpenAPI document in a build</h3>
 <p>A client generator needs the document as a file. Set one property in the project file of the service, and each build writes
 the document:</p>
@@ -302,11 +459,17 @@ another project, the build stops with an error that says so.</p>
 strings, so the Vulthil packages do not connect in that run. You add no code for this, and a normal run of the application
 does not change:</p>
 <ul>
-<li><strong>Hosted services:</strong> <code>AddOpenApiServices</code> starts only the web server. The outbox relay, the consumers, the retention
-sweeps, and every other hosted service stay off, also the ones that you register yourself.</li>
-<li><strong>Options:</strong> <code>ValidateOnStart</code> does not check the options, because a build does not have the settings of the application.</li>
-<li><strong>Database:</strong> <code>MigrateAsync</code> and <code>EnsureCreatedAsync</code> do nothing. <code>UseMySql</code> and <code>UseCosmos</code> accept a missing connection
-string.</li>
+<li><p><strong>Hosted services:</strong> <code>AddOpenApiServices</code> starts only the web server. The outbox relay, the consumers, the retention
+sweeps, and every other hosted service stay off, also the ones that you register yourself.</p>
+</li>
+<li><p><strong>Options:</strong> <code>ValidateOnStart</code> does not check the options, because a build does not have the settings of the application.</p>
+</li>
+<li><p><strong>Database:</strong> <code>MigrateAsync</code> and <code>EnsureCreatedAsync</code> do nothing. <code>UseMySql</code> and <code>UseCosmos</code> accept a missing connection
+string.</p>
+</li>
+<li><p><strong>Logins:</strong> the function of <a href="#show-the-login-in-the-openapi-document"><code>AddSecurityScheme</code></a> runs, so it needs a value for each
+setting that the build does not have.</p>
+</li>
 </ul>
 <p>The rest of <code>Program.cs</code> runs as usual. If it connects to another system before <code>app.RunAsync()</code>, or reads options that a
 build does not have, skip that part in the build:</p>

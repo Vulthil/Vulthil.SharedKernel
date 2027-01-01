@@ -230,7 +230,7 @@
 
   <h3 id="Vulthil_SharedKernel_Api_DependencyInjection_AddGracefulShutdown_Microsoft_Extensions_DependencyInjection_IServiceCollection_" data-uid="Vulthil.SharedKernel.Api.DependencyInjection.AddGracefulShutdown(Microsoft.Extensions.DependencyInjection.IServiceCollection)">
     <span dir="auto">AddGracefulShutdown(IServiceCollection)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Api/DependencyInjection.cs/#L160"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Api/DependencyInjection.cs/#L167"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Registers the graceful shutdown. When the host starts to stop, the application reports not ready, and keeps
@@ -287,7 +287,7 @@ method again changes nothing.
 
   <h3 id="Vulthil_SharedKernel_Api_DependencyInjection_AddGracefulShutdown_Microsoft_Extensions_DependencyInjection_IServiceCollection_System_Action_Vulthil_SharedKernel_Api_GracefulShutdownOptions__" data-uid="Vulthil.SharedKernel.Api.DependencyInjection.AddGracefulShutdown(Microsoft.Extensions.DependencyInjection.IServiceCollection,System.Action{Vulthil.SharedKernel.Api.GracefulShutdownOptions})">
     <span dir="auto">AddGracefulShutdown(IServiceCollection, Action&lt;GracefulShutdownOptions&gt;)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Api/DependencyInjection.cs/#L192"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Api/DependencyInjection.cs/#L199"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Registers the graceful shutdown (see <a class="xref" href="Vulthil.SharedKernel.Api.DependencyInjection.html#Vulthil_SharedKernel_Api_DependencyInjection_AddGracefulShutdown_Microsoft_Extensions_DependencyInjection_IServiceCollection_">AddGracefulShutdown(IServiceCollection)</a>) and configures its options
@@ -414,7 +414,7 @@ in code. The code runs after the options bind from configuration, so it override
 
   <h3 id="Vulthil_SharedKernel_Api_DependencyInjection_AddOpenApiServices_Microsoft_Extensions_DependencyInjection_IServiceCollection_System_String_System_Action_Microsoft_AspNetCore_OpenApi_OpenApiOptions__" data-uid="Vulthil.SharedKernel.Api.DependencyInjection.AddOpenApiServices(Microsoft.Extensions.DependencyInjection.IServiceCollection,System.String,System.Action{Microsoft.AspNetCore.OpenApi.OpenApiOptions})">
     <span dir="auto">AddOpenApiServices(IServiceCollection, string, Action&lt;OpenApiOptions&gt;)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Api/DependencyInjection.cs/#L79"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Api/DependencyInjection.cs/#L86"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Registers OpenAPI services with the specified document name and configuration.</p>
@@ -466,6 +466,13 @@ schema of that type, the items of a list of nullable structs or enums can be nul
 names a file type has binary content.
 </p>
 <p>
+Every operation has a <code>500</code> answer, an operation that needs a login has a <code>401</code>, and an operation that needs
+more than a login, such as a role, has a <code>403</code> too. They have the problem details schema, and a body that the
+operation describes itself for its <code>401</code> or <code>403</code> stays. Use
+<a class="xref" href="Vulthil.SharedKernel.Api.SecuritySchemeExtensions.html#Vulthil_SharedKernel_Api_SecuritySchemeExtensions_AddSecurityScheme_Microsoft_AspNetCore_OpenApi_OpenApiOptions_System_String_System_Func_System_IServiceProvider_Microsoft_OpenApi_OpenApiSecurityScheme__">AddSecurityScheme(OpenApiOptions, string, Func&lt;IServiceProvider, OpenApiSecurityScheme&gt;)</a> in <code class="paramref">configure</code> to show the login of the
+application in the document.
+</p>
+<p>
 A project that sets the MSBuild property <code>OpenApiGenerateDocuments</code> to <code>true</code> writes the document in its
 build, which starts the application to read it. In that run the web server is the only hosted service that starts,
 and <code>ValidateOnStart</code> does not check the options, so the build needs no message broker, no database, and no
@@ -480,7 +487,7 @@ settings.
 
   <h3 id="Vulthil_SharedKernel_Api_DependencyInjection_MapOpenApiEndpoints_Microsoft_AspNetCore_Routing_IEndpointRouteBuilder_" data-uid="Vulthil.SharedKernel.Api.DependencyInjection.MapOpenApiEndpoints(Microsoft.AspNetCore.Routing.IEndpointRouteBuilder)">
     <span dir="auto">MapOpenApiEndpoints(IEndpointRouteBuilder)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Api/DependencyInjection.cs/#L132"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/SharedKernel/Vulthil.SharedKernel.Api/DependencyInjection.cs/#L139"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Maps OpenAPI endpoints to the application's route builder.</p>

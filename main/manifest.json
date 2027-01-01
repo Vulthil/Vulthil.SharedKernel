@@ -2123,7 +2123,7 @@
       "Uid": null,
       "IsMRef": true,
       "Title": "Vulthil.SharedKernel.Api.ProducesErrorAttribute",
-      "Summary": "<p sourcefile=\"api/Vulthil.SharedKernel.Api.ProducesErrorAttribute.yml\" sourcestartlinenumber=\"1\">Declares that an endpoint or controller action can fail with the given <xref href=\"Vulthil.SharedKernel.Api.ProducesErrorAttribute.ErrorType\" data-throw-if-not-resolved=\"false\"></xref>, so OpenAPI documents\nthe matching problem response. The status code and body schema come from the same mapping the result extensions\nuse at runtime (<xref href=\"Vulthil.SharedKernel.Api.CustomResults\" data-throw-if-not-resolved=\"false\"></xref>), so endpoint code names the errors it can produce and never a status\ncode. Apply one attribute per error type; a <code>500</code> response is documented on every operation without a\ndeclaration, because an unclassified failure is always possible.</p>\n"
+      "Summary": "<p sourcefile=\"api/Vulthil.SharedKernel.Api.ProducesErrorAttribute.yml\" sourcestartlinenumber=\"1\">Declares that an endpoint or controller action can fail with the given <xref href=\"Vulthil.SharedKernel.Api.ProducesErrorAttribute.ErrorType\" data-throw-if-not-resolved=\"false\"></xref>, so OpenAPI documents\nthe matching problem response. The status code and body schema come from the same mapping the result extensions\nuse at runtime (<xref href=\"Vulthil.SharedKernel.Api.CustomResults\" data-throw-if-not-resolved=\"false\"></xref>), so endpoint code names the errors it can produce and never a status\ncode. Apply one attribute per error type; a <code>500</code> response is documented on every operation without a\ndeclaration, because an unclassified failure is always possible, and so are the <code>401</code> and <code>403</code> of its\nauthorization.</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -2152,6 +2152,20 @@
       "IsMRef": true,
       "Title": "Vulthil.SharedKernel.Api.ResultHttpExtensions",
       "Summary": "<p sourcefile=\"api/Vulthil.SharedKernel.Api.ResultHttpExtensions.yml\" sourcestartlinenumber=\"1\">Provides extension methods for converting <xref href=\"Vulthil.Results.Result\" data-throw-if-not-resolved=\"false\"></xref> values to HTTP responses.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Vulthil.SharedKernel.Api.SecuritySchemeExtensions.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Vulthil.SharedKernel.Api.SecuritySchemeExtensions.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Vulthil.SharedKernel.Api.SecuritySchemeExtensions",
+      "Summary": "<p sourcefile=\"api/Vulthil.SharedKernel.Api.SecuritySchemeExtensions.yml\" sourcestartlinenumber=\"1\">Extension methods that describe the logins of an application in its OpenAPI document.</p>\n"
     },
     {
       "type": "ManagedReference",

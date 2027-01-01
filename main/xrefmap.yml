@@ -9519,6 +9519,28 @@ references:
   fullName.vb: Vulthil.SharedKernel.Api.ResultHttpExtensions.ToIResult(Of T)(Vulthil.Results.Result(Of T))
   nameWithType: ResultHttpExtensions.ToIResult<T>(Result<T>)
   nameWithType.vb: ResultHttpExtensions.ToIResult(Of T)(Result(Of T))
+- uid: Vulthil.SharedKernel.Api.SecuritySchemeExtensions
+  name: SecuritySchemeExtensions
+  href: api/Vulthil.SharedKernel.Api.SecuritySchemeExtensions.html
+  commentId: T:Vulthil.SharedKernel.Api.SecuritySchemeExtensions
+  fullName: Vulthil.SharedKernel.Api.SecuritySchemeExtensions
+  nameWithType: SecuritySchemeExtensions
+- uid: Vulthil.SharedKernel.Api.SecuritySchemeExtensions.AddSecurityScheme(Microsoft.AspNetCore.OpenApi.OpenApiOptions,System.String,System.Func{System.IServiceProvider,Microsoft.OpenApi.OpenApiSecurityScheme})
+  name: AddSecurityScheme(OpenApiOptions, string, Func<IServiceProvider, OpenApiSecurityScheme>)
+  href: api/Vulthil.SharedKernel.Api.SecuritySchemeExtensions.html#Vulthil_SharedKernel_Api_SecuritySchemeExtensions_AddSecurityScheme_Microsoft_AspNetCore_OpenApi_OpenApiOptions_System_String_System_Func_System_IServiceProvider_Microsoft_OpenApi_OpenApiSecurityScheme__
+  commentId: M:Vulthil.SharedKernel.Api.SecuritySchemeExtensions.AddSecurityScheme(Microsoft.AspNetCore.OpenApi.OpenApiOptions,System.String,System.Func{System.IServiceProvider,Microsoft.OpenApi.OpenApiSecurityScheme})
+  name.vb: AddSecurityScheme(OpenApiOptions, String, Func(Of IServiceProvider, OpenApiSecurityScheme))
+  fullName: Vulthil.SharedKernel.Api.SecuritySchemeExtensions.AddSecurityScheme(Microsoft.AspNetCore.OpenApi.OpenApiOptions, string, System.Func<System.IServiceProvider, Microsoft.OpenApi.OpenApiSecurityScheme>)
+  fullName.vb: Vulthil.SharedKernel.Api.SecuritySchemeExtensions.AddSecurityScheme(Microsoft.AspNetCore.OpenApi.OpenApiOptions, String, System.Func(Of System.IServiceProvider, Microsoft.OpenApi.OpenApiSecurityScheme))
+  nameWithType: SecuritySchemeExtensions.AddSecurityScheme(OpenApiOptions, string, Func<IServiceProvider, OpenApiSecurityScheme>)
+  nameWithType.vb: SecuritySchemeExtensions.AddSecurityScheme(OpenApiOptions, String, Func(Of IServiceProvider, OpenApiSecurityScheme))
+- uid: Vulthil.SharedKernel.Api.SecuritySchemeExtensions.AddSecurityScheme*
+  name: AddSecurityScheme
+  href: api/Vulthil.SharedKernel.Api.SecuritySchemeExtensions.html#Vulthil_SharedKernel_Api_SecuritySchemeExtensions_AddSecurityScheme_
+  commentId: Overload:Vulthil.SharedKernel.Api.SecuritySchemeExtensions.AddSecurityScheme
+  isSpec: "True"
+  fullName: Vulthil.SharedKernel.Api.SecuritySchemeExtensions.AddSecurityScheme
+  nameWithType: SecuritySchemeExtensions.AddSecurityScheme
 - uid: Vulthil.SharedKernel.Application
   name: Vulthil.SharedKernel.Application
   href: api/Vulthil.SharedKernel.Application.html

@@ -652,7 +652,8 @@ var app = builder.Build();
 app.UseProblemDetailsHandling();
 </code></pre>
 <p>Without the middleware, the handler never runs. <code>UseProblemDetailsHandling()</code> also adds the status-code pages, so an
-empty error response (for example a <code>404</code> for an unknown route) gets a problem body too. An exception that
+empty error response (for example a <code>404</code> for an unknown route, or the
+<a href="packages/vulthil-sharedkernel-api.html#401-and-403-answers"><code>401</code> and <code>403</code></a> of the authorization) gets a problem body too. An exception that
 implements <code>IHasError</code> is answered with the same problem response as a failed result with its error:</p>
 <ul>
 <li>A <code>DomainException</code> carries the <code>Error</code> it was created with, so
@@ -687,9 +688,10 @@ and the endpoint declares its errors once, in error terms, never as status codes
 <li>Controllers (or a minimal API lambda): <code>[ProducesError(ErrorType.NotFound)]</code>, one attribute per error type.</li>
 </ul>
 <p>Both emit standard response metadata (<code>ProducesErrorAttribute</code> is a <code>ProducesResponseTypeAttribute</code>), so OpenAPI
-documents exactly the declared problem responses — with the status and body schema taken from the same mapping the
+documents the declared problem responses — with the status and body schema taken from the same mapping the
 runtime uses — plus a <code>500</code> on every operation, because an unclassified <code>Failure</code> is always possible. An endpoint
-that declares nothing documents its success response and <code>500</code> only.</p>
+that declares nothing documents its success response and <code>500</code>. An endpoint with authorization also documents the
+<a href="packages/vulthil-sharedkernel-api.html#401-and-403-answers"><code>401</code> and <code>403</code></a> of that authorization.</p>
 <h3 id="an-outcome-documents-itself">An outcome documents itself</h3>
 <p><code>ToIResult()</code> and <code>ToCreatedAtRouteHttpResult(...)</code> on an <code>Outcome</code> return <code>ProblemHttpResult&lt;TError&gt;</code> as the failure
 member. OpenAPI gets one problem response for each status code that the errors of <code>TError</code> map to, so the endpoint

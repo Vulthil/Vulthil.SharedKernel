@@ -168,9 +168,9 @@
   </h3>
 
   <div class="markdown level1 summary"><p>Declares the error classifications the endpoint (or every endpoint in a group) can fail with, so OpenAPI
-documents exactly those problem responses and no others. The status code and body schema per error type come
-from the same mapping the result extensions use at runtime; a <code>500</code> response is documented on every
-operation without a declaration. Repeated error types are declared once.</p>
+documents those problem responses. The status code and body schema per error type come from the same mapping the
+result extensions use at runtime. A <code>500</code> response is documented on every operation without a declaration,
+and so are the <code>401</code> and <code>403</code> of its authorization. Repeated error types are declared once.</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 

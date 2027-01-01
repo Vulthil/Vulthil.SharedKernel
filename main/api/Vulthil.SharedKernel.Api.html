@@ -159,7 +159,8 @@ or <a class="xref" href="Vulthil.SharedKernel.Api.ProducesErrorAttribute.html">P
 the matching problem response. The status code and body schema come from the same mapping the result extensions
 use at runtime (<a class="xref" href="Vulthil.SharedKernel.Api.CustomResults.html">CustomResults</a>), so endpoint code names the errors it can produce and never a status
 code. Apply one attribute per error type; a <code>500</code> response is documented on every operation without a
-declaration, because an unclassified failure is always possible.</p>
+declaration, because an unclassified failure is always possible, and so are the <code>401</code> and <code>403</code> of its
+authorization.</p>
 </dd>
     </dl>
     <dl class="jumplist">
@@ -170,6 +171,11 @@ declaration, because an unclassified failure is always possible.</p>
     <dl class="jumplist">
       <dt><a class="xref" href="Vulthil.SharedKernel.Api.ResultHttpExtensions.html">ResultHttpExtensions</a></dt>
       <dd><p>Provides extension methods for converting <a class="xref" href="Vulthil.Results.Result.html">Result</a> values to HTTP responses.</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Vulthil.SharedKernel.Api.SecuritySchemeExtensions.html">SecuritySchemeExtensions</a></dt>
+      <dd><p>Extension methods that describe the logins of an application in its OpenAPI document.</p>
 </dd>
     </dl>
     <h3 id="interfaces">

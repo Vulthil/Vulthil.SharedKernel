@@ -273,7 +273,7 @@ start.
 
   <h3 id="Vulthil_xUnit_BaseWebApplicationFactory_1__ctor_Vulthil_xUnit_Fixtures_ContainerHost_" data-uid="Vulthil.xUnit.BaseWebApplicationFactory`1.#ctor(Vulthil.xUnit.Fixtures.ContainerHost)">
     <span dir="auto">BaseWebApplicationFactory(ContainerHost)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/BaseWebApplicationFactory.cs/#L53"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/BaseWebApplicationFactory.cs/#L54"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Initializes a factory that consumes the shared containers of <code class="paramref">containerHost</code>.</p>
@@ -310,7 +310,7 @@ start.
 
   <h3 id="Vulthil_xUnit_BaseWebApplicationFactory_1_AddHttpMock_System_String_" data-uid="Vulthil.xUnit.BaseWebApplicationFactory`1.AddHttpMock(System.String)">
     <span dir="auto">AddHttpMock(string)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/BaseWebApplicationFactory.cs/#L67"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/BaseWebApplicationFactory.cs/#L68"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Registers an in-process HTTP mock for the named <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.net.http.httpclient">HttpClient</a> registered with
@@ -352,7 +352,7 @@ its primary message handler. Configure responses per test via <a class="xref" hr
 
   <h3 id="Vulthil_xUnit_BaseWebApplicationFactory_1_AddHttpMock__1" data-uid="Vulthil.xUnit.BaseWebApplicationFactory`1.AddHttpMock``1">
     <span dir="auto">AddHttpMock&lt;TClient&gt;()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/BaseWebApplicationFactory.cs/#L84"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/BaseWebApplicationFactory.cs/#L85"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Registers an in-process HTTP mock for the typed client <code class="typeparamref">TClient</code> (as registered with
@@ -390,11 +390,70 @@ See <a class="xref" href="Vulthil.xUnit.BaseWebApplicationFactory-1.html#Vulthil
 
 
 
+  <a id="Vulthil_xUnit_BaseWebApplicationFactory_1_AddSharedMock_" data-uid="Vulthil.xUnit.BaseWebApplicationFactory`1.AddSharedMock*" data-overload></a>
+
+  <h3 id="Vulthil_xUnit_BaseWebApplicationFactory_1_AddSharedMock__1_System_Action_Moq_Mock___0___" data-uid="Vulthil.xUnit.BaseWebApplicationFactory`1.AddSharedMock``1(System.Action{Moq.Mock{``0}})">
+    <span dir="auto">AddSharedMock&lt;TService&gt;(Action&lt;Mock&lt;TService&gt;&gt;?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/BaseWebApplicationFactory.cs/#L139"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Registers one Moq mock for <code class="typeparamref">TService</code> that every test host of this factory uses. A test gets
+the same mock from <a class="xref" href="Vulthil.xUnit.BaseWebApplicationFactory-1.html#Vulthil_xUnit_BaseWebApplicationFactory_1_GetSharedMock__1">GetSharedMock&lt;TService&gt;()</a> (or <code>SharedMock&lt;TService&gt;()</code> on the test case)
+to set it up and to verify it, so the tests of a class need no host of their own. Call it from the constructor of
+the factory.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">protected void AddSharedMock&lt;TService&gt;(Action&lt;Mock&lt;TService&gt;&gt;? configureDefaults = null) where TService : class</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>configureDefaults</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.action-1">Action</a>&lt;<span class="xref">Mock</span>&lt;TService&gt;&gt;</dt>
+    <dd><p>The setups that every test starts with. It runs now and after each test. A setup of the test wins over them.</p>
+</dd>
+  </dl>
+
+
+  <h4 class="section">Type Parameters</h4>
+  <dl class="parameters">
+    <dt><code>TService</code></dt>
+    <dd><p>The service to mock, under the type that the application resolves.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+  <h4 class="section" id="Vulthil_xUnit_BaseWebApplicationFactory_1_AddSharedMock__1_System_Action_Moq_Mock___0____remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>
+The mock replaces every registration of <code class="typeparamref">TService</code> that has no key, also one from
+<a class="xref" href="Vulthil.xUnit.BaseWebApplicationFactory-1.html#Vulthil_xUnit_BaseWebApplicationFactory_1_ConfigureCustomWebHost_Microsoft_AspNetCore_Hosting_IWebHostBuilder_">ConfigureCustomWebHost(IWebHostBuilder)</a>. A test that registers its own double for the service, for
+example with <code>GetMock&lt;TService&gt;()</code> or <code>Use&lt;TService&gt;(...)</code>, gets that double in its own host.
+</p>
+<p>
+After each test, the mock loses its setups and its recorded calls, and <code class="paramref">configureDefaults</code> runs
+again. This happens while the restartable services are paused, together with the reset of the database.
+</p>
+</div>
+
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.invalidoperationexception">InvalidOperationException</a></dt>
+    <dd><p>The factory has a shared mock for <code class="typeparamref">TService</code> already.</p>
+</dd>
+  </dl>
+
+
+
   <a id="Vulthil_xUnit_BaseWebApplicationFactory_1_ConfigureCustomWebHost_" data-uid="Vulthil.xUnit.BaseWebApplicationFactory`1.ConfigureCustomWebHost*" data-overload></a>
 
   <h3 id="Vulthil_xUnit_BaseWebApplicationFactory_1_ConfigureCustomWebHost_Microsoft_AspNetCore_Hosting_IWebHostBuilder_" data-uid="Vulthil.xUnit.BaseWebApplicationFactory`1.ConfigureCustomWebHost(Microsoft.AspNetCore.Hosting.IWebHostBuilder)">
     <span dir="auto">ConfigureCustomWebHost(IWebHostBuilder)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/BaseWebApplicationFactory.cs/#L189"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/BaseWebApplicationFactory.cs/#L238"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Override to apply additional <a class="xref" href="https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.hosting.iwebhostbuilder">IWebHostBuilder</a> configuration for tests.</p>
@@ -427,7 +486,7 @@ See <a class="xref" href="Vulthil.xUnit.BaseWebApplicationFactory-1.html#Vulthil
 
   <h3 id="Vulthil_xUnit_BaseWebApplicationFactory_1_ConfigureWebHost_Microsoft_AspNetCore_Hosting_IWebHostBuilder_" data-uid="Vulthil.xUnit.BaseWebApplicationFactory`1.ConfigureWebHost(Microsoft.AspNetCore.Hosting.IWebHostBuilder)">
     <span dir="auto">ConfigureWebHost(IWebHostBuilder)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/BaseWebApplicationFactory.cs/#L192"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/BaseWebApplicationFactory.cs/#L241"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gives a fixture an opportunity to configure the application before it gets built.</p>
@@ -460,7 +519,7 @@ See <a class="xref" href="Vulthil.xUnit.BaseWebApplicationFactory-1.html#Vulthil
 
   <h3 id="Vulthil_xUnit_BaseWebApplicationFactory_1_CreateHost_Microsoft_Extensions_Hosting_IHostBuilder_" data-uid="Vulthil.xUnit.BaseWebApplicationFactory`1.CreateHost(Microsoft.Extensions.Hosting.IHostBuilder)">
     <span dir="auto">CreateHost(IHostBuilder)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/BaseWebApplicationFactory.cs/#L246"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/BaseWebApplicationFactory.cs/#L300"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Creates the <a class="xref" href="https://learn.microsoft.com/dotnet/api/microsoft.extensions.hosting.ihost">IHost</a> with the bootstrapped application in <code class="paramref">builder</code>.
@@ -507,7 +566,7 @@ catches it, or disposes the host before the failure reaches the test.</p>
 
   <h3 id="Vulthil_xUnit_BaseWebApplicationFactory_1_CreateScopeId" data-uid="Vulthil.xUnit.BaseWebApplicationFactory`1.CreateScopeId">
     <span dir="auto">CreateScopeId()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/BaseWebApplicationFactory.cs/#L172"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/BaseWebApplicationFactory.cs/#L221"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Creates the identifier under which this factory's scopes are isolated inside shared containers (database
@@ -542,7 +601,7 @@ unique scope per factory instance — that is, per test class when the factory i
 
   <h3 id="Vulthil_xUnit_BaseWebApplicationFactory_1_DisposeAsync" data-uid="Vulthil.xUnit.BaseWebApplicationFactory`1.DisposeAsync">
     <span dir="auto">DisposeAsync()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/BaseWebApplicationFactory.cs/#L270"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/BaseWebApplicationFactory.cs/#L324"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Performs application-defined tasks associated with freeing, releasing, or
@@ -576,7 +635,7 @@ resetting unmanaged resources asynchronously.</p>
 
   <h3 id="Vulthil_xUnit_BaseWebApplicationFactory_1_GetHttpMock_System_String_" data-uid="Vulthil.xUnit.BaseWebApplicationFactory`1.GetHttpMock(System.String)">
     <span dir="auto">GetHttpMock(string)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/BaseWebApplicationFactory.cs/#L94"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/BaseWebApplicationFactory.cs/#L95"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets the HTTP mock registered for the named HTTP client <code class="paramref">name</code>.</p>
@@ -621,7 +680,7 @@ resetting unmanaged resources asynchronously.</p>
 
   <h3 id="Vulthil_xUnit_BaseWebApplicationFactory_1_GetHttpMock__1" data-uid="Vulthil.xUnit.BaseWebApplicationFactory`1.GetHttpMock``1">
     <span dir="auto">GetHttpMock&lt;TClient&gt;()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/BaseWebApplicationFactory.cs/#L106"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/BaseWebApplicationFactory.cs/#L107"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets the HTTP mock registered for the typed client <code class="typeparamref">TClient</code>.</p>
@@ -662,11 +721,56 @@ resetting unmanaged resources asynchronously.</p>
 
 
 
+  <a id="Vulthil_xUnit_BaseWebApplicationFactory_1_GetSharedMock_" data-uid="Vulthil.xUnit.BaseWebApplicationFactory`1.GetSharedMock*" data-overload></a>
+
+  <h3 id="Vulthil_xUnit_BaseWebApplicationFactory_1_GetSharedMock__1" data-uid="Vulthil.xUnit.BaseWebApplicationFactory`1.GetSharedMock``1">
+    <span dir="auto">GetSharedMock&lt;TService&gt;()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/BaseWebApplicationFactory.cs/#L158"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Gets the shared mock registered for <code class="typeparamref">TService</code>, the instance that the test hosts use.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public Mock&lt;TService&gt; GetSharedMock&lt;TService&gt;() where TService : class</code></pre>
+  </div>
+
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><span class="xref">Mock</span>&lt;TService&gt;</dt>
+    <dd><p>The registered mock.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Type Parameters</h4>
+  <dl class="parameters">
+    <dt><code>TService</code></dt>
+    <dd><p>The mocked service.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.invalidoperationexception">InvalidOperationException</a></dt>
+    <dd><p>No shared mock was registered for <code class="typeparamref">TService</code>.</p>
+</dd>
+  </dl>
+
+
+
   <a id="Vulthil_xUnit_BaseWebApplicationFactory_1_InitializeAsync_" data-uid="Vulthil.xUnit.BaseWebApplicationFactory`1.InitializeAsync*" data-overload></a>
 
   <h3 id="Vulthil_xUnit_BaseWebApplicationFactory_1_InitializeAsync" data-uid="Vulthil.xUnit.BaseWebApplicationFactory`1.InitializeAsync">
     <span dir="auto">InitializeAsync()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/BaseWebApplicationFactory.cs/#L267"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/BaseWebApplicationFactory.cs/#L321"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Starts the consumed host containers (once per test run, on the host) and provisions this factory's scope in
@@ -706,7 +810,7 @@ each of them in parallel. Invoked once by xUnit before the tests in scope run.</
 
   <h3 id="Vulthil_xUnit_BaseWebApplicationFactory_1_PauseDuringReset_System_Func_System_Type_System_Boolean__" data-uid="Vulthil.xUnit.BaseWebApplicationFactory`1.PauseDuringReset(System.Func{System.Type,System.Boolean})">
     <span dir="auto">PauseDuringReset(Func&lt;Type, bool&gt;)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/BaseWebApplicationFactory.cs/#L151"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/BaseWebApplicationFactory.cs/#L200"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Pauses every hosted service whose implementation type matches <code class="paramref">predicate</code> while the state of the
@@ -742,7 +846,7 @@ creates, this is the return type of the delegate.</p>
 
   <h3 id="Vulthil_xUnit_BaseWebApplicationFactory_1_PauseDuringReset__1" data-uid="Vulthil.xUnit.BaseWebApplicationFactory`1.PauseDuringReset``1">
     <span dir="auto">PauseDuringReset&lt;THostedService&gt;()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/BaseWebApplicationFactory.cs/#L138"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/BaseWebApplicationFactory.cs/#L187"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Pauses the hosted service <code class="typeparamref">THostedService</code> while the state of the test host is reset between
@@ -793,7 +897,7 @@ The test host does not start when the call matches no hosted service, or when it
 
   <h3 id="Vulthil_xUnit_BaseWebApplicationFactory_1_ShouldUseContainer_Vulthil_xUnit_Fixtures_ITestContainer_" data-uid="Vulthil.xUnit.BaseWebApplicationFactory`1.ShouldUseContainer(Vulthil.xUnit.Fixtures.ITestContainer)">
     <span dir="auto">ShouldUseContainer(ITestContainer)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/BaseWebApplicationFactory.cs/#L164"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/BaseWebApplicationFactory.cs/#L213"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Decides whether a container registered on the <a class="xref" href="Vulthil.xUnit.Fixtures.ContainerHost.html">ContainerHost</a> is consumed by this factory. All

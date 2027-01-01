@@ -3761,7 +3761,7 @@
       "Uid": null,
       "IsMRef": true,
       "Title": "Vulthil.xUnit.BaseIntegrationTestCase<TEntryPoint>",
-      "Summary": "<p sourcefile=\"api/Vulthil.xUnit.BaseIntegrationTestCase-1.yml\" sourcestartlinenumber=\"1\">Base class for integration tests that run against a <xref href=\"Vulthil.xUnit.BaseWebApplicationFactory%601\" data-throw-if-not-resolved=\"false\"></xref> with\ncontainer-based infrastructure. Builds on <xref href=\"Vulthil.xUnit.BaseUnitTestCase\" data-throw-if-not-resolved=\"false\"></xref>, so a test registers doubles the same way\na unit test does: any service registered on the test case — <xref href=\"Vulthil.xUnit.BaseUnitTestCase.Use%60%601(%60%600)\" data-throw-if-not-resolved=\"false\"></xref>,\n<xref href=\"Vulthil.xUnit.BaseUnitTestCase.GetMock%60%601\" data-throw-if-not-resolved=\"false\"></xref>, <xref href=\"Vulthil.xUnit.BaseUnitTestCase.UseReal%60%601\" data-throw-if-not-resolved=\"false\"></xref> or\n<xref href=\"Vulthil.xUnit.BaseUnitTestCase.UseRealFor%60%602\" data-throw-if-not-resolved=\"false\"></xref> — before the host is first touched replaces\nthat service in a per-test copy of the host, so an external dependency is mocked with one line.</p>\n"
+      "Summary": "<p sourcefile=\"api/Vulthil.xUnit.BaseIntegrationTestCase-1.yml\" sourcestartlinenumber=\"1\">Base class for integration tests that run against a <xref href=\"Vulthil.xUnit.BaseWebApplicationFactory%601\" data-throw-if-not-resolved=\"false\"></xref> with\ncontainer-based infrastructure. Builds on <xref href=\"Vulthil.xUnit.BaseUnitTestCase\" data-throw-if-not-resolved=\"false\"></xref>, so a test registers doubles the same way\na unit test does: any service registered on the test case — <xref href=\"Vulthil.xUnit.BaseUnitTestCase.Use%60%601(%60%600)\" data-throw-if-not-resolved=\"false\"></xref>,\n<xref href=\"Vulthil.xUnit.BaseUnitTestCase.GetMock%60%601\" data-throw-if-not-resolved=\"false\"></xref>, <xref href=\"Vulthil.xUnit.BaseUnitTestCase.UseReal%60%601\" data-throw-if-not-resolved=\"false\"></xref> or\n<xref href=\"Vulthil.xUnit.BaseUnitTestCase.UseRealFor%60%602\" data-throw-if-not-resolved=\"false\"></xref> — before the host is first touched replaces\nthat service in a per-test copy of the host, so an external dependency is mocked with one line. A mock that many\ntests need belongs on the factory: <xref href=\"Vulthil.xUnit.BaseIntegrationTestCase%601.SharedMock%60%601\" data-throw-if-not-resolved=\"false\"></xref> needs no copy of the host.</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -4069,7 +4069,7 @@
       "Uid": null,
       "IsMRef": true,
       "Title": "Vulthil.xUnit.IResettableResource",
-      "Summary": "<p sourcefile=\"api/Vulthil.xUnit.IResettableResource.yml\" sourcestartlinenumber=\"1\">A test resource whose state can be reset to a clean baseline between tests — for example a database\nreset via Respawn, or an HTTP mock whose configured responses and captured requests are cleared.</p>\n"
+      "Summary": "<p sourcefile=\"api/Vulthil.xUnit.IResettableResource.yml\" sourcestartlinenumber=\"1\">A test resource whose state can be reset to a clean baseline between tests — for example a database\nreset via Respawn.</p>\n"
     },
     {
       "type": "ManagedReference",
@@ -4084,6 +4084,20 @@
       "IsMRef": true,
       "Title": "Vulthil.xUnit.IStartupResource",
       "Summary": "<p sourcefile=\"api/Vulthil.xUnit.IStartupResource.yml\" sourcestartlinenumber=\"1\">A test resource that performs setup during host startup using the application's services — for example a\nCosmos store creating its database and containers through the registered <code>DbContext</code>. Invoked each time a test\nhost starts, after database migrations and before the application's background services, so the resource is ready\nbefore the first test that uses the host runs.</p>\n"
+    },
+    {
+      "type": "ManagedReference",
+      "source_relative_path": "api/Vulthil.xUnit.TestWebHostBuilderExtensions.yml",
+      "output": {
+        ".html": {
+          "relative_path": "api/Vulthil.xUnit.TestWebHostBuilderExtensions.html"
+        }
+      },
+      "version": "",
+      "Uid": null,
+      "IsMRef": true,
+      "Title": "Vulthil.xUnit.TestWebHostBuilderExtensions",
+      "Summary": "<p sourcefile=\"api/Vulthil.xUnit.TestWebHostBuilderExtensions.yml\" sourcestartlinenumber=\"1\">Extension methods that control which settings a test host sees. Call them in\n<xref href=\"Vulthil.xUnit.BaseWebApplicationFactory%601.ConfigureCustomWebHost(Microsoft.AspNetCore.Hosting.IWebHostBuilder)\" data-throw-if-not-resolved=\"false\"></xref>.</p>\n"
     },
     {
       "type": "ManagedReference",

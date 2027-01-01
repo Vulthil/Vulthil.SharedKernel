@@ -107,7 +107,8 @@ container-based infrastructure. Builds on <a class="xref" href="Vulthil.xUnit.Ba
 a unit test does: any service registered on the test case — <a class="xref" href="Vulthil.xUnit.BaseUnitTestCase.html#Vulthil_xUnit_BaseUnitTestCase_Use__1___0_">Use&lt;TService&gt;(TService)</a>,
 <a class="xref" href="Vulthil.xUnit.BaseUnitTestCase.html#Vulthil_xUnit_BaseUnitTestCase_GetMock__1">GetMock&lt;TMock&gt;()</a>, <a class="xref" href="Vulthil.xUnit.BaseUnitTestCase.html#Vulthil_xUnit_BaseUnitTestCase_UseReal__1">UseReal&lt;TService&gt;()</a> or
 <a class="xref" href="Vulthil.xUnit.BaseUnitTestCase.html#Vulthil_xUnit_BaseUnitTestCase_UseRealFor__2">UseRealFor&lt;TService, TImplementation&gt;()</a> — before the host is first touched replaces
-that service in a per-test copy of the host, so an external dependency is mocked with one line.</p>
+that service in a per-test copy of the host, so an external dependency is mocked with one line. A mock that many
+tests need belongs on the factory: <a class="xref" href="Vulthil.xUnit.BaseIntegrationTestCase-1.html#Vulthil_xUnit_BaseIntegrationTestCase_1_SharedMock__1">SharedMock&lt;TService&gt;()</a> needs no copy of the host.</p>
 </dd>
     </dl>
     <dl class="jumplist">
@@ -127,13 +128,19 @@ that service in a per-test copy of the host, so an external dependency is mocked
 ensures EF Core migrations are applied during host startup.</p>
 </dd>
     </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="Vulthil.xUnit.TestWebHostBuilderExtensions.html">TestWebHostBuilderExtensions</a></dt>
+      <dd><p>Extension methods that control which settings a test host sees. Call them in
+<a class="xref" href="Vulthil.xUnit.BaseWebApplicationFactory-1.html#Vulthil_xUnit_BaseWebApplicationFactory_1_ConfigureCustomWebHost_Microsoft_AspNetCore_Hosting_IWebHostBuilder_">ConfigureCustomWebHost(IWebHostBuilder)</a>.</p>
+</dd>
+    </dl>
     <h3 id="interfaces">
 Interfaces
 </h3>
     <dl class="jumplist">
       <dt><a class="xref" href="Vulthil.xUnit.IResettableResource.html">IResettableResource</a></dt>
       <dd><p>A test resource whose state can be reset to a clean baseline between tests — for example a database
-reset via Respawn, or an HTTP mock whose configured responses and captured requests are cleared.</p>
+reset via Respawn.</p>
 </dd>
     </dl>
     <dl class="jumplist">

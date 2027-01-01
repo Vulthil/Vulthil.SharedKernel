@@ -13660,6 +13660,24 @@ references:
   fullName.vb: Vulthil.xUnit.BaseIntegrationTestCase(Of TEntryPoint).ScopedServices
   nameWithType: BaseIntegrationTestCase<TEntryPoint>.ScopedServices
   nameWithType.vb: BaseIntegrationTestCase(Of TEntryPoint).ScopedServices
+- uid: Vulthil.xUnit.BaseIntegrationTestCase`1.SharedMock*
+  name: SharedMock
+  href: api/Vulthil.xUnit.BaseIntegrationTestCase-1.html#Vulthil_xUnit_BaseIntegrationTestCase_1_SharedMock_
+  commentId: Overload:Vulthil.xUnit.BaseIntegrationTestCase`1.SharedMock
+  isSpec: "True"
+  fullName: Vulthil.xUnit.BaseIntegrationTestCase<TEntryPoint>.SharedMock
+  fullName.vb: Vulthil.xUnit.BaseIntegrationTestCase(Of TEntryPoint).SharedMock
+  nameWithType: BaseIntegrationTestCase<TEntryPoint>.SharedMock
+  nameWithType.vb: BaseIntegrationTestCase(Of TEntryPoint).SharedMock
+- uid: Vulthil.xUnit.BaseIntegrationTestCase`1.SharedMock``1
+  name: SharedMock<TService>()
+  href: api/Vulthil.xUnit.BaseIntegrationTestCase-1.html#Vulthil_xUnit_BaseIntegrationTestCase_1_SharedMock__1
+  commentId: M:Vulthil.xUnit.BaseIntegrationTestCase`1.SharedMock``1
+  name.vb: SharedMock(Of TService)()
+  fullName: Vulthil.xUnit.BaseIntegrationTestCase<TEntryPoint>.SharedMock<TService>()
+  fullName.vb: Vulthil.xUnit.BaseIntegrationTestCase(Of TEntryPoint).SharedMock(Of TService)()
+  nameWithType: BaseIntegrationTestCase<TEntryPoint>.SharedMock<TService>()
+  nameWithType.vb: BaseIntegrationTestCase(Of TEntryPoint).SharedMock(Of TService)()
 - uid: Vulthil.xUnit.BaseIntegrationTestCase`1.TestOutputHelper
   name: TestOutputHelper
   href: api/Vulthil.xUnit.BaseIntegrationTestCase-1.html#Vulthil_xUnit_BaseIntegrationTestCase_1_TestOutputHelper
@@ -14029,6 +14047,24 @@ references:
   fullName.vb: Vulthil.xUnit.BaseWebApplicationFactory(Of TEntryPoint).AddHttpMock(Of TClient)()
   nameWithType: BaseWebApplicationFactory<TEntryPoint>.AddHttpMock<TClient>()
   nameWithType.vb: BaseWebApplicationFactory(Of TEntryPoint).AddHttpMock(Of TClient)()
+- uid: Vulthil.xUnit.BaseWebApplicationFactory`1.AddSharedMock*
+  name: AddSharedMock
+  href: api/Vulthil.xUnit.BaseWebApplicationFactory-1.html#Vulthil_xUnit_BaseWebApplicationFactory_1_AddSharedMock_
+  commentId: Overload:Vulthil.xUnit.BaseWebApplicationFactory`1.AddSharedMock
+  isSpec: "True"
+  fullName: Vulthil.xUnit.BaseWebApplicationFactory<TEntryPoint>.AddSharedMock
+  fullName.vb: Vulthil.xUnit.BaseWebApplicationFactory(Of TEntryPoint).AddSharedMock
+  nameWithType: BaseWebApplicationFactory<TEntryPoint>.AddSharedMock
+  nameWithType.vb: BaseWebApplicationFactory(Of TEntryPoint).AddSharedMock
+- uid: Vulthil.xUnit.BaseWebApplicationFactory`1.AddSharedMock``1(System.Action{Moq.Mock{``0}})
+  name: AddSharedMock<TService>(Action<Mock<TService>>?)
+  href: api/Vulthil.xUnit.BaseWebApplicationFactory-1.html#Vulthil_xUnit_BaseWebApplicationFactory_1_AddSharedMock__1_System_Action_Moq_Mock___0___
+  commentId: M:Vulthil.xUnit.BaseWebApplicationFactory`1.AddSharedMock``1(System.Action{Moq.Mock{``0}})
+  name.vb: AddSharedMock(Of TService)(Action(Of Mock(Of TService)))
+  fullName: Vulthil.xUnit.BaseWebApplicationFactory<TEntryPoint>.AddSharedMock<TService>(System.Action<Moq.Mock<TService>>?)
+  fullName.vb: Vulthil.xUnit.BaseWebApplicationFactory(Of TEntryPoint).AddSharedMock(Of TService)(System.Action(Of Moq.Mock(Of TService)))
+  nameWithType: BaseWebApplicationFactory<TEntryPoint>.AddSharedMock<TService>(Action<Mock<TService>>?)
+  nameWithType.vb: BaseWebApplicationFactory(Of TEntryPoint).AddSharedMock(Of TService)(Action(Of Mock(Of TService)))
 - uid: Vulthil.xUnit.BaseWebApplicationFactory`1.ConfigureCustomWebHost(Microsoft.AspNetCore.Hosting.IWebHostBuilder)
   name: ConfigureCustomWebHost(IWebHostBuilder)
   href: api/Vulthil.xUnit.BaseWebApplicationFactory-1.html#Vulthil_xUnit_BaseWebApplicationFactory_1_ConfigureCustomWebHost_Microsoft_AspNetCore_Hosting_IWebHostBuilder_
@@ -14141,6 +14177,24 @@ references:
   fullName.vb: Vulthil.xUnit.BaseWebApplicationFactory(Of TEntryPoint).GetHttpMock(Of TClient)()
   nameWithType: BaseWebApplicationFactory<TEntryPoint>.GetHttpMock<TClient>()
   nameWithType.vb: BaseWebApplicationFactory(Of TEntryPoint).GetHttpMock(Of TClient)()
+- uid: Vulthil.xUnit.BaseWebApplicationFactory`1.GetSharedMock*
+  name: GetSharedMock
+  href: api/Vulthil.xUnit.BaseWebApplicationFactory-1.html#Vulthil_xUnit_BaseWebApplicationFactory_1_GetSharedMock_
+  commentId: Overload:Vulthil.xUnit.BaseWebApplicationFactory`1.GetSharedMock
+  isSpec: "True"
+  fullName: Vulthil.xUnit.BaseWebApplicationFactory<TEntryPoint>.GetSharedMock
+  fullName.vb: Vulthil.xUnit.BaseWebApplicationFactory(Of TEntryPoint).GetSharedMock
+  nameWithType: BaseWebApplicationFactory<TEntryPoint>.GetSharedMock
+  nameWithType.vb: BaseWebApplicationFactory(Of TEntryPoint).GetSharedMock
+- uid: Vulthil.xUnit.BaseWebApplicationFactory`1.GetSharedMock``1
+  name: GetSharedMock<TService>()
+  href: api/Vulthil.xUnit.BaseWebApplicationFactory-1.html#Vulthil_xUnit_BaseWebApplicationFactory_1_GetSharedMock__1
+  commentId: M:Vulthil.xUnit.BaseWebApplicationFactory`1.GetSharedMock``1
+  name.vb: GetSharedMock(Of TService)()
+  fullName: Vulthil.xUnit.BaseWebApplicationFactory<TEntryPoint>.GetSharedMock<TService>()
+  fullName.vb: Vulthil.xUnit.BaseWebApplicationFactory(Of TEntryPoint).GetSharedMock(Of TService)()
+  nameWithType: BaseWebApplicationFactory<TEntryPoint>.GetSharedMock<TService>()
+  nameWithType.vb: BaseWebApplicationFactory(Of TEntryPoint).GetSharedMock(Of TService)()
 - uid: Vulthil.xUnit.BaseWebApplicationFactory`1.InitializeAsync
   name: InitializeAsync()
   href: api/Vulthil.xUnit.BaseWebApplicationFactory-1.html#Vulthil_xUnit_BaseWebApplicationFactory_1_InitializeAsync
@@ -15464,3 +15518,38 @@ references:
   isSpec: "True"
   fullName: Vulthil.xUnit.IStartupResource.InitializeAsync
   nameWithType: IStartupResource.InitializeAsync
+- uid: Vulthil.xUnit.TestWebHostBuilderExtensions
+  name: TestWebHostBuilderExtensions
+  href: api/Vulthil.xUnit.TestWebHostBuilderExtensions.html
+  commentId: T:Vulthil.xUnit.TestWebHostBuilderExtensions
+  fullName: Vulthil.xUnit.TestWebHostBuilderExtensions
+  nameWithType: TestWebHostBuilderExtensions
+- uid: Vulthil.xUnit.TestWebHostBuilderExtensions.ClearSetting(Microsoft.AspNetCore.Hosting.IWebHostBuilder,System.String)
+  name: ClearSetting(IWebHostBuilder, string)
+  href: api/Vulthil.xUnit.TestWebHostBuilderExtensions.html#Vulthil_xUnit_TestWebHostBuilderExtensions_ClearSetting_Microsoft_AspNetCore_Hosting_IWebHostBuilder_System_String_
+  commentId: M:Vulthil.xUnit.TestWebHostBuilderExtensions.ClearSetting(Microsoft.AspNetCore.Hosting.IWebHostBuilder,System.String)
+  name.vb: ClearSetting(IWebHostBuilder, String)
+  fullName: Vulthil.xUnit.TestWebHostBuilderExtensions.ClearSetting(Microsoft.AspNetCore.Hosting.IWebHostBuilder, string)
+  fullName.vb: Vulthil.xUnit.TestWebHostBuilderExtensions.ClearSetting(Microsoft.AspNetCore.Hosting.IWebHostBuilder, String)
+  nameWithType: TestWebHostBuilderExtensions.ClearSetting(IWebHostBuilder, string)
+  nameWithType.vb: TestWebHostBuilderExtensions.ClearSetting(IWebHostBuilder, String)
+- uid: Vulthil.xUnit.TestWebHostBuilderExtensions.ClearSetting*
+  name: ClearSetting
+  href: api/Vulthil.xUnit.TestWebHostBuilderExtensions.html#Vulthil_xUnit_TestWebHostBuilderExtensions_ClearSetting_
+  commentId: Overload:Vulthil.xUnit.TestWebHostBuilderExtensions.ClearSetting
+  isSpec: "True"
+  fullName: Vulthil.xUnit.TestWebHostBuilderExtensions.ClearSetting
+  nameWithType: TestWebHostBuilderExtensions.ClearSetting
+- uid: Vulthil.xUnit.TestWebHostBuilderExtensions.RemoveUserSecrets(Microsoft.AspNetCore.Hosting.IWebHostBuilder)
+  name: RemoveUserSecrets(IWebHostBuilder)
+  href: api/Vulthil.xUnit.TestWebHostBuilderExtensions.html#Vulthil_xUnit_TestWebHostBuilderExtensions_RemoveUserSecrets_Microsoft_AspNetCore_Hosting_IWebHostBuilder_
+  commentId: M:Vulthil.xUnit.TestWebHostBuilderExtensions.RemoveUserSecrets(Microsoft.AspNetCore.Hosting.IWebHostBuilder)
+  fullName: Vulthil.xUnit.TestWebHostBuilderExtensions.RemoveUserSecrets(Microsoft.AspNetCore.Hosting.IWebHostBuilder)
+  nameWithType: TestWebHostBuilderExtensions.RemoveUserSecrets(IWebHostBuilder)
+- uid: Vulthil.xUnit.TestWebHostBuilderExtensions.RemoveUserSecrets*
+  name: RemoveUserSecrets
+  href: api/Vulthil.xUnit.TestWebHostBuilderExtensions.html#Vulthil_xUnit_TestWebHostBuilderExtensions_RemoveUserSecrets_
+  commentId: Overload:Vulthil.xUnit.TestWebHostBuilderExtensions.RemoveUserSecrets
+  isSpec: "True"
+  fullName: Vulthil.xUnit.TestWebHostBuilderExtensions.RemoveUserSecrets
+  nameWithType: TestWebHostBuilderExtensions.RemoveUserSecrets

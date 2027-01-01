@@ -208,7 +208,8 @@ containers. Tests within a class share the factory's single test host and reset 
 <code>Client</code> or <code>ScopedServices</code> — <code>GetMock&lt;IWeatherClient&gt;()</code>, <code>Use&lt;IWeatherClient&gt;(stub)</code> or <code>UseReal&lt;...&gt;()</code> — and
 the test runs on a per-test copy of the host with that service replaced. Register under the type the application
 resolves (<code>Use&lt;IWeatherClient&gt;(stub)</code>, not <code>Use(stub)</code>). A test that registers nothing runs on the shared host;
-registering after the host is built throws, so a test never silently runs against the real service. Outbound HTTP
+registering after the host is built throws, so a test never silently runs against the real service. A mock that many
+tests of the class need is faster as a <a href="#shared-mocks">shared mock</a>, and outbound HTTP
 has its own mock, see <a href="#mocking-outbound-http-dependencies">below</a>. The per-test host uses the class's databases and
 virtual hosts, so while it runs, the shared host pauses its restartable hosted services (see the reset below) and
 resumes them after the test: the two hosts never compete for the same queue or the same database rows.</li>
@@ -339,6 +340,126 @@ public sealed class AppWebFactory(AppContainerHost containerHost) : BaseWebAppli
 </code></pre>
 <p>The view creates the namespace when the factory starts and deletes it when the class finishes. Deleting is best-effort: a failure becomes a diagnostic message instead of a test failure, because the namespace goes away with the container anyway. The base view never resets the shared container; implement <code>IResettableResource</code> on the view when its namespace can be reset between tests. The token that <code>ResetAsync</code> gets is cancelled when the reset runs longer than 30 seconds. Implement <code>IStartupResource</code> on the view when the namespace needs setup through the application's services (for example creating a store through the registered <code>DbContext</code>): its <code>InitializeAsync</code> runs during host startup, after the database migrations and before the application's background services start. <code>CosmosTestContainerFixture</code> uses both interfaces.</p>
 <p>A scope lives as long as its factory: one test class. All tests of the class — and the per-test hosts they build — share its database and virtual host. The database is reset after each test, but the queues are not purged, so a message that one test leaves in a queue is delivered during the next test of the class. Wait for the messages a test publishes before the test ends.</p>
+<h3 id="settings-of-the-test-host">Settings of the test host</h3>
+<p>The test host reads the same settings as the application on the PC of a developer, because it runs in the Development
+environment. Control what it sees in <code>ConfigureCustomWebHost</code>:</p>
+<pre><code class="lang-csharp">protected override void ConfigureCustomWebHost(IWebHostBuilder builder) =&gt; builder
+    .UseSetting(&quot;Carrier:SimulatorEnabled&quot;, &quot;false&quot;)  // gives a setting a value
+    .ClearSetting(&quot;KeyVault:Url&quot;)                     // makes a setting empty, so Program.cs adds no key vault
+    .RemoveUserSecrets();                             // takes away the user secrets of the developer
+</code></pre>
+<ul>
+<li><code>ClearSetting(key)</code> sets the setting to an empty string. It wins over the appsettings files, the user secrets, the
+environment variables and the sources that <code>Program.cs</code> adds. The setting is empty and not missing, so test it with
+<code>string.IsNullOrEmpty</code>. The settings below the key keep their values.</li>
+<li><code>RemoveUserSecrets()</code> makes a test that needs a user secret fail on the PC of the developer too, and not first in CI.
+A <code>secrets.json</code> file of the project itself stays.</li>
+</ul>
+<p><code>Program.cs</code> also reads settings before it calls <code>builder.Build()</code>. What it sees there depends on the method:</p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Before <code>builder.Build()</code></th>
+<th>After it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ClearSetting</code></td>
+<td>Empty, when <code>Program.cs</code> gives its <code>args</code> to <code>WebApplication.CreateBuilder(args)</code></td>
+<td>Always empty</td>
+</tr>
+<tr>
+<td><code>RemoveUserSecrets</code></td>
+<td>The user secrets are still there</td>
+<td>The user secrets are gone</td>
+</tr>
+</tbody>
+</table>
+<p>For a user secret that <code>Program.cs</code> reads before <code>builder.Build()</code>, add a <code>ClearSetting</code> or a <code>UseSetting</code> for that key.</p>
+<div class="IMPORTANT">
+<h5>Important</h5>
+<p>Give <code>args</code> to <code>WebApplication.CreateBuilder(args)</code>. The settings of a test reach <code>Program.cs</code> through them. Without
+them, the application does not get the Development environment or a value from <code>UseSetting</code>, and it gets the
+connection strings of the containers only when it calls <code>builder.Build()</code>. Code that reads a connection string before
+that moment then connects to another database than the test.</p>
+</div>
+<h3 id="shared-mocks">Shared mocks</h3>
+<p>Register a mock on the factory when many tests of a class need it. The shared host then uses this one mock for the
+whole class, so no test builds a host of its own:</p>
+<pre><code class="lang-csharp">public sealed class AppWebFactory : BaseWebApplicationFactory&lt;Program&gt;
+{
+    public AppWebFactory(AppContainerHost containerHost) : base(containerHost)
+    {
+        // The setups given here are the start of every test. They are optional.
+        AddSharedMock&lt;IWeatherClient&gt;(mock =&gt; mock
+            .Setup(client =&gt; client.GetTemperatureAsync(It.IsAny&lt;string&gt;(), It.IsAny&lt;CancellationToken&gt;()))
+            .ReturnsAsync(20));
+    }
+}
+
+public sealed class WeatherTests(AppWebFactory factory) : BaseIntegrationTestCase&lt;Program&gt;(factory), IClassFixture&lt;AppWebFactory&gt;
+{
+    [Fact]
+    public async Task Warns_when_it_freezes()
+    {
+        SharedMock&lt;IWeatherClient&gt;()
+            .Setup(client =&gt; client.GetTemperatureAsync(&quot;oslo&quot;, It.IsAny&lt;CancellationToken&gt;()))
+            .ReturnsAsync(-5);
+
+        var warning = await Client.GetStringAsync(&quot;/warnings/oslo&quot;, CancellationToken);
+
+        warning.ShouldBe(&quot;Frost&quot;);
+        SharedMock&lt;IWeatherClient&gt;().Verify(client =&gt; client.GetTemperatureAsync(&quot;oslo&quot;, It.IsAny&lt;CancellationToken&gt;()), Times.Once);
+    }
+}
+</code></pre>
+<p><code>SharedMock&lt;T&gt;()</code> and <code>GetMock&lt;T&gt;()</code> are different:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th><code>SharedMock&lt;T&gt;()</code></th>
+<th><code>GetMock&lt;T&gt;()</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Registered</td>
+<td>One time, in the constructor of the factory</td>
+<td>In the test</td>
+</tr>
+<tr>
+<td>Host</td>
+<td>The shared host of the class</td>
+<td>A new host for this test, which costs time</td>
+</tr>
+<tr>
+<td>Setup</td>
+<td>At any time in the test</td>
+<td>Register it before the first use of <code>Factory</code>, <code>Client</code> or <code>ScopedServices</code></td>
+</tr>
+<tr>
+<td>Use it when</td>
+<td>Many tests need the mock</td>
+<td>One test needs a mock and the other tests need the real service</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>The mock replaces every registration of the service, also one from <code>ConfigureCustomWebHost</code>. A registration with a key
+stays.</li>
+<li>A double that a test registers itself (<code>Use</code>, <code>GetMock</code>, <code>UseReal</code>) replaces the shared mock in the host of that test
+only. A per-test host with other doubles uses the same shared mock.</li>
+<li>After each test, the mock loses its setups and its recorded calls, and the default setups are applied again. This
+happens in the same pause as the reset of the database. A plain <code>BackgroundService</code> that calls the mock keeps running
+in that pause, unless the factory <a href="#pausing-other-hosted-services">pauses it too</a>.</li>
+<li>The recorded calls also hold what the application calls while a host starts or stops, and while its background services
+start again after a reset. The test that runs next sees these calls.</li>
+<li>A second <code>AddSharedMock</code> for the same service throws, and so does <code>SharedMock&lt;T&gt;()</code> for a service without a shared
+mock.</li>
+</ul>
 <h3 id="mocking-outbound-http-dependencies">Mocking outbound HTTP dependencies</h3>
 <p>For a service that calls an external API through an <code>HttpClient</code> from <code>IHttpClientFactory</code>, register an in-process HTTP mock on the factory. It replaces that client's primary message handler, so the real client code runs (URL building, serialization, the delegating-handler pipeline) and only the wire is faked. Both <strong>typed</strong> clients (<code>AddHttpClient&lt;TClient, ...&gt;()</code>, generic client types included) and <strong>named</strong> clients (<code>AddHttpClient(&quot;name&quot;)</code>) are supported; for typed clients the implementation type does not need to be accessible:</p>
 <pre><code class="lang-csharp">public sealed class AppWebFactory : BaseWebApplicationFactory&lt;Program&gt;
@@ -383,7 +504,7 @@ case-insensitive:</p>
 <pre><code class="lang-csharp">var request = HttpMock&lt;IWeatherClient&gt;().ReceivedRequests.ShouldHaveSingleItem();
 request.Headers[&quot;Authorization&quot;].ShouldHaveSingleItem().ShouldBe(&quot;Bearer test-token&quot;);
 </code></pre>
-<p>Mock state is reset after each test, together with the database, so stubs and captured requests never leak between tests. The test case resets the mocks in its teardown; a test does not call a reset itself.</p>
+<p>Mock state is reset after each test, together with the database, so stubs and captured requests never leak between tests. The test case resets the mocks in its teardown, also when the test never used the host; a test does not call a reset itself.</p>
 <h3 id="keeping-tables-with-fixed-data">Keeping tables with fixed data</h3>
 <p>The reset between tests empties every table except the migrations history table. A table with fixed data that a migration
 inserts, such as countries or roles, is then empty from the second test on. Override <code>TablesToKeep</code> on the database

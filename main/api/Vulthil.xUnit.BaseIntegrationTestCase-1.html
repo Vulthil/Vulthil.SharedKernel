@@ -6,7 +6,7 @@
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
       <meta name="title" content="Class BaseIntegrationTestCase&lt;TEntryPoint&gt; | Vulthil.SharedKernel ">
       
-      <meta name="description" content="Base class for integration tests that run against a  with container-based infrastructure. Builds on , so a test registers doubles the same way a unit test does: any service registered on the test case — , ,  or  — before the host is first touched replaces that service in a per-test copy of the host, so an external dependency is mocked with one line.">
+      <meta name="description" content="Base class for integration tests that run against a  with container-based infrastructure. Builds on , so a test registers doubles the same way a unit test does: any service registered on the test case — , ,  or  — before the host is first touched replaces that service in a per-test copy of the host, so an external dependency is mocked with one line. A mock that many tests need belongs on the factory:  needs no copy of the host.">
       <link rel="icon" href="../images/favicon.ico">
       <link rel="stylesheet" href="../public/docfx.min.css">
       <link rel="stylesheet" href="../public/main.css">
@@ -96,7 +96,7 @@
 
   <h1 id="Vulthil_xUnit_BaseIntegrationTestCase_1" data-uid="Vulthil.xUnit.BaseIntegrationTestCase`1" class="text-break">
     <span dir="auto">Class BaseIntegrationTestCase&lt;TEntryPoint&gt;</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/BaseIntegrationTestCase.cs/#L30"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/BaseIntegrationTestCase.cs/#L31"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -109,7 +109,8 @@ container-based infrastructure. Builds on <a class="xref" href="Vulthil.xUnit.Ba
 a unit test does: any service registered on the test case — <a class="xref" href="Vulthil.xUnit.BaseUnitTestCase.html#Vulthil_xUnit_BaseUnitTestCase_Use__1___0_">Use&lt;TService&gt;(TService)</a>,
 <a class="xref" href="Vulthil.xUnit.BaseUnitTestCase.html#Vulthil_xUnit_BaseUnitTestCase_GetMock__1">GetMock&lt;TMock&gt;()</a>, <a class="xref" href="Vulthil.xUnit.BaseUnitTestCase.html#Vulthil_xUnit_BaseUnitTestCase_UseReal__1">UseReal&lt;TService&gt;()</a> or
 <a class="xref" href="Vulthil.xUnit.BaseUnitTestCase.html#Vulthil_xUnit_BaseUnitTestCase_UseRealFor__2">UseRealFor&lt;TService, TImplementation&gt;()</a> — before the host is first touched replaces
-that service in a per-test copy of the host, so an external dependency is mocked with one line.</p>
+that service in a per-test copy of the host, so an external dependency is mocked with one line. A mock that many
+tests need belongs on the factory: <a class="xref" href="Vulthil.xUnit.BaseIntegrationTestCase-1.html#Vulthil_xUnit_BaseIntegrationTestCase_1_SharedMock__1">SharedMock&lt;TService&gt;()</a> needs no copy of the host.</p>
 </div>
   <div class="markdown conceptual"></div>
 
@@ -219,7 +220,7 @@ test through the factory's TestContext-routed logger.</p>
 
   <h3 id="Vulthil_xUnit_BaseIntegrationTestCase_1__ctor_Vulthil_xUnit_BaseWebApplicationFactory__0__Xunit_ITestOutputHelper_" data-uid="Vulthil.xUnit.BaseIntegrationTestCase`1.#ctor(Vulthil.xUnit.BaseWebApplicationFactory{`0},Xunit.ITestOutputHelper)">
     <span dir="auto">BaseIntegrationTestCase(BaseWebApplicationFactory&lt;TEntryPoint&gt;, ITestOutputHelper?)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/BaseIntegrationTestCase.cs/#L44"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/BaseIntegrationTestCase.cs/#L45"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Initializes a new instance with the shared web application factory and optional test output.</p>
@@ -259,7 +260,7 @@ test through the factory's TestContext-routed logger.</p>
 
   <h3 id="Vulthil_xUnit_BaseIntegrationTestCase_1_Client" data-uid="Vulthil.xUnit.BaseIntegrationTestCase`1.Client">
     <span dir="auto">Client</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/BaseIntegrationTestCase.cs/#L96"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/BaseIntegrationTestCase.cs/#L97"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets an <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.net.http.httpclient">HttpClient</a> connected to the test server, created on first access.</p>
@@ -291,7 +292,7 @@ test through the factory's TestContext-routed logger.</p>
 
   <h3 id="Vulthil_xUnit_BaseIntegrationTestCase_1_Factory" data-uid="Vulthil.xUnit.BaseIntegrationTestCase`1.Factory">
     <span dir="auto">Factory</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/BaseIntegrationTestCase.cs/#L65"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/BaseIntegrationTestCase.cs/#L66"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets the web application factory this test runs against, created on first access via <a class="xref" href="Vulthil.xUnit.BaseIntegrationTestCase-1.html#Vulthil_xUnit_BaseIntegrationTestCase_1_CreateFactory">CreateFactory()</a>.</p>
@@ -323,7 +324,7 @@ test through the factory's TestContext-routed logger.</p>
 
   <h3 id="Vulthil_xUnit_BaseIntegrationTestCase_1_FactoryFixture" data-uid="Vulthil.xUnit.BaseIntegrationTestCase`1.FactoryFixture">
     <span dir="auto">FactoryFixture</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/BaseIntegrationTestCase.cs/#L60"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/BaseIntegrationTestCase.cs/#L61"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets the shared factory fixture providing the container infrastructure and the test host.</p>
@@ -355,7 +356,7 @@ test through the factory's TestContext-routed logger.</p>
 
   <h3 id="Vulthil_xUnit_BaseIntegrationTestCase_1_ScopedServices" data-uid="Vulthil.xUnit.BaseIntegrationTestCase`1.ScopedServices">
     <span dir="auto">ScopedServices</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/BaseIntegrationTestCase.cs/#L77"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/BaseIntegrationTestCase.cs/#L78"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets a scoped service provider resolved from the test application's root services.
@@ -388,7 +389,7 @@ The scope is created on first access and disposed after each test.</p>
 
   <h3 id="Vulthil_xUnit_BaseIntegrationTestCase_1_TestOutputHelper" data-uid="Vulthil.xUnit.BaseIntegrationTestCase`1.TestOutputHelper">
     <span dir="auto">TestOutputHelper</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/BaseIntegrationTestCase.cs/#L71"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/BaseIntegrationTestCase.cs/#L72"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets the test output helper passed to the constructor, or <a href="https://learn.microsoft.com/dotnet/csharp/language-reference/keywords/null">null</a> if not provided. Application
@@ -425,7 +426,7 @@ logs are routed to the running test automatically; the helper is for writing tes
 
   <h3 id="Vulthil_xUnit_BaseIntegrationTestCase_1_ConfigureTestCaseServices_Microsoft_Extensions_DependencyInjection_IServiceCollection_" data-uid="Vulthil.xUnit.BaseIntegrationTestCase`1.ConfigureTestCaseServices(Microsoft.Extensions.DependencyInjection.IServiceCollection)">
     <span dir="auto">ConfigureTestCaseServices(IServiceCollection)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/BaseIntegrationTestCase.cs/#L127"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/BaseIntegrationTestCase.cs/#L128"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Replaces, in <code class="paramref">services</code>, every service registered on this test case with the instance the
@@ -464,7 +465,7 @@ The default <a class="xref" href="Vulthil.xUnit.BaseIntegrationTestCase-1.html#V
 
   <h3 id="Vulthil_xUnit_BaseIntegrationTestCase_1_CreateFactory" data-uid="Vulthil.xUnit.BaseIntegrationTestCase`1.CreateFactory">
     <span dir="auto">CreateFactory()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/BaseIntegrationTestCase.cs/#L109"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/BaseIntegrationTestCase.cs/#L110"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Creates the <a class="xref" href="https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.mvc.testing.webapplicationfactory-1">WebApplicationFactory&lt;TEntryPoint&gt;</a> this test runs against. By default this is the
@@ -504,12 +505,12 @@ reset covers every live host of the fixture without building one.</p>
 
   <h3 id="Vulthil_xUnit_BaseIntegrationTestCase_1_DisposeAsyncCore" data-uid="Vulthil.xUnit.BaseIntegrationTestCase`1.DisposeAsyncCore">
     <span dir="auto">DisposeAsyncCore()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/BaseIntegrationTestCase.cs/#L209"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/BaseIntegrationTestCase.cs/#L225"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>Resets the fixture's live hosts (restartable services paused, resettable resources and test states reset),
-disposes the scope, the client and any per-test derived factory, then disposes everything the auto-mocker holds.
-Override (calling the base implementation) for further cleanup.</p>
+  <div class="markdown level1 summary"><p>Disposes the scope, resets the fixture's mocks and live hosts (restartable services paused, resettable resources and
+test states reset), disposes the client and any per-test derived factory, then disposes everything the auto-mocker
+holds. Override (calling the base implementation) for further cleanup.</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 
@@ -539,7 +540,7 @@ Override (calling the base implementation) for further cleanup.</p>
 
   <h3 id="Vulthil_xUnit_BaseIntegrationTestCase_1_GetMock__1" data-uid="Vulthil.xUnit.BaseIntegrationTestCase`1.GetMock``1">
     <span dir="auto">GetMock&lt;TMock&gt;()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/BaseIntegrationTestCase.cs/#L178"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/BaseIntegrationTestCase.cs/#L194"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Retrieves the mock for the specified type from the auto-mocker.</p>
@@ -581,7 +582,7 @@ Override (calling the base implementation) for further cleanup.</p>
 
   <h3 id="Vulthil_xUnit_BaseIntegrationTestCase_1_HttpMock_System_String_" data-uid="Vulthil.xUnit.BaseIntegrationTestCase`1.HttpMock(System.String)">
     <span dir="auto">HttpMock(string)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/BaseIntegrationTestCase.cs/#L156"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/BaseIntegrationTestCase.cs/#L157"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets the HTTP mock registered for the named HTTP client <code class="paramref">name</code>, for configuring stubbed
@@ -621,7 +622,7 @@ responses and inspecting captured requests. The mock is reset after each test.</
 
   <h3 id="Vulthil_xUnit_BaseIntegrationTestCase_1_HttpMock__1" data-uid="Vulthil.xUnit.BaseIntegrationTestCase`1.HttpMock``1">
     <span dir="auto">HttpMock&lt;TClient&gt;()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/BaseIntegrationTestCase.cs/#L164"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/BaseIntegrationTestCase.cs/#L165"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Gets the HTTP mock registered for the typed client <code class="typeparamref">TClient</code>, for configuring stubbed
@@ -661,7 +662,7 @@ responses and inspecting captured requests. The mock is reset after each test.</
 
   <h3 id="Vulthil_xUnit_BaseIntegrationTestCase_1_ResetScopeAsync" data-uid="Vulthil.xUnit.BaseIntegrationTestCase`1.ResetScopeAsync">
     <span dir="auto">ResetScopeAsync()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/BaseIntegrationTestCase.cs/#L241"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/BaseIntegrationTestCase.cs/#L269"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Disposes the current service scope, if one exists, so the next access to
@@ -691,11 +692,61 @@ responses and inspecting captured requests. The mock is reset after each test.</
 
 
 
+  <a id="Vulthil_xUnit_BaseIntegrationTestCase_1_SharedMock_" data-uid="Vulthil.xUnit.BaseIntegrationTestCase`1.SharedMock*" data-overload></a>
+
+  <h3 id="Vulthil_xUnit_BaseIntegrationTestCase_1_SharedMock__1" data-uid="Vulthil.xUnit.BaseIntegrationTestCase`1.SharedMock``1">
+    <span dir="auto">SharedMock&lt;TService&gt;()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/BaseIntegrationTestCase.cs/#L180"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Gets the mock that the factory shares between all of its test hosts for <code class="typeparamref">TService</code>, to set it
+up and to verify it. The test needs no host of its own, and it can set up the mock at any time. After the test, the
+mock is reset to the default setups of the factory.</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">protected Mock&lt;TService&gt; SharedMock&lt;TService&gt;() where TService : class</code></pre>
+  </div>
+
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><span class="xref">Mock</span>&lt;TService&gt;</dt>
+    <dd><p>The shared mock, the instance that the application uses.</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Type Parameters</h4>
+  <dl class="parameters">
+    <dt><code>TService</code></dt>
+    <dd><p>The service type registered via <code>AddSharedMock</code> on the factory.</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+  <h4 class="section" id="Vulthil_xUnit_BaseIntegrationTestCase_1_SharedMock__1_remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p><a class="xref" href="Vulthil.xUnit.BaseIntegrationTestCase-1.html#Vulthil_xUnit_BaseIntegrationTestCase_1_GetMock__1">GetMock&lt;TMock&gt;()</a> is different: it gives a new mock and puts it in a new host for this test only.</p>
+</div>
+
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.invalidoperationexception">InvalidOperationException</a></dt>
+    <dd><p>The factory has no shared mock for <code class="typeparamref">TService</code>.</p>
+</dd>
+  </dl>
+
+
+
   <a id="Vulthil_xUnit_BaseIntegrationTestCase_1_Use_" data-uid="Vulthil.xUnit.BaseIntegrationTestCase`1.Use*" data-overload></a>
 
   <h3 id="Vulthil_xUnit_BaseIntegrationTestCase_1_Use__1___0_" data-uid="Vulthil.xUnit.BaseIntegrationTestCase`1.Use``1(``0)">
     <span dir="auto">Use&lt;TService&gt;(TService)</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/BaseIntegrationTestCase.cs/#L170"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/BaseIntegrationTestCase.cs/#L186"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Registers an explicit service instance in the auto-mocker.</p>
@@ -739,7 +790,7 @@ responses and inspecting captured requests. The mock is reset after each test.</
 
   <h3 id="Vulthil_xUnit_BaseIntegrationTestCase_1_UseReal__1" data-uid="Vulthil.xUnit.BaseIntegrationTestCase`1.UseReal``1">
     <span dir="auto">UseReal&lt;TService&gt;()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/BaseIntegrationTestCase.cs/#L186"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/BaseIntegrationTestCase.cs/#L202"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Configures the auto-mocker to create a real instance of <code class="typeparamref">TService</code> with all dependencies
@@ -779,7 +830,7 @@ dependency — so a dependency registered after this call but before that first 
 
   <h3 id="Vulthil_xUnit_BaseIntegrationTestCase_1_UseRealFor__2" data-uid="Vulthil.xUnit.BaseIntegrationTestCase`1.UseRealFor``2">
     <span dir="auto">UseRealFor&lt;TService, TImplementation&gt;()</span>
-  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/BaseIntegrationTestCase.cs/#L194"><i class="bi bi-code-slash"></i></a>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/BaseIntegrationTestCase.cs/#L210"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Configures the auto-mocker to create a real instance of <code class="typeparamref">TImplementation</code> registered as
@@ -822,7 +873,7 @@ dependency — so a dependency registered after this call but before that first 
 </article>
 
         <div class="contribution d-print-none">
-          <a href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/BaseIntegrationTestCase.cs/#L30" class="edit-link">Edit this page</a>
+          <a href="https://github.com/Vulthil/Vulthil.SharedKernel/blob/main/src/Testing/Vulthil.xUnit/BaseIntegrationTestCase.cs/#L31" class="edit-link">Edit this page</a>
         </div>
 
 

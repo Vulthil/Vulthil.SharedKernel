@@ -171,6 +171,13 @@ it is a struct with <code>Match</code>, <code>Map</code> and <code>Bind</code>. 
 <a href="../result-pattern.html#outcome-the-errors-in-the-type">Result Pattern — Outcome</a>.</p>
 <p><code>[PublicError]</code> on an error record makes the record part of the contract of an HTTP API. See
 <a href="../result-pattern.html#send-the-properties-of-an-error">Result Pattern — Send the properties of an error</a>.</p>
+<h3 id="ignored-results">Ignored results</h3>
+<pre><code class="lang-csharp">await orders.SaveAsync(cancellationToken);                 // warning VRES001: a failure is lost
+var result = await orders.SaveAsync(cancellationToken);    // warning VRES002, when no code reads 'result'
+_ = await orders.SaveAsync(cancellationToken);             // ignored on purpose
+</code></pre>
+<p>The package has analyzers that warn about a result that nobody reads, and about a <code>Value</code> without a check. See
+<a href="../result-pattern.html#ignored-results">Result Pattern — Ignored Results</a>.</p>
 <h3 id="converting-nullable-values">Converting nullable values</h3>
 <pre><code class="lang-csharp">User? user = await repository.GetByIdAsync(id);
 Result&lt;User&gt; result = user.ToResult(UserErrors.NotFound);

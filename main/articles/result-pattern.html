@@ -465,6 +465,66 @@ return (CancelShipmentError)new ShipmentNotFound(shipmentId);
 </code></pre>
 <p>Every case of the union must derive from <code>Error</code>. For any other error case, the <code>Error</code> property of the outcome throws
 <code>InvalidOperationException</code>.</p>
+<h2 id="ignored-results">Ignored Results</h2>
+<p>A result that nobody reads hides its failure: nothing throws, and the code continues. The package has analyzers that
+report this when you build:</p>
+<pre><code class="lang-csharp">await orders.SaveAsync(cancellationToken);                 // warning VRES001
+var result = await orders.SaveAsync(cancellationToken);    // warning VRES002, when no code reads 'result'
+
+return await orders.SaveAsync(cancellationToken);          // the caller gets the failure
+_ = await orders.SaveAsync(cancellationToken);             // ignored on purpose
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Severity</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>VRES001</code></td>
+<td>Warning</td>
+<td>A statement drops a result. In an editor, a code fix writes <code>_ =</code> before the call</td>
+</tr>
+<tr>
+<td><code>VRES002</code></td>
+<td>Warning</td>
+<td>A variable gets a result, and no code reads the variable</td>
+</tr>
+<tr>
+<td><code>VRES003</code></td>
+<td>Warning</td>
+<td>The code reads <code>Result&lt;T&gt;.Value</code>, which throws for a failure, and does not check the result</td>
+</tr>
+</tbody>
+</table>
+<p><code>VRES001</code> and <code>VRES002</code> are for a <code>Result</code>, a <code>Result&lt;T&gt;</code>, an <code>Outcome&lt;TValue, TError&gt;</code>, every other <code>IOutcome</code>, and a
+task of one, awaited or not. They do not report a result when other code already got the failure:</p>
+<ul>
+<li><code>TapError</code> and <code>Recover</code> give the error to your function. A <code>Tap</code> after them changes nothing.</li>
+<li>Your own extension method that takes a result and returns the same type, for example a method that logs the error.</li>
+<li>A check that returns the value it checked, such as <code>Assert.IsType&lt;Result&gt;(result)</code>.</li>
+</ul>
+<p><code>VRES003</code> reports a value only when the code got the result from a call and uses it for nothing else:</p>
+<pre><code class="lang-csharp">Result&lt;Order&gt; found = await FindOrderAsync(id);
+Console.WriteLine(found.Value.Description);    // warning VRES003
+
+Result&lt;Order&gt; other = await FindOrderAsync(otherId);
+Console.WriteLine(other.Match(                 // handles both cases
+    order =&gt; order.Description,
+    error =&gt; error.Description));
+</code></pre>
+<p>In a test, <code>result.Value</code> without a check is fine: a failure throws, and the test fails. Turn <code>VRES003</code> off for your
+test projects.</p>
+<p>The rules do not follow a result through the code. They do not see a variable that gets a second result before the first
+one is read, the results of a <code>Task.WhenAll</code>, or a lambda that returns the task of a result as a plain <code>Task</code>.</p>
+<p>Each project that uses the package gets the rules, also when the package comes through another package or project. With
+<code>TreatWarningsAsErrors</code>, they stop the build. To turn a rule off for some files, add it to <code>.editorconfig</code>:</p>
+<pre><code class="lang-ini">[tests/**.cs]
+dotnet_diagnostic.VRES003.severity = none
+</code></pre>
 <h2 id="sharp-edges">Sharp Edges</h2>
 <p>A few behaviors are easy to trip over. They are intentional for now; genuinely breaking fixes (marked below) are
 deferred to a future major version.</p>

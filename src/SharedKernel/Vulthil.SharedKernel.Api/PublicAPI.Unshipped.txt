@@ -1,1 +1,3 @@
 #nullable enable
+static Vulthil.SharedKernel.Api.SecuritySchemeExtensions.AddSecurityScheme(this Microsoft.AspNetCore.OpenApi.OpenApiOptions! options, string! name, System.Func<System.IServiceProvider!, Microsoft.OpenApi.OpenApiSecurityScheme!>! createScheme) -> Microsoft.AspNetCore.OpenApi.OpenApiOptions!
+Vulthil.SharedKernel.Api.SecuritySchemeExtensions

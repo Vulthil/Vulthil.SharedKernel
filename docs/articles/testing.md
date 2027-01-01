@@ -117,18 +117,21 @@ Key features:
   `Client` or `ScopedServices` — `GetMock<IWeatherClient>()`, `Use<IWeatherClient>(stub)` or `UseReal<...>()` — and
   the test runs on a per-test copy of the host with that service replaced. Register under the type the application
   resolves (`Use<IWeatherClient>(stub)`, not `Use(stub)`). A test that registers nothing runs on the shared host;
-  registering after the host is built throws, so a test never silently runs against the real service. Outbound HTTP
+  registering after the host is built throws, so a test never silently runs against the real service. A mock that many
+  tests of the class need is faster as a [shared mock](#shared-mocks), and outbound HTTP
   has its own mock, see [below](#mocking-outbound-http-dependencies). The per-test host uses the class's databases and
   virtual hosts, so while it runs, the shared host pauses its restartable hosted services (see the reset below) and
   resumes them after the test: the two hosts never compete for the same queue or the same database rows.
 - **Automatic database reset** – the database is reset with Respawn after each test, so tests sharing a factory
-  start from a clean state. Hosted services implementing `IRestartableHostedService` (from
+  start from a clean state. A database fixture can [keep tables with fixed data](#keeping-tables-with-fixed-data).
+  Hosted services implementing `IRestartableHostedService` (from
   `Vulthil.Extensions.Hosting`) on every live host of the class are stopped around the reset and restarted afterwards,
   so a database-polling relay such as the outbox background service never contends with it, and the message consumers
   stop consuming until the reset is done. Any other hosted service keeps running, unless the factory
   [pauses it too](#pausing-other-hosted-services). Only the newest live host runs those services at any time: a per-test host
   pauses the hosts built before it until it stops or fails to start. Every stop, reset and restart step is bounded by
-  its own 30-second timeout rather than the test's cancellation token, a failing step never skips the remaining ones,
+  its own 30-second timeout rather than the test's cancellation token (a database fixture can set
+  [a longer time](#a-longer-time-for-the-reset) for its reset), a failing step never skips the remaining ones,
   and all failures are reported together — a test that timed out still leaves a clean fixture for the next one.
 - **Test double reset** – a test double that keeps state in the host's services, such as the
   [messaging test harness](#messaging-test-harness), is reset after each test in the same pause when it implements
@@ -270,6 +273,94 @@ The view creates the namespace when the factory starts and deletes it when the c
 
 A scope lives as long as its factory: one test class. All tests of the class — and the per-test hosts they build — share its database and virtual host. The database is reset after each test, but the queues are not purged, so a message that one test leaves in a queue is delivered during the next test of the class. Wait for the messages a test publishes before the test ends.
 
+### Settings of the test host
+
+The test host reads the same settings as the application on the PC of a developer, because it runs in the Development
+environment. Control what it sees in `ConfigureCustomWebHost`:
+
+```csharp
+protected override void ConfigureCustomWebHost(IWebHostBuilder builder) => builder
+    .UseSetting("Carrier:SimulatorEnabled", "false")  // gives a setting a value
+    .ClearSetting("KeyVault:Url")                     // makes a setting empty, so Program.cs adds no key vault
+    .RemoveUserSecrets();                             // takes away the user secrets of the developer
+```
+
+- `ClearSetting(key)` sets the setting to an empty string. It wins over the appsettings files, the user secrets, the
+  environment variables and the sources that `Program.cs` adds. The setting is empty and not missing, so test it with
+  `string.IsNullOrEmpty`. The settings below the key keep their values.
+- `RemoveUserSecrets()` makes a test that needs a user secret fail on the PC of the developer too, and not first in CI.
+  A `secrets.json` file of the project itself stays.
+
+`Program.cs` also reads settings before it calls `builder.Build()`. What it sees there depends on the method:
+
+| Method | Before `builder.Build()` | After it |
+|---|---|---|
+| `ClearSetting` | Empty, when `Program.cs` gives its `args` to `WebApplication.CreateBuilder(args)` | Always empty |
+| `RemoveUserSecrets` | The user secrets are still there | The user secrets are gone |
+
+For a user secret that `Program.cs` reads before `builder.Build()`, add a `ClearSetting` or a `UseSetting` for that key.
+
+> [!IMPORTANT]
+> Give `args` to `WebApplication.CreateBuilder(args)`. The settings of a test reach `Program.cs` through them. Without
+> them, the application does not get the Development environment or a value from `UseSetting`, and it gets the
+> connection strings of the containers only when it calls `builder.Build()`. Code that reads a connection string before
+> that moment then connects to another database than the test.
+
+### Shared mocks
+
+Register a mock on the factory when many tests of a class need it. The shared host then uses this one mock for the
+whole class, so no test builds a host of its own:
+
+```csharp
+public sealed class AppWebFactory : BaseWebApplicationFactory<Program>
+{
+    public AppWebFactory(AppContainerHost containerHost) : base(containerHost)
+    {
+        // The setups given here are the start of every test. They are optional.
+        AddSharedMock<IWeatherClient>(mock => mock
+            .Setup(client => client.GetTemperatureAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(20));
+    }
+}
+
+public sealed class WeatherTests(AppWebFactory factory) : BaseIntegrationTestCase<Program>(factory), IClassFixture<AppWebFactory>
+{
+    [Fact]
+    public async Task Warns_when_it_freezes()
+    {
+        SharedMock<IWeatherClient>()
+            .Setup(client => client.GetTemperatureAsync("oslo", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(-5);
+
+        var warning = await Client.GetStringAsync("/warnings/oslo", CancellationToken);
+
+        warning.ShouldBe("Frost");
+        SharedMock<IWeatherClient>().Verify(client => client.GetTemperatureAsync("oslo", It.IsAny<CancellationToken>()), Times.Once);
+    }
+}
+```
+
+`SharedMock<T>()` and `GetMock<T>()` are different:
+
+| | `SharedMock<T>()` | `GetMock<T>()` |
+|---|---|---|
+| Registered | One time, in the constructor of the factory | In the test |
+| Host | The shared host of the class | A new host for this test, which costs time |
+| Setup | At any time in the test | Register it before the first use of `Factory`, `Client` or `ScopedServices` |
+| Use it when | Many tests need the mock | One test needs a mock and the other tests need the real service |
+
+- The mock replaces every registration of the service, also one from `ConfigureCustomWebHost`. A registration with a key
+  stays.
+- A double that a test registers itself (`Use`, `GetMock`, `UseReal`) replaces the shared mock in the host of that test
+  only. A per-test host with other doubles uses the same shared mock.
+- After each test, the mock loses its setups and its recorded calls, and the default setups are applied again. This
+  happens in the same pause as the reset of the database. A plain `BackgroundService` that calls the mock keeps running
+  in that pause, unless the factory [pauses it too](#pausing-other-hosted-services).
+- The recorded calls also hold what the application calls while a host starts or stops, and while its background services
+  start again after a reset. The test that runs next sees these calls.
+- A second `AddSharedMock` for the same service throws, and so does `SharedMock<T>()` for a service without a shared
+  mock.
+
 ### Mocking outbound HTTP dependencies
 
 For a service that calls an external API through an `HttpClient` from `IHttpClientFactory`, register an in-process HTTP mock on the factory. It replaces that client's primary message handler, so the real client code runs (URL building, serialization, the delegating-handler pipeline) and only the wire is faked. Both **typed** clients (`AddHttpClient<TClient, ...>()`, generic client types included) and **named** clients (`AddHttpClient("name")`) are supported; for typed clients the implementation type does not need to be accessible:
@@ -325,7 +416,52 @@ var request = HttpMock<IWeatherClient>().ReceivedRequests.ShouldHaveSingleItem()
 request.Headers["Authorization"].ShouldHaveSingleItem().ShouldBe("Bearer test-token");
 ```
 
-Mock state is reset after each test, together with the database, so stubs and captured requests never leak between tests. The test case resets the mocks in its teardown; a test does not call a reset itself.
+Mock state is reset after each test, together with the database, so stubs and captured requests never leak between tests. The test case resets the mocks in its teardown, also when the test never used the host; a test does not call a reset itself.
+
+### Keeping tables with fixed data
+
+The reset between tests empties every table except the migrations history table. A table with fixed data that a migration
+inserts, such as countries or roles, is then empty from the second test on. Override `TablesToKeep` on the database
+fixture to keep such tables:
+
+```csharp
+using Respawn.Graph;
+
+internal sealed class PostgresTestContainer
+    : TestDatabaseContainerFixture<AppDbContext, PostgreSqlBuilder, PostgreSqlContainer>
+{
+    // Configure, DbAdapter, DbProviderFactory and ConnectionStringKey as above.
+
+    protected override IReadOnlyCollection<Table> TablesToKeep => ["Countries", "Roles", new Table("billing", "Currencies")];
+}
+```
+
+- **Names.** Write each name exactly as it is in the database. A name without a schema keeps the tables with that name in
+  every schema; `new Table("billing", "Currencies")` keeps only the table of that schema. MySQL has no schemas inside a
+  database, so the schema is ignored there.
+- **Foreign key from a kept table to an emptied table.** This does not work, because the kept rows would be deleted too or
+  would point to rows that are gone. The reset fails before it empties a table, and the message names both tables. Keep the
+  other table too: when `Countries` has a foreign key to `Continents`, keep both.
+- **Foreign key from an emptied table to a kept table.** This works: `Customers` is emptied, and `Countries` keeps its rows.
+- **Rows that a test writes.** A kept table also keeps the rows that a test adds or changes, and its identity values do not
+  start again. Keep only tables that the tests read.
+- **Migrations history.** The reset always keeps the history table of the `DbContext` of the fixture, also when the
+  application names it with `MigrationsHistoryTable("...")`. When another `DbContext` in the same database has a history
+  table with a name of its own, add that table to `TablesToKeep`.
+- **Other databases on the server.** An override cannot change this: the reset stays inside the database of the scope.
+
+`CosmosTestContainerFixture` has no `TablesToKeep`. Its reset deletes the database and creates it again from the model, so
+data that the model defines with `HasData` is there again after each reset.
+
+#### A longer time for the reset
+
+The reset of a database must finish within 30 seconds, or the test fails. Override `ResetTimeout` when a slow machine needs more:
+
+```csharp
+protected override TimeSpan? ResetTimeout => TimeSpan.FromMinutes(2);
+```
+
+The time covers the whole reset of the database and is also the command timeout of the statements that empty the tables.
 
 ### Resetting your own test doubles
 
@@ -365,7 +501,7 @@ public sealed class AppWebFactory(AppContainerHost containerHost) : BaseWebAppli
 ```
 
 After each test, the test case resets every `IResettableTestState` of every live host of the class. The reset runs
-in the same pause as the database reset and has the same 30-second bound; the token passed to `ResetAsync` is
+in the same pause as the database reset and has a 30-second bound of its own; the token passed to `ResetAsync` is
 cancelled when the bound runs out. The reset runs after each test, not before it: what the host records while it
 starts, or while its background services restart after a reset, is visible to the test that runs next.
 

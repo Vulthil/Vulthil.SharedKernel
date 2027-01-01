@@ -1,1 +1,3 @@
 #nullable enable
+virtual Vulthil.xUnit.Fixtures.TestDatabaseContainerFixture<TDbContext, TBuilderEntity, TContainerEntity>.ResetTimeout.get -> System.TimeSpan?
+virtual Vulthil.xUnit.Fixtures.TestDatabaseContainerFixture<TDbContext, TBuilderEntity, TContainerEntity>.TablesToKeep.get -> System.Collections.Generic.IReadOnlyCollection<Respawn.Graph.Table!>!

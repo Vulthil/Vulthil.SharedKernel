@@ -54,7 +54,7 @@ internal sealed class TestHostReset(TimeProvider timeProvider)
         var stoppedServices = await StopAsync(services, failures).ConfigureAwait(false);
 
         var resetSteps = resources
-            .Select(resource => RunStepAsync(token => resource.ResetAsync(resourceServices, token).AsTask(), $"Resetting '{resource.GetType().Name}'"))
+            .Select(resource => RunStepAsync(token => resource.ResetAsync(resourceServices, token).AsTask(), $"Resetting '{resource.GetType().Name}'", (resource as IHasResetTimeout)?.ResetTimeout))
             .Concat(testStates.Select(testState => RunStepAsync(token => testState.ResetAsync(token).AsTask(), $"Resetting '{testState.GetType().Name}'")));
         var resetFailures = await Task.WhenAll(resetSteps).ConfigureAwait(false);
         failures.AddRange(resetFailures.OfType<Exception>());
@@ -169,13 +169,14 @@ internal sealed class TestHostReset(TimeProvider timeProvider)
         service is PausableHostedService pausable ? pausable.ServiceName : service.GetType().Name;
 
     /// <summary>
-    /// Runs one step on its own <see cref="StepTimeout"/>-bounded token and returns its failure, or
-    /// <see langword="null"/> when it completed. Returns the failure instead of collecting it, so parallel steps share
-    /// no list.
+    /// Runs one step on a token of its own, bounded by <paramref name="timeLimit"/> or else by <see cref="StepTimeout"/>,
+    /// and returns its failure, or <see langword="null"/> when it completed. Returns the failure instead of collecting it,
+    /// so parallel steps share no list.
     /// </summary>
-    private async Task<Exception?> RunStepAsync(Func<CancellationToken, Task> step, string description)
+    private async Task<Exception?> RunStepAsync(Func<CancellationToken, Task> step, string description, TimeSpan? timeLimit = null)
     {
-        using var timeout = new CancellationTokenSource(StepTimeout, timeProvider);
+        var bound = timeLimit ?? StepTimeout;
+        using var timeout = new CancellationTokenSource(bound, timeProvider);
         try
         {
             // WaitAsync bounds a step that ignores its token: the step keeps running in the background, but the
@@ -185,7 +186,7 @@ internal sealed class TestHostReset(TimeProvider timeProvider)
         }
         catch (OperationCanceledException) when (timeout.IsCancellationRequested)
         {
-            return new TimeoutException($"{description} did not complete within {StepTimeout.TotalSeconds:0} seconds.");
+            return new TimeoutException($"{description} did not complete within {bound.TotalSeconds:0.###} seconds.");
         }
         catch (Exception exception)
         {

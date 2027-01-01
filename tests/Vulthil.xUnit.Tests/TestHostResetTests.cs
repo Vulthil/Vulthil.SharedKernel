@@ -132,6 +132,14 @@ public sealed class TestHostResetTests : BaseUnitTestCase
         }
     }
 
+    internal sealed class TimeLimitedResource(TimeSpan resetTimeout, Func<CancellationToken, Task> onReset) : IResettableResource, IHasResetTimeout
+    {
+        public TimeSpan? ResetTimeout => resetTimeout;
+
+        public ValueTask ResetAsync(IServiceProvider serviceProvider, CancellationToken cancellationToken = default) =>
+            new(onReset(cancellationToken));
+    }
+
     public sealed class RecordingTestState(
         ICollection<string> log, string name, Func<CancellationToken, Task>? onReset = null) : IResettableTestState
     {
@@ -292,6 +300,42 @@ public sealed class TestHostResetTests : BaseUnitTestCase
         _log.ShouldBe(["stop:a", "reset:slow", "start:a"]);
         exception.InnerExceptions.ShouldHaveSingleItem().ShouldBeOfType<TimeoutException>();
         slowResource.ResetToken.IsCancellationRequested.ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task AResourceWithALongerTimeLimitCanStillFinishAfterTheStepTimeout()
+    {
+        // Arrange
+        var resets = new TaskCompletionSource();
+        await using var host = HostWith(new RecordingService(_log, "a"));
+        var slowResource = new TimeLimitedResource(TimeSpan.FromMinutes(2), _ => resets.Task);
+
+        // Act
+        var reset = ResetAsync(host, [slowResource]);
+        _timeProvider.Advance(TestHostReset.StepTimeout);
+        resets.SetResult();
+        await reset;
+
+        // Assert
+        _log.ShouldBe(["stop:a", "start:a"]);
+    }
+
+    [Fact]
+    public async Task AResourceWithATimeLimitIsAbandonedAtThatLimit()
+    {
+        // Arrange
+        await using var host = HostWith(new RecordingService(_log, "a"));
+        var slowResource = new TimeLimitedResource(TimeSpan.FromMinutes(2), token => Task.Delay(Timeout.InfiniteTimeSpan, token));
+
+        // Act
+        var reset = ResetAsync(host, [slowResource]);
+        _timeProvider.Advance(TimeSpan.FromMinutes(2));
+        var exception = await Should.ThrowAsync<AggregateException>(() => reset);
+
+        // Assert
+        _log.ShouldBe(["stop:a", "start:a"]);
+        exception.InnerExceptions.ShouldHaveSingleItem().ShouldBeOfType<TimeoutException>()
+            .Message.ShouldBe($"Resetting '{nameof(TimeLimitedResource)}' did not complete within 120 seconds.");
     }
 
     [Fact]

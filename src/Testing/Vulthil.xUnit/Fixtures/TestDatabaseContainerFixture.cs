@@ -5,8 +5,11 @@ using DotNet.Testcontainers.Containers;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.DependencyInjection;
 using Respawn;
+using Respawn.Graph;
 using Testcontainers.Xunit;
 using Xunit.Sdk;
 
@@ -44,6 +47,44 @@ public abstract class TestDatabaseContainerFixture<TDbContext, TBuilderEntity, T
     /// Gets the configuration key name where the connection string should be injected.
     /// </summary>
     public abstract string ConnectionStringKey { get; }
+
+    /// <summary>
+    /// Gets the tables that the reset between tests does not empty, for example tables with fixed data that a migration
+    /// inserts. The default is none: the reset then empties every table except the migrations history table.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// The reset always keeps the migrations history table of <typeparamref name="TDbContext"/>, also when the
+    /// application gives it another name, so an override does not have to add it. Add the history table of another context
+    /// in the same database when it does not have the default name.
+    /// </para>
+    /// <para>
+    /// Write each name exactly as it is in the database. A name without a schema keeps the tables with that name in every
+    /// schema; use <see cref="Table(string, string)"/> to keep the table of one schema. MySQL has no schemas inside a
+    /// database, so the schema is ignored there.
+    /// </para>
+    /// <para>
+    /// A table that is kept cannot have a foreign key to a table that is emptied, because its rows would be deleted too or
+    /// would point to rows that are gone. The reset then fails, empties nothing, and names both tables; keep the other
+    /// table too. The opposite direction works: a table that is emptied can have a foreign key to a table that is kept.
+    /// </para>
+    /// <para>
+    /// The tables keep the rows that the tests write to them, and their identity values do not start again.
+    /// </para>
+    /// </remarks>
+    /// <example>
+    /// <code>
+    /// protected override IReadOnlyCollection&lt;Table&gt; TablesToKeep => ["Countries", new Table("lookup", "Currencies")];
+    /// </code>
+    /// </example>
+    protected virtual IReadOnlyCollection<Table> TablesToKeep => [];
+
+    /// <summary>
+    /// Gets how long one reset between tests can take, or <see langword="null"/>, the default, for the 30 seconds that
+    /// every reset step gets. The time covers the whole reset of a scope and is also the command timeout of the
+    /// statements that empty the tables. Set a longer time when a slow machine needs it, at most one day.
+    /// </summary>
+    protected virtual TimeSpan? ResetTimeout => null;
 
     /// <inheritdoc />
     public virtual void ConfigureWebHost(IWebHostBuilder builder)
@@ -85,8 +126,13 @@ public abstract class TestDatabaseContainerFixture<TDbContext, TBuilderEntity, T
     /// </summary>
     /// <param name="scopeId">A short, unique, lowercase identifier for the scope; sanitized into a database name.</param>
     /// <returns>The scoped container view.</returns>
+    /// <exception cref="InvalidOperationException">
+    /// <see cref="ResetTimeout"/> is not longer than zero, or is longer than one day.
+    /// </exception>
     public virtual ITestContainer CreateScope(string scopeId)
     {
+        ThrowOnUnusableResetTimeout();
+
         var databaseName = SanitizeDatabaseName(scopeId);
         return new DatabaseScope(this, BuildScopedConnectionString(databaseName), databaseName);
     }
@@ -183,21 +229,35 @@ public abstract class TestDatabaseContainerFixture<TDbContext, TBuilderEntity, T
         return sanitized.Length <= 63 ? sanitized : sanitized[..63];
     }
 
+    private void ThrowOnUnusableResetTimeout()
+    {
+        // The reset starts a timer with this time while the hosted services are stopped. A time that no timer takes would
+        // throw there, and the services would never start again.
+        if (ResetTimeout is { } timeout && (timeout <= TimeSpan.Zero || timeout > TimeSpan.FromDays(1)))
+        {
+            throw new InvalidOperationException(
+                $"The {nameof(ResetTimeout)} of '{GetType().Name}' is {timeout}. It must be longer than zero and at most one day.");
+        }
+    }
+
     private sealed class DatabaseScope(
         TestDatabaseContainerFixture<TDbContext, TBuilderEntity, TContainerEntity> fixture,
         string connectionString,
         string databaseName)
         : TestContainerWithConnectionStringScope<TestDatabaseContainerFixture<TDbContext, TBuilderEntity, TContainerEntity>>(fixture, databaseName),
-            ITestDatabaseContainer
+            ITestDatabaseContainer, IHasResetTimeout
     {
         private const int MaxMigrationAttempts = 10;
         private const int MigrationRetryDelayMilliseconds = 250;
 
         private readonly string _databaseName = databaseName;
+        private Table _migrationsHistoryTable = HistoryRepository.DefaultTableName;
         private Respawner? _respawner;
         private bool _hasBeenMigrated;
 
         public override string ConnectionString => connectionString;
+
+        public TimeSpan? ResetTimeout => Container.ResetTimeout;
 
         public async ValueTask MigrateDatabaseAsync(IServiceProvider serviceProvider, CancellationToken cancellationToken = default)
         {
@@ -207,6 +267,7 @@ public abstract class TestDatabaseContainerFixture<TDbContext, TBuilderEntity, T
             }
 
             var dbContext = serviceProvider.GetRequiredService<TDbContext>();
+            _migrationsHistoryTable = MigrationsHistoryTableOf(dbContext);
 
             for (var attempt = 1; attempt <= MaxMigrationAttempts; attempt++)
             {
@@ -259,17 +320,41 @@ public abstract class TestDatabaseContainerFixture<TDbContext, TBuilderEntity, T
 
             var connection = await OpenScopedConnectionAsync(cancellationToken).ConfigureAwait(false);
             await using var _ = connection.ConfigureAwait(false);
-            _respawner = await Respawner.CreateAsync(connection, new RespawnerOptions
+            var options = CreateRespawnerOptions();
+            if (Container.TablesToKeep.Count > 0)
+            {
+                await KeptTableForeignKeys.ThrowOnForeignKeyToResetTableAsync(connection, options, cancellationToken).ConfigureAwait(false);
+            }
+
+            _respawner = await Respawner.CreateAsync(connection, options).ConfigureAwait(false);
+            return _respawner;
+        }
+
+        private static Table MigrationsHistoryTableOf(TDbContext dbContext)
+        {
+            var options = RelationalOptionsExtension.Extract(dbContext.GetService<IDbContextOptions>());
+            return new Table(options.MigrationsHistoryTableSchema, options.MigrationsHistoryTableName ?? HistoryRepository.DefaultTableName);
+        }
+
+        private RespawnerOptions CreateRespawnerOptions()
+        {
+            var isMySql = ReferenceEquals(Container.DbAdapter, Respawn.DbAdapter.MySql);
+            // Another context in the same database can use the default name while this one has a name of its own.
+            Table[] keptTables = [HistoryRepository.DefaultTableName, _migrationsHistoryTable, .. Container.TablesToKeep];
+
+            return new RespawnerOptions
             {
                 DbAdapter = Container.DbAdapter,
                 WithReseed = true,
-                TablesToIgnore = ["__EFMigrationsHistory"],
+                // For a table with a schema, Respawn joins the schema and the name with '+', and MySQL then compares
+                // numbers instead of names, so with one such table Respawn finds no table to empty.
+                TablesToIgnore = [.. isMySql ? keptTables.Select(table => new Table(table.Name)) : keptTables],
                 // A MySQL database is a schema, and the information schema lists the tables of every database on the
                 // server. Without this the reset of one scope would also empty, and lock, the databases of the other
                 // scopes on the shared server.
-                SchemasToInclude = ReferenceEquals(Container.DbAdapter, Respawn.DbAdapter.MySql) ? [_databaseName] : [],
-            }).ConfigureAwait(false);
-            return _respawner;
+                SchemasToInclude = isMySql ? [_databaseName] : [],
+                CommandTimeout = Container.ResetTimeout is { } timeout ? (int)Math.Ceiling(timeout.TotalSeconds) : null,
+            };
         }
 
         private async Task<DbConnection> OpenScopedConnectionAsync(CancellationToken cancellationToken)
